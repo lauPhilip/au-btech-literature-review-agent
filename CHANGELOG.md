@@ -175,6 +175,7 @@ The Decision log on a systematic paper now downloads the run's full ledger as JS
 - Fixed a bug where links in the concept map of main.tex ran through other boxes. Linked boxes now sit side by side, and a long link goes around the boxes.
 - Fixed a bug where main.tex left blank space between two figures in the results.
 - Fixed a bug where the tab of a multivocal run page did not say when the run had finished while the page was open.
+- Fixed a bug where the citation repair could drop a citation after a word such as "in" or "between" at the end of a sentence, so "The gap is widest in [1]." became "The gap is widest in." Such a citation now stays, and the audit logs the drop as not applied.
 
 [Unreleased]: https://github.com/lauPhilip/au-btech-literature-review-agent/compare/v0.7.0...HEAD
 [0.7.0]: https://github.com/lauPhilip/au-btech-literature-review-agent/compare/v0.6.0...v0.7.0
