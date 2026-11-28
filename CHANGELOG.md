@@ -4,7 +4,14 @@ All notable changes to TraceableAI are listed here, newest first. The format fol
 
 Each version's section becomes the notes of its GitHub release, so write it like a game's patch notes, for someone deciding which version to use or cite. Versions after 0.6.0, and [Unreleased], follow the shape below; the release check stops the release when they break it. Versions up to 0.6.0 stay in the older Keep a Changelog form (**Added**, **Changed** and **Fixed**, with exactly one emoji) and are never rewritten. Changes that are merged but not yet released go under [Unreleased]. How to publish a version is in [CONTRIBUTING.md](CONTRIBUTING.md#publishing-a-version).
 
-A section starts with a signed dev note: a blockquote that begins `> **Dev note:**`, two to four casual sentences on what the patch is about and why, and the signature `> — The TraceableAI team`. Then comes `### 🌟 Patch highlights`, one short paragraph with the headline changes for someone running a review and whether a new run can differ from the last version. After it come the areas that have changes, one `###` section each, in the order of the table. Inside an area, a `####` heading names a stage or a feature, such as Screening or Themes. Under it a short "why" quote (`>`) says why it changed, and one bullet follows for each change. A change with a before and after is written as `- **Label**: old ⇒ new`, with one arrow and exact values; a change without a clean before and after is a plain bullet. The last section, `### 🐛 Bug fixes`, is a list in which every item starts with "Fixed a bug where".
+A section starts with a signed dev note: a blockquote that begins `> **Dev note:**`, two to four casual sentences on what the patch is about and why, and the signature `> — The TraceableAI team`. Then comes `### 🌟 Patch highlights`, one short paragraph with the headline changes for someone running a review and whether a new run can differ from the last version. After it come the areas that have changes, one `###` section each, in the order of the table. Inside an area, a `####` heading names a stage or a feature, such as Screening or Themes. Under it a short "why" quote (`>`) says why it changed, and one bullet follows for each change. A change with a before and after is written as `- **Label**: old ⇒ new`, with one arrow and exact values; a change without a clean before and after is a plain bullet. The last section, `#### Running it yourself
+
+> You could build the app from the Dockerfile, but no ready image was published.
+
+- **Docker image**: none ⇒ one on the GitHub container registry with each release, tagged with its version
+- The setup page in the wiki shows how to pull it and pass your Mistral key when you start it.
+
+### 🐛 Bug fixes`, is a list in which every item starts with "Fixed a bug where".
 
 | Area | Emoji |
 |---|---|
@@ -137,6 +144,7 @@ The Decision log on a systematic paper now downloads the run's full ledger as JS
 - **Where the wiki lives**: GitHub's Wiki tab only ⇒ the site's own address too, at /docs, with its diagrams drawn
 - Each page links to its source file, and the sitemap and llms.txt list the pages. The Wiki tab still gets a copy.
 - The table of where to make a change is now also a data file that tools can read. A check on each pull request keeps it in step with the guide and the test map.
+- We ran a one-time mutation test on the citation check. It found gaps in the tests. The worst ones now have tests, and the docs folder has the full result.
 
 #### Example reports
 
