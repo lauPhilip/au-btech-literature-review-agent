@@ -82,4 +82,19 @@ public class CitationCheckGapTests
     [InlineData("[1, 2] show that loops recover.", true)]     // [2] stays in the shared marker
     public void AMarkerThatKeepsAReferenceIsNotJudgedAsDropped(string sentence, bool canDrop) =>
         Assert.Equal(canDrop, CitationRepairer.CanDrop(sentence, new[] { 1 }));
+
+    // #782: a marker at the end of a clause still stands where a noun goes when the word before it needs one.
+    [Theory]
+    [InlineData("The gap is widest in [1].", false)]           // would leave "widest in."
+    [InlineData("It differs between [2] and [1].", false)]     // would leave "between [2] and."
+    [InlineData("This was shown by [1], not by surveys.", false)]
+    [InlineData("Loops recover [1].", true)]                   // a content word before it: "Loops recover."
+    [InlineData("Loops recover [1]; they also fail [2].", true)]
+    [InlineData("It was studied by [1] [2].", true)]           // [2] stays and takes the place after "by"
+    public void AMarkerAfterAWordThatNeedsANounIsNotDroppedAtAClauseEnd(string sentence, bool canDrop) =>
+        Assert.Equal(canDrop, CitationRepairer.CanDrop(sentence, new[] { 1 }));
+
+    [Fact]
+    public void TwoDroppedMarkersInARowAfterByAreNotDropped() =>
+        Assert.False(CitationRepairer.CanDrop("It was studied by [1] [2].", new[] { 1, 2 }));
 }
