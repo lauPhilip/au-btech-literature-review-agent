@@ -1,0 +1,85 @@
+using AuBtechReviewAgent;
+using Xunit;
+
+namespace AuBtechReviewAgent.Tests;
+
+/// <summary>
+/// Behaviour that a mutation run on Verification (issue #625, docs/mutation-testing.md) showed no test held:
+/// each test here fails when the matching surviving mutant is put back into the code.
+/// </summary>
+public class CitationCheckGapTests
+{
+    private const string Text = "LLMoxie separates inference, governance and application layers for scale. It was tested on two sites only.";
+
+    private static ReferencedPaper Paper() =>
+        new(1, "paper1", "Paper 1", "An abstract about agents.", new List<DocumentChunk> { new("paper1", 1, Text) });
+
+    private static string Answer(string verdict, string quote) =>
+        $$"""{"results":[{"sentence":1,"verdict":"{{verdict}}","excerpt":"E2","quote":"{{quote}}","reason":"r"}]}""";
+
+    private static async Task<CitationSupportResult> CheckTwiceAsync(string first, string second)
+    {
+        var chat = new FakeChatService().Returns(first).Returns(second);
+        var cited = CitationSupportChecker.ExtractCitedSentences("LLMoxie separates inference from governance at scale [1].", "discussion");
+        return Assert.Single(await CitationSupportChecker.CheckAsync(chat, cited, new[] { Paper() }, secondCheck: true));
+    }
+
+    [Fact]
+    public async Task ASecondCheckThatIsWorseNeverReplacesTheFirstVerdict()
+    {
+        var r = await CheckTwiceAsync(
+            Answer("partially_supported", "separates inference, governance and application layers"),
+            Answer("not_supported", "It was tested on two sites only"));
+
+        Assert.Equal(CitationSupportChecker.Partial, r.Verdict);
+        Assert.Equal(CitationSupportChecker.NotSupported, r.SecondVerdict);
+        Assert.Equal("first check", r.ResolvedBy);
+    }
+
+    [Fact]
+    public async Task ASecondCheckOfTheSameRankKeepsTheFirstQuote()
+    {
+        var r = await CheckTwiceAsync(
+            Answer("partially_supported", "separates inference, governance and application layers"),
+            Answer("partially_supported", "It was tested on two sites only"));
+
+        Assert.Equal("separates inference, governance and application layers", r.Quote);
+        Assert.Equal("first check", r.ResolvedBy);
+    }
+
+    [Fact]
+    public async Task AVerdictWordTheCheckDoesNotKnowCountsAsUnverifiable()
+    {
+        var chat = new FakeChatService().Returns(Answer("strongly_supported", "separates inference, governance and application layers"));
+        var cited = CitationSupportChecker.ExtractCitedSentences("LLMoxie separates inference from governance [1].", "discussion");
+
+        var r = Assert.Single(await CitationSupportChecker.CheckAsync(chat, cited, new[] { Paper() }));
+
+        Assert.Equal(CitationSupportChecker.Unverifiable, r.Verdict);
+    }
+
+    [Fact]
+    public async Task TheCitationCheckPromptSaysThePaperTextIsData()
+    {
+        var chat = new FakeChatService().Returns(Answer("not_supported", ""));
+        var cited = CitationSupportChecker.ExtractCitedSentences("LLMoxie separates inference from governance [1].", "discussion");
+
+        await CitationSupportChecker.CheckAsync(chat, cited, new[] { Paper() });
+
+        Assert.Contains(PromptSafety.DataOnlyNotice, Assert.Single(chat.Prompts));
+    }
+
+    [Theory]
+    [InlineData("Model said 'supported' but its quote could not be found in E2.", "full text", true)]
+    [InlineData("Model said 'supported' but its quote could not be found in E1.", "none", false)]
+    [InlineData("The model gave no verdict for this sentence.", "full text", false)]
+    public void AQuoteThatWasNotFoundIsRepairedOnlyWhenThereIsTextToRepairFrom(string reason, string basis, bool needsRepair) =>
+        Assert.Equal(needsRepair, CitationRepairer.NeedsRepair(
+            new CitationSupportResult { Verdict = CitationSupportChecker.Unverifiable, Reason = reason, EvidenceBasis = basis }));
+
+    [Theory]
+    [InlineData("[2] shows that loops recover [1].", true)]  // the kept [2] carries the sentence's subject
+    [InlineData("[1, 2] show that loops recover.", true)]     // [2] stays in the shared marker
+    public void AMarkerThatKeepsAReferenceIsNotJudgedAsDropped(string sentence, bool canDrop) =>
+        Assert.Equal(canDrop, CitationRepairer.CanDrop(sentence, new[] { 1 }));
+}

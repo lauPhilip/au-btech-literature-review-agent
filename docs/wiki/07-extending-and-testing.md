@@ -98,6 +98,10 @@ The crafted tests of the guards only cover phrasings someone thought of, so a se
 
 Each property runs for one second, so the five classes add a few seconds to a test run. Every case is built from one integer seed. A failure names the seed and prints the input as C# escapes, which is the string to paste into a regression test. To run that one case again, set `FUZZ_SEED` to the seed, as in `FUZZ_SEED=123456 dotnet test --filter FullyQualifiedName~InputGuardFuzzTests`; with a seed set, the property runs only that case. `FUZZ_SECONDS` changes the time each property may run, so `FUZZ_SECONDS=60` gives a longer search before a release. When a seed finds a real fault, fix the guard in its own commit and add the seed's string to the guard's ordinary tests, as `HiddenTextTests` and `ReviewerInputHiddenTextTests` do for the first faults this found.
 
+## Mutation testing
+
+A mutation tool makes small changes to the code, one at a time, and checks that some test fails for each one. Issue #625 ran Stryker.NET once on the citation check and repair in `Verification/`. The result, the way to repeat it and the decision not to run it in CI are in [docs/mutation-testing.md](../mutation-testing.md). Run it by hand before a large change to `Verification/`, and turn what it finds into ordinary tests.
+
 ## Supply-chain checks
 
 OpenSSF Scorecard (`.github/workflows/scorecard.yml`, issue #621) scores the repository's hygiene on every push to master, once a week and when branch protection changes. Its findings appear under Security, Code scanning, and the score is published for the README badge. Every action is pinned by its commit hash with the version in a comment, and every workflow is read-only at the top, so a job that needs more asks for it itself, as the wiki job does. When Scorecard flags something, fix it when the fix is cheap; otherwise write the finding and the reason it is accepted in this section. Accepted today: none yet; the first run on master sets the baseline. Allstar is not set up, because it needs its GitHub app installed on the account.
