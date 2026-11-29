@@ -68,7 +68,7 @@ public sealed partial class ReviewApi
             body.PeerReviewOnly, body.VisualSummaryNote ?? "", userKeys, sources, body.YearFrom, body.YearTo,
             HumanScreeningReview: false, DualScreening: body.DualScreening ?? true, CitationChaining: body.CitationChaining,
             ArtifactKind: kind, SearchStrings: body.SearchStrings, Method: ReviewMethod.SystematicKey,
-            ResearchQuestions: body.ResearchQuestions);
+            ResearchQuestions: body.ResearchQuestions, ArxivCategories: body.ArxivCategories);
         var check = ReviewInputGuard.Check(request);
         problems.AddRange(check.Errors);
         if (problems.Count > 0) return ApiProblems.Invalid("Some fields need a change before the review can start.", problems);

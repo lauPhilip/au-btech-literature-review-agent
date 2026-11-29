@@ -27,6 +27,9 @@ public sealed class StartReviewBody
     /// <summary>Database keys (SourceCatalog). Left out: every database the caller's keys can reach.</summary>
     public List<string>? Databases { get; init; }
 
+    /// <summary>arXiv subject categories, such as cs.SE, that the arXiv search is limited to (at most eight). Left out: all of arXiv.</summary>
+    public List<string>? ArxivCategories { get; init; }
+
     /// <summary>Up to four research questions, answered one by one in the conclusion.</summary>
     public List<string>? ResearchQuestions { get; init; }
 
