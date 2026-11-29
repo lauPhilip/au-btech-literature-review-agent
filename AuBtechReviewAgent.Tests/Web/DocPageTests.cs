@@ -35,8 +35,9 @@ public class DocPageTests
             ["Sections"] = new List<(string Id, string Label)> { ("stored", "What is stored"), ("choices", "Your choices") },
         });
 
-        foreach (var (href, label) in DocPage.Pages)
+        foreach (var (href, label) in DocPage.Pages.Concat(DocPage.GuidePages))
             Assert.Contains($"href=\"{href}\"", html);
+        Assert.Contains(">Guides</p>", html);
         Assert.Single(Regex.Matches(html, "aria-current=\"page\""));
         Assert.Contains("href=\"/privacy\" aria-current=\"page\"", html);
         Assert.Contains("href=\"/privacy#stored\" data-jump-to=\"stored\"", html);
