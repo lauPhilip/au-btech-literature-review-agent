@@ -109,6 +109,7 @@ public partial class Home
     {
         ("Search query", "f-query"), ("Review objective", "f-objective"), ("Research question", "f-questions"),
         ("Inclusion criteria", "f-inclusion"), ("Exclusion criteria", "f-exclusion"), ("Artifact target", "f-directive"),
+        (AuBtechReviewAgent.Components.Dashboard.ArxivCategoriesField.ErrorPrefix, "f-arxiv-categories"),
     };
 
     internal void FocusFirstInvalidField()

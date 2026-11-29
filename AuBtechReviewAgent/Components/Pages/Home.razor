@@ -226,6 +226,7 @@ else
                     @SettingRow("Exclude", ExclusionShown())
                     @SettingRow("Years", runInfo is { YearFrom: > 0 } ? $"{runInfo.YearFrom}–{runInfo.YearTo}" : $"{yearFrom}–{yearTo}")
                     @SettingRow("Sources", string.Join(", ", SourcesShown().Select(AuBtechReviewAgent.SourceCatalog.DisplayNameFor)))
+                    @if (ArxivCategoriesShown() is { Length: > 0 } arxivCodes) { @SettingRow("arXiv categories", arxivCodes) }
                     @SettingRow("Model", ReviewEngine.Llm.Model)
                 </dl>
             </details>
@@ -292,4 +293,4 @@ else
             <dd class="text-heading break-words">@(string.IsNullOrWhiteSpace(value) ? "–" : value)</dd>
         </div>
     };
-}
+}
