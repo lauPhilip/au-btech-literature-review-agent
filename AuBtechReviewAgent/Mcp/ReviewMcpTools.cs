@@ -33,6 +33,7 @@ public sealed class ReviewMcpTools(ReviewApi reviews, IHttpContextAccessor http,
         [Description("First publication year, 0 for no limit.")] int yearFrom = 0,
         [Description("Last publication year, 0 for no limit.")] int yearTo = 0,
         [Description("Databases: arxiv, scopus, ieee, openalex, semanticscholar, crossref. Left out: every one the keys reach.")] string[]? databases = null,
+        [Description("Up to eight arXiv subject categories, such as cs.SE; arXiv is then searched only in them. Left out: all of arXiv.")] string[]? arxivCategories = null,
         [Description("Up to four research questions.")] string[]? researchQuestions = null,
         [Description("The visual summary: concept-map, flowchart, table, bullets, custom or none.")] string? visualSummary = null,
         [Description("True to start even when a field reads like an instruction to the model; the phrases are recorded in the protocol.")] bool acceptFlaggedInput = false)
@@ -43,6 +44,7 @@ public sealed class ReviewMcpTools(ReviewApi reviews, IHttpContextAccessor http,
         {
             SearchWords = searchWords, Inclusion = inclusion, Objective = objective, Exclusion = exclusion,
             SearchStrings = searchStrings?.ToList(), YearFrom = yearFrom, YearTo = yearTo, Databases = databases?.ToList(),
+            ArxivCategories = arxivCategories?.ToList(),
             ResearchQuestions = researchQuestions?.ToList(), VisualSummary = visualSummary, AcceptFlaggedInput = acceptFlaggedInput,
         };
         return Answer(reviews.Start(body, ApiEndpoints.KeysFrom(context.Request),
