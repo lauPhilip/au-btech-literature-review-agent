@@ -117,11 +117,13 @@ var multivocalSearcher = new AuBtechReviewAgent.MultivocalSearcher(reviewEngine.
     reviewEngine.CreateServerSource); // the formal pool: the systematic review's databases, with the server's keys
 builder.Services.AddSingleton(multivocalSearcher); // multivocal grey searches (preview)
 // Inside a run started by the runner, the steps use the run's recording service, so their calls land in llm-calls.json.
-// As in the systematic review, the screenings and citation checks go to Llm:FastModel when one is set.
+// As in the systematic review, the screenings and citation checks go to Llm:FastModel when one is set. Llm:SecondScreenerModel
+// is left out: the multivocal protocol and paper say both screenings are one model (#792).
+var multivocalLlm = llmOptions.WithoutSecondScreener();
 var multivocalChat = () => (Microsoft.SemanticKernel.ChatCompletion.IChatCompletionService?)AuBtechReviewAgent.LlmRecording.Current
-    ?? AuBtechReviewAgent.LlmFactory.CreateForReview(llmOptions, mistralApiKey, runsOptions.MaxConcurrentRuns);
+    ?? AuBtechReviewAgent.LlmFactory.CreateForReview(multivocalLlm, mistralApiKey, runsOptions.MaxConcurrentRuns);
 var multivocalScreener = new AuBtechReviewAgent.MultivocalScreener(reviewEngine.Store, multivocalPlanner, multivocalSearcher,
-    multivocalChat, reviewEngine.Cache, llmOptions.ModelFor("screening"), llmOptions.ParallelismFor("screening"), llmOptions.ModelFor)
+    multivocalChat, reviewEngine.Cache, multivocalLlm.ModelFor("screening"), multivocalLlm.ParallelismFor("screening"), multivocalLlm.ModelFor)
 {
     // The formal pool's seed step: the most-cited included academic sources built out through OpenAlex, as in the systematic review.
     CitationGraph = () => new AuBtechReviewAgent.OpenAlexSource(openSources.ContactEmail, openSources.OpenAlexApiKey),
@@ -152,7 +154,7 @@ var multivocalWriter = new AuBtechReviewAgent.MultivocalWriter(reviewEngine.Stor
 builder.Services.AddSingleton(multivocalWriter); // writing and checking the paper (preview)
 var multivocalRunner = new AuBtechReviewAgent.MultivocalRunner(reviewEngine.Store, multivocalSearcher, multivocalScreener, multivocalQuality,
     multivocalMapper, multivocalExtractor, multivocalSynthesiser, multivocalPages, multivocalWriter,
-    () => AuBtechReviewAgent.LlmFactory.CreateForReview(llmOptions, mistralApiKey, runsOptions.MaxConcurrentRuns), llmOptions.Model)
+    () => AuBtechReviewAgent.LlmFactory.CreateForReview(multivocalLlm, mistralApiKey, runsOptions.MaxConcurrentRuns), llmOptions.Model)
     {
         Coordinator = reviewEngine.Coordinator, // one line for every kind of review
         // The formal pool's references are completed as the systematic review's are.
