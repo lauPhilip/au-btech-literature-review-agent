@@ -178,6 +178,7 @@ public partial class PrismaReviewEngine
                 ArtifactKind = ArtifactKinds.Normalize(request.ArtifactKind),
                 Method = ReviewMethods.Find(request.Method)?.Key ?? ReviewMethod.SystematicKey,
                 SelectedSources = selectedKeys,
+                ArxivCategories = selectedKeys.Contains("arxiv") ? request.ArxivCategories?.ToList() ?? new() : new(),
                 MaxResultsPerSource = request.MaxResultsPerSource,
                 YearFrom = yearFrom,
                 YearTo = yearTo,
@@ -195,7 +196,7 @@ public partial class PrismaReviewEngine
         foreach (var key in selectedKeys)
         {
             if (!availability.TryGetValue(key, out bool ok) || !ok) { ctx.State.UnavailableSources.Add(key); continue; }
-            ctx.Sources.Add(CreateSource(key, activeElsevier, activeIeee, activeScholar));
+            ctx.Sources.Add(CreateSource(key, activeElsevier, activeIeee, activeScholar, ctx.State.ArxivCategories));
         }
 
         Directory.CreateDirectory(ctx.Workspace);

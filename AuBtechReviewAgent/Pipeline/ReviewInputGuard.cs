@@ -188,6 +188,16 @@ public static class ReviewInputGuard
             if (questions.Count > MaxResearchQuestions) errors.Add($"Research questions: there are {questions.Count}; the limit is {MaxResearchQuestions}.");
             cleaned = cleaned with { ResearchQuestions = questions };
         }
+
+        // A category goes into the arXiv query, so a code of another shape is refused, not dropped without a word.
+        if (request.ArxivCategories != null)
+        {
+            foreach (string code in request.ArxivCategories.Where(c => !string.IsNullOrWhiteSpace(c) && !ArxivCategories.IsValid(c)))
+                errors.Add($"arXiv category \"{(code.Length > 30 ? code[..30] + "…" : code)}\" is not an arXiv subject category such as cs.SE or math.CO.");
+            var categories = ArxivCategories.Normalize(request.ArxivCategories);
+            if (categories.Count > ArxivCategories.Max) errors.Add($"There are {categories.Count} arXiv categories; the limit is {ArxivCategories.Max}.");
+            cleaned = cleaned with { ArxivCategories = categories };
+        }
         return new InputCheck(cleaned, errors, flags);
     }
 

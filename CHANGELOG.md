@@ -35,7 +35,7 @@ Version 0.7.0 is in [docs/changelog-0.7.md](docs/changelog-0.7.md), version 0.6.
 
 ### 🌟 Patch highlights
 
-The Decision log on a systematic paper now downloads the run's full ledger as JSON. A server can now choose to call the model in the EU. A systematic paper no longer loses its theme sections when the discussion fails. Citations in the text are now written in one form, such as "[2, 9, 11]" and "Study [9] describes". A systematic paper no longer opens a sentence on a number or writes a theme name with capitals in running text. A book chapter is now cited in its book, not its book series. Otherwise a new systematic run gives the same results as 0.7.0, and a multivocal summary can be worded a little differently.
+The Decision log on a systematic paper now downloads the run's full ledger as JSON. A server can now choose to call the model in the EU. A systematic paper no longer loses its theme sections when the discussion fails. Through the API, an arXiv search can now be kept to the subject categories you name. Citations in the text are now written in one form, such as "[2, 9, 11]" and "Study [9] describes". A systematic paper no longer opens a sentence on a number or writes a theme name with capitals in running text. A book chapter is now cited in its book, not its book series. Otherwise a new systematic run gives the same results as 0.7.0, and a multivocal summary can be worded a little differently.
 
 ### 🔬 Systematic review
 
@@ -134,6 +134,15 @@ The Decision log on a systematic paper now downloads the run's full ledger as JS
 
 - **Decision log**: screened records as RIS ⇒ the run's whole ledger as JSON (ledger.json)
 - The printed paper links to the same file. A multivocal paper still gives its screened sources as RIS.
+
+### 🔍 Search and sources
+
+#### arXiv subject categories
+
+> A search of all of arXiv brought in papers from other fields, and each one cost a screening call.
+
+- **arXiv search**: every field of arXiv ⇒ only the subject categories you name, such as cs.SE or cs.AI, when you set arxivCategories in the API or the MCP tool
+- The protocol and the note under the search strategy table name the categories. A code that is not an arXiv category is refused. The New review form does not show the field yet.
 
 ### 🌐 Site
 

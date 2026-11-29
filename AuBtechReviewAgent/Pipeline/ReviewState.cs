@@ -42,6 +42,9 @@ public class ReviewState
     public List<string> SelectedSources { get; set; } = new();
     public List<string> UnavailableSources { get; set; } = new();
 
+    // The arXiv subject categories the arXiv search was limited to (issue #774); empty when arXiv was not limited or not searched.
+    public List<string> ArxivCategories { get; set; } = new();
+
     // The hard per-source result cap used for this run (PRISMA Item 7 detail).
     public int MaxResultsPerSource { get; set; }
 

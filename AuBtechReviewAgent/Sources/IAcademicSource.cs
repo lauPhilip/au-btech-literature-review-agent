@@ -11,6 +11,12 @@ public interface IAcademicSource
     /// time: this is the only way to show later what a search actually returned on the day.
     /// </summary>
     IReadOnlyList<string> LastRawResponses => Array.Empty<string>();
+
+    /// <summary>
+    /// A limit the source adds to every query on its own (arXiv's subject categories, issue #774), or empty. It is part
+    /// of the search cache's key, so an answer to the same string under another limit is never reused.
+    /// </summary>
+    string SearchScope => "";
 }
 
 /// <summary>Papers linked to one paper by citations, plus the raw responses they came from.</summary>

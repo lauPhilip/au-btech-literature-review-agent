@@ -25,11 +25,11 @@ public partial class PrismaReviewEngine
             });
     }
 
-    /// <summary>The gateway for a SourceCatalog key, with the given keys (or the test hook's fake).</summary>
-    private IAcademicSource CreateSource(string key, string elsevier, string? ieee, string? scholar) =>
+    /// <summary>The gateway for a SourceCatalog key, with the given keys (or the test hook's fake); arXiv is limited to <paramref name="arxivCategories"/>.</summary>
+    private IAcademicSource CreateSource(string key, string elsevier, string? ieee, string? scholar, IReadOnlyList<string>? arxivCategories = null) =>
         SourceFactory?.Invoke(key) ?? key switch
         {
-            "arxiv" => new ArxivSource(),
+            "arxiv" => new ArxivSource(categories: arxivCategories),
             "scopus" => new ElsevierSource(elsevier),
             "ieee" => new IeeeXploreSource(ieee!),
             "openalex" => new OpenAlexSource(OpenSources.ContactEmail, OpenSources.OpenAlexApiKey),
