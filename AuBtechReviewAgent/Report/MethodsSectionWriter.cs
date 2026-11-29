@@ -36,7 +36,8 @@ public static partial class MethodsSectionWriter
         DateTime runDateUtc,
         int identifiedViaCitations = 0,
         bool citationChaining = false,
-        SeedChainingRecord? seeds = null)
+        SeedChainingRecord? seeds = null,
+        IReadOnlyList<string>? arxivCategories = null)
     {
         var sb = new StringBuilder();
         var queried = searchLogs.Select(l => l.SourceName).Distinct().ToList();
@@ -48,6 +49,9 @@ public static partial class MethodsSectionWriter
         else
         {
             sb.Append($"The following sources were searched on {runDateUtc:yyyy-MM-dd} (UTC): {JoinNatural(selectedSourceNames.Except(unavailableSourceNames).ToList())}. ");
+            // The limit is written to the arXiv query by ArxivSource.QueryUrl (issue #774); a run without one keeps its text.
+            if (arxivCategories is { Count: > 0 })
+                sb.Append($"The arXiv search was limited to the subject {(arxivCategories.Count == 1 ? "category" : "categories")} {ArxivCategories.Natural(arxivCategories)}; the other sources were not limited by subject. ");
         }
 
         if (unavailableSourceNames.Count > 0)

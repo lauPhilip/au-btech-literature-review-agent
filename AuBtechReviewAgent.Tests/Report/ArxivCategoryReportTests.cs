@@ -3,7 +3,10 @@ using Xunit;
 
 namespace AuBtechReviewAgent.Tests;
 
-/// <summary>Issue #774: an arXiv category limit is in the protocol and in the note under the search strategy table.</summary>
+/// <summary>
+/// Issue #774: an arXiv category limit is in the protocol and in the note under the search strategy table; issue #789:
+/// and in the methods text (PRISMA item 6).
+/// </summary>
 public class ArxivCategoryReportTests
 {
     private static List<PlatformSearchLog> Logs() => new()
@@ -59,5 +62,27 @@ public class ArxivCategoryReportTests
         string tex = SearchStrategyTable.Latex(Logs(), "tab:A.4", PaperLatex.Escape, 5, 1, arxivCategories: new[] { "cs.SE", "cs.AI" });
 
         Assert.Contains("only in the subject categories cs.SE or cs.AI", tex);
+    }
+
+    [Fact]
+    public void TheMethodsTextNamesTheCategories()
+    {
+        var date = new DateTime(2026, 11, 20);
+        string two = MethodsSectionWriter.InformationSources(new[] { "arXiv", "Crossref" }, Array.Empty<string>(), Logs(), date, arxivCategories: new[] { "cs.SE", "cs.AI" });
+        string one = MethodsSectionWriter.InformationSources(new[] { "arXiv", "Crossref" }, Array.Empty<string>(), Logs(), date, arxivCategories: new[] { "cs.SE" });
+
+        Assert.Contains("searched on 2026-11-20 (UTC): arXiv and Crossref. The arXiv search was limited to the subject categories cs.SE or cs.AI; the other sources were not limited by subject. ", two);
+        Assert.Contains("The arXiv search was limited to the subject category cs.SE; the other sources", one);
+    }
+
+    [Fact]
+    public void WithoutCategoriesTheMethodsTextIsUnchanged()
+    {
+        var date = new DateTime(2026, 11, 20);
+        string before = MethodsSectionWriter.InformationSources(new[] { "arXiv", "Crossref" }, Array.Empty<string>(), Logs(), date);
+        string empty = MethodsSectionWriter.InformationSources(new[] { "arXiv", "Crossref" }, Array.Empty<string>(), Logs(), date, arxivCategories: Array.Empty<string>());
+
+        Assert.Equal(before, empty);
+        Assert.DoesNotContain("subject categor", before);
     }
 }
