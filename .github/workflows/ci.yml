@@ -236,14 +236,15 @@ jobs:
         working-directory: tools/a11y
         env:
           BASE_URL: http://localhost:5038
-          A11Y_PAGES: /,/review,/spec-matrix,/start,/metrics,/about,/model-card,/privacy,/accessibility,/verify,/glossary,/docs/api,/not-found,/design/frame,/design/run,/design/run?state=stopped,/design/run?state=done,/design/report,/design/metrics
-          A11Y_DARK_PAGES: /,/review,/start,/metrics,/about,/model-card,/privacy,/accessibility,/verify,/glossary,/docs/api,/not-found,/design/frame,/design/run,/design/run?state=done,/design/report,/design/metrics
+          A11Y_PAGES: /,/review,/spec-matrix,/start,/metrics,/about,/model-card,/privacy,/accessibility,/verify,/glossary,/guides/verify-ai-citations,/guides/ten-questions,/docs/api,/not-found,/design/frame,/design/run,/design/run?state=stopped,/design/run?state=done,/design/report,/design/metrics
+          A11Y_DARK_PAGES: /,/review,/start,/metrics,/about,/model-card,/privacy,/accessibility,/verify,/glossary,/guides/verify-ai-citations,/guides/ten-questions,/docs/api,/not-found,/design/frame,/design/run,/design/run?state=done,/design/report,/design/metrics
           A11Y_SCREENSHOTS: ${{ github.workspace }}/a11y-screenshots
           PRINT_PAGES: /design/report=3,/about=1
           PRINT_OUT: ${{ github.workspace }}/a11y-screenshots
           CTA_KEYS: ${{ github.workspace }}/cta-keys.json
           CTA_OUT: ${{ github.workspace }}/a11y-screenshots
           FIT_SHOTS: '1'
+          FIT_PAGES: /guides/verify-ai-citations,/guides/ten-questions
           FIT_STRICT: '1'
         run: |
           while [ ! -f "$RUNNER_TEMP/browser.done" ]; do sleep 2; done

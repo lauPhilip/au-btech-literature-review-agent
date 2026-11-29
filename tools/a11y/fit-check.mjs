@@ -79,6 +79,24 @@ for (const viewport of sizes) {
   }
 }
 
+// FIT_PAGES names more pages to photograph with FIT_SHOTS=1 (a comma list), so a pull request that adds a page can
+// show it where it is reviewed: the whole page at 1440 px, with the frame's scrolling <main> released as axe-check.mjs
+// does, and the first screen at 390 px.
+for (const path of (process.env.FIT_PAGES ?? '').split(',').filter(p => shots && p.length > 0)) {
+  const name = path.replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '') || 'home';
+  for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
+    const context = await browser.newContext({ viewport });
+    const page = await context.newPage();
+    await page.goto(base + path, { waitUntil: 'load' });
+    const full = viewport.width === 1440;
+    if (full) await page.addStyleTag({ content: 'html,body,.h-dvh{height:auto!important;overflow:visible!important} #main{overflow:visible!important}' });
+    await page.waitForTimeout(300);
+    const jpeg = await page.screenshot({ type: 'jpeg', quality: 50, fullPage: full });
+    console.log(`FIT-SHOT-BEGIN ${name}-${viewport.width}${full ? '-full' : ''}\n${jpeg.toString('base64')}\nFIT-SHOT-END`);
+    await context.close();
+  }
+}
+
 await browser.close();
 if (failures.length) {
   failures.forEach(f => console.error(f));
