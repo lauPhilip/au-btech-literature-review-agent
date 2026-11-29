@@ -26,15 +26,37 @@ public class ArxivSource : IAcademicSource
     private readonly TimeSpan _spacing;
     private readonly Func<int, TimeSpan>? _backoff;
 
-    /// <summary>Creates the arXiv source; the parameters are only set by tests.</summary>
+    /// <summary>The subject categories the search is limited to (issue #774); empty: every field of arXiv.</summary>
+    public IReadOnlyList<string> Categories { get; }
+
+    /// <summary>The category limit, so a cached answer of a search without it (or with others) is not reused.</summary>
+    public string SearchScope => Categories.Count == 0 ? "" : ArxivCategories.QueryClause(Categories);
+
+    /// <summary>Creates the arXiv source; the parameters other than <paramref name="categories"/> are only set by tests.</summary>
     /// <param name="client">Test hook: the HTTP client (default: the shared OpenSourceHttp client).</param>
     /// <param name="spacing">Minimum time between two arXiv requests (default 3 seconds).</param>
     /// <param name="backoff">Test hook: wait before retry n (default: OpenSourceHttp's 3, 6, 12, 24 seconds).</param>
-    public ArxivSource(HttpClient? client = null, TimeSpan? spacing = null, Func<int, TimeSpan>? backoff = null)
+    /// <param name="categories">arXiv subject categories to limit the search to; codes of another shape are left out.</param>
+    public ArxivSource(HttpClient? client = null, TimeSpan? spacing = null, Func<int, TimeSpan>? backoff = null,
+        IEnumerable<string>? categories = null)
     {
         _client = client;
         _spacing = spacing ?? TimeSpan.FromSeconds(3);
         _backoff = backoff;
+        Categories = ArxivCategories.Normalize(categories);
+    }
+
+    /// <summary>
+    /// The query address. Without categories it is unchanged. With them, the string is put in brackets so the category
+    /// clause limits all of it, not only its last word: (all:string) AND (cat:cs.SE OR cat:cs.AI).
+    /// </summary>
+    public string QueryUrl(string query, int maxResults)
+    {
+        string encodedQuery = Uri.EscapeDataString(query);
+        string search = Categories.Count == 0
+            ? $"all:{encodedQuery}"
+            : $"%28all:{encodedQuery}%29+AND+%28{ArxivCategories.QueryClause(Categories)}%29";
+        return $"https://export.arxiv.org/api/query?search_query={search}&max_results={maxResults}";
     }
 
     /// <summary>One request at a time across the whole app, at least <paramref name="spacing"/> after the previous one.</summary>
@@ -58,8 +80,7 @@ public class ArxivSource : IAcademicSource
     {
         _raw.Clear();
         var papers = new List<AcademicPaper>();
-        string encodedQuery = Uri.EscapeDataString(query);
-        string url = $"https://export.arxiv.org/api/query?search_query=all:{encodedQuery}&max_results={maxResults}";
+        string url = QueryUrl(query, maxResults);
 
         try
         {

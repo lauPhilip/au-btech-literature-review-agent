@@ -216,7 +216,10 @@ public partial class PrismaReviewEngine
 
         List<AcademicPaper> papers = new();
         List<string> raw = new();
-        string cacheKey = ReviewCache.Key("search-v1", source.SourceName, query, perPerspectiveCap.ToString());
+        // The scope is added only when there is one, so the keys of searches without a limit stay as they were.
+        string cacheKey = source.SearchScope is { Length: > 0 } scope
+            ? ReviewCache.Key("search-v1", source.SourceName, query, perPerspectiveCap.ToString(), scope)
+            : ReviewCache.Key("search-v1", source.SourceName, query, perPerspectiveCap.ToString());
         try
         {
             // An entry with papers but no raw answer predates the Scopus and IEEE Xplore fix (#469): search again, so the answer is kept.
