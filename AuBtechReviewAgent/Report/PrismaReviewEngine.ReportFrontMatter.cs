@@ -45,7 +45,8 @@ public partial class PrismaReviewEngine
         string methodsSearch = MethodsSectionWriter.SearchStrategy(query, effectivePerspectives, finalState.MaxResultsPerSource,
             finalState.Stats.DuplicatesRemoved, finalState.Stats.CappedBeyondMaxResults, finalState.YearFrom, finalState.YearTo, finalState.Stats.OutsideDateRange,
             finalState.SearchStringsReviewed, finalState.SearchStringYields);
-        string methodsSelection = MethodsSectionWriter.SelectionProcess(finalState.PeerReviewOnlyToggle, finalState.Stats, finalState.HumanScreeningReviewRequested, finalState.HumanScreeningReviewOutcome, Llm.DisplayNameFor("screening"));
+        string methodsSelection = MethodsSectionWriter.SelectionProcess(finalState.PeerReviewOnlyToggle, finalState.Stats, finalState.HumanScreeningReviewRequested, finalState.HumanScreeningReviewOutcome, Llm.DisplayNameFor("screening"),
+            Llm.DisplayNameFor(LlmOptions.SecondScreeningStage));
         if (ExclusionReasons.Sentence(finalState.Phases.Screening) is { } exclusionSentence)
             methodsSelection += " " + exclusionSentence;
         if (RetractionCheckText.Sentence(finalState.RetractionCheck) is { Length: > 0 } retractionSentence)
