@@ -124,7 +124,7 @@ public static partial class CitationSupportChecker
     }
 
     /// <summary>
-    /// True when the quote (whitespace/case-insensitive, at least 20 characters) occurs in the excerpt as one run of
+    /// True when the quote (whitespace/case-insensitive, at least 15 characters) occurs in the excerpt as one run of
     /// text: not across a sentence end or paragraph break the quote does not have (#606, <see cref="QuoteSpan"/>).
     /// </summary>
     public static bool QuoteOccursIn(string? quote, string? excerpt) => QuoteOccursIn(quote, CanonicalText.Of(excerpt));
