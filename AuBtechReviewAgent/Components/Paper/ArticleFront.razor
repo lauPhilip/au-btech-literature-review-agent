@@ -24,7 +24,14 @@
     </div>
     <p class="af-disclosure" role="note">@ArticleInfo.Disclosure</p>
 
-    <h1 class="af-title">@Info.Title</h1>
+    @if (UnderPageHeading)
+    {
+        <h2 class="af-title">@Info.Title</h2>
+    }
+    else
+    {
+        <h1 class="af-title">@Info.Title</h1>
+    }
     <p class="af-author">@ArticleInfo.Author<sup>*</sup></p>
     <p class="af-note"><sup>*</sup> @Info.BylineNote</p>
 
@@ -110,6 +117,12 @@
 
     /// <summary>Show the front page on screen as well; by default it is on paper only.</summary>
     [Parameter] public bool OnScreen { get; set; }
+
+    /// <summary>
+    /// The page around the report has its own h1, as a gallery version's page has the research question (issue #633),
+    /// so the report's title is a second-level heading there. The text and the look are the same.
+    /// </summary>
+    [Parameter] public bool UnderPageHeading { get; set; }
 
     /// <summary>The id the contents list jumps to for the abstract; null when the page has its own abstract section.</summary>
     [Parameter] public string? AbstractId { get; set; }
