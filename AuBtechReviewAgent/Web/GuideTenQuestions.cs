@@ -61,7 +61,7 @@ public static class GuideTenQuestions
             new("numbers", "9. Does the tool publish how its citations fare?", new[]
             {
                 "A tool can show its best example. Ask for the numbers over all its runs, and whether they include the citations it got wrong.",
-                "Here the [metrics page](/metrics) shows the verdicts of every finished run on this server, with the partly supported and unsupported shares in plain view.",
+                "Here the [citation numbers](/citation-numbers) give the share of each verdict over every finished review on this server, per quarter, with the partly supported and unsupported shares in plain view. The [metrics page](/metrics) shows them run by run.",
             }),
             new("failures", "10. Does it say where it fails?", new[]
             {
