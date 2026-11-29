@@ -7,7 +7,8 @@ namespace AuBtechReviewAgent;
 /// <summary>
 /// The ScholarlyArticle data (schema.org) on a gallery version's page, as the content of a JSON-LD script element. It
 /// is built in code from the version's own figures in entry.json, never by the model: title, the day the run finished,
-/// the version, the DOI when there is one, TraceableAI as author, and the entry it belongs to. "&lt;" is escaped as
+/// the version, the DOI when there is one, TraceableAI as author, and the entry it belongs to. Its name is the page's
+/// title, the research question (GalleryTopic.Heading, issue #633), and its keywords are the themes the card shows. "&lt;" is escaped as
 /// in SiteSeo, so a title can never close the element it sits in.
 /// </summary>
 public static class GalleryStructuredData
@@ -20,7 +21,7 @@ public static class GalleryStructuredData
             ["@context"] = "https://schema.org",
             ["@type"] = "ScholarlyArticle",
             ["headline"] = e.Title,
-            ["name"] = e.Title,
+            ["name"] = GalleryTopic.Heading(e),
             ["datePublished"] = e.CompletedUtc.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
             ["version"] = e.Version.ToString(CultureInfo.InvariantCulture),
             ["url"] = url,
@@ -34,6 +35,7 @@ public static class GalleryStructuredData
                 ["url"] = SiteSeo.Absolute(baseUrl, $"/gallery/{e.Id}"),
             },
         };
+        if (e.Keywords.Count > 0) data["keywords"] = string.Join(", ", e.Keywords);
         if (GalleryDoi.Normalize(e.Doi) is { } doi)
         {
             data["identifier"] = new Dictionary<string, object> { ["@type"] = "PropertyValue", ["propertyID"] = "DOI", ["value"] = doi };
