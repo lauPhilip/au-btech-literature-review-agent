@@ -215,6 +215,7 @@ jobs:
         env:
           CTA_SEED_DIR: ${{ github.workspace }}/AuBtechReviewAgent/WorkspaceStore
           CTA_SEED_KEYS: ${{ github.workspace }}/cta-keys.json
+          CTA_SEED_GALLERY: ${{ github.workspace }}/AuBtechReviewAgent/App_Data/gallery
         run: dotnet test AuBtechReviewAgent.Tests/AuBtechReviewAgent.Tests.csproj --filter "FullyQualifiedName~CtaSeedTests" -nologo -v q
 
       # The app runs without real keys: the checked pages never call the model or the sources.
@@ -244,7 +245,7 @@ jobs:
           CTA_KEYS: ${{ github.workspace }}/cta-keys.json
           CTA_OUT: ${{ github.workspace }}/a11y-screenshots
           FIT_SHOTS: '1'
-          FIT_PAGES: /traceable-literature-review,/citation-numbers
+          FIT_PAGES: /gallery
           FIT_STRICT: '1'
         run: |
           while [ ! -f "$RUNNER_TEMP/browser.done" ]; do sleep 2; done

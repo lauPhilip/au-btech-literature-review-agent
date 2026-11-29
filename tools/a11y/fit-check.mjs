@@ -9,6 +9,7 @@
 //   cd tools/a11y && npm ci && BASE_URL=http://localhost:5038 node fit-check.mjs
 import { chromium } from 'playwright';
 import { gzipSync } from 'node:zlib';
+import { readFileSync } from 'node:fs';
 
 const base = (process.env.BASE_URL ?? 'http://localhost:5038').replace(/\/$/, '');
 const strict = process.env.FIT_STRICT === '1';
@@ -80,9 +81,15 @@ for (const viewport of sizes) {
 }
 
 // FIT_PAGES names more pages to photograph with FIT_SHOTS=1 (a comma list), so a pull request that adds a page can
-// show it where it is reviewed: the whole page at 1440 px, with the frame's scrolling <main> released as axe-check.mjs
-// does, and the first screen at 390 px.
-for (const path of (process.env.FIT_PAGES ?? '').split(',').filter(p => shots && p.length > 0)) {
+// show it where it is reviewed: the page at 1440 px, with the frame's scrolling <main> released as axe-check.mjs
+// does and at most 3200 px of it, and the first screen at 390 px. The gallery entry CtaSeedTests adds (CTA_KEYS,
+// systematic.gallery) is photographed too, so a change to the gallery's pages can be seen.
+const extraPages = (process.env.FIT_PAGES ?? '').split(',').filter(p => p.length > 0);
+try {
+  const seeded = JSON.parse(readFileSync(process.env.CTA_KEYS ?? '', 'utf8'));
+  if (seeded.systematic?.gallery) extraPages.push(`/gallery/${seeded.systematic.gallery}`);
+} catch { /* no seeded runs: nothing more to photograph */ }
+for (const path of extraPages.filter(() => shots)) {
   const name = path.replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '') || 'home';
   for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
     const context = await browser.newContext({ viewport });
@@ -91,7 +98,8 @@ for (const path of (process.env.FIT_PAGES ?? '').split(',').filter(p => shots &&
     const full = viewport.width === 1440;
     if (full) await page.addStyleTag({ content: 'html,body,.h-dvh{height:auto!important;overflow:visible!important} #main{overflow:visible!important}' });
     await page.waitForTimeout(300);
-    const jpeg = await page.screenshot({ type: 'jpeg', quality: 50, fullPage: full });
+    const height = full ? Math.min(3200, await page.evaluate(() => document.documentElement.scrollHeight)) : viewport.height;
+    const jpeg = await page.screenshot({ type: 'jpeg', quality: 50, fullPage: full, clip: { x: 0, y: 0, width: viewport.width, height } });
     console.log(`FIT-SHOT-BEGIN ${name}-${viewport.width}${full ? '-full' : ''}\n${jpeg.toString('base64')}\nFIT-SHOT-END`);
     await context.close();
   }
