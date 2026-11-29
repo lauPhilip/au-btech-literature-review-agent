@@ -62,8 +62,10 @@ for (const viewport of sizes) {
       const field = page.locator('#f-arxiv-categories');
       await field.fill('cs.se, cs.AI', wait);
       await field.scrollIntoViewIfNeeded(wait);
-      const help = (await page.locator('#h-arxiv-categories').textContent(wait)) ?? '';
-      if (!help.includes('arXiv is searched only in cs.SE or cs.AI')) failures.push(`${label}: the arXiv categories help says "${help.trim()}"`);
+      // The help line is rendered by the server after each key, so wait for it rather than read it at once.
+      const named = await page.waitForFunction(() => (document.querySelector('#h-arxiv-categories')?.textContent ?? '')
+        .includes('arXiv is searched only in cs.SE or cs.AI'), null, wait).then(() => true, () => false);
+      if (!named) failures.push(`${label}: the arXiv categories help does not name cs.SE and cs.AI`);
       if (shots) {
         const jpeg = await page.screenshot({ type: 'jpeg', quality: 70 });
         console.log(`FIT-SHOT-BEGIN 1440x900-arxiv-categories\n${jpeg.toString('base64')}\nFIT-SHOT-END`);
