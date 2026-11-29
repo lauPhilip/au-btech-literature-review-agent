@@ -258,7 +258,8 @@ public partial class PrismaReviewEngine
             CoverageSummary = coverage.Sentence,
             DiscussionItem = string.IsNullOrWhiteSpace(cleanDiscussionValidated) && useThematic ? DiscussionUnwrittenText : cleanDiscussionValidated,
             EvidenceLimitationsItem = closing == null ? "" : textOf["evidenceLimitationsItem"],
-            ReviewLimitationsItem = (MethodsSectionWriter.ReviewProcessLimitations(finalState, Llm.DisplayNameFor("screening"), Llm.DisplayName) + " " +
+            ReviewLimitationsItem = (MethodsSectionWriter.ReviewProcessLimitations(finalState, Llm.DisplayNameFor("screening"), Llm.DisplayName,
+                Llm.DisplayNameFor(LlmOptions.SecondScreeningStage)) + " " +
                 SearchAdequacy.LimitationSentence(finalState)).Trim(),
             ImplicationsItem = closing == null ? "" : textOf["implicationsItem"],
             FutureResearchItem = closing == null ? "" : textOf["futureResearchItem"],
