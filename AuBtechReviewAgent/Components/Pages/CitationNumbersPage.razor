@@ -1,0 +1,117 @@
+@page "/citation-numbers"
+@layout AppLayout
+@inject AuBtechReviewAgent.RunMetricsStore Store
+
+@* The site's own citation numbers (issue #620): the final verdicts of every finished systematic review on this server,
+   in total, per quarter and by model, computed in code from the metrics store each time the page is asked for
+   (Web/CitationNumbers.cs). The words are in Web/CitationNumbersText.cs. With no runs the page says so plainly. *@
+
+<SeoHead Title="@Text.Title" Path="@Text.Path" Description="@Text.Description" />
+
+<DocPage Current="@Text.Path" Sections="@AuBtechReviewAgent.Components.Layout.GuideBody.SectionsOf(Text)" Eyebrow="@Text.Eyebrow" Title="@Text.Title" Wide="true">
+    <Lead>@Text.Lead</Lead>
+    <ChildContent>
+        <AuBtechReviewAgent.Components.Layout.GuideBody Page="Text">
+            <After Context="id">
+                @if (id == AuBtechReviewAgent.CitationNumbersText.TotalId)
+                {
+                    if (summary.IsEmpty)
+                    {
+                        <p class="mt-4 border border-line bg-soft p-4 text-ink" data-numbers-empty>@AuBtechReviewAgent.CitationNumbersText.Empty</p>
+                    }
+                    else
+                    {
+                        var total = summary.Total;
+                        <dl class="mt-5 grid grid-cols-1 gap-5 border border-line bg-page p-6 text-sm sm:grid-cols-3" data-numbers-total>
+                            <div><dt class="text-muted">Reviews finished</dt><dd class="mt-1 font-display text-2xl font-semibold text-heading">@total.Runs</dd></div>
+                            <div><dt class="text-muted">Studies included</dt><dd class="mt-1 font-display text-2xl font-semibold text-heading">@total.Studies</dd></div>
+                            <div><dt class="text-muted">Citations checked</dt><dd class="mt-1 font-display text-2xl font-semibold text-heading">@total.Citations.Total</dd></div>
+                        </dl>
+                        @VerdictTable(total)
+                        if (total.Removed > 0)
+                        {
+                            <p class="mt-3 text-sm text-muted" data-numbers-removed>Not in the table: @total.Removed @(total.Removed == 1 ? "citation" : "citations") removed by the repair because no source backed @(total.Removed == 1 ? "it" : "them").</p>
+                        }
+                    }
+                }
+                else if (id == AuBtechReviewAgent.CitationNumbersText.QuartersId && !summary.IsEmpty)
+                {
+                    @QuarterTable(summary.Quarters)
+                }
+                else if (id == AuBtechReviewAgent.CitationNumbersText.ModelsId && !summary.IsEmpty)
+                {
+                    <ul class="mt-4 divide-y divide-line border-y border-line" data-numbers-models>
+                        @foreach (var (model, runs) in summary.Total.Models)
+                        {
+                            <li class="flex items-baseline justify-between gap-4 py-3"><span class="break-all text-heading">@model</span><span class="whitespace-nowrap text-muted">@runs @(runs == 1 ? "review" : "reviews")</span></li>
+                        }
+                    </ul>
+                }
+            </After>
+        </AuBtechReviewAgent.Components.Layout.GuideBody>
+    </ChildContent>
+</DocPage>
+
+@code {
+    private static AuBtechReviewAgent.Guides.Page Text => AuBtechReviewAgent.CitationNumbersText.Page;
+
+    private AuBtechReviewAgent.CitationNumbers.Summary summary = AuBtechReviewAgent.CitationNumbers.From(Array.Empty<AuBtechReviewAgent.RunMetrics>());
+
+    private const string Th = "px-4 py-3 text-left font-medium";
+    private const string Td = "px-4 py-3 text-right tabular-nums";
+
+    /// <summary>Every verdict with its count and share of the citations checked; the partly supported row is always there.</summary>
+    private static RenderFragment VerdictTable(AuBtechReviewAgent.CitationNumbers.Period period) => __builder =>
+    {
+        <div class="mt-5 overflow-x-auto border border-line bg-page" tabindex="0" role="region" aria-labelledby="total-title">
+            <table class="w-full min-w-[420px] text-sm" data-numbers-verdicts>
+                <caption class="sr-only">The final verdict of every citation in every finished review</caption>
+                <thead class="bg-soft text-muted">
+                    <tr><th scope="col" class="@Th">Verdict</th><th scope="col" class="@Th text-right">Citations</th><th scope="col" class="@Th text-right">Share</th></tr>
+                </thead>
+                <tbody class="divide-y divide-line text-ink">
+                    @foreach (var (name, count) in AuBtechReviewAgent.CitationNumbers.Verdicts)
+                    {
+                        int n = count(period.Citations);
+                        <tr><th scope="row" class="px-4 py-3 text-left font-medium text-heading">@name</th><td class="@Td">@n</td><td class="@Td">@AuBtechReviewAgent.CitationNumbers.Percent(n, period.Citations.Total)</td></tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    };
+
+    /// <summary>One row per quarter, newest first: reviews, studies, citations and the share of each verdict.</summary>
+    private static RenderFragment QuarterTable(IReadOnlyList<AuBtechReviewAgent.CitationNumbers.Period> quarters) => __builder =>
+    {
+        <div class="mt-5 overflow-x-auto border border-line bg-page" tabindex="0" role="region" aria-labelledby="quarters-title">
+            <table class="w-full min-w-[760px] text-sm" data-numbers-quarters>
+                <caption class="sr-only">The share of each verdict per quarter</caption>
+                <thead class="bg-soft text-muted">
+                    <tr>
+                        <th scope="col" class="@Th">Quarter</th><th scope="col" class="@Th text-right">Reviews</th><th scope="col" class="@Th text-right">Studies</th><th scope="col" class="@Th text-right">Citations</th>
+                        @foreach (var (name, _) in AuBtechReviewAgent.CitationNumbers.Verdicts)
+                        {
+                            <th scope="col" class="@Th text-right">@name</th>
+                        }
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-line text-ink">
+                    @foreach (var quarter in quarters)
+                    {
+                        var q = quarter;
+                        <tr>
+                            <th scope="row" class="px-4 py-3 text-left font-medium text-heading whitespace-nowrap">@q.Label</th>
+                            <td class="@Td">@q.Runs</td><td class="@Td">@q.Studies</td><td class="@Td">@q.Citations.Total</td>
+                            @foreach (var (_, count) in AuBtechReviewAgent.CitationNumbers.Verdicts)
+                            {
+                                <td class="@Td">@AuBtechReviewAgent.CitationNumbers.Percent(count(q.Citations), q.Citations.Total)</td>
+                            }
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    };
+
+    protected override void OnInitialized() => summary = AuBtechReviewAgent.CitationNumbers.From(Store.ReadAll(multivocal: false));
+}

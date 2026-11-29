@@ -1,0 +1,18 @@
+@page "/traceable-literature-review"
+@layout AppLayout
+
+@* What a traceable literature review is (issue #630), held as data in Web/TraceableReview.cs and drawn like the
+   guides. Rendered once on the server. *@
+
+<SeoHead Title="@Page.Title" Path="@Page.Path" Description="@Page.Description" />
+
+<DocPage Current="@Page.Path" Sections="@AuBtechReviewAgent.Components.Layout.GuideBody.SectionsOf(Page)" Eyebrow="@Page.Eyebrow" Title="@Page.Title">
+    <Lead>@Page.Lead</Lead>
+    <ChildContent>
+        <AuBtechReviewAgent.Components.Layout.GuideBody Page="Page" />
+    </ChildContent>
+</DocPage>
+
+@code {
+    private static AuBtechReviewAgent.Guides.Page Page => AuBtechReviewAgent.TraceableReview.Page;
+}
