@@ -46,4 +46,7 @@ public class UiStateContainer
     // Source gateways ticked in the dashboard (keys from SourceCatalog). All are ticked by default;
     // ones without an API key are shown greyed out and skipped.
     public HashSet<string> SelectedSources { get; set; } = new(SourceCatalog.AllKeys, StringComparer.OrdinalIgnoreCase);
+
+    // The arXiv categories as typed ("cs.SE, cs.AI"); split with ArxivCategories.Split and sent only when arXiv is ticked.
+    public string ArxivCategoriesText { get; set; } = "";
 }

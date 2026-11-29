@@ -83,6 +83,10 @@
                     }
                 </div>
             </div>
+            @if (State.SelectedSources.Contains("arxiv") && IsAvailable("arxiv"))
+            {
+                <ArxivCategoriesField InputCheck="InputCheck" Busy="Busy" OnChanged="Changed" />
+            }
         </fieldset>
 
         <fieldset class="space-y-2">
