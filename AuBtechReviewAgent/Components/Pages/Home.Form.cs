@@ -109,6 +109,7 @@ public partial class Home
     {
         ("Search query", "f-query"), ("Review objective", "f-objective"), ("Research question", "f-questions"),
         ("Inclusion criteria", "f-inclusion"), ("Exclusion criteria", "f-exclusion"), ("Artifact target", "f-directive"),
+        (AuBtechReviewAgent.Components.Dashboard.ArxivCategoriesField.ErrorPrefix, "f-arxiv-categories"),
     };
 
     internal void FocusFirstInvalidField()
@@ -125,6 +126,10 @@ public partial class Home
         }
     }
 
+    /// <summary>Advanced options open by themselves when the arXiv categories, which live there, have a problem.</summary>
+    internal bool AdvancedForced() =>
+        AuBtechReviewAgent.Components.Dashboard.FieldHelp.Invalid(inputCheck, AuBtechReviewAgent.Components.Dashboard.ArxivCategoriesField.ErrorPrefix) != null;
+
     internal string AdvancedSummary()
     {
         var on = new List<string>();
@@ -132,6 +137,8 @@ public partial class Home
         if (State.CitationChaining) on.Add("chaining");
         if (State.ReviewScreeningFirst) on.Add("your check");
         if (requirePeerReview) on.Add("peer-reviewed");
+        var arxiv = AuBtechReviewAgent.ArxivCategories.Normalize(ArxivCategoriesSent());
+        if (arxiv.Count > 0) on.Add("arXiv: " + string.Join(", ", arxiv));
         return on.Count == 0 ? $"{maxResults} per source" : $"{string.Join(", ", on)} · {maxResults} per source";
     }
 

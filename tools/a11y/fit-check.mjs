@@ -55,6 +55,22 @@ for (const viewport of sizes) {
       const jpeg = await page.screenshot({ type: 'jpeg', quality: 55 });
       console.log(`FIT-SHOT-BEGIN ${viewport.width}x${viewport.height}-${example ? 'example' : 'empty'}\n${jpeg.toString('base64')}\nFIT-SHOT-END`);
     }
+    // The arXiv categories live folded in Advanced options (issue #787): open it, type two codes and check the help
+    // line names them. With FIT_SHOTS=1 the open panel is shown too.
+    if (example && viewport.width === 1440) {
+      await page.locator('summary', { hasText: 'Advanced options' }).click(wait);
+      const field = page.locator('#f-arxiv-categories');
+      await field.fill('cs.se, cs.AI', wait);
+      await field.scrollIntoViewIfNeeded(wait);
+      // The help line is rendered by the server after each key, so wait for it rather than read it at once.
+      const named = await page.waitForFunction(() => (document.querySelector('#h-arxiv-categories')?.textContent ?? '')
+        .includes('arXiv is searched only in cs.SE or cs.AI'), null, wait).then(() => true, () => false);
+      if (!named) failures.push(`${label}: the arXiv categories help does not name cs.SE and cs.AI`);
+      if (shots) {
+        const jpeg = await page.screenshot({ type: 'jpeg', quality: 70 });
+        console.log(`FIT-SHOT-BEGIN 1440x900-arxiv-categories\n${jpeg.toString('base64')}\nFIT-SHOT-END`);
+      }
+    }
     if (dumpHtml && example) {
       const html = gzipSync(Buffer.from(await page.content())).toString('base64');
       console.log(`FIT-HTML-BEGIN ${viewport.width}x${viewport.height}\n${html}\nFIT-HTML-END`);

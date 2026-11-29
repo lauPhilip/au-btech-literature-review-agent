@@ -68,6 +68,19 @@ public partial class Home
         : runInfo == null && !string.IsNullOrWhiteSpace(reviewObjective) ? reviewObjective
         : runInfo?.SearchQuery ?? searchQuery;
 
+    /// <summary>The typed arXiv categories, or null when arXiv is not ticked or the field is empty (all of arXiv).</summary>
+    internal List<string>? ArxivCategoriesSent()
+    {
+        if (!State.SelectedSources.Contains("arxiv")) return null;
+        var codes = AuBtechReviewAgent.ArxivCategories.Split(State.ArxivCategoriesText);
+        return codes.Count == 0 ? null : codes;
+    }
+
+    /// <summary>The arXiv categories of the run shown, or of the form, for "What you asked"; empty when arXiv was not limited.</summary>
+    internal string ArxivCategoriesShown() => string.Join(", ", runInfo != null
+        ? runInfo.ArxivCategories ?? new List<string>()
+        : AuBtechReviewAgent.ArxivCategories.Normalize(ArxivCategoriesSent()));
+
     internal List<string> SourcesShown() => runInfo?.SelectedSources ?? State.SelectedSources.ToList();
 
     internal async Task StartReviewProcess()
@@ -78,7 +91,8 @@ public partial class Home
         // instruction-like phrases must be confirmed once (they are then recorded in the protocol).
         var draft = new AuBtechReviewAgent.ReviewRequest(searchQuery, reviewObjective, inclusionCriteria, exclusionCriteria, maxResults,
             SynthesisDirective: synthesisTargetDirective, ArtifactKind: State.ArtifactKind, SearchStrings: reviewedSearchStrings,
-            Method: ReviewMethod.Key, ResearchQuestions: AuBtechReviewAgent.ReviewInputGuard.ResearchQuestionLines(researchQuestionsText));
+            Method: ReviewMethod.Key, ResearchQuestions: AuBtechReviewAgent.ReviewInputGuard.ResearchQuestionLines(researchQuestionsText),
+            ArxivCategories: ArxivCategoriesSent());
         inputCheck = AuBtechReviewAgent.ReviewInputGuard.Check(draft);
         if (!inputCheck.IsValid)
         {
@@ -183,7 +197,7 @@ public partial class Home
                 requirePeerReview, draft.SynthesisDirective, sessionKeys, runSources, yearFrom, yearTo, State.ReviewScreeningFirst,
                 DualScreening: State.DualScreening, CitationChaining: State.CitationChaining, ArtifactKind: State.ArtifactKind,
                 SearchStrings: draft.SearchStrings, Method: ReviewMethod.Key,
-                ResearchQuestions: draft.ResearchQuestions);
+                ResearchQuestions: draft.ResearchQuestions, ArxivCategories: draft.ArxivCategories);
 
             Subscribe();
 
