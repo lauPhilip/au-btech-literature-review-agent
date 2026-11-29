@@ -28,6 +28,7 @@ The body of a start holds the New review form's fields as JSON. Only `searchWord
 | `inclusion`, `exclusion` | The eligibility criteria |
 | `yearFrom`, `yearTo` | Publication years, 0 for no limit |
 | `databases` | Keys from `SourceCatalog`: `arxiv`, `scopus`, `ieee`, `openalex`, `semanticscholar`, `crossref`; left out, every database the keys can reach |
+| `arxivCategories` | Up to eight arXiv subject categories, such as `cs.SE`; arXiv is then searched only in them, and the protocol says so. A code of another shape is refused |
 | `researchQuestions` | Up to four questions, answered one by one in the conclusion |
 | `visualSummary`, `visualSummaryNote` | The artifact (`concept-map`, `flowchart`, `table`, `bullets`, `custom` or `none`) and what it should show |
 | `maxResultsPerSource` | 1 to 50, default 5 |
