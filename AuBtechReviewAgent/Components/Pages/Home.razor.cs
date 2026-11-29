@@ -107,7 +107,7 @@ public partial class Home
     internal string? pendingFocus;
 
     /// <summary>The fields that live in the criteria panel rather than in the composer.</summary>
-    internal static readonly HashSet<string> CriteriaFields = new() { "f-inclusion", "f-exclusion", "f-sources", "f-directive" };
+    internal static readonly HashSet<string> CriteriaFields = new() { "f-inclusion", "f-exclusion", "f-sources", "f-arxiv-categories", "f-directive" };
 
     // ── Tab title, notifications and the remembered draft (speed and feel) ─────────────────────────────
 

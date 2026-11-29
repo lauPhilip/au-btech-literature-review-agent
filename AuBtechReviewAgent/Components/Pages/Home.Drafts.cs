@@ -11,7 +11,8 @@ public partial class Home
     internal sealed record Draft(
         string Query, string Objective, string Inclusion, string Exclusion, int YearFrom, int YearTo,
         string ArtifactKind, string Directive, List<string> Sources, bool Dual, bool Chaining, bool Check, bool PeerReviewed,
-        int MaxResults, DateTime SavedUtc, List<string>? SearchStrings = null, string? ResearchQuestions = null);
+        int MaxResults, DateTime SavedUtc, List<string>? SearchStrings = null, string? ResearchQuestions = null,
+        string? ArxivCategories = null);
 
     internal bool FormIsEmpty() =>
         string.IsNullOrWhiteSpace(searchQuery) && string.IsNullOrWhiteSpace(reviewObjective)
@@ -21,7 +22,7 @@ public partial class Home
     internal Draft CurrentDraft() => new(searchQuery, reviewObjective, inclusionCriteria, exclusionCriteria,
         yearFrom, yearTo, State.ArtifactKind, synthesisTargetDirective, State.SelectedSources.OrderBy(x => x, StringComparer.Ordinal).ToList(),
         State.DualScreening, State.CitationChaining, State.ReviewScreeningFirst, requirePeerReview, maxResults, DateTime.MinValue,
-        reviewedSearchStrings?.ToList(), researchQuestionsText);
+        reviewedSearchStrings?.ToList(), researchQuestionsText, State.ArxivCategoriesText);
 
     // The draft without its timestamp, to tell whether anything changed since the last save.
     internal string DraftFingerprint() => JsonSerializer.Serialize(CurrentDraft());
@@ -57,6 +58,7 @@ public partial class Home
             searchQuery = draft.Query; reviewObjective = draft.Objective;
             inclusionCriteria = draft.Inclusion; exclusionCriteria = draft.Exclusion;
             researchQuestionsText = draft.ResearchQuestions ?? "";
+            State.ArxivCategoriesText = draft.ArxivCategories ?? "";
             if (draft.YearFrom > 0) yearFrom = draft.YearFrom;
             if (draft.YearTo > 0) yearTo = draft.YearTo;
             State.ArtifactKind = AuBtechReviewAgent.ArtifactKinds.Normalize(draft.ArtifactKind);
@@ -82,7 +84,7 @@ public partial class Home
 
     internal async Task StartEmpty()
     {
-        searchQuery = reviewObjective = inclusionCriteria = exclusionCriteria = researchQuestionsText = "";
+        searchQuery = reviewObjective = inclusionCriteria = exclusionCriteria = researchQuestionsText = State.ArxivCategoriesText = "";
         reviewedSearchStrings = null;
         synthesisTargetDirective = AuBtechReviewAgent.ArtifactKinds.DefaultInstruction(State.ArtifactKind);
         prefillNotice = null;
@@ -135,6 +137,7 @@ public partial class Home
         State.CitationChaining = old.CitationChainingRequested;
         State.ReviewScreeningFirst = old.HumanScreeningReviewRequested;
         if (old.SelectedSources.Count > 0) State.SelectedSources = new HashSet<string>(old.SelectedSources, StringComparer.OrdinalIgnoreCase);
+        State.ArxivCategoriesText = string.Join(", ", old.ArxivCategories ?? new List<string>());
         if (old.MaxResultsPerSource > 0) maxResults = old.MaxResultsPerSource;
         prefillNotice = string.IsNullOrWhiteSpace(old.ReviewObjective)
             ? "The query and options were copied from the earlier run. Runs made before this feature did not store the objective and criteria; copy them from that run's protocol."
