@@ -1,0 +1,45 @@
+@* The arXiv subject categories (issue #787), in Advanced options and shown only while arXiv is ticked: a row under the
+   database chips would push New review past one laptop screen (tools/a11y/fit-check.mjs). The codes are typed as one
+   line, split by ArxivCategories.Split when the run starts; the input guard checks them, and its errors start with
+   "arXiv categor", so the field is marked, Advanced options opens and the field gets focus. Empty searches all of arXiv. *@
+
+@if (Available && State.SelectedSources.Contains("arxiv"))
+{
+<div>
+    <label for="f-arxiv-categories" class="ui-label">arXiv categories <span class="font-normal text-muted">(optional)</span></label>
+    <input id="f-arxiv-categories" type="text" aria-describedby="h-arxiv-categories" aria-invalid="@FieldHelp.Invalid(InputCheck, ErrorPrefix)"
+           maxlength="@MaxLength" disabled="@Busy" autocomplete="off" spellcheck="false"
+           @bind="State.ArxivCategoriesText" @bind:event="oninput" @bind:after="Changed"
+           placeholder="e.g. cs.SE, cs.AI" class="ui-input" />
+    <FieldHelp Id="h-arxiv-categories" Text="@HelpText()" Value="@State.ArxivCategoriesText" Max="MaxLength" />
+</div>
+}
+
+@code {
+    [Inject] private UiStateContainer State { get; set; } = default!;
+
+    /// <summary>True when arXiv can be searched here (it needs no key, so only a server without it says false).</summary>
+    [Parameter] public bool Available { get; set; }
+    [Parameter] public AuBtechReviewAgent.InputCheck? InputCheck { get; set; }
+    [Parameter] public bool Busy { get; set; }
+    [Parameter] public EventCallback OnChanged { get; set; }
+
+    /// <summary>Every input-guard error about the categories starts with this.</summary>
+    public const string ErrorPrefix = "arXiv categor";
+
+    // Eight codes of at most 30 characters, with a separator each.
+    private const int MaxLength = AuBtechReviewAgent.ArxivCategories.Max * 32;
+
+    private Task Changed() => OnChanged.InvokeAsync();
+
+    /// <summary>What the field does now: all of arXiv while it is empty, else the categories it will send.</summary>
+    public static string Help(string? text)
+    {
+        var codes = AuBtechReviewAgent.ArxivCategories.Normalize(AuBtechReviewAgent.ArxivCategories.Split(text));
+        return codes.Count == 0
+            ? $"Empty searches all of arXiv. Codes such as cs.SE, separated by commas; at most {AuBtechReviewAgent.ArxivCategories.Max}."
+            : $"arXiv is searched only in {AuBtechReviewAgent.ArxivCategories.Natural(codes)}. The other databases are not limited.";
+    }
+
+    private string HelpText() => Help(State.ArxivCategoriesText);
+}

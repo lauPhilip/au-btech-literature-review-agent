@@ -195,7 +195,7 @@ public static class ReviewInputGuard
             foreach (string code in request.ArxivCategories.Where(c => !string.IsNullOrWhiteSpace(c) && !ArxivCategories.IsValid(c)))
                 errors.Add($"arXiv category \"{(code.Length > 30 ? code[..30] + "…" : code)}\" is not an arXiv subject category such as cs.SE or math.CO.");
             var categories = ArxivCategories.Normalize(request.ArxivCategories);
-            if (categories.Count > ArxivCategories.Max) errors.Add($"There are {categories.Count} arXiv categories; the limit is {ArxivCategories.Max}.");
+            if (categories.Count > ArxivCategories.Max) errors.Add($"arXiv categories: there are {categories.Count}; the limit is {ArxivCategories.Max}.");
             cleaned = cleaned with { ArxivCategories = categories };
         }
         return new InputCheck(cleaned, errors, flags);
