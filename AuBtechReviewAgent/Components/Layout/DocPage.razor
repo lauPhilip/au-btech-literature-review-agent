@@ -2,34 +2,24 @@
    archive and the accessibility statement (issue #544). From 1024 px a 240 px side list of the trust pages sticks to the left, with the current page's sections
    indented under it; the page itself is one reading card. A section link jumps inside the content area through
    data-jump-to (wwwroot/js/review-output.js), because the page has <base href="/">. On a phone the side list is hidden.
-   With the API switched on (ApiSwitch), its documentation page is listed last. *@
+   With the API switched on (ApiSwitch), its documentation page is listed last. The guides (issue #614) follow
+   under their own heading. *@
 @inject IServiceProvider Services
 
 <div class="mx-auto w-full max-w-[1600px] px-[clamp(16px,3vw,40px)] py-6 sm:py-10">
     <div class="grid grid-cols-1 items-start gap-8 lg:grid-cols-[240px_minmax(0,1fr)]">
         <nav aria-label="About TraceableAI" class="sticky top-6 max-lg:hidden print:hidden">
             <ul class="space-y-0.5 border-l border-line">
-                @foreach (var (href, label) in Shown)
+                @foreach (var link in Shown)
                 {
-                    var pageHref = href;
-                    bool current = pageHref == Current;
-                    <li>
-                        <a href="@pageHref" aria-current="@(current ? "page" : null)"
-                           class="-ml-px block border-l-2 py-2 pl-3 pr-2 text-sm leading-snug @(current ? "border-heading bg-active font-semibold text-heading" : "border-transparent text-muted hover:border-line-field hover:text-heading")">@label</a>
-                        @if (current && Sections.Count > 0)
-                        {
-                            <ul class="pb-1">
-                                @foreach (var (id, sectionLabel) in Sections)
-                                {
-                                    var sectionId = id;
-                                    <li>
-                                        <a href="@($"{Current}#{sectionId}")" data-jump-to="@sectionId"
-                                           class="-ml-px block border-l-2 border-transparent py-1.5 pl-6 pr-2 text-[13px] leading-snug text-muted hover:border-line-field hover:text-heading">@sectionLabel</a>
-                                    </li>
-                                }
-                            </ul>
-                        }
-                    </li>
+                    @Item(link)
+                }
+            </ul>
+            <p class="mt-6 pb-2 font-display text-xs font-semibold uppercase tracking-[0.14em] text-muted">Guides</p>
+            <ul class="space-y-0.5 border-l border-line">
+                @foreach (var link in GuidePages)
+                {
+                    @Item(link)
                 }
             </ul>
         </nav>
@@ -62,7 +52,34 @@
             ? Pages.Append((AuBtechReviewAgent.ApiSwitch.DocsPath, AuBtechReviewAgent.ApiSwitch.DocsLabel))
             : Pages;
 
-    /// <summary>The address of this page, one of <see cref="Pages"/>.</summary>
+    /// <summary>One page in the side list, with the current page's sections indented under it.</summary>
+    private RenderFragment Item((string Href, string Label) link) => __builder =>
+    {
+        var pageHref = link.Href;
+        bool current = pageHref == Current;
+        <li>
+            <a href="@pageHref" aria-current="@(current ? "page" : null)"
+               class="-ml-px block border-l-2 py-2 pl-3 pr-2 text-sm leading-snug @(current ? "border-heading bg-active font-semibold text-heading" : "border-transparent text-muted hover:border-line-field hover:text-heading")">@link.Label</a>
+            @if (current && Sections.Count > 0)
+            {
+                <ul class="pb-1">
+                    @foreach (var (id, sectionLabel) in Sections)
+                    {
+                        var sectionId = id;
+                        <li>
+                            <a href="@($"{Current}#{sectionId}")" data-jump-to="@sectionId"
+                               class="-ml-px block border-l-2 border-transparent py-1.5 pl-6 pr-2 text-[13px] leading-snug text-muted hover:border-line-field hover:text-heading">@sectionLabel</a>
+                        </li>
+                    }
+                </ul>
+            }
+        </li>
+    };
+
+    /// <summary>The guides (Web/Guide.cs), listed under the trust pages.</summary>
+    public static IEnumerable<(string Href, string Label)> GuidePages => AuBtechReviewAgent.Guides.All.Select(g => (g.Path, g.Label));
+
+    /// <summary>The address of this page, one of <see cref="Pages"/> or <see cref="GuidePages"/>.</summary>
     [Parameter, EditorRequired] public string Current { get; set; } = "";
 
     /// <summary>The page's sections (id, label), listed under it in the side list.</summary>

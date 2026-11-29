@@ -1,0 +1,60 @@
+@page "/guides/{Slug}"
+@layout AppLayout
+@inject AuBtechReviewAgent.GalleryStore Store
+@inject AuBtechReviewAgent.ReviewModulesOptions ModuleOptions
+@inject NavigationManager Nav
+
+@* The method guides (issue #614), each held as data in Web/ (Web/Guide.cs lists them). The guide on verifying AI
+   citations ends with its three checks as they went for one gallery review (Web/GuideExample.cs), or says plainly
+   that the gallery has none yet. Nothing here is live: the page is rendered once on the server. *@
+
+@if (guide != null)
+{
+    <SeoHead Title="@guide.Title" Path="@guide.Path" Description="@guide.Description" />
+
+    <DocPage Current="@guide.Path" Sections="@AuBtechReviewAgent.Components.Layout.GuideBody.SectionsOf(guide)" Eyebrow="@guide.Eyebrow" Title="@guide.Title">
+        <Lead>@guide.Lead</Lead>
+        <ChildContent>
+            <AuBtechReviewAgent.Components.Layout.GuideBody Page="guide">
+                <After Context="id">
+                    @if (id == AuBtechReviewAgent.GuideVerifyCitations.ExampleId)
+                    {
+                        if (example == null)
+                        {
+                            <p class="mt-3" data-guide-example-empty>@AuBtechReviewAgent.GuideExample.Empty</p>
+                        }
+                        else
+                        {
+                            <div class="mt-4 border border-line bg-soft p-4 sm:p-5" data-guide-example>
+                                <p>@AuBtechReviewAgent.GuideExample.Intro</p>
+                                <p class="mt-2 font-semibold"><a href="@($"/gallery/{example.Id}")" class="text-heading underline underline-offset-2">@example.Title</a></p>
+                                @foreach (var line in AuBtechReviewAgent.GuideExample.Paragraphs(example))
+                                {
+                                    <p class="mt-3">@line</p>
+                                }
+                            </div>
+                        }
+                    }
+                </After>
+            </AuBtechReviewAgent.Components.Layout.GuideBody>
+        </ChildContent>
+    </DocPage>
+}
+
+@code {
+    [Parameter] public string Slug { get; set; } = "";
+
+    private AuBtechReviewAgent.Guides.Page? guide;
+    private AuBtechReviewAgent.GalleryEntry? example;
+
+    protected override void OnParametersSet()
+    {
+        guide = AuBtechReviewAgent.Guides.Find(Slug);
+        if (guide == null)
+        {
+            Nav.NotFound();
+            return;
+        }
+        example = guide.Path == AuBtechReviewAgent.GuideVerifyCitations.Path ? AuBtechReviewAgent.GuideExample.Pick(Store.List(), ModuleOptions) : null;
+    }
+}

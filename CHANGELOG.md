@@ -161,6 +161,13 @@ The Decision log on a systematic paper now downloads the run's full ledger as JS
 - The table of where to make a change is now also a data file that tools can read. A check on each pull request keeps it in step with the guide and the test map.
 - We ran a one-time mutation test on the citation check. It found gaps in the tests. The worst ones now have tests, and so do the smaller ones. The docs folder has the full result.
 
+#### Guides
+
+> Every page on the site described a feature. None answered what a researcher searches for before they know the tool.
+
+- **Guides**: none ⇒ two, "How to verify AI citations" and "Ten questions to ask any AI review tool"
+- The first works with any tool or none, and ends with the checks on one example report. The second links each question to where this tool does it.
+
 #### Example reports
 
 > Shared reports were hard to find from outside the site, and a shared link showed only a general line about the tool.
