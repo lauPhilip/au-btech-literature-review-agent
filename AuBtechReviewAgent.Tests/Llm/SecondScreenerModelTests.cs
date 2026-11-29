@@ -105,6 +105,40 @@ public class SecondScreenerModelTests
         Assert.Equal(new[] { "screening" }, fast.Prompts);
     }
 
+    [Fact]
+    public void TheRunSettingsNameTheSecondScreenerApartFromTheFastModel()
+    {
+        var calls = Calls(("screening", "mistral-small-latest"), ("screening-second", "open-mistral-nemo"), ("outline", "mistral-large-latest"), ("citation-check", "mistral-small-latest"));
+
+        var settings = RecordingChatCompletionService.Summarize(calls, "mistral-large-latest", "test");
+        Assert.Equal("mistral-small-latest", settings.FastModel);
+        Assert.Equal("open-mistral-nemo", settings.SecondScreenerModel);
+    }
+
+    [Fact]
+    public void ASecondScreenerWithoutAFastModelIsNotTakenForOne()
+    {
+        var calls = Calls(("screening", "mistral-large-latest"), ("screening-second", "open-mistral-nemo"), ("outline", "mistral-large-latest"));
+
+        var settings = RecordingChatCompletionService.Summarize(calls, "mistral-large-latest", "test");
+        Assert.Null(settings.FastModel);
+        Assert.Equal("open-mistral-nemo", settings.SecondScreenerModel);
+    }
+
+    [Fact]
+    public void BothScreeningsOnOneModelRecordNoSecondScreener()
+    {
+        var calls = Calls(("screening", "mistral-small-latest"), ("screening-second", "mistral-small-latest"), ("outline", "mistral-large-latest"));
+
+        var settings = RecordingChatCompletionService.Summarize(calls, "mistral-large-latest", "test");
+        Assert.Equal("mistral-small-latest", settings.FastModel);
+        Assert.Null(settings.SecondScreenerModel);
+        Assert.DoesNotContain("SecondScreenerModel", System.Text.Json.JsonSerializer.Serialize(settings));
+    }
+
+    private static List<LlmCallRecord> Calls(params (string Stage, string Model)[] calls) =>
+        calls.Select((c, i) => new LlmCallRecord { Sequence = i, Stage = c.Stage, ModelRequested = c.Model, Outcome = "ok" }).ToList();
+
     private static FakeChatService Fake() => new FakeChatService().RespondsWith(_ => "{}");
 
     private static async Task Call(IChatCompletionService chat, string stage)

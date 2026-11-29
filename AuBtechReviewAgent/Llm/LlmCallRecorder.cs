@@ -43,6 +43,13 @@ public class RunSettingsRecord
 
     /// <summary>The second model that took some stages (Llm:FastModel), or null when one model made every call.</summary>
     public string? FastModel { get; set; }
+
+    /// <summary>
+    /// The model of the second screening when it was not the first screening's (Llm:SecondScreenerModel, #777); null
+    /// otherwise, and then left out of the ledger, so a run without it writes what it wrote before.
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? SecondScreenerModel { get; set; }
     public string AppVersion { get; set; } = "";
     public Dictionary<string, double> StageTemperatures { get; set; } = new();
     public int LlmCalls { get; set; }
@@ -192,10 +199,16 @@ public class RecordingChatCompletionService : IChatCompletionService
     /// <summary>The settings record of a list of calls, for a run whose calls were recorded over more than one start.</summary>
     public static RunSettingsRecord Summarize(IReadOnlyList<LlmCallRecord> calls, string model, string appVersion)
     {
+        // The second screening is left out here: a model it alone used is the second screener's, not the fast model.
+        string? fast = calls.Where(c => c.Stage != LlmOptions.SecondScreeningStage).Select(c => c.ModelRequested)
+            .FirstOrDefault(m => !string.IsNullOrEmpty(m) && m != model);
+        string firstScreener = calls.FirstOrDefault(c => c.Stage == "screening" && !string.IsNullOrEmpty(c.ModelRequested))?.ModelRequested ?? fast ?? model;
         var settings = new RunSettingsRecord
         {
             Model = model,
-            FastModel = calls.Select(c => c.ModelRequested).FirstOrDefault(m => !string.IsNullOrEmpty(m) && m != model),
+            FastModel = fast,
+            SecondScreenerModel = calls.Where(c => c.Stage == LlmOptions.SecondScreeningStage).Select(c => c.ModelRequested)
+                .FirstOrDefault(m => !string.IsNullOrEmpty(m) && m != firstScreener),
             AppVersion = appVersion,
             LlmCalls = calls.Count,
             LlmRetries = calls.Sum(c => Math.Max(0, c.Attempts - 1)),
