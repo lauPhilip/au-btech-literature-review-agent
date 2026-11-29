@@ -20,6 +20,8 @@ public static class LlmsTxt
         Link(sb, baseUrl, "Start a review", "/start", "the kinds of review and their cards");
         Link(sb, baseUrl, "Glossary", "/glossary", "the terms the tool uses, in plain English");
         Link(sb, baseUrl, "About", "/about", "who built it, the paper, and how to cite the tool");
+        sb.Append("\n## Guides\n\n");
+        foreach (var guide in Guides.All) Link(sb, baseUrl, guide.Title, guide.Path, Lowered(guide.Description));
         if (apiEnabled)
         {
             sb.Append("\n## For programs\n\n");
@@ -32,6 +34,13 @@ public static class LlmsTxt
         sb.Append("- [Repository](").Append(SiteSeo.RepositoryUrl).Append("): the open-source code and the developer wiki\n");
         sb.Append("- [DOI](https://doi.org/").Append(SiteSeo.ConceptDoi).Append("): the concept DOI on Zenodo, which always resolves to the newest version\n");
         return sb.ToString();
+    }
+
+    /// <summary>A guide's description as a note after its link: the first sentence, starting in lower case.</summary>
+    private static string Lowered(string description)
+    {
+        string first = description.Split(". ")[0].TrimEnd('.');
+        return char.ToLowerInvariant(first[0]) + first[1..];
     }
 
     private static void Link(StringBuilder sb, string baseUrl, string title, string path, string note) =>
