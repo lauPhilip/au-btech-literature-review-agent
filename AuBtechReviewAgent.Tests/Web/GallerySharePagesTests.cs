@@ -89,7 +89,9 @@ public sealed class GallerySharePagesTests : IDisposable
         string html = await client.GetStringAsync($"/gallery/{entry.Id}");
         Assert.Contains("<meta property=\"og:type\" content=\"article\"", html);
         Assert.Contains("<meta property=\"article:published_time\" content=\"", html);
-        Assert.Contains("<meta property=\"og:title\" content=\"Tutors &quot;&lt;b&gt;&quot; in schools", html);
+        // The page is titled to its research question (issue #633); the report's title follows on the page as text.
+        Assert.Contains("<meta property=\"og:title\" content=\"Do &lt;i&gt;AI&lt;/i&gt; tutors help?", html);
+        Assert.Contains("Report: Tutors &quot;&lt;b&gt;&quot; in schools", html);
         Assert.Contains("<meta name=\"twitter:description\" content=\"An example systematic literature review made with TraceableAI, with every citation checked against its source. Do &lt;i&gt;AI&lt;/i&gt; tutors help?\"", html);
         Assert.Contains("<meta property=\"og:image\" content=\"https://reviews.example.org/img/og-card.png\"", html);
         Assert.DoesNotContain("<i>AI</i>", html);
