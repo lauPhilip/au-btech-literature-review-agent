@@ -79,7 +79,25 @@ public class LlmOptions
 
     public bool HasFastModel => !string.IsNullOrWhiteSpace(FastModel) && !FastModel.Trim().Equals(Model.Trim(), StringComparison.Ordinal);
 
-    public string ModelFor(string stage) => HasFastModel && FastStages.Contains(stage) ? FastModel.Trim() : Model;
+    /// <summary>
+    /// Optional model for the second, independent screening of a systematic review (stage <see cref="SecondScreeningStage"/>,
+    /// #777). Two prompts on one model share its blind spots, so their kappa can look better than the real agreement.
+    /// Empty, or the model of the first screening: both screenings use one model, as before. The multivocal review does
+    /// not use it, because its text says both screenings are one model (<see cref="WithoutSecondScreener"/>, #792).
+    /// </summary>
+    public string SecondScreenerModel { get; set; } = "";
+
+    /// <summary>The reasoning_effort sent to <see cref="SecondScreenerModel"/>; not set: <see cref="FastReasoningEffort"/>.</summary>
+    public string? SecondScreenerReasoningEffort { get; set; }
+
+    public const string SecondScreeningStage = "screening-second";
+
+    public bool HasSecondScreenerModel => !string.IsNullOrWhiteSpace(SecondScreenerModel) &&
+        !SecondScreenerModel.Trim().Equals(RoutedModelFor("screening").Trim(), StringComparison.Ordinal);
+
+    public string ModelFor(string stage) => stage == SecondScreeningStage && HasSecondScreenerModel ? SecondScreenerModel.Trim() : RoutedModelFor(stage);
+
+    private string RoutedModelFor(string stage) => HasFastModel && FastStages.Contains(stage) ? FastModel.Trim() : Model;
 
     /// <summary>A readable name of the model a stage uses, for the methods text.</summary>
     public string DisplayNameFor(string stage) => NameOf(ModelFor(stage));
@@ -95,6 +113,22 @@ public class LlmOptions
         Provider = Provider, Model = FastModel.Trim(), BaseUrl = BaseUrl, ApiKey = ApiKey, MistralBaseUrl = MistralBaseUrl,
         ScreeningParallelism = FastParallelism, FastParallelism = FastParallelism, ReasoningEffort = FastReasoningEffort,
     };
+
+    /// <summary>The same settings for the client of <see cref="SecondScreenerModel"/>, as wide as the screening it takes.</summary>
+    public LlmOptions ForSecondScreener() => new()
+    {
+        Provider = Provider, Model = SecondScreenerModel.Trim(), BaseUrl = BaseUrl, ApiKey = ApiKey, MistralBaseUrl = MistralBaseUrl,
+        ScreeningParallelism = ParallelismFor(SecondScreeningStage), FastParallelism = ParallelismFor(SecondScreeningStage),
+        ReasoningEffort = SecondScreenerReasoningEffort ?? FastReasoningEffort,
+    };
+
+    /// <summary>A copy without <see cref="SecondScreenerModel"/>, for a review whose text says both screenings are one model.</summary>
+    public LlmOptions WithoutSecondScreener()
+    {
+        var copy = (LlmOptions)MemberwiseClone();
+        copy.SecondScreenerModel = "";
+        return copy;
+    }
 
     private string NameOf(string model) => IsOpenAICompatible
         ? $"{model} (OpenAI-compatible endpoint{(string.IsNullOrWhiteSpace(BaseUrl) ? "" : " " + SafeHost(BaseUrl))})"
