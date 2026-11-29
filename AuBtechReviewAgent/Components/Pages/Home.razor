@@ -144,7 +144,7 @@
                             }
                         </fieldset>
                     </details>
-                    <details class="group min-w-0 flex-1 open:basis-full rounded-field border border-line">
+                    <details class="group min-w-0 flex-1 open:basis-full rounded-field border border-line" open="@AdvancedForced()">
                         <summary class="flex min-h-[44px] cursor-pointer select-none items-center justify-between px-3 py-2 text-sm text-ink">
                             <span>Advanced options</span>
                             <span class="hidden text-[11px] text-muted group-open:inline">@AdvancedSummary()</span>
@@ -160,6 +160,7 @@
                                 </label>
                                 <input id="f-max" type="number" min="1" max="@maxResultsCeiling" @bind="maxResults" class="@InputClass w-20 text-center" />
                             </div>
+                            <ArxivCategoriesField Available="@sourceAvailability.GetValueOrDefault("arxiv")" InputCheck="inputCheck" Busy="isSearching" OnChanged="FormChanged" />
                         </div>
                     </details>
                         </div>
@@ -226,6 +227,7 @@ else
                     @SettingRow("Exclude", ExclusionShown())
                     @SettingRow("Years", runInfo is { YearFrom: > 0 } ? $"{runInfo.YearFrom}–{runInfo.YearTo}" : $"{yearFrom}–{yearTo}")
                     @SettingRow("Sources", string.Join(", ", SourcesShown().Select(AuBtechReviewAgent.SourceCatalog.DisplayNameFor)))
+                    @if (ArxivCategoriesShown() is { Length: > 0 } arxivCodes) { @SettingRow("arXiv categories", arxivCodes) }
                     @SettingRow("Model", ReviewEngine.Llm.Model)
                 </dl>
             </details>
@@ -292,4 +294,4 @@ else
             <dd class="text-heading break-words">@(string.IsNullOrWhiteSpace(value) ? "–" : value)</dd>
         </div>
     };
-}
+}
