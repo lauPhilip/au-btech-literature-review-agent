@@ -9,12 +9,14 @@
 @* One report in the gallery, in the layout of the review output page: the report page draws a version's copy
    (SpecMatrix with GalleryId and GalleryVersion) as the same A4 pages, with the contents list, the citation popups
    and the citation-check panel, read-only and with no link into the run's files. /gallery/{id} shows the newest
-   version; /gallery/{id}/v/{n} always shows version n. The notes above the report are plain; the report and the
-   owner's withdraw button are the only live parts. *@
+   version; /gallery/{id}/v/{n} always shows version n. The page reads as a topic page (issue #633): its title and h1
+   are the research question, with the PRISMA counts, the themes and the verdict bar above the report
+   (GalleryTopicHeader, written in code from the version's copy). The notes above the report are plain; the report and
+   the owner's withdraw button are the only live parts. *@
 
 @if (entry != null && newest != null)
 {
-    <SeoHead Title="@entry.Title" Path="@CanonicalPath" BreadcrumbName="Gallery" AiGeneratedBy="@(Array.Empty<string>())"
+    <SeoHead Title="@AuBtechReviewAgent.GalleryTopic.Heading(entry)" Path="@CanonicalPath" BreadcrumbName="Gallery" AiGeneratedBy="@(Array.Empty<string>())"
              ExtraJsonLd="@(baseUrl => AuBtechReviewAgent.GalleryStructuredData.ScholarlyArticle(entry!, baseUrl))"
              Description="@AuBtechReviewAgent.GalleryCard.ShareDescription(entry)"
              Published="@(entry.Versions.FirstOrDefault(v => v.Number == entry.Version)?.AddedUtc ?? entry.AddedUtc)"
@@ -22,6 +24,8 @@
 
     <div class="mx-auto w-full max-w-[960px] px-[clamp(16px,3vw,40px)] py-6 sm:py-10">
         <a href="/gallery" class="ui-btn-ghost min-h-[44px] px-2"><span aria-hidden="true">←</span> All example reports</a>
+
+        <AuBtechReviewAgent.Components.Gallery.GalleryTopicHeader Entry="entry" Summary="topic!" />
 
         @if (entry.Version != newest.Version)
         {
@@ -71,6 +75,7 @@
         ? url : Nav.BaseUri.TrimEnd('/');
 
     private AuBtechReviewAgent.GalleryEntry? entry, newest;
+    private AuBtechReviewAgent.GalleryTopic.Summary? topic;
 
     // The newest version's own address is the entry's, so search engines keep one address for the same page.
     private string CanonicalPath => entry!.Version == newest!.Version ? $"/gallery/{entry.Id}" : AuBtechReviewAgent.GalleryCard.VersionPath(entry.Id, entry.Version);
@@ -86,6 +91,8 @@
         {
             entry = null;
             Nav.NotFound();
+            return;
         }
+        topic = AuBtechReviewAgent.GalleryTopic.Read(Store.VersionFolderOf(entry.Id, entry.Version), entry);
     }
 }

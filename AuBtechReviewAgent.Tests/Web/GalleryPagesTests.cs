@@ -57,6 +57,27 @@ public sealed class GalleryPagesTests : IDisposable
     }
 
     [Fact]
+    public async Task AnEntryReadsAsATopicPageTitledToItsQuestion()
+    {
+        var entry = await AddedEntryAsync("AI <script>alert(1)</script> in schools");
+        using var host = new Host(GalleryFolder);
+        using var client = host.CreateClient();
+        string html = await client.GetStringAsync($"/gallery/{entry.Id}");
+
+        // Issue #633: the title and the one h1 are the research question; the report's own title is a second-level heading.
+        Assert.Matches("<title>How is AI used in schools\\?[^<]*</title>", html);
+        Assert.Single(Regex.Matches(html, "<h1[ >]"));
+        Assert.Matches("<h1[^>]*>How is AI used in schools\\?</h1>", html);
+        Assert.Contains("Report: AI &lt;script&gt;alert(1)&lt;/script&gt; in schools", html);
+        Assert.Contains("data-topic-counts", html);
+        Assert.Matches("Studies included</dt><dd[^>]*>7</dd>", html);
+        Assert.Contains("data-topic-themes", html);
+        Assert.Contains("Teacher workload", html);
+        Assert.Contains("\"name\":\"How is AI used in schools?\"", html);
+        Assert.DoesNotContain("<script>alert(1)", html);
+    }
+
+    [Fact]
     public async Task AnEntryShowsOnlyThePrintedReportAndHowItWasMade()
     {
         var entry = await AddedEntryAsync("AI <script>alert(1)</script> in schools");
