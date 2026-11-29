@@ -130,7 +130,9 @@ public record ReviewRequest(
     // The kind of review (ReviewMethods); only available methods can be run.
     string Method = "systematic",
     // Optional research questions (at most ReviewInputGuard.MaxResearchQuestions), answered one by one in the conclusion.
-    IReadOnlyList<string>? ResearchQuestions = null
+    IReadOnlyList<string>? ResearchQuestions = null,
+    // arXiv subject categories (ArxivCategories) the arXiv search is limited to; null or empty: every field of arXiv.
+    IReadOnlyList<string>? ArxivCategories = null
 );
 
 /// <summary>A record that was found but removed before screening, and why (written to the run ledger).</summary>
