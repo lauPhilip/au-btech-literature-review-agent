@@ -15,27 +15,40 @@ public interface IStageModels
 }
 
 /// <summary>
-/// Sends each call to the fast model when its stage (<see cref="LlmStage.Name"/>, set around every call) is one of
-/// <see cref="LlmOptions.FastStages"/>, and to the main model otherwise. No prompt code has to know about it.
+/// Sends each call to the client of the model its stage (<see cref="LlmStage.Name"/>, set around every call) goes to
+/// (<see cref="LlmOptions.ModelFor"/>): the fast model for <see cref="LlmOptions.FastStages"/>, the second screener's
+/// model for the second screening, and the main model for every stage whose model has no client of its own. No prompt
+/// code has to know about it.
 /// </summary>
 public sealed class StageRoutedChatService : IChatCompletionService, IStageModels
 {
     private readonly IChatCompletionService _main;
-    private readonly IChatCompletionService _fast;
+    private readonly IReadOnlyDictionary<string, IChatCompletionService> _byModel;
     private readonly LlmOptions _options;
 
     public StageRoutedChatService(IChatCompletionService main, IChatCompletionService fast, LlmOptions options)
+        : this(main, options, options.HasFastModel ? new[] { (options.FastModel.Trim(), fast) } : Array.Empty<(string, IChatCompletionService)>())
+    {
+    }
+
+    /// <summary>A router over the main client and the clients of the other models a stage can go to (<see cref="LlmOptions.ModelFor"/>).</summary>
+    /// <param name="main">The client of <see cref="LlmOptions.Model"/>, for every stage whose model has no client below.</param>
+    /// <param name="options">The settings that say which model each stage goes to.</param>
+    /// <param name="others">The clients of the other models, by model name; the first client named for a model is used.</param>
+    public StageRoutedChatService(IChatCompletionService main, LlmOptions options, params (string Model, IChatCompletionService Client)[] others)
     {
         _main = main;
-        _fast = fast;
         _options = options;
+        var byModel = new Dictionary<string, IChatCompletionService>(StringComparer.Ordinal);
+        foreach (var (model, client) in others) byModel.TryAdd(model, client);
+        _byModel = byModel;
     }
 
     public IReadOnlyDictionary<string, object?> Attributes => _main.Attributes;
 
     public string ModelFor(string stage) => _options.ModelFor(stage);
 
-    private IChatCompletionService For(string stage) => _options.HasFastModel && LlmOptions.FastStages.Contains(stage) ? _fast : _main;
+    private IChatCompletionService For(string stage) => _byModel.TryGetValue(_options.ModelFor(stage), out var client) ? client : _main;
 
     public Task<IReadOnlyList<ChatMessageContent>> GetChatMessageContentsAsync(
         ChatHistory chatHistory, PromptExecutionSettings? executionSettings = null, Kernel? kernel = null, CancellationToken cancellationToken = default) =>
@@ -50,12 +63,20 @@ public static class LlmFactory
 {
     /// <summary>
     /// The chat service of a systematic review: <see cref="Create"/> for the main model, routed to a second client for
-    /// the checks when <see cref="LlmOptions.FastModel"/> is set. Each model's calls pass a gate shared by every run on
-    /// the server (<see cref="ModelCallLimiter"/>), sized from its stage width and <paramref name="concurrentRuns"/>.
+    /// the checks when <see cref="LlmOptions.FastModel"/> is set, and to another for the second screening when
+    /// <see cref="LlmOptions.SecondScreenerModel"/> names a model that has no client yet. Each model's calls pass a gate
+    /// shared by every run on the server (<see cref="ModelCallLimiter"/>), sized from its stage width and <paramref name="concurrentRuns"/>.
     /// </summary>
-    public static IChatCompletionService CreateForReview(LlmOptions options, string mistralApiKey, int concurrentRuns = 3) => options.HasFastModel
-        ? new StageRoutedChatService(Limited(options, mistralApiKey, concurrentRuns), Limited(options.ForFastModel(), mistralApiKey, concurrentRuns), options)
-        : Limited(options, mistralApiKey, concurrentRuns);
+    public static IChatCompletionService CreateForReview(LlmOptions options, string mistralApiKey, int concurrentRuns = 3)
+    {
+        var main = Limited(options, mistralApiKey, concurrentRuns);
+        var others = new List<(string, IChatCompletionService)>();
+        if (options.HasFastModel) others.Add((options.FastModel.Trim(), Limited(options.ForFastModel(), mistralApiKey, concurrentRuns)));
+        string second = options.SecondScreenerModel.Trim();
+        if (options.HasSecondScreenerModel && !second.Equals(options.Model.Trim(), StringComparison.Ordinal))
+            others.Add((second, Limited(options.ForSecondScreener(), mistralApiKey, concurrentRuns)));
+        return others.Count == 0 ? main : new StageRoutedChatService(main, options, others.ToArray());
+    }
 
     private static IChatCompletionService Limited(LlmOptions options, string mistralApiKey, int concurrentRuns)
     {

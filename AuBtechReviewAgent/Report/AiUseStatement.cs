@@ -23,8 +23,11 @@ public static class AiUseStatement
         var s = state.Stats;
         var inv = CultureInfo.InvariantCulture;
         string model = string.IsNullOrWhiteSpace(state.RunSettings?.Model) ? "a large language model" : $"the large language model {state.RunSettings!.Model}";
-        string? fast = state.RunSettings?.FastModel;
-        if (!string.IsNullOrWhiteSpace(fast)) model += $" (and {fast} for screening and citation checks)";
+        string? fast = state.RunSettings?.FastModel, second = state.RunSettings?.SecondScreenerModel;
+        var others = new List<string>();
+        if (!string.IsNullOrWhiteSpace(fast)) others.Add(string.IsNullOrWhiteSpace(second) ? $"{fast} for screening and citation checks" : $"{fast} for the first screening and citation checks");
+        if (!string.IsNullOrWhiteSpace(second)) others.Add($"{second} for the second screening");
+        if (others.Count > 0) model += $" (and {string.Join(", and ", others)})";
         string version = string.IsNullOrWhiteSpace(state.RunSettings?.AppVersion) ? "" : $" (version {state.RunSettings!.AppVersion.Split('+')[0]})";
         string date = (state.CompletedUtc ?? state.Timestamp).ToString("d MMMM yyyy", inv);
 
@@ -122,8 +125,8 @@ public static class AiUseStatement
     private static string Models(ReviewState state)
     {
         string model = string.IsNullOrWhiteSpace(state.RunSettings?.Model) ? "a large language model" : state.RunSettings!.Model;
-        if (!string.IsNullOrWhiteSpace(state.RunSettings?.FastModel)) model += $" and {state.RunSettings!.FastModel}";
-        return model;
+        var others = new[] { state.RunSettings?.FastModel, state.RunSettings?.SecondScreenerModel }.Where(m => !string.IsNullOrWhiteSpace(m)).Select(m => m!);
+        return JoinList(others.Prepend(model).ToList());
     }
 
     /// <summary>

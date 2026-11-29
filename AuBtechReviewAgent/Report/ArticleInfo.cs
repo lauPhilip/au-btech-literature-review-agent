@@ -201,7 +201,7 @@ public sealed record ArticleInfo
     public static ArticleInfo ForSystematic(Guid runId, ReviewState? state, PrismaReport report, string title, string @abstract, bool hasProtocol,
         VerdictTally? citations = null, string? galleryPath = null, GallerySelfCheck? selfCheck = null, int? reviewsAmongIncluded = null, RetractionTally? retractions = null)
     {
-        var models = new[] { state?.RunSettings?.Model, state?.RunSettings?.FastModel }
+        var models = new[] { state?.RunSettings?.Model, state?.RunSettings?.FastModel, state?.RunSettings?.SecondScreenerModel }
             .Where(m => !string.IsNullOrWhiteSpace(m)).Select(m => m!.Trim()).Distinct(StringComparer.Ordinal).ToList();
         string fingerprint = state?.ProtocolSha256 is { Length: > 0 } sha ? sha : (report.ProtocolHash ?? "").Trim();
         return new ArticleInfo
