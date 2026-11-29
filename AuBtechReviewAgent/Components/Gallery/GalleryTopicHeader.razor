@@ -1,0 +1,58 @@
+@* The top of a gallery version's page as a topic page (issue #633): the research question as the page's h1, then the
+   PRISMA counts, the verdict bar and the themes in short, all from GalleryTopic (written in code from the version's
+   copy). Every value is rendered as text. *@
+
+<header data-gallery-topic>
+    <p class="mt-6 font-display text-xs font-semibold uppercase tracking-[0.14em] text-muted">Example @AuBtechReviewAgent.GalleryCard.TypeLabel(Entry.Card).ToLowerInvariant() · made with TraceableAI</p>
+    <h1 class="mt-2 font-display text-[clamp(24px,2.2vw,36px)] font-semibold leading-tight tracking-[-0.025em] text-heading">@AuBtechReviewAgent.GalleryTopic.Heading(Entry)</h1>
+    @if (AuBtechReviewAgent.GalleryTopic.Heading(Entry) != Entry.Title)
+    {
+        <p class="mt-2 text-muted">Report: @Entry.Title</p>
+    }
+</header>
+
+<section class="mt-5 border border-line bg-page p-4 sm:p-5" aria-labelledby="topic-glance">
+    <h2 id="topic-glance" class="sr-only">The review at a glance</h2>
+    <dl class="grid grid-cols-2 gap-4 text-sm sm:grid-cols-4" data-topic-counts>
+        @foreach (var (label, count) in Summary.Counts)
+        {
+            <div><dt class="text-muted">@label</dt><dd class="mt-1 font-display text-xl font-semibold text-heading">@count</dd></div>
+        }
+    </dl>
+    @if (Summary.Verdicts.Total > 0)
+    {
+        <div class="mt-5" data-topic-verdicts>
+            <p class="mb-2 text-sm font-medium text-heading">Citations checked against their sources</p>
+            <AuBtechReviewAgent.Components.Paper.VerdictBar Counts="Summary.Verdicts" />
+        </div>
+    }
+</section>
+
+@if (Summary.Themes.Count > 0)
+{
+    <section class="mt-5" aria-labelledby="topic-themes" data-topic-themes>
+        <h2 id="topic-themes" class="font-display text-base font-semibold text-heading">What the studies say, in @Summary.Themes.Count @(Summary.Themes.Count == 1 ? "theme" : "themes")</h2>
+        <ul class="mt-2 divide-y divide-line border-y border-line">
+            @foreach (var theme in Summary.Themes)
+            {
+                var t = theme;
+                <li class="py-3 text-sm">
+                    <span class="font-semibold text-heading">@t.Name</span>
+                    @if (t.Studies > 0)
+                    {
+                        <span class="text-muted"> · @t.Studies @(t.Studies == 1 ? "study" : "studies")</span>
+                    }
+                    @if (t.Summary.Length > 0)
+                    {
+                        <span class="mt-1 block text-ink">@t.Summary</span>
+                    }
+                </li>
+            }
+        </ul>
+    </section>
+}
+
+@code {
+    [Parameter, EditorRequired] public AuBtechReviewAgent.GalleryEntry Entry { get; set; } = default!;
+    [Parameter, EditorRequired] public AuBtechReviewAgent.GalleryTopic.Summary Summary { get; set; } = default!;
+}
