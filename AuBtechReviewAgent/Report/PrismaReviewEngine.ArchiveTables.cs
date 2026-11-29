@@ -59,7 +59,8 @@ public partial class PrismaReviewEngine
             ab.Append(SeedStudiesTable.Latex(seeds, $"tab:A.{nextTable++}", EscapeLatexText));
         // The full search strategy per source (PRISMA 2020 item 7), written from the search log.
         if (state != null && SearchStrategyTable.Latex(state.SearchLogs, $"tab:A.{nextTable}", EscapeLatexText, state.MaxResultsPerSource,
-                Math.Max(1, state.SearchPerspectives.Count), state.YearFrom, state.YearTo, state.PeerReviewOnlyToggle) is { Length: > 0 } strategy)
+                Math.Max(1, state.SearchPerspectives.Count), state.YearFrom, state.YearTo, state.PeerReviewOnlyToggle,
+                state.ArxivCategories) is { Length: > 0 } strategy)
         {
             ab.Append(strategy);
             search = $"Table A.{nextTable++}";

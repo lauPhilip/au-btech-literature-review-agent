@@ -39,8 +39,10 @@ public static class SearchStrategyTable
     /// <param name="yearFrom">The first year of the year range, or 0 when there was none.</param>
     /// <param name="yearTo">The last year of the year range, or 0 when there was none.</param>
     /// <param name="peerReviewOnly">Whether the peer-reviewed-only filter was on.</param>
+    /// <param name="arxivCategories">The arXiv subject categories the arXiv search was limited to, if any (issue #774).</param>
     public static string Latex(IReadOnlyList<PlatformSearchLog> logs, string label, Func<string, string> escape,
-        int maxResultsPerSource, int searchStrings, int yearFrom = 0, int yearTo = 0, bool peerReviewOnly = false)
+        int maxResultsPerSource, int searchStrings, int yearFrom = 0, int yearTo = 0, bool peerReviewOnly = false,
+        IReadOnlyList<string>? arxivCategories = null)
     {
         var searches = logs.Where(l => !IsChaining(l)).ToList();
         if (searches.Count == 0) return "";
@@ -51,19 +53,26 @@ public static class SearchStrategyTable
             sb.AppendLine($"{escape(log.SourceName)} & {escape(log.QueryUsed)} & {Day(log.Timestamp)} & {log.PapersFound.ToString(CultureInfo.InvariantCulture)} & {Status(log)}\\\\ \\addlinespace");
         sb.AppendLine(@"\bottomrule");
         sb.AppendLine(@"\end{tabularx}");
-        sb.AppendLine(@"\vspace{2pt}\noindent{\scriptsize " + escape(Note(logs, maxResultsPerSource, searchStrings, yearFrom, yearTo, peerReviewOnly)) + @"\par}");
+        sb.AppendLine(@"\vspace{2pt}\noindent{\scriptsize " + escape(Note(logs, maxResultsPerSource, searchStrings, yearFrom, yearTo, peerReviewOnly, arxivCategories)) + @"\par}");
         sb.AppendLine(@"\vspace{10pt}");
         return sb.ToString();
     }
 
     /// <summary>The note under the table: how each source received the string, the limits, chaining and the saved answers.</summary>
-    public static string Note(IReadOnlyList<PlatformSearchLog> logs, int maxResultsPerSource, int searchStrings, int yearFrom = 0, int yearTo = 0, bool peerReviewOnly = false)
+    public static string Note(IReadOnlyList<PlatformSearchLog> logs, int maxResultsPerSource, int searchStrings, int yearFrom = 0, int yearTo = 0,
+        bool peerReviewOnly = false, IReadOnlyList<string>? arxivCategories = null)
     {
         var inv = CultureInfo.InvariantCulture;
         var searches = logs.Where(l => !IsChaining(l)).ToList();
         var parts = new List<string>();
         foreach (string source in searches.Select(l => l.SourceName).Distinct())
-            parts.Add((HowSent.TryGetValue(source, out var how) ? how : $"{source} received the string as it is") + ". ");
+        {
+            string how = HowSent.TryGetValue(source, out var known) ? known : $"{source} received the string as it is";
+            // The category limit is written to the query by ArxivSource.QueryUrl: (all:string) AND (cat:a OR cat:b).
+            if (source == "arXiv API" && arxivCategories is { Count: > 0 })
+                how = $"arXiv searched all fields for the string, only in the subject categories {ArxivCategories.Natural(arxivCategories)} (search_query=all: AND cat:)";
+            parts.Add(how + ". ");
+        }
         if (maxResultsPerSource > 0)
         {
             parts.Add(string.Create(inv, $"Each search asked a source for the records it still needed to reach {maxResultsPerSource}, shared over the strings left. A source still short after the last string was searched again, string by string, with larger limits, and a record a source had already returned for a string was not counted again. A source was not searched once it had returned {maxResultsPerSource} distinct records that went on to screening. "));

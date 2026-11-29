@@ -188,6 +188,8 @@ public static class ProtocolWriter
         sb.AppendLine("## Information sources and search");
         sb.AppendLine();
         sb.AppendLine($"- Sources: {string.Join(", ", sourceNames)}");
+        if (request.ArxivCategories is { Count: > 0 } categories && sourceNames.Contains(SourceCatalog.DisplayNameFor("arxiv")))
+            sb.AppendLine($"- arXiv is searched only in the subject categories {ArxivCategories.Natural(categories)} (cat: in its query); the other sources are not limited by subject.");
         sb.AppendLine($"- At most {request.MaxResultsPerSource} record{(request.MaxResultsPerSource == 1 ? "" : "s")} per source; the language model adds up to three extra search strings (recorded below as an amendment).");
         sb.AppendLine($"- Citation chaining (references and citing papers of included studies via OpenAlex): {(request.CitationChaining ? "yes" : "no")}");
         if (request.CitationChaining && seedStudies > 0)
