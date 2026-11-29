@@ -48,7 +48,7 @@ public sealed partial class ReaderPagesTests : IDisposable
         var page = Guides.All.Single(g => g.Path == path);
 
         string html = await client.GetStringAsync(path);
-        Assert.Contains(WebUtility.HtmlEncode(page.Title), html);
+        Assert.Contains(page.Title, WebUtility.HtmlDecode(html));
         Assert.Contains($"rel=\"canonical\" href=\"{Site}{path}\"", html);
         Assert.Contains($"href=\"{path}\" aria-current=\"page\"", html);
         Assert.Contains($"<loc>{Site}{path}</loc>", await client.GetStringAsync("/sitemap.xml"));
