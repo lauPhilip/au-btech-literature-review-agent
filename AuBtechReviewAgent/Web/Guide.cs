@@ -28,10 +28,14 @@ public static partial class Guides
 
     public const string BasePath = "/guides";
 
-    /// <summary>The guides under /guides, in the order of the side list.</summary>
-    public static IReadOnlyList<Page> All => new[] { GuideVerifyCitations.Page, GuideTenQuestions.Page };
+    /// <summary>
+    /// Every page held this way, in the order of the side list and of llms.txt: the definition first, then the guides
+    /// under /guides, then the site's own numbers. Only the guides are found by <see cref="Find"/>; the other two have
+    /// pages of their own.
+    /// </summary>
+    public static IReadOnlyList<Page> All => new[] { TraceableReview.Page, GuideVerifyCitations.Page, GuideTenQuestions.Page, CitationNumbersText.Page };
 
-    /// <summary>The guide at /guides/{slug}, or null for any other slug.</summary>
+    /// <summary>The guide at /guides/{slug}, or null for any other slug; a page outside /guides is never found here.</summary>
     public static Page? Find(string? slug) =>
         slug == null ? null : All.FirstOrDefault(g => string.Equals(g.Path, $"{BasePath}/{slug}", StringComparison.OrdinalIgnoreCase));
 

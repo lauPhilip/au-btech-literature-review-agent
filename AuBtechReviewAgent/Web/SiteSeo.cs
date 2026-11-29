@@ -30,8 +30,9 @@ public static class SiteSeo
     public const string SocialImagePath = "img/og-card.png";
 
     /// <summary>
-    /// The pages offered to search engines, with how often they change and their relative priority. The guides (issue
-    /// #614) are pages for readers, so robots.txt needs no rule for them, and llms.txt lists them (LlmsTxt.Build).
+    /// The pages offered to search engines, with how often they change and their relative priority. The guides, the
+    /// definition and the citation numbers (issue #614) are pages for readers, so robots.txt needs no rule for them, and
+    /// llms.txt lists them (LlmsTxt.Build).
     /// </summary>
     public static readonly IReadOnlyList<(string Path, string ChangeFrequency, string Priority)> IndexedPages = new[]
     {
@@ -45,8 +46,10 @@ public static class SiteSeo
         ("/privacy", "yearly", "0.3"),
         ("/verify", "yearly", "0.3"),
         ("/accessibility", "yearly", "0.3"),
+        (TraceableReview.Path, "monthly", "0.7"),
         (GuideVerifyCitations.Path, "monthly", "0.6"),
         (GuideTenQuestions.Path, "monthly", "0.6"),
+        (CitationNumbersText.Path, "weekly", "0.5"),
     };
 
     /// <summary>

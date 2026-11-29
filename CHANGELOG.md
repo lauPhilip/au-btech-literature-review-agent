@@ -167,6 +167,8 @@ The Decision log on a systematic paper now downloads the run's full ledger as JS
 
 - **Guides**: none ⇒ two, "How to verify AI citations" and "Ten questions to ask any AI review tool"
 - The first works with any tool or none, and ends with the checks on one example report. The second links each question to where this tool does it.
+- **Our own numbers**: per run on the metrics page only ⇒ also a page with the share of each verdict over every review, per quarter and by model
+- A new page says what a traceable literature review is, and the checks such a review must pass.
 
 #### Example reports
 
