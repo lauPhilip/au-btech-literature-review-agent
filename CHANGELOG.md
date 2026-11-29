@@ -35,7 +35,7 @@ Version 0.7.0 is in [docs/changelog-0.7.md](docs/changelog-0.7.md), version 0.6.
 
 ### 🌟 Patch highlights
 
-The Decision log on a systematic paper now downloads the run's full ledger as JSON. A server can now choose to call the model in the EU. A systematic paper no longer loses its theme sections when the discussion fails. An arXiv search can now be kept to the subject categories you name, on the New review form or through the API. Citations in the text are now written in one form, such as "[2, 9, 11]" and "Study [9] describes". A systematic paper no longer opens a sentence on a number or writes a theme name with capitals in running text. A book chapter is now cited in its book, not its book series. Otherwise a new systematic run gives the same results as 0.7.0, and a multivocal summary can be worded a little differently.
+The Decision log on a systematic paper now downloads the run's full ledger as JSON. A server can now choose to call the model in the EU, and can give the second screening a model of its own. A systematic paper no longer loses its theme sections when the discussion fails. An arXiv search can now be kept to the subject categories you name, on the New review form or through the API. Citations in the text are now written in one form, such as "[2, 9, 11]" and "Study [9] describes". A systematic paper no longer opens a sentence on a number or writes a theme name with capitals in running text. A book chapter is now cited in its book, not its book series. Otherwise a new systematic run gives the same results as 0.7.0, and a multivocal summary can be worded a little differently.
 
 ### 🔬 Systematic review
 
@@ -44,6 +44,12 @@ The Decision log on a systematic paper now downloads the run's full ledger as JS
 > Mistral's EU address costs 10% more on every call, so it is a choice for the server, not the default.
 
 - A server can now send its model calls to Mistral's EU address with Llm:MistralBaseUrl, so your text is processed in the EU. It costs 10% more.
+
+#### Screening
+
+> Two prompts on one model share its blind spots, so the two screenings could agree more than two real screeners would.
+
+- A server can now give the second screening its own model with Llm:SecondScreenerModel. The protocol, the methods, the limitations, the statement on AI use and llm-calls.json then name both models, and the agreement is called agreement between two models. Left empty, nothing changes.
 
 #### Discussion
 
