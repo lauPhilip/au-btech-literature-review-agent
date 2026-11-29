@@ -55,6 +55,20 @@ for (const viewport of sizes) {
       const jpeg = await page.screenshot({ type: 'jpeg', quality: 55 });
       console.log(`FIT-SHOT-BEGIN ${viewport.width}x${viewport.height}-${example ? 'example' : 'empty'}\n${jpeg.toString('base64')}\nFIT-SHOT-END`);
     }
+    // The arXiv categories live folded in Advanced options (issue #787): open it, type two codes and check the help
+    // line names them. With FIT_SHOTS=1 the open panel is shown too.
+    if (example && viewport.width === 1440) {
+      await page.locator('summary', { hasText: 'Advanced options' }).click(wait);
+      const field = page.locator('#f-arxiv-categories');
+      await field.fill('cs.se, cs.AI', wait);
+      await field.scrollIntoViewIfNeeded(wait);
+      const help = (await page.locator('#h-arxiv-categories').textContent(wait)) ?? '';
+      if (!help.includes('arXiv is searched only in cs.SE or cs.AI')) failures.push(`${label}: the arXiv categories help says "${help.trim()}"`);
+      if (shots) {
+        const jpeg = await page.screenshot({ type: 'jpeg', quality: 70 });
+        console.log(`FIT-SHOT-BEGIN 1440x900-arxiv-categories\n${jpeg.toString('base64')}\nFIT-SHOT-END`);
+      }
+    }
     if (dumpHtml && example) {
       const html = gzipSync(Buffer.from(await page.content())).toString('base64');
       console.log(`FIT-HTML-BEGIN ${viewport.width}x${viewport.height}\n${html}\nFIT-HTML-END`);
