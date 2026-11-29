@@ -177,6 +177,8 @@ The Decision log on a systematic paper now downloads the run's full ledger as JS
 - **Filters**: type and search only ⇒ also the year a report finished and the TraceableAI version it was made with
 - **Shared link preview**: a general line about the tool ⇒ the kind of review and its first research question
 - The gallery and each shared report are now in the sitemap, so search engines can find them.
+- **Page title of a shared report**: the report's title ⇒ the research question it answers
+- Above the report, the page now shows how many records were found, screened and included, the verdict bar, and each theme in one line.
 
 #### Accessibility
 
