@@ -10,16 +10,16 @@
     <div class="grid grid-cols-1 items-start gap-8 lg:grid-cols-[240px_minmax(0,1fr)]">
         <nav aria-label="About TraceableAI" class="sticky top-6 max-lg:hidden print:hidden">
             <ul class="space-y-0.5 border-l border-line">
-                @foreach (var page in Shown)
+                @foreach (var link in Shown)
                 {
-                    @Item(page)
+                    @Item(link)
                 }
             </ul>
             <p class="mt-6 pb-2 font-display text-xs font-semibold uppercase tracking-[0.14em] text-muted">Guides</p>
             <ul class="space-y-0.5 border-l border-line">
-                @foreach (var page in GuidePages)
+                @foreach (var link in GuidePages)
                 {
-                    @Item(page)
+                    @Item(link)
                 }
             </ul>
         </nav>
@@ -53,13 +53,13 @@
             : Pages;
 
     /// <summary>One page in the side list, with the current page's sections indented under it.</summary>
-    private RenderFragment Item((string Href, string Label) page) => __builder =>
+    private RenderFragment Item((string Href, string Label) link) => __builder =>
     {
-        var pageHref = page.Href;
+        var pageHref = link.Href;
         bool current = pageHref == Current;
         <li>
             <a href="@pageHref" aria-current="@(current ? "page" : null)"
-               class="-ml-px block border-l-2 py-2 pl-3 pr-2 text-sm leading-snug @(current ? "border-heading bg-active font-semibold text-heading" : "border-transparent text-muted hover:border-line-field hover:text-heading")">@page.Label</a>
+               class="-ml-px block border-l-2 py-2 pl-3 pr-2 text-sm leading-snug @(current ? "border-heading bg-active font-semibold text-heading" : "border-transparent text-muted hover:border-line-field hover:text-heading")">@link.Label</a>
             @if (current && Sections.Count > 0)
             {
                 <ul class="pb-1">
