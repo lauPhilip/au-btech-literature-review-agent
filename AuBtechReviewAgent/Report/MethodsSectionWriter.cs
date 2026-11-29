@@ -235,7 +235,7 @@ public static partial class MethodsSectionWriter
         return "Kappa is low although most decisions agree, because nearly every record got the same decision, so most of that agreement could happen by chance. ";
     }
 
-    public static string SelectionProcess(bool peerReviewOnly, ReviewStats stats, bool humanReviewRequested = false, string? humanReviewOutcome = null, string? modelName = null)
+    public static string SelectionProcess(bool peerReviewOnly, ReviewStats stats, bool humanReviewRequested = false, string? humanReviewOutcome = null, string? modelName = null, string? secondModelName = null)
     {
         string model = string.IsNullOrWhiteSpace(modelName) ? ScreeningModelName : modelName;
         var sb = new StringBuilder();
@@ -246,7 +246,7 @@ public static partial class MethodsSectionWriter
         if (stats.DualScreened > 0)
         {
             int agreed = stats.DualScreened - stats.ScreeningDisagreements;
-            sb.Append($"Each remaining record was screened twice by a language model {ModelInBrackets(model, "temperature 0")} with two independent prompts that work through the criteria in a different order, using its title, authors, date, venue and abstract as returned by the source. ");
+            sb.Append(DualScreeningSentence(model, secondModelName));
             sb.Append($"The two screenings agreed on {agreed} of {stats.DualScreened} records");
             sb.Append(stats.ScreeningKappa is double k ? $" (Cohen's kappa = {k.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)}); " : "; ");
             sb.Append(stats.ScreeningDisagreements == 0
@@ -254,7 +254,7 @@ public static partial class MethodsSectionWriter
                 : $"the {stats.ScreeningDisagreements} disagreement{(stats.ScreeningDisagreements == 1 ? " was" : "s were")} resolved by inclusion and flagged for human attention. ");
             sb.Append(KappaNote(agreed, stats.DualScreened, stats.ScreeningKappa));
             sb.Append(Agreement.Sentence(agreed, stats.DualScreened));
-            sb.Append(Agreement.SameModelSentence("screenings"));
+            sb.Append(ScreenersSentence(model, secondModelName));
         }
         else
         {

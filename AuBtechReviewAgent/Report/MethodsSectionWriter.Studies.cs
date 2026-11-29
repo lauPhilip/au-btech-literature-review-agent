@@ -54,12 +54,11 @@ public static partial class MethodsSectionWriter
     /// a person checked the decisions, how many included studies were read from their abstracts only, the search limits and
     /// the sources that could not be searched. The model never writes this: it describes the method (AGENTS.md rule 2).
     /// </summary>
-    public static string ReviewProcessLimitations(ReviewState state, string screeningModel, string writingModel)
+    public static string ReviewProcessLimitations(ReviewState state, string screeningModel, string writingModel, string? secondScreeningModel = null)
     {
         var s = state.Stats;
         var sb = new StringBuilder("This review has limits of its own. ");
-        sb.Append($"The records were screened by the language model {screeningModel}");
-        if (state.DualScreeningRequested && s.DualScreened > 0) sb.Append(", twice with independent prompts");
+        sb.Append($"The records were screened by {ScreenedBy(screeningModel, secondScreeningModel, state.DualScreeningRequested && s.DualScreened > 0)}");
         sb.Append(state.HumanScreeningReviewRequested && s.HumanReviewed > 0
             ? $", and a human reviewer checked {s.HumanReviewed} of the decisions. "
             : ", and no human reviewer checked the decisions within the tool. ");
