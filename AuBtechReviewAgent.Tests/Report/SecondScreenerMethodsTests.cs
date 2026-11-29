@@ -52,6 +52,20 @@ public class SecondScreenerMethodsTests
     }
 
     [Fact]
+    public void TheProtocolNamesTheSecondModelBeforeTheSearch()
+    {
+        var dual = new ReviewRequest("agent loops", "Map agent loop safety", "Agent architecture", "Agronomy", 5);
+        string Protocol(ReviewRequest request, string? second) =>
+            ProtocolWriter.Write(Guid.Empty, request, new[] { "Crossref" }, "mistral-small-latest (Mistral API)", new RunsOptions(), DateTime.UnixEpoch, secondScreeningModel: second);
+
+        Assert.Contains("- Screening at temperature 0 on title, abstract and metadata, done twice with two independent prompts, first by mistral-small-latest (Mistral API) and then by a second model, open-mistral-nemo (Mistral API); disagreements",
+            Protocol(dual, "open-mistral-nemo (Mistral API)"));
+        Assert.Equal(Protocol(dual, null), Protocol(dual, "mistral-small-latest (Mistral API)"));
+        Assert.Contains("- Screening by mistral-small-latest (Mistral API) at temperature 0 on title, abstract and metadata, done twice", Protocol(dual, null));
+        Assert.DoesNotContain("open-mistral-nemo", Protocol(dual with { DualScreening = false }, "open-mistral-nemo (Mistral API)"));
+    }
+
+    [Fact]
     public void TheLimitationsNameBothModels()
     {
         var state = new ReviewState { DualScreeningRequested = true, Stats = new ReviewStats { DualScreened = 20, Included = 2, FullTextRetrieved = 2 } };

@@ -160,8 +160,9 @@ public static class ProtocolWriter
     /// <summary>The protocol of one systematic run, from its request and the server's settings, before anything is searched.</summary>
     /// <param name="seedStudies">How many of the most-cited included studies citation chaining builds out further (0: none).</param>
     /// <param name="seedPerDirection">How many references and citing works are kept per seed study.</param>
+    /// <param name="secondScreeningModel">The second screening's model (Llm:SecondScreenerModel, #777); named only when it is another model.</param>
     public static string Write(Guid runId, ReviewRequest request, IReadOnlyList<string> sourceNames, string model, RunsOptions runs, DateTime createdUtc,
-        IReadOnlyList<string>? inputFlags = null, int seedStudies = 0, int seedPerDirection = 0)
+        IReadOnlyList<string>? inputFlags = null, int seedStudies = 0, int seedPerDirection = 0, string? secondScreeningModel = null)
     {
         var sb = new StringBuilder();
         sb.AppendLine("# Review protocol");
@@ -197,7 +198,9 @@ public static class ProtocolWriter
         sb.AppendLine();
         sb.AppendLine("## Selection, extraction and appraisal");
         sb.AppendLine();
-        sb.AppendLine($"- Screening by {model} at temperature 0 on title, abstract and metadata{(request.DualScreening ? ", done twice with two independent prompts; disagreements are included and flagged for human attention" : "")}.");
+        sb.AppendLine(request.DualScreening && MethodsSectionWriter.TwoScreeningModels(model, secondScreeningModel)
+            ? $"- Screening at temperature 0 on title, abstract and metadata, done twice with two independent prompts, first by {model} and then by a second model, {secondScreeningModel!.Trim()}; disagreements are included and flagged for human attention."
+            : $"- Screening by {model} at temperature 0 on title, abstract and metadata{(request.DualScreening ? ", done twice with two independent prompts; disagreements are included and flagged for human attention" : "")}.");
         sb.AppendLine($"- Human check of screening decisions before the write-up: {(request.HumanScreeningReview ? $"yes (waits up to {runs.ScreeningReviewTimeoutHours} hours)" : "no")}");
         sb.AppendLine("- Data extraction (study type, method, sample, findings, limitations) and quality appraisal with MMAT 2018 for each included study, every item backed by a verified quote.");
         sb.AppendLine("- Citation support check of every cited sentence in the synthesis.");
