@@ -91,6 +91,7 @@ public class PaperLatexTests
     [InlineData("zero\u200Bwidth and thin\u2009space", "zerowidth and thin space")]
     [InlineData("ά and ǫ", @"$\alpha$ and o")]
     [InlineData("x ≈ 2 – 3 … done", @"x $\approx$ 2 – 3 … done")]
+    [InlineData("a\uFFFEb\uFFFF", "a?b?")] // found by FsCheck (#813): a noncharacter threw while it was normalised
     public void Characters_pdflatex_cannot_set_are_mapped_or_replaced(string input, string expected)
     {
         // Issue #475: main.tex stopped in pdflatex on "α" in a source's name.
