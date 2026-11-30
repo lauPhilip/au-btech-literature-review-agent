@@ -1,0 +1,69 @@
+@page "/compare"
+@page "/compare/{Slug}"
+@layout AppLayout
+@inject NavigationManager Nav
+
+@* The comparison pages (issue #629), each held as data in Web/ (Web/Compare.cs lists them). The overview shows a
+   table of every tool after its section "map", read from Compare.Tools. Nothing here is live: the page is rendered
+   once on the server, and every paragraph is drawn as text and links by GuideBody. *@
+
+@if (doc != null)
+{
+    <SeoHead Title="@doc.Title" Path="@doc.Path" Description="@doc.Description" />
+
+    <DocPage Current="@doc.Path" Sections="@AuBtechReviewAgent.Components.Layout.GuideBody.SectionsOf(doc)" Eyebrow="@doc.Eyebrow" Title="@doc.Title">
+        <Lead>@doc.Lead</Lead>
+        <ChildContent>
+            <AuBtechReviewAgent.Components.Layout.GuideBody Page="doc">
+                <After Context="id">
+                    @if (id == AuBtechReviewAgent.CompareOverview.MapId)
+                    {
+                        <div class="mt-5 overflow-x-auto border border-line bg-page" tabindex="0" role="region" aria-labelledby="@($"{id}-title")">
+                            <table class="w-full min-w-[760px] text-sm" data-compare-tools>
+                                <caption class="sr-only">Each tool compared, what it gives you, and where it sits</caption>
+                                <thead class="bg-soft text-muted">
+                                    <tr><th scope="col" class="@Th">Tool</th><th scope="col" class="@Th">What you get</th><th scope="col" class="@Th">Where it sits</th></tr>
+                                </thead>
+                                <tbody class="divide-y divide-line text-ink">
+                                    @foreach (var tool in AuBtechReviewAgent.Compare.Tools)
+                                    {
+                                        var t = tool;
+                                        <tr>
+                                            <th scope="row" class="px-4 py-3 text-left font-medium text-heading">
+                                                @if (t.Path == null)
+                                                {
+                                                    @t.Name
+                                                }
+                                                else
+                                                {
+                                                    <a href="@t.Path" class="font-medium text-heading underline underline-offset-2">@t.Name</a>
+                                                }
+                                            </th>
+                                            <td class="@Td">@t.Makes</td>
+                                            <td class="@Td">@t.Place</td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                </After>
+            </AuBtechReviewAgent.Components.Layout.GuideBody>
+        </ChildContent>
+    </DocPage>
+}
+
+@code {
+    [Parameter] public string? Slug { get; set; }
+
+    private const string Th = "px-4 py-3 text-left font-medium";
+    private const string Td = "px-4 py-3 text-left";
+
+    private AuBtechReviewAgent.Guides.Page? doc;
+
+    protected override void OnParametersSet()
+    {
+        doc = AuBtechReviewAgent.Compare.Find(Slug);
+        if (doc == null) Nav.NotFound();
+    }
+}
