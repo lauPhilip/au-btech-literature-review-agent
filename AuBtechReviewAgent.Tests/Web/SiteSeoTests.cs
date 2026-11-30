@@ -20,7 +20,9 @@ public class SiteSeoTests
         var locs = doc.Descendants(ns + "loc").Select(e => e.Value).ToList();
 
         Assert.Equal(new[] { "/", "/start", "/review", "/metrics", "/glossary", "/about", "/model-card", "/privacy", "/verify", "/accessibility",
-            "/traceable-literature-review", "/guides/verify-ai-citations", "/guides/ten-questions", "/citation-numbers" }.Select(p => Base + p), locs);
+            "/traceable-literature-review", "/guides/verify-ai-citations", "/guides/ten-questions", "/citation-numbers",
+            "/compare", "/compare/elicit", "/compare/rayyan", "/compare/asreview", "/compare/storm", "/compare/deep-research",
+            "/compare/reading-assistants", "/compare/copaper-ai" }.Select(p => Base + p), locs);
         Assert.Equal("urlset", doc.Root!.Name.LocalName);
     }
 

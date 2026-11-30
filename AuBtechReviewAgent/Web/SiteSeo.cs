@@ -50,6 +50,14 @@ public static class SiteSeo
         (GuideVerifyCitations.Path, "monthly", "0.6"),
         (GuideTenQuestions.Path, "monthly", "0.6"),
         (CitationNumbersText.Path, "weekly", "0.5"),
+        (CompareOverview.Path, "monthly", "0.6"),
+        (CompareElicit.Path, "monthly", "0.5"),
+        (CompareRayyan.Path, "monthly", "0.5"),
+        (CompareAsReview.Path, "monthly", "0.5"),
+        (CompareStorm.Path, "monthly", "0.5"),
+        (CompareDeepResearch.Path, "monthly", "0.5"),
+        (CompareReadingAssistants.Path, "monthly", "0.5"),
+        (CompareCoPaper.Path, "monthly", "0.5"),
     };
 
     /// <summary>
