@@ -169,11 +169,11 @@ public static partial class PaperLatex
     // "[1, 3–5]" -> "~\cite{ref1,ref3,ref4,ref5}": the cite package sorts and ranges them again, as CitationMarkers does.
     private static string Cite(Match m, string text)
     {
-        var numbers = m.Groups[2].Value.Split(", ").SelectMany(part =>
-        {
-            var ends = part.Split('–').Select(int.Parse).ToArray();
-            return ends.Length == 2 ? Enumerable.Range(ends[0], ends[1] - ends[0] + 1) : ends;
-        });
+        var parts = m.Groups[2].Value.Split(", ").Select(part => part.Split('–').Select(int.Parse).ToArray()).ToList();
+        // A marker CitationMarkers.Tidy could not read, such as a range written backwards ("[5–3]", #813) or "[0]", cites
+        // no reference: it stays as text instead of stopping the report.
+        if (parts.Any(ends => ends.Any(n => n < 1) || ends.Length == 2 && ends[1] < ends[0])) return m.Value;
+        var numbers = parts.SelectMany(ends => ends.Length == 2 ? Enumerable.Range(ends[0], ends[1] - ends[0] + 1) : ends);
         string cite = @"\cite{" + string.Join(",", numbers.Select(n => "ref" + n)) + "}";
         // A citation that starts a table cell or follows a bracket is braced, which tells chktex no space was wanted; one
         // written onto a word ("economics[4]") gets the tie the text left out (issue #725).

@@ -30,6 +30,16 @@ public class PaperLatexTests
         Assert.Equal(expected, PaperLatex.EscapeReference(input).Replace(LatexBreaks.Break, ""));
     }
 
+    [Theory]
+    // Found by FsCheck (#813): a range written backwards threw instead of being written.
+    [InlineData("[5–3]", "[5–3]")]
+    [InlineData("As shown [0].", "As shown [0].")]
+    [InlineData("As shown [2–4].", @"As shown~\cite{ref2,ref3,ref4}.")]
+    public void A_marker_that_cites_no_reference_stays_as_text(string input, string expected)
+    {
+        Assert.Equal(expected, PaperLatex.Escape(input));
+    }
+
     [Fact]
     public void Both_escape_the_characters_LaTeX_reserves()
     {
