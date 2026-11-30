@@ -155,8 +155,9 @@ public static partial class PaperLatex
                              .Replace("}", @"\}")
                              .Replace("~", @"\textasciitilde ")
                              .Replace("^", @"\textasciicircum ");
-        // A number raised to a number ("10^6", "10^-3") is set as a power, not as a caret (issue #129).
-        escaped = Regex.Replace(escaped, @"(?<![\w.])(\d+(?:\.\d+)?)\\textasciicircum (-?\d+)(?!\w)", m => $"${m.Groups[1].Value}^{{{m.Groups[2].Value}}}$");
+        // A number raised to a number ("10^6", "10^-3") is set as a power, not as a caret (issue #129). Only ASCII digits:
+        // "\d" also matches the digits of other scripts, which pdflatex cannot set in maths (#813).
+        escaped = Regex.Replace(escaped, @"(?<![\w.])([0-9]+(?:\.[0-9]+)?)\\textasciicircum (-?[0-9]+)(?!\w)", m => $"${m.Groups[1].Value}^{{{m.Groups[2].Value}}}$");
         // Straight double quotes print as two closing quotes in LaTeX; use proper ``opening'' and closing quotes.
         escaped = Regex.Replace(escaped, "\"([^\"\n]*)\"", "``$1''");
         // Characters pdflatex cannot set from UTF-8 with this preamble: Cohen's κ in a multivocal method, a Greek letter
@@ -164,8 +165,10 @@ public static partial class PaperLatex
         // The marks of unconfirmed citations (CitationMarkers) become a dagger, the first with its footnote.
         escaped = LatexText.Map(CitationMarkers.MarksToLatex(escaped));
         escaped = escaped.Replace("...", @"\ldots{}");
-        // Two maths spans side by side ("2×10^6") become one, since "$$" would start display maths.
-        return Regex.Replace(escaped, @"(?<!\\)\$\$", "");
+        // Two maths spans side by side ("2×10^6") become one, since "$$" would start display maths. Superscript or
+        // subscript digits side by side ("⁴⁵", "₁₂") then join into one, since a double superscript stops pdflatex (#813).
+        escaped = Regex.Replace(escaped, @"(?<!\\)\$\$", "");
+        return Regex.Replace(escaped, @"(?<=([\^_])\{[^{}$]*)\}\1\{", "");
     }
 
     private static string Typography(string escaped)

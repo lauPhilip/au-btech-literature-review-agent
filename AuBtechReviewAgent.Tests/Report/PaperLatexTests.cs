@@ -43,6 +43,9 @@ public class PaperLatexTests
     [InlineData("aaaaprevioushttp://a", @"aaaaprevious\url{http://a}")]
     [InlineData("http://a.org/x[9][2] and [9][2]", @"\url{http://a.org/x[9][2]} and~\cite{ref2,ref9}")] // brackets in an address
     [InlineData("http://a\u0085prous@url", @"\url{http://a}prous@url")] // a control character joined the word to the placeholder
+    [InlineData("10⁴⁵ and x₁₂", "10$^{45}$ and x$_{12}$")] // a double superscript stops pdflatex
+    [InlineData("10^6⁰", "$10^{60}$")]
+    [InlineData("\u0D6C^6", @"?\textasciicircum 6")] // a digit of another script is not set as a power
     [InlineData("Availableonlinefrom2024athttps://a.org/b", @"Availableonlinefrom2024at\url{https://a.org/b}")]
     public void Text_found_by_FsCheck_is_written_as_text(string input, string expected)
     {
