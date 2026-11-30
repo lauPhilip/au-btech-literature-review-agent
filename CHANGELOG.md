@@ -202,6 +202,10 @@ The Decision log on a systematic paper now downloads the run's full ledger as JS
 - Fixed a bug where main.tex left blank space between two figures in the results.
 - Fixed a bug where the tab of a multivocal run page did not say when the run had finished while the page was open.
 - Fixed a bug where the citation repair could drop a citation after a word such as "in" or "between" at the end of a sentence, so "The gap is widest in [1]." became "The gap is widest in." Such a citation now stays, and the audit logs the drop as not applied.
+- Fixed a bug where a citation range written backwards, such as "[5–3]", stopped main.tex from being written.
+- Fixed a bug where a web address in main.tex could lose its link or take another one, when a word was written onto it or it held brackets. A "^" in an address is now written safely too.
+- Fixed a bug where superscript digits side by side, such as "10⁴⁵", stopped main.tex from compiling.
+- Fixed a bug where the character U+FFFE in a source stopped main.tex from being written.
 
 [Unreleased]: https://github.com/lauPhilip/au-btech-literature-review-agent/compare/v0.7.0...HEAD
 [0.7.0]: https://github.com/lauPhilip/au-btech-literature-review-agent/compare/v0.6.0...v0.7.0
