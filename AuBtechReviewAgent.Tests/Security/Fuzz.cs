@@ -68,8 +68,11 @@ public static class Fuzz
         { '\u200B', '\u200C', '\u200D', '\u200E', '\u200F', '\u202A', '\u202B', '\u202C', '\u202D', '\u202E', '\u2060', '\u2061', '\u2062', '\u2063', '\u2064',
           '\u2066', '\u2067', '\u2068', '\u2069', '\uFEFF', '\u180E', '\u00AD', '\u061C', '\u2028', '\u2029', '\u0085', '\u00A0' };
 
-    /// <summary>One random piece: plain text, a control or invisible character, a tag character, a lone surrogate, a marker or another script.</summary>
-    private static string Piece(Random r, bool plain)
+    /// <summary>
+    /// One random piece: plain text, a control or invisible character, a tag character, a lone surrogate, a marker or another
+    /// script. <see cref="FsFuzz"/> draws its pieces from here too, so both harnesses share one set of vectors.
+    /// </summary>
+    internal static string Piece(Random r, bool plain)
     {
         int kind = plain ? r.Next(3) : r.Next(14);
         return kind switch
