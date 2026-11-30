@@ -46,7 +46,7 @@ public static class Compare
     /// <summary>Every comparison page, the overview first; the order of the side list and of llms.txt.</summary>
     public static IReadOnlyList<Guides.Page> Pages => new[]
     {
-        CompareOverview.Page,
+        CompareOverview.Page, CompareElicit.Page, CompareRayyan.Page,
     };
 
     /// <summary>The overview for no slug, the page at /compare/{slug}, or null for any other slug.</summary>
