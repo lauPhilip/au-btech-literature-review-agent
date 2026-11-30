@@ -1,3 +1,18 @@
+/* AU Passata, Aarhus University's typeface (issue #540). Its fonts belong to AU and may not be served from this site,
+   so these faces ask only for a copy installed on the visitor's computer: local() fetches nothing and font-src 'self'
+   still holds. The alias comes first in the stacks of tailwind.config.js and report-paper.css, with the family name
+   after it; a visitor without the fonts gets Inter and Poppins as before. No Passata file may enter the repository. */
+@font-face {
+    font-family: 'AU Passata Local';
+    font-weight: 400;
+    src: local('AU Passata'), local('AU Passata Regular'), local('AUPassata-Regular'), local('AUPassata');
+}
+@font-face {
+    font-family: 'AU Passata Local';
+    font-weight: 700;
+    src: local('AU Passata Bold'), local('AUPassata-Bold');
+}
+
 html, body {
     font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
 }

@@ -85,9 +85,10 @@ module.exports = {
       },
       fontFamily: {
         // Self-hosted in wwwroot/fonts (Styles/tailwind.input.css), because the Content-Security-Policy allows
-        // no third-party font hosts. Body text is Inter; headings, the wordmark and buttons are Poppins.
-        sans: ['Inter', '"Segoe UI Variable"', '"Segoe UI"', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'Roboto', '"Helvetica Neue"', 'Arial', 'sans-serif'],
-        display: ['Poppins', 'Inter', '"Segoe UI"', 'system-ui', 'sans-serif'],
+        // no third-party font hosts. Body text is Inter; headings, the wordmark and buttons are Poppins. AU Passata
+        // comes first, but only as a font installed on the visitor's computer (wwwroot/app.css, issue #540).
+        sans: ['"AU Passata Local"', '"AU Passata"', 'Inter', '"Segoe UI Variable"', '"Segoe UI"', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'Roboto', '"Helvetica Neue"', 'Arial', 'sans-serif'],
+        display: ['"AU Passata Local"', '"AU Passata"', 'Poppins', 'Inter', '"Segoe UI"', 'system-ui', 'sans-serif'],
         mono: ['ui-monospace', '"Cascadia Code"', '"SF Mono"', 'Menlo', 'Consolas', 'monospace'],
       },
       boxShadow: {
