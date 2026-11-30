@@ -39,7 +39,7 @@ public static class FsFuzz
         "\\begin{document}", "\\end{document}", "\\verb|x|", "\\url{javascript:alert(1)}", "\\cite{ref1}", "\\textit{",
         "*", "*a*", "\"", "\"quoted\"", "...", "10^6", "2^-3", "10^6^7", "x^2", "a_b", "[1]", "[1, 2]", "[2–4]", "[5–3]", "[0]",
         "[3-1]", "[1–500]", "[9][2]", "https://example.org/a_b%20{c}#x", "http://x.y/\\z}", "https://doi.org/10.1/a_b.",
-        "zzurl0zz", "zzurl7zz", "e.g. ", "i.e. ", "et al. ", "LLM. The", " ? ", "0000-0002-1825-0097", "2019-2025",
+        "zzurl0zz", "zzurl7zz", "@url0zz", "@url", "@ur\u1E370zz", "\uFFFE", "\uFFFF", "\uE000", "e.g. ", "i.e. ", "et al. ", "LLM. The", " ? ", "0000-0002-1825-0097", "2019-2025",
         "\u03B1", "\u03BA", "\u2074", "\u2075", "\u2076", "\u2081", "\u2082", "\u00D7", "\u2264", "\u2212", "\u00B2",
         "abcdefghijkl0123456789xyz", "averyveryverylongword/with.separators_and#hash",
     };
