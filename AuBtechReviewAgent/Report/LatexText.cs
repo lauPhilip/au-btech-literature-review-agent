@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -75,7 +76,10 @@ public static class LatexText
     {
         if (Rune.GetUnicodeCategory(r) == UnicodeCategory.SpaceSeparator) return " ";
         // A letter with an accent OT1 lacks ("ą", "ǫ", "ά"): its base letter, mapped like any other.
-        string decomposed = r.ToString().Normalize(NormalizationForm.FormD);
+        string decomposed;
+        // A noncharacter such as U+FFFE makes Normalize throw (#813, as #768 found in the input guards); it prints "?".
+        try { decomposed = r.ToString().Normalize(NormalizationForm.FormD); }
+        catch (ArgumentException) { return "?"; }
         if (decomposed.EnumerateRunes().FirstOrDefault() is var b && b.Value != r.Value && b.Value != 0)
         {
             if (IsSafe(b)) return b.ToString();

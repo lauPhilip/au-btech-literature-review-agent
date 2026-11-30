@@ -30,6 +30,28 @@ public class PaperLatexTests
         Assert.Equal(expected, PaperLatex.EscapeReference(input).Replace(LatexBreaks.Break, ""));
     }
 
+    [Theory]
+    // Found by FsCheck (#813): a range written backwards threw instead of being written.
+    [InlineData("[5–3]", "[5–3]")]
+    [InlineData("As shown [0].", "As shown [0].")]
+    [InlineData("As shown [2–4].", @"As shown~\cite{ref2,ref3,ref4}.")]
+    [InlineData("http://^^", @"\url{http://\%5E\%5E}")] // "^^5c" in an argument is a backslash to TeX
+    // The placeholder of an address: text that looks like one, and a long word written onto an address.
+    [InlineData("zzurl7http://e", @"zzurl7\url{http://e}")]
+    [InlineData("zzurl0zz https://a.org", @"zzurl0zz \url{https://a.org}")]
+    [InlineData("x@url0zz https://a.org", @"x@url0zz \url{https://a.org}")]
+    [InlineData("aaaaprevioushttp://a", @"aaaaprevious\url{http://a}")]
+    [InlineData("http://a.org/x[9][2] and [9][2]", @"\url{http://a.org/x[9][2]} and~\cite{ref2,ref9}")] // brackets in an address
+    [InlineData("http://a\u0085prous@url", @"\url{http://a}prous@url")] // a control character joined the word to the placeholder
+    [InlineData("10⁴⁵ and x₁₂", "10$^{45}$ and x$_{12}$")] // a double superscript stops pdflatex
+    [InlineData("10^6⁰", "$10^{60}$")]
+    [InlineData("\u0D6C^6", @"?\textasciicircum 6")] // a digit of another script is not set as a power
+    [InlineData("Availableonlinefrom2024athttps://a.org/b", @"Availableonlinefrom2024at\url{https://a.org/b}")]
+    public void Text_found_by_FsCheck_is_written_as_text(string input, string expected)
+    {
+        Assert.Equal(expected, PaperLatex.Escape(input).Replace(LatexBreaks.Break, ""));
+    }
+
     [Fact]
     public void Both_escape_the_characters_LaTeX_reserves()
     {
@@ -69,6 +91,7 @@ public class PaperLatexTests
     [InlineData("zero\u200Bwidth and thin\u2009space", "zerowidth and thin space")]
     [InlineData("ά and ǫ", @"$\alpha$ and o")]
     [InlineData("x ≈ 2 – 3 … done", @"x $\approx$ 2 – 3 … done")]
+    [InlineData("a\uFFFEb\uFFFF", "a?b?")] // found by FsCheck (#813): a noncharacter threw while it was normalised
     public void Characters_pdflatex_cannot_set_are_mapped_or_replaced(string input, string expected)
     {
         // Issue #475: main.tex stopped in pdflatex on "α" in a source's name.
