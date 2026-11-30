@@ -35,9 +35,18 @@ public class PaperLatexTests
     [InlineData("[5–3]", "[5–3]")]
     [InlineData("As shown [0].", "As shown [0].")]
     [InlineData("As shown [2–4].", @"As shown~\cite{ref2,ref3,ref4}.")]
-    public void A_marker_that_cites_no_reference_stays_as_text(string input, string expected)
+    [InlineData("http://^^", @"\url{http://\%5E\%5E}")] // "^^5c" in an argument is a backslash to TeX
+    // The placeholder of an address: text that looks like one, and a long word written onto an address.
+    [InlineData("zzurl7http://e", @"zzurl7\url{http://e}")]
+    [InlineData("zzurl0zz https://a.org", @"zzurl0zz \url{https://a.org}")]
+    [InlineData("x@url0zz https://a.org", @"x@url0zz \url{https://a.org}")]
+    [InlineData("aaaaprevioushttp://a", @"aaaaprevious\url{http://a}")]
+    [InlineData("http://a.org/x[9][2] and [9][2]", @"\url{http://a.org/x[9][2]} and~\cite{ref2,ref9}")] // brackets in an address
+    [InlineData("http://a\u0085prous@url", @"\url{http://a}prous@url")] // a control character joined the word to the placeholder
+    [InlineData("Availableonlinefrom2024athttps://a.org/b", @"Availableonlinefrom2024at\url{https://a.org/b}")]
+    public void Text_found_by_FsCheck_is_written_as_text(string input, string expected)
     {
-        Assert.Equal(expected, PaperLatex.Escape(input));
+        Assert.Equal(expected, PaperLatex.Escape(input).Replace(LatexBreaks.Break, ""));
     }
 
     [Fact]

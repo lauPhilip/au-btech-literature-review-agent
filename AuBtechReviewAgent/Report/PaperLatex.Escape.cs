@@ -33,7 +33,6 @@ public static partial class PaperLatex
     // closing bracket or quote, then a space and a capital. An abbreviation is followed by "\ " and never matches.
     private static readonly Regex SentenceEnd = new(@"(?<=[a-z0-9)\]}'][.!?](?:'')?) (?=[A-Z`\\])", RegexOptions.CultureInvariant, Timeout);
     private static readonly Regex WebAddress = new(@"https?://[^\s]+", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase, Timeout);
-    private static readonly Regex AddressPlaceholder = new(@"zzurl(\d+)zz", RegexOptions.CultureInvariant, Timeout);
     // A full stop after a word or a brace, then a command: the end of an element of a reference or a table cell.
     private static readonly Regex ElementStop = new(@"(?<=[\w}])\. (?=\\)", RegexOptions.CultureInvariant, Timeout);
     private static readonly Regex MathSpan = new(@"(?<!\\)\$([^$]+)\$", RegexOptions.CultureInvariant, Timeout);
@@ -82,31 +81,46 @@ public static partial class PaperLatex
     }
 
     // \url reads its argument as characters, even inside a table or a caption, when "%" and "#" carry a backslash; a
-    // brace must balance and a backslash would end the argument, so those three are written as their percent codes.
+    // brace must balance and a backslash would end the argument, so those three are written as their percent codes. So
+    // is "^": inside another command's argument TeX reads "^^5c" as a backslash before \url sees it (#813).
     private static string UrlText(string address) =>
-        address.Replace(@"\", "%5C").Replace("{", "%7B").Replace("}", "%7D").Replace("%", @"\%").Replace("#", @"\#");
+        address.Replace(@"\", "%5C").Replace("{", "%7B").Replace("}", "%7D").Replace("^", "%5E").Replace("%", @"\%").Replace("#", @"\#");
 
     // A web address is set aside before the text is escaped and comes back as \url{...}, a link that xurl may break
-    // anywhere; the placeholder is plain letters and digits, which no step of the escaping changes.
-    private static string HideAddresses(string text, List<string> addresses) => WebAddress.Replace(text, m =>
+    // anywhere. The placeholder is "@", letters and digits, which no step of the escaping changes; an "@" on each side of
+    // its number keeps a word written onto the address, or joined to it by a character that prints nothing, from being
+    // cut through it, and the tag grows until the text does not hold it, so text that looks like a placeholder stays
+    // text (all found by FsCheck, #813). It ends in "zz", so a full stop after an address still ends a sentence.
+    private static string AddressTag(string text)
+    {
+        if (!WebAddress.IsMatch(text)) return "";
+        string tag = "@url", mapped = LatexText.Map(text);
+        while (text.Contains(tag, StringComparison.Ordinal) || mapped.Contains(tag, StringComparison.Ordinal)) tag += "x";
+        return tag;
+    }
+
+    private static string HideAddresses(string text, List<string> addresses, string tag) => WebAddress.Replace(text, m =>
     {
         string address = m.Value.TrimEnd('.', ',', ';', ':', '"', '\'');
         if (address.EndsWith(')') && !address.Contains('(')) address = address[..^1];
         if (address.EndsWith(']') && !address.Contains('[')) address = address[..^1];
         addresses.Add(address);
-        return $"zzurl{addresses.Count - 1}zz" + m.Value[address.Length..];
+        return $"{tag}{addresses.Count - 1}@zz" + m.Value[address.Length..];
     });
 
-    private static string ShowAddresses(string escaped, List<string> addresses) => addresses.Count == 0 ? escaped
-        : AddressPlaceholder.Replace(escaped, m => @"\url{" + UrlText(addresses[int.Parse(m.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture)]) + "}");
+    private static string ShowAddresses(string escaped, List<string> addresses, string tag) => addresses.Count == 0 ? escaped
+        : Regex.Replace(escaped, Regex.Escape(tag) + @"(\d+)@zz", m => @"\url{" + UrlText(addresses[int.Parse(m.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture)]) + "}");
 
     private static string Escape(string input, char trimEnd, bool references = false, bool prose = false)
     {
         if (string.IsNullOrEmpty(input)) return string.Empty;
-        // In-text citations are set sorted and ranged ("[1–4]"); a reference holds none, but may hold brackets.
-        if (!references) input = CitationMarkers.Tidy(input);
         var addresses = new List<string>();
-        string escaped = Markup(HideAddresses(Clean(input, trimEnd), addresses));
+        string cleaned = Clean(input, trimEnd), tag = AddressTag(cleaned);
+        string hidden = HideAddresses(cleaned, addresses, tag);
+        // In-text citations are set sorted and ranged ("[1–4]"); a reference holds none, but may hold brackets. Addresses
+        // are set aside first, so brackets inside one are not read as markers (found by FsCheck, #813).
+        if (!references) hidden = CitationMarkers.Tidy(hidden);
+        string escaped = Markup(hidden);
         // Markdown-style *italics* (used for venues in the APA references) -> real LaTeX italics.
         escaped = Regex.Replace(escaped, @"\*([^*\n]+)\*", @"\textit{$1}");
         if (!references) escaped = Typography(escaped);
@@ -115,8 +129,8 @@ public static partial class PaperLatex
         if (!references) escaped = Marker.Replace(escaped, m => Cite(m, escaped));
         // One sentence per line in a paragraph; elsewhere a full stop before a command ("orchestration. \textit{...}")
         // is not a sentence's end, so it gets a word space.
-        if (prose) return ShowAddresses(SentenceEnd.Replace(escaped, "\n"), addresses);
-        return ElementStop.Replace(ShowAddresses(escaped, addresses), @".\ ");
+        if (prose) return ShowAddresses(SentenceEnd.Replace(escaped, "\n"), addresses, tag);
+        return ElementStop.Replace(ShowAddresses(escaped, addresses, tag), @".\ ");
     }
 
     private static string Clean(string input, char trimEnd) =>
