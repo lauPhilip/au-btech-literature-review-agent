@@ -30,10 +30,11 @@ public static partial class Guides
 
     /// <summary>
     /// Every page held this way, in the order of the side list and of llms.txt: the definition first, then the guides
-    /// under /guides, then the site's own numbers. Only the guides are found by <see cref="Find"/>; the other two have
-    /// pages of their own.
+    /// under /guides, then the site's own numbers, then the comparisons under /compare (<see cref="Compare.Pages"/>).
+    /// Only the guides are found by <see cref="Find"/>; the others have pages of their own.
     /// </summary>
-    public static IReadOnlyList<Page> All => new[] { TraceableReview.Page, GuideVerifyCitations.Page, GuideTenQuestions.Page, CitationNumbersText.Page };
+    public static IReadOnlyList<Page> All =>
+        new[] { TraceableReview.Page, GuideVerifyCitations.Page, GuideTenQuestions.Page, CitationNumbersText.Page }.Concat(Compare.Pages).ToList();
 
     /// <summary>The guide at /guides/{slug}, or null for any other slug; a page outside /guides is never found here.</summary>
     public static Page? Find(string? slug) =>

@@ -3,7 +3,7 @@
    indented under it; the page itself is one reading card. A section link jumps inside the content area through
    data-jump-to (wwwroot/js/review-output.js), because the page has <base href="/">. On a phone the side list is hidden.
    With the API switched on (ApiSwitch), its documentation page is listed last. The guides (issue #614) follow
-   under their own heading. *@
+   under their own heading, and the comparisons (issue #629) under theirs. *@
 @inject IServiceProvider Services
 
 <div class="mx-auto w-full max-w-[1600px] px-[clamp(16px,3vw,40px)] py-6 sm:py-10">
@@ -18,6 +18,13 @@
             <p class="mt-6 pb-2 font-display text-xs font-semibold uppercase tracking-[0.14em] text-muted">Guides</p>
             <ul class="space-y-0.5 border-l border-line">
                 @foreach (var link in GuidePages)
+                {
+                    @Item(link)
+                }
+            </ul>
+            <p class="mt-6 pb-2 font-display text-xs font-semibold uppercase tracking-[0.14em] text-muted">Compare</p>
+            <ul class="space-y-0.5 border-l border-line">
+                @foreach (var link in ComparePages)
                 {
                     @Item(link)
                 }
@@ -76,8 +83,12 @@
         </li>
     };
 
-    /// <summary>The guides (Web/Guide.cs), listed under the trust pages.</summary>
-    public static IEnumerable<(string Href, string Label)> GuidePages => AuBtechReviewAgent.Guides.All.Select(g => (g.Path, g.Label));
+    /// <summary>The guides (Web/Guide.cs), listed under the trust pages; the comparisons have their own group.</summary>
+    public static IEnumerable<(string Href, string Label)> GuidePages =>
+        AuBtechReviewAgent.Guides.All.Except(AuBtechReviewAgent.Compare.Pages).Select(g => (g.Path, g.Label));
+
+    /// <summary>The comparison pages (Web/Compare.cs), listed after the guides.</summary>
+    public static IEnumerable<(string Href, string Label)> ComparePages => AuBtechReviewAgent.Compare.Pages.Select(g => (g.Path, g.Label));
 
     /// <summary>The address of this page, one of <see cref="Pages"/> or <see cref="GuidePages"/>.</summary>
     [Parameter, EditorRequired] public string Current { get; set; } = "";
