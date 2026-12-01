@@ -9,8 +9,8 @@ namespace AuBtechReviewAgent;
 /// Included studies that are themselves reviews (a systematic review, a meta-analysis, a scoping review, a literature
 /// survey) are secondary studies: they summarise other studies and add no new evidence of their own. In a real run a
 /// systematic review alone carried the answer to RQ1. The class is decided in code and only from the paper's own words:
-/// its title, or the verbatim quote behind its method when that quote was found in the paper's text and the model's
-/// study type also names a review design. The model's study type alone never makes a study secondary (AGENTS.md rule 1).
+/// its title, or a verbatim quote found in the paper's text (its method, or its sample or a finding that names "primary
+/// sources" or "primary studies") when the model's study type also names a review design. The model's study type alone never makes a study secondary (AGENTS.md rule 1).
 /// Table A.2 labels them, the methods name them and an answer that rests on them is marked.
 /// </summary>
 public static class SecondaryStudy
@@ -52,10 +52,20 @@ public static class SecondaryStudy
     {
         if (e.Error != null) return null;
         if (KindInTitle(e.Title) is { } fromTitle) return (fromTitle, "title", e.Title);
-        if (e.Method is { QuoteVerified: true } method && KindIn(method.Quote) is { } fromQuote && KindIn(e.StudyType) != null)
+        if (KindIn(e.StudyType) == null) return null;
+        if (e.Method is { QuoteVerified: true } method && KindIn(method.Quote) is { } fromQuote)
             return (fromQuote, "method quote", method.Quote);
+        // A review's method quote may name no design ("thematic analysis of extracted data"), while another verified
+        // quote shows it reads a body of studies ("the 25 primary sources"). The study type must name a review design too.
+        if (e.Sample is { QuoteVerified: true } sample && PrimaryStudies.IsMatch(sample.Quote)) return (KindIn(e.StudyType)!, "sample quote", sample.Quote);
+        foreach (var finding in e.KeyFindings)
+            if (finding.QuoteVerified && PrimaryStudies.IsMatch(finding.Quote)) return (KindIn(e.StudyType)!, "quote", finding.Quote);
         return null;
     }
+
+    // A paper that analyses "primary sources" or "primary studies" is a review of them. "Primary sources" in history or law
+    // names documents, so this counts only together with a review design in the study type.
+    private static readonly Regex PrimaryStudies = new(@"\bprimary (?:sources|studies|papers|articles)\b", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
     /// <summary>The kind for one extraction, or null when it is primary or nothing was extracted from it.</summary>
     public static string? KindOf(StudyExtraction e) => Classify(e)?.Kind;
@@ -86,7 +96,7 @@ public static class SecondaryStudy
         if (secondary.Count == 0) return "";
         string list = string.Join(", ", secondary.Select(s => $"{Article(s.Value)} {s.Value} [{s.Key}]"));
         bool one = secondary.Count == 1;
-        return $"{(one ? "One included study is a secondary study, a review of other studies" : $"{Words(secondary.Count)} included studies are secondary studies, reviews of other studies")} ({list}), decided in code from {(one ? "its" : "each")} title or from a quote of {(one ? "its" : "the")} method found word for word in {(one ? "its" : "the study's")} text. " +
+        return $"{(one ? "One included study is a secondary study, a review of other studies" : $"{Words(secondary.Count)} included studies are secondary studies, reviews of other studies")} ({list}), decided in code from {(one ? "its" : "each")} title or from a quote of {(one ? "its" : "the")} method, sample or findings, found word for word in {(one ? "its" : "the study's")} text, that names a review design or the primary studies it reviews, together with a study type that names a review design. " +
                $"{(one ? "It summarises" : "They summarise")} the work of others and add{(one ? "s" : "")} no new evidence, so {(one ? "it is" : "they are")} labelled as secondary in Table A.2, and an answer to a research question that cites {(one ? "it" : "them")} is marked as resting on a secondary study.";
     }
 
