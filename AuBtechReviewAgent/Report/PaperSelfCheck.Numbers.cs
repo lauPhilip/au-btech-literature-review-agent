@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Text.RegularExpressions;
 
@@ -12,15 +13,39 @@ namespace AuBtechReviewAgent;
 /// </summary>
 public static partial class PaperSelfCheck
 {
-    private static readonly Regex Number = new(@"(?<![\p{L}\d.,])(?<!\p{L}-)\d+(?:[.,]\d+)?", RegexOptions.Compiled);
+    private static readonly Regex Number = new(@"(?<![\p{L}\d.,])(?<!\p{L}-)(?:" + ReviewWriter.DigitsPattern + ")", RegexOptions.Compiled);
 
     // A standard or a model named by letters and a number ("ISO 26262", "GPT-4.1", "GPT 4") is a name, not a figure. A decimal
     // after a space ("F1 0.9718", "R1 29.353 s") is a figure: only a hyphen joins a decimal to a name (issue #673).
     private static readonly Regex AcronymNumber = new(@"\b[A-Z][A-Z0-9]+(?:-\d+(?:[.,]\d+)?|\s\d+(?![.,]\d))\b", RegexOptions.Compiled);
 
-    // "One study found" is ordinary prose, not a count, so counts in words start at two.
-    private const string WordNumbers = "one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty";
-    private static readonly Regex WordCount = new(@"\b(" + string.Join("|", WordNumbers.Split('|').Skip(1)) + @")\b(?=\s+(?:\p{L}+\s+)?(?:stud|record|paper|source|theme|code|duplicate|journal|conference|preprint|question|citation))", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    // Counts written in words, up to 999,999: hyphenated or spaced tens ("thirty-eight", "thirty eight") and "and" after a
+    // hundred ("one hundred and five"). A number word joined to a word before it by a hyphen is part of that word, so the
+    // "eight" of "thirty-eight" is never read on its own (issue #800). "One study found" is ordinary prose, not a count, so a
+    // count in words is at least two.
+    private static readonly string[] Units = { "zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven",
+        "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen" };
+    private static readonly string[] Tens = { "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety" };
+    private static readonly string UnitWord = "(?:" + string.Join("|", Units.Skip(1).OrderByDescending(u => u.Length)) + ")";
+    private static readonly string Below100 = $@"(?:(?:{string.Join("|", Tens)})(?:[-\s]+(?:{string.Join("|", Units.Skip(1).Take(9))})\b)?|{UnitWord})";
+    private static readonly string Below1000 = $@"(?:{UnitWord}\s+hundred(?:\s+(?:and\s+)?{Below100})?|{Below100})";
+    private static readonly Regex WordCount = new(@"(?<![\p{L}\-])\b" + Below1000 + @"(?:\s+thousand(?:\s+(?:and\s+)?" + Below1000 + @")?)?\b" +
+        @"(?=\s+(?:\p{L}+\s+)?(?:stud|record|paper|source|theme|code|duplicate|journal|conference|preprint|question|citation))", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+    /// <summary>The value of a count in words, as <see cref="WordCount"/> finds it: "one hundred and five" is 105.</summary>
+    private static int WordValue(string words)
+    {
+        int total = 0, current = 0;
+        foreach (string w in words.ToLowerInvariant().Split(new[] { ' ', '-', '\t', '\n', '\r' }, StringSplitOptions.RemoveEmptyEntries))
+        {
+            if (w == "hundred") current *= 100;
+            else if (w == "thousand") { total += current * 1000; current = 0; }
+            else if (Array.IndexOf(Units, w) is >= 0 and var u) current += u;
+            else if (Array.IndexOf(Tens, w) is >= 0 and var t) current += (t + 2) * 10;
+        }
+        return total + current;
+    }
+
     private static readonly Regex PercentAfter = new(@"^\s*(?:%|percent|per\s*cent|percentage|[.,]\d|x\b|×|-fold|fold\b)", RegexOptions.IgnoreCase | RegexOptions.Compiled);
     private static readonly Regex ClauseStop = new(@"[,;:—–()]|\b(?:of|and|while|but|after|from|whereas|than|with)\b|\d", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
@@ -29,18 +54,17 @@ public static partial class PaperSelfCheck
     /// <summary>A text without citation markers and without names that carry a number, so only figures and counts are left.</summary>
     internal static string Plain(string text) => AcronymNumber.Replace(Regex.Replace(text ?? "", @"\[[^\]]*\]", ""), "");
 
-    /// <summary>The numbers of a sentence, with where each is and whether it is a percentage or a fold: digits, and counts written as words.</summary>
-    internal static List<(string Value, int Index, int Length, bool Figure)> NumbersOf(string sentence)
+    /// <summary>The numbers of a sentence, with where each is and whether it is a percentage or a fold: digits, and counts written as words. Public for unit tests.</summary>
+    public static List<(string Value, int Index, int Length, bool Figure)> NumbersOf(string sentence)
     {
         var real = ReviewWriter.ResultFigures(sentence);
         var found = Number.Matches(sentence).Cast<Match>()
-            .Select(m => (Value: m.Value.TrimEnd('.', ','), m.Index, m.Length))
+            .Select(m => (Value: ReviewWriter.NumberValue(m.Value), m.Index, m.Length))
             .Where(m => real.Contains(m.Value))
             .Select(m => (m.Value, m.Index, m.Length, Figure: m.Value.Contains('.') || m.Value.Contains(',') || PercentAfter.IsMatch(sentence[(m.Index + m.Length)..])))
             .ToList();
-        var words = WordNumbers.Split('|');
-        found.AddRange(WordCount.Matches(sentence).Cast<Match>()
-            .Select(m => ((Array.FindIndex(words, w => w.Equals(m.Value, StringComparison.OrdinalIgnoreCase)) + 1).ToString(), m.Index, m.Length, false)));
+        found.AddRange(WordCount.Matches(sentence).Cast<Match>().Where(m => WordValue(m.Value) > 1)
+            .Select(m => (WordValue(m.Value).ToString(CultureInfo.InvariantCulture), m.Index, m.Length, false)));
         return found.OrderBy(f => f.Index).ToList();
     }
 

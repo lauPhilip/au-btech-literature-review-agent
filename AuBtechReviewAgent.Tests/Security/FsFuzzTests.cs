@@ -46,6 +46,32 @@ public class FsFuzzTests
         Assert.Matches(@"Falsifiable, after \d+ tests? \(\d+ shrinks?\) \(\d+,\d+\)", e.Message);
     }
 
+    [Theory]
+    [InlineData(38, false, "thirty-eight")]
+    [InlineData(38, true, "thirty eight")]
+    [InlineData(105, false, "one hundred and five")]
+    [InlineData(2040, false, "two thousand and forty")]
+    [InlineData(123456, false, "one hundred and twenty-three thousand four hundred and fifty-six")]
+    public void Numbers_are_written_out_in_british_english(int n, bool spaced, string words) => Assert.Equal(words, FsFuzz.InWords(n, spaced));
+
+    [Fact]
+    public void The_numbers_reach_every_form_and_shrink_towards_plainer_ones()
+    {
+        var numbers = FsFuzz.AnyNumber.Generator.Sample(3000, 40);
+        Assert.Contains(numbers, n => n.Digits.Contains(','));
+        Assert.Contains(numbers, n => n.Digits.Contains('.'));
+        Assert.Contains(numbers, n => n.Words.Contains(" point "));
+        Assert.Contains(numbers, n => n.Words.Contains('-'));
+        Assert.Contains(numbers, n => n.Words.Contains(" and "));
+        Assert.Contains(numbers, n => n.SpacedTens && n.Whole is > 20 and < 100 && n.Whole % 10 != 0);
+        Assert.Contains(numbers, n => char.IsUpper(n.Words[0]));
+        var big = new FsFuzz.Spelled(1234, "5", true, true, true);
+        Assert.Equal(("1,234.5", "1234.5"), (big.Digits, big.Value));
+        // Each candidate drops one flourish or lowers the whole, so shrinking ends.
+        Assert.All(FsFuzz.ShrinkSpelled(big), s => Assert.True(s != big && s.Whole <= big.Whole && s.Fraction.Length <= big.Fraction.Length));
+        Assert.Empty(FsFuzz.ShrinkSpelled(new FsFuzz.Spelled(2, "", false, false, false)));
+    }
+
     [Fact]
     public void The_number_of_cases_is_the_default_unless_the_variable_raises_it()
     {

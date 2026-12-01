@@ -206,6 +206,8 @@ The Decision log on a systematic paper now downloads the run's full ledger as JS
 - Fixed a bug where a web address in main.tex could lose its link or take another one, when a word was written onto it or it held brackets. A "^" in an address is now written safely too.
 - Fixed a bug where superscript digits side by side, such as "10⁴⁵", stopped main.tex from compiling.
 - Fixed a bug where the character U+FFFE in a source stopped main.tex from being written.
+- Fixed a bug where the self-check read "thirty-eight records" as 8 and reported a fault that was not there. Counts in words such as "forty-six" and "one hundred and five" are now read whole.
+- Fixed a bug where a number with a thousands separator, such as "1,234 records", did not match the run's count of 1234. The self-check called it a fault, and a writing step could send a right abstract back.
 
 [Unreleased]: https://github.com/lauPhilip/au-btech-literature-review-agent/compare/v0.7.0...HEAD
 [0.7.0]: https://github.com/lauPhilip/au-btech-literature-review-agent/compare/v0.6.0...v0.7.0

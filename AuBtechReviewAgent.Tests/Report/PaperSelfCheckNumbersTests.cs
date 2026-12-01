@@ -87,6 +87,41 @@ public class PaperSelfCheckNumbersTests
         Assert.Equal(CheckOutcome.Pass, check.Outcome);
     }
 
+    // Issue #800: "thirty-eight records" was read as 8, because a hyphen is a word boundary and the words stopped at twenty.
+    // "twenty-one records" is the input FsCheck shrank to (#814).
+    [Theory]
+    [InlineData("A pilot search identified thirty-eight records.", "38")]
+    [InlineData("Coding gave forty-six codes.", "46")]
+    [InlineData("A pilot search identified eight records.", "8")]
+    [InlineData("A pilot search identified twenty-one records.", "21")]
+    [InlineData("Thirty eight records were found.", "38")]
+    [InlineData("The search found one hundred and five studies.", "105")]
+    [InlineData("The search found two thousand and forty records.", "2040")]
+    public void ACountInWordsReadsAsItsWholeValue(string sentence, string value) =>
+        Assert.Equal(value, Assert.Single(PaperSelfCheck.NumbersOf(sentence)).Value);
+
+    // Issue #814: FsCheck shrank to "1,000 records", which the check read as the figure "1,000" and called no count of the run.
+    [Fact]
+    public void ACountWithAThousandsSeparatorReadsAsTheCount()
+    {
+        var count = Assert.Single(PaperSelfCheck.NumbersOf("A pilot search identified 1,000 records."));
+        Assert.Equal(("1000", false), (count.Value, count.Figure));
+        var decimalComma = Assert.Single(PaperSelfCheck.NumbersOf("The effect was 0,5 across studies."));
+        Assert.Equal(("0,5", true), (decimalComma.Value, decimalComma.Figure));
+    }
+
+    [Fact]
+    public void OneStudyIsProseAndNotACount() => Assert.Empty(PaperSelfCheck.NumbersOf("One study found fewer defects."));
+
+    [Fact]
+    public void ACountInHyphenatedWordsIsCheckedAsItsWholeValue()
+    {
+        Assert.Equal(CheckOutcome.Pass, SelfCheckPaper.Check(SelfCheckPaper.Input("A search identified forty records and thirty-four were screened."), "numbers").Outcome);
+
+        var check = SelfCheckPaper.Check(SelfCheckPaper.Input("A pilot search identified thirty-eight records."), "numbers");
+        Assert.Equal("38 is neither one of the run's counts nor a figure in the results.", Assert.Single(check.Evidence).Detail);
+    }
+
     [Fact]
     public void AResultFigureInOneLaterPlaceAndTheAbstractPasses()
     {

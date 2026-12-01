@@ -29,6 +29,28 @@ public class FigureGuardTests
         Assert.Equal(new[] { "0.82", "34" }, figures.OrderBy(f => f));
     }
 
+    // Issue #814: FsCheck shrank to "1,000 per cent" and to a range ending in "1,000%"; both were read as "1,000", which no
+    // count the code writes can equal, so a count written with a separator was a new figure or an unknown number.
+    [Theory]
+    [InlineData("Adoption rose by 1,000 per cent in the trials.", "1000")]
+    [InlineData("Accuracy ranged from 2–1,000% in the trials.", "1000|2")]
+    [InlineData("The search returned 12,345,678 records.", "12345678")]
+    [InlineData("The search returned 1,234.5 hours.", "1234.5")]
+    [InlineData("Effects of 0,5 and 1,2345 were seen.", "0,5|1,2345")]
+    public void ANumberWithThousandsSeparatorsReadsAsItsValue(string sentence, string values)
+    {
+        var expected = values.Split('|').OrderBy(v => v, StringComparer.Ordinal).ToList();
+        Assert.Equal(expected, ReviewWriter.NumbersIn(sentence).OrderBy(v => v, StringComparer.Ordinal));
+        Assert.Equal(expected, ReviewWriter.ResultFigures(sentence).OrderBy(v => v, StringComparer.Ordinal));
+    }
+
+    [Fact]
+    public void AKnownCountWithASeparatorIsNotAFigureButAYearWithOneIs()
+    {
+        Assert.Empty(ReviewWriter.ResultFigures("The search identified 1,234 records.", "Records identified: 1234."));
+        Assert.Equal(new[] { "2019" }, ReviewWriter.ResultFigures("The search identified 2,019 records in 2019."));
+    }
+
     [Fact]
     public void NumbersInNamesWrittenWithASpaceAreNotFigures()
     {
