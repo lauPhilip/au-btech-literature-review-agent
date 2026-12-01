@@ -82,8 +82,8 @@ public class LlmOptions
     /// <summary>
     /// Optional model for the second, independent screening of a systematic review (stage <see cref="SecondScreeningStage"/>,
     /// #777). Two prompts on one model share its blind spots, so their kappa can look better than the real agreement.
-    /// Empty, or the model of the first screening: both screenings use one model, as before. The multivocal review does
-    /// not use it, because its text says both screenings are one model (<see cref="WithoutSecondScreener"/>, #792).
+    /// Empty, or the model of the first screening: both screenings use one model, as before. The multivocal review
+    /// uses it too (#792) and writes its protocol, method and statement on AI use from the models used.
     /// </summary>
     public string SecondScreenerModel { get; set; } = "";
 
@@ -122,7 +122,7 @@ public class LlmOptions
         ReasoningEffort = SecondScreenerReasoningEffort ?? FastReasoningEffort,
     };
 
-    /// <summary>A copy without <see cref="SecondScreenerModel"/>, for a review whose text says both screenings are one model.</summary>
+    /// <summary>A copy without <see cref="SecondScreenerModel"/>, for a review whose text says both screenings are one model; none does now (#792).</summary>
     public LlmOptions WithoutSecondScreener()
     {
         var copy = (LlmOptions)MemberwiseClone();
