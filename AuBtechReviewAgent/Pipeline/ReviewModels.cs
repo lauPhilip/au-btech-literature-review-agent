@@ -47,6 +47,10 @@ public class IncludedPaperMetricRow
     /// <summary>A correction, an expression of concern or a registered published version, for Table A.1 (RetractionCheckText.Note); null when none.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? IntegrityNote { get; set; }
+
+    /// <summary>What code left out of <see cref="Summary"/> because the full text did not support it (SummaryAgainstExtraction); null when nothing was changed.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? SummaryNote { get; set; }
 }
 
 public record ScreeningLog(
