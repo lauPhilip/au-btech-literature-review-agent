@@ -27,8 +27,12 @@ public static class MultivocalScreeningText
                $"{Num(c.TargetedTotal)} for a reason above ({Num(c.ForIncluded)} included, {Num(c.ForUncertain)} unsure, {Num(c.ForFlagged)} flagged), of which {Num(c.TargetedAgreed)} agreed with the first screening, " +
                $"and {Num(c.Audit)} in the audit sample, {Num(c.AuditOnly)} of them for that reason alone. " +
                $"Cohen's κ was computed on the audit sample only, so the targeted second screenings do not enter it: κ = {Kappa(c.Kappa)} over {Count(c.Audit, "source")}. " +
-               "Both screenings are the same model at temperature 0, so κ measures how stable the model's decisions are, not agreement between two people. ";
+               (s.HasSecondModel ? TwoModels(s) : "Both screenings are the same model at temperature 0, so κ measures how stable the model's decisions are, not agreement between two people. ");
     }
+
+    /// <summary>Who made the two screenings when the second went to another model (#792), with the systematic review's sentence on what their agreement measures.</summary>
+    public static string TwoModels(MultivocalScreeningFile s) =>
+        $"The first screening was made by {s.Model} and the second by {s.SecondModel}, both at temperature 0. " + MethodsSectionWriter.ScreenersSentence(s.Model, s.SecondModel);
 
     /// <summary>With a formal pool: each pool's κ on its audit sample, and its targeted agreement apart.</summary>
     public static string PoolAgreement(MultivocalScreeningFile s)
@@ -59,7 +63,7 @@ public static class MultivocalScreeningText
             : Kappa(s.Kappa);
         return $"On the random audit sample of {Count(c.Audit, "source")}, the two screenings agreed with Cohen's kappa = {kappa}; " +
                $"{Num(c.TargetedAgreed)} of {Num(c.TargetedTotal)} targeted second screenings agreed with the first. " +
-               "Both screenings were the same model at temperature 0, so kappa measures its stability, not agreement between people. ";
+               (s.HasSecondModel ? TwoModels(s) : "Both screenings were the same model at temperature 0, so kappa measures its stability, not agreement between people. ");
     }
 
     /// <summary>The screening line of the facts the abstract may use.</summary>

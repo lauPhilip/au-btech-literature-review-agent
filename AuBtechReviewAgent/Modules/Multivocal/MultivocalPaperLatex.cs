@@ -242,7 +242,9 @@ public static partial class MultivocalPaper
         string main = mainModel.Trim();
         if (main.Length == 0) return new();
         string screening = input.Screening.Model.Trim();
-        if (screening.Length > 0 && screening != main) steps.Add((screening, input.Screening.AuditSeed == null || MultivocalSecondScreening.Count(input.Screening, null).AllTwice ? "both screenings of every source" : "every screening, first and second"));
+        string second = input.Screening.HasSecondModel ? input.Screening.SecondModel!.Trim() : "";
+        if (screening.Length > 0 && screening != main) steps.Add((screening, second.Length > 0 ? "the first screening of every source" : input.Screening.AuditSeed == null || MultivocalSecondScreening.Count(input.Screening, null).AllTwice ? "both screenings of every source" : "every screening, first and second"));
+        if (second.Length > 0 && second != main) steps.Add((second, "the second screenings"));
         string check = checkModel?.Trim() ?? "";
         if (check.Length > 0 && check != main) steps.Add((check, "the citation checks"));
         return steps.GroupBy(s => s.Model, StringComparer.Ordinal).Select(g => (g.Key, g.Select(s => s.Task).ToList())).ToList();
