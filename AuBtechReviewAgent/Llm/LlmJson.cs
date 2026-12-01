@@ -132,9 +132,18 @@ public static partial class LlmJson
         for (int i = 0; i < text.Length; i++)
         {
             char c = text[i];
-            bool lone = char.IsHighSurrogate(c) ? i + 1 >= text.Length || !char.IsLowSurrogate(text[i + 1]) : char.IsLowSurrogate(c) && (i == 0 || !char.IsHighSurrogate(text[i - 1]));
-            if (char.IsHighSurrogate(c) && !lone) { fixedText?.Append(c).Append(text[++i]); if (fixedText == null) i++; continue; }
-            if (!lone) { fixedText?.Append(c); continue; }
+            if (char.IsHighSurrogate(c) && i + 1 < text.Length && char.IsLowSurrogate(text[i + 1]))
+            {
+                fixedText?.Append(c).Append(text[i + 1]);
+                i++;
+                continue;
+            }
+            if (!char.IsSurrogate(c))
+            {
+                fixedText?.Append(c);
+                continue;
+            }
+            // A half that is not the first of a whole pair: whole pairs were taken whole above.
             fixedText ??= new System.Text.StringBuilder(text.Length).Append(text, 0, i);
             fixedText.Append('\uFFFD');
         }

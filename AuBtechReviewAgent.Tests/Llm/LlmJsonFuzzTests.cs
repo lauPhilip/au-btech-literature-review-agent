@@ -39,9 +39,9 @@ public class LlmJsonFuzzTests
         string text = answer.Text;
         var chat = new FakeChatService().RespondsWith(_ => text);
         var clock = Stopwatch.StartNew();
-        var run = Task.Run(async () =>
+        var run = Task.Run<(T? Value, Exception? Error)>(async () =>
         {
-            try { return (Value: await LlmJson.GetAsync(chat, "Answer.", null, validate), Error: (Exception?)null); }
+            try { return (await LlmJson.GetAsync(chat, "Answer.", null, validate), null); }
             catch (Exception e) { return (Value: null, Error: e); }
         });
         if (!run.Wait(TimeSpan.FromSeconds(20))) throw new InvalidOperationException("the parse did not end in 20 seconds");
