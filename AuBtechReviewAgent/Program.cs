@@ -208,9 +208,11 @@ app.Use(async (context, next) =>
 
 if (!app.Environment.IsDevelopment())
 {
-    app.UseExceptionHandler("/Error", createScopeForErrors: true);
+    app.UseExceptionHandler("/error/500", createScopeForErrors: true);
     app.UseHsts();
 }
+// An error status with no body is shown to a browser as a page for that status (issue #798, Web/ErrorPages.cs).
+AuBtechReviewAgent.ErrorPages.Use(app);
 
 app.UseHttpsRedirection();
 // Text data is compressed as it is sent; static files come pre-compressed from MapStaticAssets, which serves all of
