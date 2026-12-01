@@ -96,14 +96,74 @@ public static class FsFuzz
     /// Checks <paramref name="property"/> on <paramref name="cases"/> texts and throws on the first failure, after
     /// shrinking. The message holds FsCheck's replay numbers and the shrunk text as C# escapes, ready for a regression test.
     /// </summary>
-    public static void Check(string name, Arbitrary<string> texts, Action<string> property, int cases)
+    public static void Check(string name, Arbitrary<string> texts, Action<string> property, int cases) =>
+        Check(name, texts, property, cases, Fuzz.Escape);
+
+    /// <summary>The same as the check on texts, for any input that <paramref name="show"/> can print for a regression test.</summary>
+    public static void Check<T>(string name, Arbitrary<T> inputs, Action<T> property, int cases, Func<T, string> show)
     {
         var config = Config.QuickThrowOnFailure.WithMaxTest(MaxTest(cases)).WithName(name).WithQuietOnSuccess(true);
         if (Replay is var (seed, gamma, size)) config = config.WithReplay(seed, gamma, size);
-        FsCheck.Check.One(config, Prop.ForAll(texts, (string s) =>
+        FsCheck.Check.One(config, Prop.ForAll(inputs, (T input) =>
         {
-            try { property(s); }
-            catch (Exception e) { throw new InvalidOperationException($"{name} failed on {Fuzz.Escape(s)}: {e.GetType().Name}: {e.Message}", e); }
+            try { property(input); }
+            catch (Exception e) { throw new InvalidOperationException($"{name} failed on {show(input)}: {e.GetType().Name}: {e.Message}", e); }
         }));
+    }
+
+    /// <summary>
+    /// One number written two ways (issue #814): in digits, with or without thousands separators, and in words, with
+    /// hyphenated tens ("thirty-eight") or spaced ones ("thirty eight") and "and" after a hundred or a thousand ("one hundred
+    /// and five"). A decimal is read out digit by digit after "point". <see cref="Value"/> is what a reader should give.
+    /// </summary>
+    public sealed record Spelled(int Whole, string Fraction, bool Separators, bool SpacedTens, bool Capital)
+    {
+        public string Value => Whole.ToString(CultureInfo.InvariantCulture) + (Fraction.Length > 0 ? "." + Fraction : "");
+        public string Digits => (Separators ? Whole.ToString("N0", CultureInfo.InvariantCulture) : Whole.ToString(CultureInfo.InvariantCulture)) + (Fraction.Length > 0 ? "." + Fraction : "");
+        public string Words => Cap(InWords(Whole, SpacedTens) + (Fraction.Length > 0 ? " point " + string.Join(" ", Fraction.Select(d => Units[d - '0'])) : ""));
+        private string Cap(string s) => Capital ? char.ToUpperInvariant(s[0]) + s[1..] : s;
+        public override string ToString() => $"{Fuzz.Escape(Digits)} / {Fuzz.Escape(Words)}";
+    }
+
+    private static readonly string[] Units = { "zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven",
+        "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen" };
+    private static readonly string[] Tens = { "", "", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety" };
+
+    /// <summary>A whole number from 0 to 999,999 in British English words, the oracle the readers are checked against.</summary>
+    public static string InWords(int n, bool spacedTens = false) => n switch
+    {
+        < 20 => Units[n],
+        < 100 => Tens[n / 10] + (n % 10 > 0 ? (spacedTens ? " " : "-") + Units[n % 10] : ""),
+        < 1000 => Units[n / 100] + " hundred" + (n % 100 > 0 ? " and " + InWords(n % 100, spacedTens) : ""),
+        _ => InWords(n / 1000, spacedTens) + " thousand" + (n % 1000 == 0 ? "" : (n % 1000 < 100 ? " and " : " ") + InWords(n % 1000, spacedTens)),
+    };
+
+    /// <summary>A count from 2 up, most often below a hundred, where words are written out in a paper.</summary>
+    public static Gen<int> Count { get; } = Gen.Frequency(
+        (4, Gen.Choose(2, 20)), (4, Gen.Choose(21, 99)), (2, Gen.Choose(100, 999)), (1, Gen.Choose(1000, 999_999)));
+
+    private static Gen<Spelled> SpelledOf(Gen<int> whole, Gen<string> fraction) =>
+        whole.SelectMany(n => fraction.SelectMany(f => Gen.Elements(0, 1, 2, 3, 4, 5, 6, 7).Select(flags =>
+            new Spelled(n, f, (flags & 1) != 0 && n >= 1000, (flags & 2) != 0 && (flags & 4) != 0, (flags & 4) == 0 && (flags & 1) != 0))));
+
+    /// <summary>A whole count, written in digits and in words.</summary>
+    public static Arbitrary<Spelled> WholeNumber { get; } = Arb.From(SpelledOf(Count, Gen.Constant("")), ShrinkSpelled);
+
+    /// <summary>A whole count or a decimal with one or two places ("38.5", "0.25"), written in digits and in words.</summary>
+    public static Arbitrary<Spelled> AnyNumber { get; } = Arb.From(Gen.Frequency(
+        (2, SpelledOf(Count, Gen.Constant(""))),
+        (1, SpelledOf(Gen.Choose(0, 999), Gen.Choose(1, 99).Select(f => f < 10 ? f.ToString(CultureInfo.InvariantCulture) : f.ToString("00", CultureInfo.InvariantCulture)))))
+        , ShrinkSpelled);
+
+    /// <summary>Smaller or plainer numbers to try: no decimals, no separators, hyphenated tens, lower case, then a smaller whole.</summary>
+    public static IEnumerable<Spelled> ShrinkSpelled(Spelled s)
+    {
+        if (s.Fraction.Length > 0) yield return s with { Fraction = "" };
+        if (s.Separators) yield return s with { Separators = false };
+        if (s.SpacedTens) yield return s with { SpacedTens = false };
+        if (s.Capital) yield return s with { Capital = false };
+        int floor = s.Fraction.Length > 0 ? 0 : 2;
+        foreach (int n in new[] { floor, s.Whole / 10, s.Whole / 2, s.Whole - 1 }.Distinct().Where(n => n >= floor && n < s.Whole))
+            yield return s with { Whole = n, Separators = s.Separators && n >= 1000 };
     }
 }
