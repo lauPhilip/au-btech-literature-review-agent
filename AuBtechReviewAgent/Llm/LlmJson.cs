@@ -45,7 +45,7 @@ public static partial class LlmJson
                 value = JsonSerializer.Deserialize<T>(ExtractObject(raw), Options);
                 lastProblem = value == null ? "The answer was empty." : "";
             }
-            catch (JsonException ex)
+            catch (Exception ex) when (ex is JsonException or InvalidOperationException) // the reader throws the latter for an escaped half of a surrogate pair
             {
                 lastProblem = JsonProblem(ex);
             }
@@ -76,7 +76,7 @@ public static partial class LlmJson
     /// </summary>
     public static string ExtractObject(string raw)
     {
-        string text = raw ?? "";
+        string text = WithoutLoneSurrogates(raw ?? "");
         int start = text.IndexOf('{');
         if (start < 0) return text.Trim();
 
@@ -119,6 +119,26 @@ public static partial class LlmJson
         string escapedText = result.ToString();
         int end = escapedText.LastIndexOf('}');
         return end > 0 ? escapedText.Substring(0, end + 1) : escapedText;
+    }
+
+    /// <summary>
+    /// The text with each half of a surrogate pair that has no partner replaced by U+FFFD. The JSON reader cannot turn such text
+    /// into bytes and throws an ArgumentException, which ended the whole step instead of sending the answer back; with the
+    /// replacement character a stray half in a long prose field costs nothing, and one outside a string is a normal parse error.
+    /// </summary>
+    private static string WithoutLoneSurrogates(string text)
+    {
+        System.Text.StringBuilder? fixedText = null;
+        for (int i = 0; i < text.Length; i++)
+        {
+            char c = text[i];
+            bool lone = char.IsHighSurrogate(c) ? i + 1 >= text.Length || !char.IsLowSurrogate(text[i + 1]) : char.IsLowSurrogate(c) && (i == 0 || !char.IsHighSurrogate(text[i - 1]));
+            if (char.IsHighSurrogate(c) && !lone) { fixedText?.Append(c).Append(text[++i]); if (fixedText == null) i++; continue; }
+            if (!lone) { fixedText?.Append(c); continue; }
+            fixedText ??= new System.Text.StringBuilder(text.Length).Append(text, 0, i);
+            fixedText.Append('\uFFFD');
+        }
+        return fixedText?.ToString() ?? text;
     }
 
     /// <summary>

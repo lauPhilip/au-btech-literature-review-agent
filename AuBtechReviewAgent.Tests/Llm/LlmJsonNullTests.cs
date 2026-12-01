@@ -98,4 +98,47 @@ public class LlmJsonNullTests
 
         Assert.Contains(LlmJson.ValidatorFailedProblem, ex.Message);
     }
+
+    // Found by the fuzzing of #815: half of a surrogate pair in an answer made the JSON reader throw an ArgumentException,
+    // which ended the step instead of a repair round.
+    [Theory]
+    [InlineData("{\uD979\"items\":[]}")]
+    [InlineData("{\"items\":[],\uDC0D\"optional\":\"x\"}")]
+    public async Task AHalfSurrogateOutsideAStringIsSentBackNotACrash(string raw)
+    {
+        var chat = new FakeChatService().Returns(raw).Returns("""{"items":[]}""");
+
+        var answer = await LlmJson.GetAsync<Answer>(chat, "Answer.", null, _ => null);
+
+        Assert.Empty(answer.Items);
+        Assert.StartsWith("The answer was not valid JSON", Rejection(chat));
+    }
+
+    [Fact]
+    public async Task AHalfSurrogateInsideAStringBecomesTheReplacementCharacter()
+    {
+        var chat = new FakeChatService().Returns("{\"items\":[{\"name\":\"a\uD979b\"}]}");
+
+        var answer = await LlmJson.GetAsync<Answer>(chat, "Answer.", null, _ => null);
+
+        Assert.StartsWith("a\uFFFDb", answer.Items[0].Name);
+        Assert.Equal(1, chat.Prompts.Count);
+    }
+
+    [Fact]
+    public void AWholeSurrogatePairIsKept() =>
+        Assert.Equal("{\"a\":\"\uD83D\uDE00\"}", LlmJson.ExtractObject("{\"a\":\"\uD83D\uDE00\"}"));
+
+    [Theory]
+    [InlineData("{\"items\":[{\"name\":\"\\ud979\"}]}")]
+    [InlineData("{\"items\":[{\"name\":\"\\udc0d x\"}]}")]
+    public async Task AnEscapedHalfSurrogateIsSentBackNotACrash(string raw)
+    {
+        var chat = new FakeChatService().Returns(raw).Returns("""{"items":[{"name":"A"}]}""");
+
+        var answer = await LlmJson.GetAsync<Answer>(chat, "Answer.", null, _ => null);
+
+        Assert.Equal("A", Assert.Single(answer.Items).Name);
+        Assert.StartsWith("The answer was not valid JSON", Rejection(chat));
+    }
 }
