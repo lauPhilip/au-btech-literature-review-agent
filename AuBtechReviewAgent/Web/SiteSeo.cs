@@ -181,7 +181,7 @@ public static class SiteSeo
         return p.StartsWith("/api/", StringComparison.Ordinal)
             || p.StartsWith("/review/", StringComparison.Ordinal)
             || p == "/spec-matrix" || p.StartsWith("/spec-matrix/", StringComparison.Ordinal)
-            || p == "/not-found" || p == "/error" || p == "/health"
+            || p == "/not-found" || p == "/error" || p.StartsWith("/error/", StringComparison.Ordinal) || p == "/health"
             || p == "/design" || p.StartsWith("/design/", StringComparison.Ordinal);
     }
 
