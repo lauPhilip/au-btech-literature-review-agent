@@ -90,6 +90,9 @@ public class ThemeShapeTests
 
         string prompt = Assert.Single(model.Prompts);
         Assert.Contains("- \"Agents become measurably worse at long tasks with more context [1].\" (already reported under \"Context\")", prompt);
+        // Issue #808: the pointer is its own short clause or sentence, never wedged into another clause.
+        Assert.Contains("as its own short clause or sentence", prompt);
+        Assert.DoesNotContain("(\"as reported under ...\")", prompt);
         Assert.Equal("As reported under Context, longer contexts hurt [1]. Stores persist notes [3].", sections[1].Text);
         Assert.Equal(new[] { "1 sentence(s) that repeated an earlier theme were revised (0 left)." }, coverage[1].WritingNotes);
         Assert.Null(coverage[0].WritingNotes);
