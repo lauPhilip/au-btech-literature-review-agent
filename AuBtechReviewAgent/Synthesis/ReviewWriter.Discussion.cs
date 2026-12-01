@@ -85,6 +85,9 @@ public static partial class ReviewWriter
                 // of agreement that is left is taken out in code below.
                 (a => DiscussionReadingProblem(a.Text!, sections.Select(x => x.Text), evidence) ?? (a.Answers ?? new()).Select(t => UnquantifiedFindingProblem(t, evidence)).FirstOrDefault(p => p != null),
                     "a retold result, an agreement the results do not show or a result without its figures"),
+                // Issue #807: soft, so the discussion is never lost to it.
+                (a => OwnReadingCitedProblem(a.Text, "the discussion") ?? UnknownThemeNamedProblem(a.Text, evidence.Themes.Select(t => t.Name), "the discussion"),
+                    "the review's own reading cited to one study, or a theme that is not one of the review's"),
                 // Issue #742: soft and last, so the other checks get the budget first; a sentence still over the rule is
                 // split in code below, and the discussion is never lost to a citation count.
                 (a => CitationLoadProblem(string.Join("\n", (a.Answers ?? new()).Append(a.Text))), LoadSendBack)),
