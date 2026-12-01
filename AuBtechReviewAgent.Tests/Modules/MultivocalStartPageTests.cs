@@ -24,6 +24,14 @@ public class MultivocalStartPageTests
     }
 
     [Fact]
+    public void TheProtocolPreviewNamesTheScreeningModelsTheStoredProtocolNames()
+    {
+        string? source = StartSource();
+        if (source == null) return;
+        Assert.Contains("screeningModel: Planner.ScreeningModel, secondScreenerModel: Planner.SecondScreenerModel", source);
+    }
+
+    [Fact]
     public void ThePageAnswersAtBothAddresses()
     {
         string? source = StartSource();
