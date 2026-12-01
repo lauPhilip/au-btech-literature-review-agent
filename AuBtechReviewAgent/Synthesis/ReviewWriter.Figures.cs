@@ -18,8 +18,24 @@ public static partial class ReviewWriter
     /// <summary>How often a figure problem alone sends an answer back before the answer is kept anyway.</summary>
     public const int FigureSendBacks = 2;
 
+    /// <summary>
+    /// A number in digits: with thousands separators ("1,234", "12,345,678.5"), or whole or decimal ("38", "38.5", "0,5").
+    /// A comma before exactly three digits is read as a thousands separator, so the code's own counts, written without
+    /// one, are the same number however the model writes them (issue #814).
+    /// </summary>
+    public const string DigitsPattern = @"\d{1,3}(?:,\d{3})+(?!\d)(?:\.\d+)?|\d+(?:[.,]\d+)?";
+
+    private static readonly Regex Thousands = new(@"^\d{1,3}(?:,\d{3})+(?:\.\d+)?$", RegexOptions.Compiled);
+
+    /// <summary>The value of a number <see cref="DigitsPattern"/> found: a full stop or comma after it dropped, thousands separators removed.</summary>
+    public static string NumberValue(string digits)
+    {
+        string value = digits.TrimEnd('.', ',');
+        return Thousands.IsMatch(value) ? value.Replace(",", "", StringComparison.Ordinal) : value;
+    }
+
     // A number glued to a word ("GPT-4", "v2", "Llama3") is part of a name, not a figure.
-    private static readonly Regex Figure = new(@"(?<![\p{L}\d.,])(?<!\p{L}-)\d+(?:[.,]\d+)?", RegexOptions.Compiled);
+    private static readonly Regex Figure = new(@"(?<![\p{L}\d.,])(?<!\p{L}-)(?:" + DigitsPattern + ")", RegexOptions.Compiled);
 
     /// <summary>
     /// The result figures of a text: its numbers in digits, citation markers left out, without years (1900 to 2099), the
@@ -32,7 +48,9 @@ public static partial class ReviewWriter
         return Figure.Matches(plain)
             .Where(m => !IsNameNumber(plain, m))
             .Select(m => m.Value.TrimEnd('.', ','))
-            .Where(n => !own.Contains(n) && !(n.Length == 4 && int.TryParse(n, out int y) && y >= 1900 && y <= 2099))
+            .Where(n => !(n.Length == 4 && int.TryParse(n, out int y) && y >= 1900 && y <= 2099))
+            .Select(NumberValue)
+            .Where(n => !own.Contains(n))
             .ToHashSet();
     }
 

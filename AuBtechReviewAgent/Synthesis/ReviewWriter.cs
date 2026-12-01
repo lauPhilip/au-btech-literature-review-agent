@@ -265,8 +265,8 @@ public static partial class ReviewWriter
     /// <summary>The writing ledger's name for the step that keeps the rationale's cited sentences only.</summary>
     public const string RationaleCitedOnlyField = "Rationale (cited sentences only)";
 
-    /// <summary>The numbers written as digits in a text, citation markers left out.</summary>
+    /// <summary>The numbers written as digits in a text, citation markers left out, each as its value ("1,234" is 1234).</summary>
     public static HashSet<string> NumbersIn(string text) =>
-        System.Text.RegularExpressions.Regex.Matches(System.Text.RegularExpressions.Regex.Replace(text, @"\[[^\]]*\]", ""), @"\d+(?:[.,]\d+)?")
-            .Select(m => m.Value.TrimEnd('.', ',')).ToHashSet();
+        System.Text.RegularExpressions.Regex.Matches(System.Text.RegularExpressions.Regex.Replace(text, @"\[[^\]]*\]", ""), DigitsPattern)
+            .Select(m => NumberValue(m.Value)).ToHashSet();
 }
