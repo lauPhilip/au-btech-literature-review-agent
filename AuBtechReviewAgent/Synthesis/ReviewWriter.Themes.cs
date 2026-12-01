@@ -82,7 +82,7 @@ public static partial class ReviewWriter
         $"Do not add a qualifier (\"always\", \"all\", \"widely\"), a scope or a causal link that the {profile.Source} does not state. " +
         // Issue #674: "Devgan's systematic review ... [3]" and "Li et al. propose ... [5]" named and cited one source in one clause.
         $"Name a {profile.Source} by its marker or cite it after the claim, never both in one clause: write \"[4] identifies X\" or \"X [4]\", not \"[4] identifies X [4]\" or \"Li et al. identify X [4]\"." +
-        " " + CitationLoadRule(profile);
+        " " + OwnReadingRule(profile) + " " + CitationLoadRule(profile);
 
     /// <summary>
     /// Writes one subsection per theme, at most <paramref name="parallelism"/> at a time, assembled in theme order.
@@ -186,7 +186,8 @@ public static partial class ReviewWriter
                     (a => UnquantifiedFindingProblem(a.Text!, evidence), "a result without its figures"),
                     // Issue #746: soft, sharing the budget above, so a subsection is never lost to wording.
                     (a => NumeralOpeningProblem(a.Text, "the subsection") ?? EmptyReportedProblem(a.Text, "the subsection"), "a sentence that opens on a numeral or only says something is reported"),
-                    (a => OtherThemeCaseProblem(a.Text, evidence.Themes.Where(t => t.Id != theme.Id).Select(t => t.Name)), "another theme named with its capitals")),
+                    (a => OtherThemeCaseProblem(a.Text, evidence.Themes.Where(t => t.Id != theme.Id).Select(t => t.Name)), "another theme named with its capitals"),
+                    (a => OwnReadingCitedProblem(a.Text, "the subsection"), "the review's own reading cited to one study")),
                     repairAttempts: 3);
                 text = MethodsSectionWriter.StripMarkdownEmphasis(answer.Text!.Trim());
                 // A source left out of the theme is on file with its reason, and no fill pass puts it back (issue #675).
