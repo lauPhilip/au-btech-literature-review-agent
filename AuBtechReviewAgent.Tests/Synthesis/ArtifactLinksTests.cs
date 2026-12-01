@@ -156,4 +156,23 @@ public class ArtifactLinksTests
         Assert.Equal(0, map.LinksDropped);
         Assert.DoesNotContain(decisions, d => d.Dropped);
     }
+
+    [Fact]
+    public void ADashedLinkPrintsNoCitationAndNoReadingNoteAndNoLinkPrintsAFigure()
+    {
+        var map = Map(
+            new ArtifactEdge { From = "n2", To = "n5", Label = "includes psychological evaluation [16]", Check = ArtifactLinks.Reading },
+            new ArtifactEdge { From = "n2", To = "n5", Label = "addresses identified gaps (review reading)", Check = ArtifactLinks.Reading },
+            new ArtifactEdge { From = "n2", To = "n5", Label = "achieves 91.2% detection [6]", Check = ArtifactLinks.Reading },
+            new ArtifactEdge { From = "n2", To = "n5", Label = "tested with [4]", Check = ArtifactLinks.Supported },
+            new ArtifactEdge { From = "n2", To = "n5", Label = "improves risk identification by 28.87% [4]", Check = ArtifactLinks.Supported });
+
+        ArtifactLinks.TidyLabels(map);
+
+        Assert.Equal(new[] { "includes psychological evaluation", "addresses identified gaps", "", "tested with [4]", "" }, map.Edges.Select(e => e.Label));
+        string mermaid = ArtifactBuilder.ToMermaid(map), tikz = ArtifactBuilder.ToTikz(map, s => s);
+        Assert.DoesNotContain("91.2", mermaid + tikz);
+        Assert.DoesNotContain("review reading", mermaid + tikz);
+        Assert.Contains("n2 -.->|\"includes psychological evaluation\"| n5", mermaid);
+    }
 }

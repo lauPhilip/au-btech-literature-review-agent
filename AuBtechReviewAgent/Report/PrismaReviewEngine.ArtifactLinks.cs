@@ -35,6 +35,7 @@ public partial class PrismaReviewEngine
             foreach (var edge in artifact.Edges) edge.Check = ArtifactLinks.Reading;
             _log.LogWarning("Run {RunId}: the artifact's links could not be checked: {Message}", run.SessionId, SanitizeLogMessage(ex.Message));
         }
+        ArtifactLinks.TidyLabels(artifact);
         artifact.Mermaid = ArtifactBuilder.ToMermaid(artifact);
     }
 }

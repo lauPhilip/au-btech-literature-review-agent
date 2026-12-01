@@ -135,6 +135,27 @@ public static class ArtifactLinks
         }
     }
 
+    private static readonly Regex ReadingNote = new(@"\s*\(\s*(?:the\s+)?review(?:'s|’s)?\s+(?:own\s+)?reading\s*\)", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+    /// <summary>
+    /// Tidies what is printed on the links once they are checked; the model's own words stay in artifact-links.json.
+    /// A link label names a relation, never a result, so a label with a result figure loses its whole text (cutting the
+    /// number out would leave half a sentence), and the figures stay for the places the report allows them (issue #801).
+    /// A dashed link is the review's own reading, so its label carries no citation and no "(review reading)" note: the
+    /// dash says it (issue #804). Public for unit tests.
+    /// </summary>
+    public static void TidyLabels(ReviewArtifact? artifact)
+    {
+        if (artifact is not { IsDiagram: true }) return;
+        foreach (var edge in artifact.Edges)
+        {
+            string label = ReadingNote.Replace(edge.Label ?? "", "");
+            if (edge.Check == Reading) label = Marker.Replace(label, "");
+            label = label.Trim().TrimEnd(',', ';').Trim();
+            edge.Label = ReviewWriter.ResultFigures(label).Count > 0 ? "" : label;
+        }
+    }
+
     /// <summary>The field name a link's verdicts are recorded under.</summary>
     public static string Field(int edgeIndex) => $"artifact-e{edgeIndex + 1}";
 
