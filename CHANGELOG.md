@@ -100,6 +100,12 @@ The Decision log on a systematic paper now downloads the run's full ledger as JS
 
 ### 🧭 Multivocal review (preview)
 
+#### Second screening
+
+> The multivocal review screened twice with one model, so its kappa measured how stable that model was, not how far two screeners agreed.
+
+- A server's Llm:SecondScreenerModel now also gives the multivocal review's second screening its own model. The protocol, the method, the data appendix and the statement on AI use then name both models and say the kappa is agreement between two models. Left empty, nothing changes.
+
 #### Summary for practitioners
 
 > The summary said "as 65 sources describe" next to a practice that those 65 sources did not describe.
