@@ -78,6 +78,19 @@ public class HostileAnswerTests
         Assert.Null(paper.PdfUrl);
     }
 
+    // Found by the #816 fuzzing, outside the record parsers: a referenced work that is not a string threw, and the
+    // chaining of that paper was lost.
+    [Theory]
+    [InlineData("{\"id\":\"https://openalex.org/W1\",\"referenced_works\":[1,\"https://openalex.org/W2\",null,{}]}", "W1", "W2")]
+    [InlineData("{\"id\":7,\"referenced_works\":\"W2\"}", "", "")]
+    [InlineData("[]", "", "")]
+    public void OpenAlexChainingReadsAReferencedWorkThatIsNotAStringAsMissing(string json, string id, string referenced)
+    {
+        var work = OpenAlexSource.ParseWork(json, 10);
+        Assert.Equal(id, work.Id);
+        Assert.Equal(referenced.Length == 0 ? Array.Empty<string>() : new[] { referenced }, work.Referenced);
+    }
+
     [Fact]
     public void CrossrefKeepsARecordWhoseFieldsAreOfTheWrongType()
     {

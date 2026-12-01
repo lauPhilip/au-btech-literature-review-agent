@@ -71,12 +71,7 @@ public class OpenAlexSource : IAcademicSource, ICitationGraph
         string workJson = await GetAsync($"{Api}/works/doi:{Uri.EscapeDataString(doi)}");
         raw.Add(workJson);
 
-        using var doc = JsonDocument.Parse(workJson);
-        var root = doc.RootElement;
-        string id = ShortId(Str(root, "id"));
-        var referenced = root.TryGetProperty("referenced_works", out var refs) && refs.ValueKind == JsonValueKind.Array
-            ? refs.EnumerateArray().Select(r => ShortId(r.GetString())).Where(r => r.Length > 0).Take(backwardCount).ToList()
-            : new List<string>();
+        var (id, referenced) = ParseWork(workJson, backwardCount);
 
         var backward = new List<AcademicPaper>();
         if (referenced.Count > 0)
@@ -94,6 +89,21 @@ public class OpenAlexSource : IAcademicSource, ICitationGraph
             forward = ParseWorks(fwdJson);
         }
         return new CitationNeighbours(backward, forward, raw);
+    }
+
+    /// <summary>
+    /// The short id of one work and the first <paramref name="count"/> works it references. An entry that is not a string,
+    /// or a root that is not an object, is read as missing, so one odd entry does not cost the chaining of the paper (#816).
+    /// Public for unit tests.
+    /// </summary>
+    public static (string Id, List<string> Referenced) ParseWork(string workJson, int count)
+    {
+        using var doc = JsonDocument.Parse(workJson);
+        var root = doc.RootElement;
+        var referenced = SourceJson.Has(root, "referenced_works", JsonValueKind.Array, out var refs)
+            ? refs.EnumerateArray().Select(r => ShortId(SourceJson.Text(r))).Where(r => r.Length > 0).Take(count).ToList()
+            : new List<string>();
+        return (ShortId(SourceJson.Str(root, "id")), referenced);
     }
 
     /// <summary>Parses an OpenAlex /works list response. Public so it can be unit-tested with a stored response.</summary>
