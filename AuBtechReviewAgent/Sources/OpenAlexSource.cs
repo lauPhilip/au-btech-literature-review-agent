@@ -101,22 +101,23 @@ public class OpenAlexSource : IAcademicSource, ICitationGraph
     {
         var papers = new List<AcademicPaper>();
         using var doc = JsonDocument.Parse(json);
-        if (!doc.RootElement.TryGetProperty("results", out var results) || results.ValueKind != JsonValueKind.Array) return papers;
+        if (!SourceJson.Has(doc.RootElement, "results", JsonValueKind.Array, out var results)) return papers;
 
         foreach (var w in results.EnumerateArray())
         {
+            if (w.ValueKind != JsonValueKind.Object) continue;
             string id = ShortId(Str(w, "id"));
             if (id.Length == 0) continue;
             string title = Str(w, "display_name");
             if (title.Length == 0) title = Str(w, "title");
 
-            int year = w.TryGetProperty("publication_year", out var y) && y.ValueKind == JsonValueKind.Number ? y.GetInt32() : 0;
-            int? citedBy = w.TryGetProperty("cited_by_count", out var c) && c.ValueKind == JsonValueKind.Number && c.TryGetInt32(out int cites) && cites >= 0 ? cites : null;
+            int year = SourceJson.Int(w, "publication_year") ?? 0;
+            int? citedBy = SourceJson.Int(w, "cited_by_count") is >= 0 and var cites ? cites : null;
 
             var authors = new List<string>();
             if (w.TryGetProperty("authorships", out var auths) && auths.ValueKind == JsonValueKind.Array)
                 foreach (var a in auths.EnumerateArray())
-                    if (a.TryGetProperty("author", out var author)) { string n = Str(author, "display_name"); if (n.Length > 0) authors.Add(n); }
+                    if (a.ValueKind == JsonValueKind.Object && a.TryGetProperty("author", out var author)) { string n = Str(author, "display_name"); if (n.Length > 0) authors.Add(n); }
 
             string venue = "";
             if (w.TryGetProperty("primary_location", out var loc) && loc.ValueKind == JsonValueKind.Object
@@ -131,7 +132,7 @@ public class OpenAlexSource : IAcademicSource, ICitationGraph
             // OpenAlex gives the DOI as a URL; keep the bare DOI like the other sources.
             string? doi = Str(w, "doi") is { Length: > 0 } d ? System.Text.RegularExpressions.Regex.Replace(d, @"^https?://(dx\.)?doi\.org/", "", System.Text.RegularExpressions.RegexOptions.IgnoreCase) : null;
             string? pdf = null;
-            if (w.TryGetProperty("best_oa_location", out var oa) && oa.ValueKind == JsonValueKind.Object) pdf = NullIfEmpty(Str(oa, "pdf_url"));
+            if (w.TryGetProperty("best_oa_location", out var oa) && oa.ValueKind == JsonValueKind.Object) pdf = SourceJson.Web(NullIfEmpty(Str(oa, "pdf_url")));
 
             papers.Add(new AcademicPaper(
                 Id: $"OPENALEX_{id}",
@@ -141,7 +142,7 @@ public class OpenAlexSource : IAcademicSource, ICitationGraph
                 Authors: authors,
                 JournalSource: venue,
                 Doi: doi,
-                Url: $"https://openalex.org/{id}",
+                Url: SourceJson.Web($"https://openalex.org/{id}"),
                 PdfUrl: pdf,
                 CitedByCount: citedBy));
         }
@@ -156,15 +157,14 @@ public class OpenAlexSource : IAcademicSource, ICitationGraph
         foreach (var word in inv.EnumerateObject())
             if (word.Value.ValueKind == JsonValueKind.Array)
                 foreach (var pos in word.Value.EnumerateArray())
-                    if (pos.ValueKind == JsonValueKind.Number) positions[pos.GetInt32()] = word.Name;
+                    if (SourceJson.Int(pos) is { } at) positions[at] = SourceJson.Name(word);
         return string.Join(" ", positions.Values);
     }
 
     private static string ShortId(string? openAlexUrl) =>
         string.IsNullOrWhiteSpace(openAlexUrl) ? "" : openAlexUrl.Trim().Split('/').Last();
 
-    private static string Str(JsonElement e, string name) =>
-        e.ValueKind == JsonValueKind.Object && e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() ?? "" : "";
+    private static string Str(JsonElement e, string name) => SourceJson.Str(e, name);
 
     private static string? NullIfEmpty(string s) => s.Length == 0 ? null : s;
 }
