@@ -13,7 +13,7 @@ namespace AuBtechReviewAgent.Tests;
 /// and the FsCheck ones share one set of dangerous characters. What FsCheck adds is shrinking: a failing text is cut down
 /// to the shortest one that still fails, which is the string to paste into an ordinary test.
 /// </summary>
-public static class FsFuzz
+public static partial class FsFuzz
 {
     /// <summary>Raises the number of cases of every FsCheck property, for a longer search before a release.</summary>
     public const string MaxTestVariable = "FSCHECK_MAXTEST";
