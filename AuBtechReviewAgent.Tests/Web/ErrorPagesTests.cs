@@ -42,7 +42,8 @@ public sealed class ErrorPagesTests : IDisposable
     public async Task ABrowserGetsAPageForAMissingAddressUnderItsStatus(string path)
     {
         using var host = new Host(_root);
-        var response = await host.CreateClient().SendAsync(Get(path, "text/html"));
+        using var request = Get(path, "text/html");
+        var response = await host.CreateClient().SendAsync(request);
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
         string html = WebUtility.HtmlDecode(await response.Content.ReadAsStringAsync());
@@ -57,11 +58,12 @@ public sealed class ErrorPagesTests : IDisposable
         using var host = new Host(_root);
         var client = host.CreateClient();
 
-        var json = await client.SendAsync(Get("/no-such-page-at-all", "application/json"));
+        using var jsonRequest = Get("/no-such-page-at-all", "application/json");
+        var json = await client.SendAsync(jsonRequest);
         Assert.Equal(HttpStatusCode.NotFound, json.StatusCode);
         Assert.DoesNotContain("<html", await json.Content.ReadAsStringAsync());
 
-        var post = new HttpRequestMessage(HttpMethod.Post, "/no-such-page-at-all") { Content = new StringContent("x") };
+        using var post = new HttpRequestMessage(HttpMethod.Post, "/no-such-page-at-all") { Content = new StringContent("x") };
         post.Headers.Accept.Add(MediaTypeWithQualityHeaderValue.Parse("text/html"));
         Assert.DoesNotContain("<html", await (await client.SendAsync(post)).Content.ReadAsStringAsync());
     }
