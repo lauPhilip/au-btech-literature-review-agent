@@ -74,10 +74,12 @@ public class ClosingFallbackTests : IDisposable
         Assert.Contains("could not be written: the language model's answer failed the checks in code on every try", tex);
         Assert.Contains("closing parts were not written", File.ReadAllText(Path.Join(folder, "thematic-codebook.json")));
 
-        // The self-check finds every question answered, and the missing parts owned up to.
+        // The self-check finds every question answered; the three missing parts are notes, the missing conclusion is a fault (issue #803).
         var check = SystematicSelfCheck.Load(folder)!;
         Assert.Equal(CheckOutcome.Pass, check.Checks.Single(c => c.Id == "answers").Outcome);
-        Assert.NotEqual(CheckOutcome.Fault, check.Checks.Single(c => c.Id == "parts").Outcome);
+        var parts = check.Checks.Single(c => c.Id == "parts");
+        Assert.Equal(CheckOutcome.Fault, parts.Outcome);
+        Assert.Equal("4 parts are missing.", parts.Summary);
     }
 
     [Fact]

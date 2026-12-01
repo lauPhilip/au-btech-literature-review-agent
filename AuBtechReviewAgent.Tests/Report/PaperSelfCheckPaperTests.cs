@@ -66,9 +66,33 @@ public class PaperSelfCheckPaperTests
     [Fact]
     public void AMissingPartThePaperOwnsUpToIsANote()
     {
-        var check = SelfCheckPaper.Check(SelfCheckPaper.Input(discussion: Long + " The limitations, implications, future research and conclusion could not be written."), "parts");
+        var check = SelfCheckPaper.Check(SelfCheckPaper.Input(discussion: Long + " The limitations, implications and future research could not be written.",
+            conclusion: "Agents cut defects when they are supervised, and governance layers keep that oversight auditable for teams."), "parts");
 
         Assert.Equal(CheckOutcome.Note, check.Outcome);
+        Assert.Equal("3 parts are missing.", check.Summary);
+    }
+
+    [Fact]
+    public void ANoticeInPlaceOfTheConclusionCountsAsAMissingConclusionAndIsAFault()
+    {
+        // Issue #803: the Conclusion section holds the answers and this notice, so the part is not empty but there is no conclusion.
+        var notice = "The conclusion, the limitations of the evidence, the implications and the directions for future research could not be written: the language model's answer failed the checks in code on every try.";
+        var check = SelfCheckPaper.Check(SelfCheckPaper.Input(discussion: Long, conclusion: notice), "parts");
+
+        Assert.Equal(CheckOutcome.Fault, check.Outcome);
+        Assert.Equal("4 parts are missing.", check.Summary);
+        Assert.Equal(4, check.Evidence.Count);
+        Assert.Contains(check.Evidence, e => e.Part == "Conclusion" && e.Detail.Contains("without a conclusion"));
+        Assert.All(check.Evidence.Where(e => e.Part != "Conclusion"), e => Assert.Contains("the paper says a part could not be written", e.Detail));
+    }
+
+    [Fact]
+    public void AConclusionThatSaysSomethingIsMissingFromTheEvidenceIsStillAConclusion()
+    {
+        var check = SelfCheckPaper.Check(SelfCheckPaper.Input(discussion: Long, conclusion: "Long-term evidence is missing, so the review can only say that supervision seems to help agents recover."), "parts");
+
+        Assert.DoesNotContain(check.Evidence, e => e.Part == "Conclusion");
     }
 
     [Fact]
