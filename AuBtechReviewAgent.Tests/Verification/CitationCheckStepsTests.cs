@@ -100,6 +100,33 @@ public class CitationCheckStepsTests
     }
 
     [Fact]
+    public void ARewriteThatLeavesOutAReferenceIsNeitherADropNorARemoval()
+    {
+        static CitationRepair Repair(string action, int pass, params int[] refs) =>
+            new("f", "before", "after", action, refs, "", "", pass);
+        var repairs = new List<CitationRepair>
+        {
+            Repair("rewrite", 1, 14, 3), Repair("drop_citation", 1, 5), Repair("delete", 1, 6),
+            Repair("drop_citation", 2, 9), Repair("not applied", 1, 2),
+        };
+        var first = new CitationCheckSteps { FirstChecked = 20, FirstNotSupported = 6, ToRepair = 6, RepairRan = true };
+
+        // 20 citations went in and 15 are left: a rewrite lost [14] and another a reference, and the records explain 2 drops and 1 removal.
+        var steps = first.WithRepair(true, 17, 15, 15, repairs, removed: 1);
+
+        Assert.Equal((1, 2, 1), (steps.Rewritten, steps.Dropped, steps.Removed));
+        Assert.Equal(2, steps.LeftOutByRewrite);
+        Assert.Equal(0, steps.LostInSenseCheck);
+        Assert.Equal(20 - steps.Dropped - steps.Removed - steps.LeftOutByRewrite - steps.LostInSenseCheck, steps.FinalChecked);
+
+        string text = steps.Paragraph(new CitationSupportSummary { Checked = 15, Supported = 15 });
+        Assert.Contains("dropped 2 citations", text);
+        Assert.Contains("1 citation that was still not supported after that was removed", text);
+        Assert.Contains("2 citations were left out by a rewrite", text);
+        Assert.Contains("So 5 of the 20 citations first checked left the text, and 15 remain.", text);
+    }
+
+    [Fact]
     public void ARunWithoutASecondCheckOrRepairSaysOnlyWhatRan()
     {
         var steps = new CitationCheckSteps { FirstChecked = 3, FirstSupported = 2, FirstPartiallySupported = 1, FinalChecked = 3 };
