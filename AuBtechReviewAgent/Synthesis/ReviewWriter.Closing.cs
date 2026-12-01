@@ -109,8 +109,10 @@ public static partial class ReviewWriter
         try
         {
             ClosingAnswer answer;
+            // Issue #802: a sentence that only restates what the review read is dropped in code before the checks, not sent back.
+            var dropped = new Dictionary<ClosingAnswer, List<string>>();
             using (LlmStage.Begin("closing"))
-                answer = await LlmJson.GetAsync<ClosingAnswer>(chat, prompt, LlmJson.JsonMode(0.3), WithSoftGuards<ClosingAnswer>(a => ClosingProblem(a.Limitations, a.Implications, a.FutureResearch, a.Conclusion, checkedText + "\n" + facts + "\n" + evidence.BaseFacts, referenceCount,
+                answer = await LlmJson.GetAsync<ClosingAnswer>(chat, prompt, LlmJson.JsonMode(0.3), WithSoftGuards<ClosingAnswer>(a => ClosingProblem(DropReadingBasisFrom(a, dropped), a.Implications, a.FutureResearch, a.Conclusion, checkedText + "\n" + facts + "\n" + evidence.BaseFacts, referenceCount,
                     a.Answers, questions.Count, ownFacts: facts + "\n" + evidence.BaseFacts, results: checkedText, evidence: evidence, profile: profile, givenAnswers: given, checkLoad: false),
                     "closing call", warn, FigureSendBacks,
                     (a => ClosingFigureProblem(a, sections, discussion, given, facts + "\n" + evidence.BaseFacts), "a repeated result figure"),
@@ -123,7 +125,7 @@ public static partial class ReviewWriter
             var closing = new ClosingSections(Clean(answer.Limitations, "the limitations"), Clean(answer.Implications, "the implications"),
                 Clean(answer.FutureResearch, "the future research"), Clean(answer.Conclusion, "the conclusion"),
                 all.Count == 0 ? null : given?.ToList() ?? all.Select(q => InCode(q) ? UnansweredText(profile) : modelAnswers.Dequeue()).ToList());
-            foreach (var split in splits) warn?.Invoke(split);
+            foreach (var split in splits.Concat(dropped.GetValueOrDefault(answer) ?? new())) warn?.Invoke(split);
             return closing;
         }
         catch (Exception ex)
@@ -131,6 +133,19 @@ public static partial class ReviewWriter
             warn?.Invoke($"The limitations, implications, future research and conclusion could not be written: {ex.Message}");
             return null;
         }
+    }
+
+    /// <summary>Drops the reading-basis sentences from every part of the answer, once per answer, and returns its limitations.</summary>
+    private static string? DropReadingBasisFrom(ClosingAnswer a, Dictionary<ClosingAnswer, List<string>> dropped)
+    {
+        if (dropped.ContainsKey(a)) return a.Limitations;
+        var notes = dropped[a] = new List<string>();
+        a.Limitations = DropReadingBasis(a.Limitations, "the limitations", notes);
+        a.Implications = DropReadingBasis(a.Implications, "the implications", notes);
+        a.FutureResearch = DropReadingBasis(a.FutureResearch, "the future research", notes);
+        a.Conclusion = DropReadingBasis(a.Conclusion, "the conclusion", notes);
+        if (a.Answers != null) a.Answers = a.Answers.Select((t, i) => DropReadingBasis(t, $"answer {i + 1}", notes)).ToList();
+        return a.Limitations;
     }
 
     /// <summary>

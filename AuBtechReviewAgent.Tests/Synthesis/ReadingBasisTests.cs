@@ -69,4 +69,43 @@ public class ReadingBasisTests
         string? problem = ReviewWriter.ClosingProblem("Only the abstract was read for most studies.", "Teams should try chatbots [1].", "Trials are needed [2].", "Chatbots help.", known, 2);
         Assert.Equal("limitations: \"Only the abstract was read for most studies.\" says what this review read the studies from; the limitations of this review say that once, so leave it out, and never present it as a study's method.", problem);
     }
+
+    [Fact]
+    public void DroppingTheReadingBasisSentencesLeavesTheRestAndSaysWhatWentInTheNotes()
+    {
+        var notes = new List<string>();
+        string text = "The evidence rests on small trials [1]. Full text was read for 9 of these and only the abstract for 8. Findings may not generalise.";
+
+        Assert.Equal("The evidence rests on small trials [1]. Findings may not generalise.", ReviewWriter.DropReadingBasis(text, "the limitations", notes));
+        Assert.Contains("In the limitations, a sentence that only says what the review read its sources from was dropped in code", Assert.Single(notes));
+        Assert.Contains("Full text was read for 9 of these and only the abstract for 8.", notes[0]);
+
+        notes.Clear();
+        string cited = "Screening from abstracts only missed one in ten eligible papers [3].";
+        Assert.Equal(cited, ReviewWriter.DropReadingBasis(cited, "the limitations", notes));
+        Assert.Empty(notes);
+    }
+
+    [Fact]
+    public async Task OneReadingBasisSentenceInTheLimitationsNoLongerCostsTheWholeClosing()
+    {
+        // Run eff15419: the model wrote this sentence on every try, and the paper lost all four closing parts.
+        const string reply = """{"limitations":"The evidence rests on small trials [1]. Full text was read for 9 of these and only the abstract for 8.","implications":"Teams should try chatbots [1].","futureResearch":"Longer trials are needed [2].","conclusion":"Chatbots help."}""";
+        var chat = new FakeChatService().Returns(reply).Returns(reply).Returns(reply);
+        var evidence = new ReviewEvidence
+        {
+            Sources = new[] { 1, 2 }.Select(r => new EvidenceSource { Reference = r, ReferenceLine = $"Author {r} (2025). Study {r}." }).ToList(),
+            BaseFacts = "2 studies.",
+        };
+        var sections = new List<SynthesisSection> { new() { Field = "synthesis-1", Heading = "Quitting", Text = "Chatbots raised quit rates [1, 2]. Trials were short [2]." } };
+        var warnings = new List<string>();
+
+        var closing = await ReviewWriter.WriteClosingAsync(chat, WritingProfile.Systematic, "chatbots", "Map chatbots", "Included: 2.", sections, "Chatbots work [1].", evidence, 2, warnings.Add);
+
+        Assert.NotNull(closing);
+        Assert.Equal("The evidence rests on small trials [1].", closing!.EvidenceLimitations);
+        Assert.Equal("Chatbots help.", closing.Conclusion);
+        Assert.Single(chat.Prompts);
+        Assert.Contains(warnings, w => w.Contains("dropped in code") && w.Contains("Full text was read for 9 of these"));
+    }
 }

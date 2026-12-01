@@ -20,6 +20,9 @@ public static partial class PaperSelfCheck
     // A sentence by which the paper owns up to a part it lacks.
     private static readonly Regex SaysPartFailed = new(@"\b(?:could not be written|was not written|were not written|is missing|are missing)\b", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
+    // The notice the paper prints in place of the conclusion when the closing parts were not written (issue #803).
+    private static readonly Regex SaysConclusionFailed = new(@"\bconclusion\b[^.]*\b(?:could not be written|was not written|were not written)\b", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
     internal static bool IsEmpty(string? text) => string.IsNullOrWhiteSpace(text) || text.Trim() == "Pending...";
 
     /// <summary>Check 2: every research question has an answer, and the answer cites a source or says plainly why it cannot answer.</summary>
@@ -82,11 +85,14 @@ public static partial class PaperSelfCheck
         foreach (var (kind, name) in input.ExpectedParts)
         {
             var parts = input.Of(kind).ToList();
-            if (parts.Count == 0 || parts.All(p => IsEmpty(p.Text)))
+            // The Conclusion section holds the notice, not a conclusion, when the closing step failed (issue #803).
+            bool noConclusion = kind == PaperPartKind.Conclusion;
+            if (parts.Count == 0 || parts.All(p => IsEmpty(p.Text) || (noConclusion && SaysConclusionFailed.IsMatch(p.Text))))
             {
-                outcomes.Add(owned ? CheckOutcome.Note : CheckOutcome.Fault);
+                // A paper with no conclusion is not one a reader accepts, whatever it says; the other parts stay notes when it owns up.
+                outcomes.Add(owned && !noConclusion ? CheckOutcome.Note : CheckOutcome.Fault);
                 check.Evidence.Add(new(char.ToUpperInvariant(name[0]) + name[1..], parts.FirstOrDefault()?.Field ?? "", "",
-                    owned ? $"The {name} is missing, and the paper says a part could not be written." : $"The {name} is missing, and the paper does not say so."));
+                    owned && !noConclusion ? $"The {name} is missing, and the paper says a part could not be written." : owned ? $"The {name} is missing; the paper says why, but a paper without a conclusion is not one a reader would accept." : $"The {name} is missing, and the paper does not say so."));
                 continue;
             }
             int words = parts.Sum(p => Regex.Matches(p.Text, @"\S+").Count);

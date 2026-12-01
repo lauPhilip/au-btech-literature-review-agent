@@ -94,4 +94,28 @@ public static partial class ReviewWriter
         CitationSupportChecker.SplitSentences(text ?? "").FirstOrDefault(s => ThematicSynthesis.CitedIn(s).Count > 0 && ReadingBasisWords.IsMatch(s)) is { } sentence
             ? $"{part}: \"{sentence}\" cites a source for what this review read it from (its abstract only or its full text). That is a fact about this review, not about the source, and the methods text reports it; leave it out of the sentence."
             : null;
+
+    /// <summary>
+    /// <paramref name="text"/> without the uncited sentences that only say what this review read its sources from (issue
+    /// #802). The limitations the code writes say that once, and a model that keeps repeating it cost run eff15419 its
+    /// whole closing. Nothing else changes; each dropped sentence is written to <paramref name="notes"/>. Public for unit tests.
+    /// </summary>
+    public static string DropReadingBasis(string? text, string part, List<string> notes)
+    {
+        if (string.IsNullOrEmpty(text)) return text ?? "";
+        var result = new System.Text.StringBuilder(text.Length);
+        int copied = 0;
+        foreach (var sentence in CitationSupportChecker.SplitSentences(text))
+        {
+            if (ThematicSynthesis.CitedIn(sentence).Count > 0 || !ReadingBasis.IsMatch(sentence)) continue;
+            int at = text.IndexOf(sentence, copied, StringComparison.Ordinal);
+            if (at < 0) continue;
+            int end = at + sentence.Length;
+            while (end < text.Length && text[end] == ' ') end++;
+            result.Append(text, copied, at - copied);
+            copied = end;
+            notes.Add($"In {part}, a sentence that only says what the review read its sources from was dropped in code, because the limitations written in code say that once: \"{sentence.Trim()}\"");
+        }
+        return result.Append(text, copied, text.Length - copied).ToString().Trim();
+    }
 }
