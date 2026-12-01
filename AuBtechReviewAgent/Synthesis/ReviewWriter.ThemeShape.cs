@@ -111,7 +111,7 @@ public static partial class ReviewWriter
                 REPEATED SENTENCES:
                 {{list}}
 
-                TASK: A finding told again in other words is a repeat too. Rewrite each repeated sentence so it adds what is specific to this theme, or shorten it to a brief pointer to the earlier subsection by its heading in words ("as reported under ..."), keeping its citation. Delete a sentence that only sums up what this subsection already said. Change nothing else. Keep every existing citation, and cite only {{profile.Sources}} of this theme or already cited here.
+                TASK: A finding told again in other words is a repeat too. Rewrite each repeated sentence so it adds what is specific to this theme, or shorten it to a brief pointer to the earlier subsection by its heading in words, as its own short clause or sentence ("Its orchestration layer is reported under architectural security and governance controls [4]."), never wedged into another clause, keeping its citation; leave the pointer out when it adds nothing. Delete a sentence that only sums up what this subsection already said. Change nothing else. Keep every existing citation, and cite only {{profile.Sources}} of this theme or already cited here.
                 {{CitationLoadRule(profile)}}
                 {{ProseCleaner.PlainProseRule}}
                 Respond ONLY with a valid minified JSON object:

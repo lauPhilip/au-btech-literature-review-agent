@@ -210,6 +210,9 @@ The Decision log on a systematic paper now downloads the run's full ledger as JS
 - Fixed a bug where a number with a thousands separator, such as "1,234 records", did not match the run's count of 1234. The self-check called it a fault, and a writing step could send a right abstract back.
 - Fixed a bug where a systematic review of "primary sources" was not marked as a secondary study when its method quote named no review design.
 - Fixed a bug where Table A.1's summary of a study gave a figure that disagreed with the extraction from the full text. Such a sentence is now left out, and the change is on file.
+- Fixed a bug where a sentence about the review's own reading across studies, such as "The remaining gap is ..." or "Together they indicate ...", carried one study's citation and read as that study's finding.
+- Fixed a bug where the discussion could name a theme the review does not have.
+- Fixed a bug where a pointer to an earlier theme was padded into a long clause, and a term from a paper was copied without saying what it means.
 - Fixed a bug where a dashed link in the concept map, the review's own reading, still printed a citation or the note "(review reading)".
 - Fixed a bug where a concept-map link repeated a result figure the discussion had already used. Link labels now carry no figures.
 - Fixed a bug where one sentence that restated what the review read, such as "Full text was read for 9 of these", made the whole closing fail, so the paper lost its conclusion, limitations, implications and future research. Such a sentence is now dropped in code and noted.
