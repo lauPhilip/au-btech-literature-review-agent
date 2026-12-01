@@ -5,6 +5,8 @@ using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Text.RegularExpressions;
+using System.IO;
+using System.Xml;
 using System.Xml.Linq;
 using Microsoft.Extensions.Logging;
 
@@ -86,51 +88,7 @@ public class ArxivSource : IAcademicSource
         {
             string xmlContent = await GetSpacedAsync(url, _spacing, _client, _backoff);
             _raw.Add(xmlContent);
-            XDocument doc = XDocument.Parse(xmlContent);
-            
-            XNamespace ns = "http://www.w3.org/2005/Atom";
-            XNamespace arxivNs = "http://arxiv.org/schemas/atom"; 
-
-            var entries = doc.Root?.Elements(ns + "entry") ?? Enumerable.Empty<XElement>();
-
-            foreach (var entry in entries)
-            {
-                string id = entry.Element(ns + "id")?.Value ?? Guid.NewGuid().ToString();
-                string title = entry.Element(ns + "title")?.Value?.Replace("\n", " ").Trim() ?? "Untitled";
-                string summary = entry.Element(ns + "summary")?.Value?.Replace("\n", " ").Trim() ?? "No abstract provided.";
-                
-                string rawDate = entry.Element(ns + "published")?.Value ?? "";
-                string publishedYear = !string.IsNullOrEmpty(rawDate) && rawDate.Length >= 4 
-                    ? rawDate.Substring(0, 4) 
-                    : "N/A";
-
-                var authors = entry.Elements(ns + "author")
-                    .Select(a => a.Element(ns + "name")?.Value ?? "")
-                    .Where(name => !string.IsNullOrEmpty(name))
-                    .ToList();
-
-                string journalRef = entry.Element(arxivNs + "journal_ref")?.Value?.Trim() ?? "";
-                if (string.IsNullOrEmpty(journalRef))
-                {
-                    journalRef = $"arXiv Preprint Repository (arXiv:{id.Split('/').Last()})";
-                }
-
-                // Every arXiv paper has an official DataCite DOI of the form 10.48550/arXiv.<id> (no version
-                // suffix). Previously the raw id ("2607.02703v1") was pasted after https://doi.org/, which
-                // produced a link that does not resolve.
-                string arxivId = id.Split("/abs/").Last();
-                string bareArxivId = Regex.Replace(arxivId, @"v\d+$", "");
-                string? arxivDoi = Regex.IsMatch(bareArxivId, @"^\d{4}\.\d{4,5}$") ? $"10.48550/arXiv.{bareArxivId}" : null;
-                // When the authors gave the published version's DOI (<arxiv:doi>), that is the DOI of the venue in
-                // journal_ref, so it goes in the reference; the arXiv DOI would point to the preprint (issue #151).
-                string? publisherDoi = (entry.Element(arxivNs + "doi")?.Value ?? "")
-                    .Split(new[] { ' ', ',', ';' }, StringSplitOptions.RemoveEmptyEntries)
-                    .FirstOrDefault(d => Regex.IsMatch(d, @"^10\.\d{4,9}/\S+$"));
-                string? doi = publisherDoi ?? arxivDoi;
-                string landingUrl = $"https://arxiv.org/abs/{arxivId}";
-
-                papers.Add(new AcademicPaper(id, title, summary, $"Published: {publishedYear}", authors, journalRef, doi, landingUrl));
-            }
+            ParseInto(xmlContent, papers);
         }
         catch (Exception ex) when (ex is not HttpRequestException and not TaskCanceledException)
         {
@@ -139,5 +97,62 @@ public class ArxivSource : IAcademicSource
         }
 
         return papers;
+    }
+
+    /// <summary>
+    /// Reads the entries of one arXiv Atom answer into <paramref name="papers"/>, one by one, so that the entries read before
+    /// a fault stay. Public for unit tests.
+    /// </summary>
+    public static void ParseInto(string xmlContent, List<AcademicPaper> papers)
+    {
+        // An Atom feed has no document type declaration; refusing one is what keeps entities (and any external file or
+        // address they name) out of the answer, whatever the reader's defaults are (issue #816).
+        var settings = new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null };
+        using var reader = XmlReader.Create(new StringReader(xmlContent), settings);
+        XDocument doc = XDocument.Load(reader);
+        
+        XNamespace ns = "http://www.w3.org/2005/Atom";
+        XNamespace arxivNs = "http://arxiv.org/schemas/atom"; 
+
+        var entries = doc.Root?.Elements(ns + "entry") ?? Enumerable.Empty<XElement>();
+
+        foreach (var entry in entries)
+        {
+            string id = entry.Element(ns + "id")?.Value ?? Guid.NewGuid().ToString();
+            string title = entry.Element(ns + "title")?.Value?.Replace("\n", " ").Trim() ?? "Untitled";
+            string summary = entry.Element(ns + "summary")?.Value?.Replace("\n", " ").Trim() ?? "No abstract provided.";
+            
+            string rawDate = entry.Element(ns + "published")?.Value ?? "";
+            string publishedYear = !string.IsNullOrEmpty(rawDate) && rawDate.Length >= 4 
+                ? rawDate.Substring(0, 4) 
+                : "N/A";
+
+            var authors = entry.Elements(ns + "author")
+                .Select(a => a.Element(ns + "name")?.Value ?? "")
+                .Where(name => !string.IsNullOrEmpty(name))
+                .ToList();
+
+            string journalRef = entry.Element(arxivNs + "journal_ref")?.Value?.Trim() ?? "";
+            if (string.IsNullOrEmpty(journalRef))
+            {
+                journalRef = $"arXiv Preprint Repository (arXiv:{id.Split('/').Last()})";
+            }
+
+            // Every arXiv paper has an official DataCite DOI of the form 10.48550/arXiv.<id> (no version
+            // suffix). Previously the raw id ("2607.02703v1") was pasted after https://doi.org/, which
+            // produced a link that does not resolve.
+            string arxivId = id.Split("/abs/").Last();
+            string bareArxivId = Regex.Replace(arxivId, @"v\d+$", "");
+            string? arxivDoi = Regex.IsMatch(bareArxivId, @"^\d{4}\.\d{4,5}$") ? $"10.48550/arXiv.{bareArxivId}" : null;
+            // When the authors gave the published version's DOI (<arxiv:doi>), that is the DOI of the venue in
+            // journal_ref, so it goes in the reference; the arXiv DOI would point to the preprint (issue #151).
+            string? publisherDoi = (entry.Element(arxivNs + "doi")?.Value ?? "")
+                .Split(new[] { ' ', ',', ';' }, StringSplitOptions.RemoveEmptyEntries)
+                .FirstOrDefault(d => Regex.IsMatch(d, @"^10\.\d{4,9}/\S+$"));
+            string? doi = publisherDoi ?? arxivDoi;
+            string landingUrl = $"https://arxiv.org/abs/{arxivId}";
+
+            papers.Add(new AcademicPaper(id, title, summary, $"Published: {publishedYear}", authors, journalRef, doi, landingUrl));
+        }
     }
 }

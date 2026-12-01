@@ -1,3 +1,4 @@
+using System.Xml;
 using AuBtechReviewAgent;
 using Xunit;
 
@@ -178,5 +179,42 @@ public class HostileAnswerTests
         Assert.Equal("Document Classification: ", papers[1].Abstract);
         Assert.Empty(ElsevierSource.Parse("[]", SearchDay));
         Assert.Empty(ElsevierSource.Parse("""{"search-results":[]}""", SearchDay));
+    }
+
+    private static List<AcademicPaper> Arxiv(string xml)
+    {
+        var papers = new List<AcademicPaper>();
+        ArxivSource.ParseInto(xml, papers);
+        return papers;
+    }
+
+    [Theory]
+    [InlineData("<!DOCTYPE feed>", "")]
+    [InlineData("<!DOCTYPE feed [<!ENTITY x SYSTEM \"file:///etc/passwd\">]>", "&x;")]
+    [InlineData("<!DOCTYPE feed [<!ENTITY a \"aaaaaaaaaa\"><!ENTITY b \"&a;&a;&a;&a;&a;&a;&a;&a;&a;&a;\">]>", "&b;")]
+    [InlineData("<!DOCTYPE feed [<!ENTITY % p SYSTEM \"http://127.0.0.1:9/x.dtd\"> %p;]>", "")]
+    public void ArxivRefusesADocumentTypeDeclarationAndReadsNoEntity(string doctype, string use)
+    {
+        string feed = $"""<?xml version="1.0"?>{doctype}<feed xmlns="http://www.w3.org/2005/Atom"><entry><id>http://arxiv.org/abs/2407.00334v2</id><title>T{use}</title></entry></feed>""";
+        var papers = new List<AcademicPaper>();
+
+        Assert.Throws<XmlException>(() => ArxivSource.ParseInto(feed, papers));
+
+        Assert.Empty(papers);
+    }
+
+    [Fact]
+    public void ArxivReadsCdataAndCharacterReferencesAsText()
+    {
+        const string feed = """
+            <feed xmlns="http://www.w3.org/2005/Atom"><entry><id>http://arxiv.org/abs/2407.00334v2</id>
+            <title><![CDATA[<b>T</b> & more]]></title><summary>a &#x26; b &lt;i&gt;</summary></entry></feed>
+            """;
+
+        var paper = Assert.Single(Arxiv(feed));
+
+        Assert.Equal("<b>T</b> & more", paper.Title);
+        Assert.Equal("a & b <i>", paper.Abstract);
+        Assert.Equal("https://arxiv.org/abs/2407.00334v2", paper.Url);
     }
 }
