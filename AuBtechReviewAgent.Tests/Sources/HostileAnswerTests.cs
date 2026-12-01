@@ -57,4 +57,74 @@ public class HostileAnswerTests
     {
         Assert.Empty(OpenAlexSource.ParseWorks(json));
     }
+
+    [Theory]
+    [InlineData("javascript:alert(1)")]
+    [InlineData("JaVaScRiPt:alert(1)")]
+    [InlineData("//evil.example/x")]
+    [InlineData("http:/x.example")]
+    [InlineData("x")]
+    public void CrossrefFallsBackToTheDoiLinkAndDropsAPdfAddressThatIsNotAWebAddress(string address)
+    {
+        string json = $$$"""
+        {"message":{"items":[{"DOI":"10.1/x","title":["T"],"URL":"{{{address}}}",
+          "link":[{"URL":"{{{address}}}","content-type":"application/pdf","content-version":"vor"}]}]}}
+        """;
+
+        var paper = Assert.Single(CrossrefSource.Parse(json));
+
+        Assert.Equal("https://doi.org/10.1/x", paper.Url);
+        Assert.Null(paper.PdfUrl);
+    }
+
+    [Fact]
+    public void CrossrefKeepsARecordWhoseFieldsAreOfTheWrongType()
+    {
+        const string json = """
+        {"message":{"items":[7,{"DOI":"10.1/x","title":[null],"issued":{"date-parts":[[1e999]]},"is-referenced-by-count":1.5,
+          "author":[null,{"given":"Ola","family":"\ud800"}],"container-title":[{}],"abstract":5}]}}
+        """;
+
+        var paper = Assert.Single(CrossrefSource.Parse(json));
+
+        Assert.Equal("", paper.Title);
+        Assert.Equal("Published: ", paper.PublishedDate);
+        Assert.Null(paper.CitedByCount);
+        Assert.Equal(new[] { "Ola" }, paper.Authors);
+        Assert.Empty(CrossrefSource.Parse("[]"));
+        Assert.Empty(CrossrefSource.Parse("""{"message":[]}"""));
+    }
+
+    [Theory]
+    [InlineData("javascript:alert(1)")]
+    [InlineData("data:text/html,x")]
+    [InlineData("file:///etc/passwd")]
+    [InlineData("//evil.example/x")]
+    [InlineData("https:")]
+    public void SemanticScholarFallsBackToItsOwnPageAndDropsAPdfAddressThatIsNotAWebAddress(string address)
+    {
+        string json = $$$"""{"data":[{"paperId":"abc","url":"{{{address}}}","openAccessPdf":{"url":"{{{address}}}"}}]}""";
+
+        var paper = Assert.Single(SemanticScholarSource.Parse(json));
+
+        Assert.Equal("https://www.semanticscholar.org/paper/abc", paper.Url);
+        Assert.Null(paper.PdfUrl);
+    }
+
+    [Fact]
+    public void SemanticScholarKeepsARecordWhoseFieldsAreOfTheWrongType()
+    {
+        const string json = """
+        {"data":[[],{"paperId":"abc","title":"\ud800","year":1.5,"citationCount":-3,"authors":[1,{"name":"Ola"}],"externalIds":{"DOI":5,"ArXiv":null}}]}
+        """;
+
+        var paper = Assert.Single(SemanticScholarSource.Parse(json));
+
+        Assert.Equal("", paper.Title);
+        Assert.Equal("Published: ", paper.PublishedDate);
+        Assert.Null(paper.CitedByCount);
+        Assert.Equal(new[] { "Ola" }, paper.Authors);
+        Assert.Null(paper.Doi);
+        Assert.Empty(SemanticScholarSource.Parse("[]"));
+    }
 }

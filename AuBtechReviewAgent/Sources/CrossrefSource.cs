@@ -39,35 +39,35 @@ public class CrossrefSource : IAcademicSource
     {
         var papers = new List<AcademicPaper>();
         using var doc = JsonDocument.Parse(json);
-        if (!doc.RootElement.TryGetProperty("message", out var msg) || !msg.TryGetProperty("items", out var items) || items.ValueKind != JsonValueKind.Array)
+        if (!SourceJson.Has(doc.RootElement, "message", JsonValueKind.Object, out var msg) || !SourceJson.Has(msg, "items", JsonValueKind.Array, out var items))
             return papers;
 
         foreach (var it in items.EnumerateArray())
         {
+            if (it.ValueKind != JsonValueKind.Object) continue;
             string doi = Str(it, "DOI");
             if (doi.Length == 0) continue;
 
-            var authors = it.TryGetProperty("author", out var a) && a.ValueKind == JsonValueKind.Array
+            var authors = SourceJson.Has(it, "author", JsonValueKind.Array, out var a)
                 ? a.EnumerateArray().Select(x => $"{Str(x, "given")} {Str(x, "family")}".Trim()).Where(n => n.Length > 0).ToList()
                 : new List<string>();
 
             int year = 0;
-            if (it.TryGetProperty("issued", out var issued) && issued.TryGetProperty("date-parts", out var parts)
-                && parts.ValueKind == JsonValueKind.Array && parts.GetArrayLength() > 0)
+            if (SourceJson.Has(it, "issued", JsonValueKind.Object, out var issued) && SourceJson.Has(issued, "date-parts", JsonValueKind.Array, out var parts) && parts.GetArrayLength() > 0)
             {
                 var first = parts[0];
-                if (first.ValueKind == JsonValueKind.Array && first.GetArrayLength() > 0 && first[0].ValueKind == JsonValueKind.Number) year = first[0].GetInt32();
+                if (first.ValueKind == JsonValueKind.Array && first.GetArrayLength() > 0) year = SourceJson.Int(first[0]) ?? 0;
             }
 
             string type = Str(it, "type");
-            int? citedBy = it.TryGetProperty("is-referenced-by-count", out var c) && c.ValueKind == JsonValueKind.Number && c.TryGetInt32(out int cites) && cites >= 0 ? cites : null;
+            int? citedBy = SourceJson.Int(it, "is-referenced-by-count") is >= 0 and var cites ? cites : null;
             string venue = type == "posted-content" ? "" : First(it, "container-title");
 
             string? pdf = null;
-            if (it.TryGetProperty("link", out var links) && links.ValueKind == JsonValueKind.Array)
+            if (SourceJson.Has(it, "link", JsonValueKind.Array, out var links))
                 pdf = links.EnumerateArray()
                     .Where(l => Str(l, "content-type") == "application/pdf" && Str(l, "content-version") == "vor")
-                    .Select(l => Str(l, "URL")).FirstOrDefault(u => u.Length > 0);
+                    .Select(l => SourceJson.Web(Str(l, "URL"))).FirstOrDefault(u => u != null);
 
             papers.Add(new AcademicPaper(
                 Id: $"CROSSREF_{doi.ToLowerInvariant()}",
@@ -77,7 +77,7 @@ public class CrossrefSource : IAcademicSource
                 Authors: authors,
                 JournalSource: venue,
                 Doi: doi,
-                Url: Str(it, "URL") is { Length: > 0 } u ? u : $"https://doi.org/{doi}",
+                Url: SourceJson.Web(Str(it, "URL")) ?? SourceJson.Web($"https://doi.org/{doi}"),
                 PdfUrl: pdf,
                 CitedByCount: citedBy));
         }
@@ -101,9 +101,7 @@ public class CrossrefSource : IAcademicSource
     }
 
     private static string First(JsonElement e, string name) =>
-        e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.Array && v.GetArrayLength() > 0 && v[0].ValueKind == JsonValueKind.String
-            ? v[0].GetString() ?? "" : "";
+        SourceJson.Has(e, name, JsonValueKind.Array, out var v) && v.GetArrayLength() > 0 ? SourceJson.Text(v[0]) : "";
 
-    private static string Str(JsonElement e, string name) =>
-        e.ValueKind == JsonValueKind.Object && e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() ?? "" : "";
+    private static string Str(JsonElement e, string name) => SourceJson.Str(e, name);
 }
