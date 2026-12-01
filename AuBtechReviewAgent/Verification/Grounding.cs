@@ -101,7 +101,7 @@ public static class Grounding
         if (options.Repair && options.SenseCheck && repairs.Count > 0)
             (fields, checks, sense) = await RepairSense.CheckAsync(chat, original, fields, checks, repairs, sources, verifiedQuotes, options);
         return new GroundingResult(fields, checks, beforeRepair, repairs, removed, sense,
-            steps.WithRepair(repaired, afterFirstRepair, afterSecondPass, checks.Count, repairs));
+            steps.WithRepair(repaired, afterFirstRepair, afterSecondPass, checks.Count, repairs, removed.Count));
     }
 
     /// <summary>

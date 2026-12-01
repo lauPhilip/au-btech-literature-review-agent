@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -7,7 +8,7 @@ namespace AuBtechReviewAgent;
 /// The citation check as one sequence of counts, in the order the steps ran: the first check, the second check on what
 /// was not fully supported, the repair and the removal of what was still not supported, and what is left. The counts
 /// are taken from the checks as they stood after each step, so they add up: the citations first checked, less those
-/// dropped or removed, are the citations in the final text. They are written to citation-audit.json (CheckSteps), and
+/// dropped, removed or left out by a rewrite, are the citations in the final text. They are written to citation-audit.json (CheckSteps), and
 /// the methods text and the paper's self-check read them from there.
 /// </summary>
 public sealed record CitationCheckSteps
@@ -28,10 +29,20 @@ public sealed record CitationCheckSteps
     public int ToRepair { get; init; }
     public bool RepairRan { get; init; }
 
-    /// <summary>Cited sentences the repair rewrote, citations it dropped (a marker or a whole sentence), and citations still not supported that were removed.</summary>
+    /// <summary>
+    /// Cited sentences the repair rewrote, citations it dropped (a marker or a whole sentence; the references flagged in
+    /// the first-pass repairs with the action drop_citation or delete), and citations removed in the second pass (the
+    /// RemovedCitations list). Both are counted from those records, not from the change in the count of citations.
+    /// </summary>
     public int Rewritten { get; init; }
     public int Dropped { get; init; }
     public int Removed { get; init; }
+
+    /// <summary>
+    /// Citations that left the text because a rewrite did not keep their reference. They are in neither list of
+    /// citation-audit.json: the difference of the counts, less the drops and the removals.
+    /// </summary>
+    public int LeftOutByRewrite { get; init; }
 
     /// <summary>Citations that left the text in the sense check of the repaired paragraphs (none in practice).</summary>
     public int LostInSenseCheck { get; init; }
@@ -55,18 +66,24 @@ public sealed record CitationCheckSteps
     };
 
     /// <summary>
-    /// The repair and what it left, from the citation counts after each stage and the repair log. The stages are the
-    /// first check, the first repair, the second pass and the sense check.
+    /// The repair and what it left, from the citation counts after each stage, the repair log and the removed
+    /// citations. The stages are the first check, the first repair, the second pass and the sense check. Drops and
+    /// removals are counted from the records; what else left the text is a rewrite that left out a reference.
     /// </summary>
-    public CitationCheckSteps WithRepair(bool ran, int afterRepair, int afterSecondPass, int final, IEnumerable<CitationRepair> repairs) => this with
+    public CitationCheckSteps WithRepair(bool ran, int afterRepair, int afterSecondPass, int final, IReadOnlyCollection<CitationRepair> repairs, int removed)
     {
-        RepairRan = ran,
-        Rewritten = repairs.Count(r => r.Action == "rewrite"),
-        Dropped = FirstChecked - afterRepair,
-        Removed = afterRepair - afterSecondPass,
-        LostInSenseCheck = afterSecondPass - final,
-        FinalChecked = final,
-    };
+        int dropped = repairs.Where(r => r.Pass == 1 && r.Action is "drop_citation" or "delete").Sum(r => r.FlaggedReferences.Count);
+        return this with
+        {
+            RepairRan = ran,
+            Rewritten = repairs.Count(r => r.Action == "rewrite"),
+            Dropped = dropped,
+            Removed = removed,
+            LeftOutByRewrite = Math.Max(0, FirstChecked - afterSecondPass - dropped - removed),
+            LostInSenseCheck = afterSecondPass - final,
+            FinalChecked = final,
+        };
+    }
 
     private static string Citations(int n) => $"{n} citation{(n == 1 ? "" : "s")}";
     private static string Was(int n) => n == 1 ? "was" : "were";
@@ -97,6 +114,8 @@ public sealed record CitationCheckSteps
             if (Removed > 0)
                 text.Add($"{Citations(Removed)} that {Was(Removed)} still not supported after that {Was(Removed)} removed, with the claim when no other citation backed it.");
             int left = FirstChecked - FinalChecked;
+            if (LeftOutByRewrite > 0)
+                text.Add($"{Citations(LeftOutByRewrite)} {Was(LeftOutByRewrite)} left out by a rewrite that did not keep the reference; these are in no list of citation-audit.json, but the repair log has the sentence before and after.");
             if (left > 0) text.Add($"So {left} of the {FirstChecked} citations first checked left the text, and {FinalChecked} remain.");
         }
         text.Add(final.FinalSentence());
