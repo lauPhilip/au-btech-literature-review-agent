@@ -42,7 +42,7 @@ public static partial class LlmJson
         }
     }
 
-    private static string JsonProblem(JsonException ex) => $"The answer was not valid JSON ({ex.Message.Split('.')[0]}).";
+    private static string JsonProblem(Exception ex) => $"The answer was not valid JSON ({ex.Message.Split('.')[0]}).";
 
     /// <summary>The validator's problem ("" when there is none); a validator that throws on the answer is a send-back, logged.</summary>
     private static string Check<T>(Func<T, string?> validate, T value)
