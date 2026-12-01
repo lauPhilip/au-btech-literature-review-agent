@@ -71,6 +71,18 @@ public sealed class MultivocalScreeningFile
     public DateTime ScreenedUtc { get; set; }
     public string PromptVersion { get; set; } = "";
     public string Model { get; set; } = "";
+
+    /// <summary>
+    /// The model of the second screenings when it was not <see cref="Model"/> (Llm:SecondScreenerModel, #792), so Cohen's
+    /// kappa is agreement between two models; null, and left out of the file, when one model made both screenings.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? SecondModel { get; set; }
+
+    /// <summary>Whether the second screenings went to another model than the first.</summary>
+    [JsonIgnore]
+    public bool HasSecondModel => MethodsSectionWriter.TwoScreeningModels(Model, SecondModel);
+
     public string InclusionCriteria { get; set; } = "";
     public string ExclusionCriteria { get; set; } = "";
 
