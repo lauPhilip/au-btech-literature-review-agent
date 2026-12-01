@@ -215,6 +215,8 @@ The Decision log on a systematic paper now downloads the run's full ledger as JS
 - Fixed a bug where one sentence that restated what the review read, such as "Full text was read for 9 of these", made the whole closing fail, so the paper lost its conclusion, limitations, implications and future research. Such a sentence is now dropped in code and noted.
 - Fixed a bug where the self-check counted three missing closing parts when the paper was missing four. A paper without a conclusion is now a fault.
 - Fixed a bug where the methods counted citations lost in a rewrite as dropped or removed, so the numbers did not match citation-audit.json. Drops and removals are now counted from its lists, and the rest are named as left out by a rewrite.
+- Fixed a bug where a private-use character in a source's text printed a dagger and the footnote "The automated check could not confirm this citation."
+- Fixed a bug where the sentences on the certainty of the answers were printed twice, with the certainty table and again in the Conclusion.
 
 [Unreleased]: https://github.com/lauPhilip/au-btech-literature-review-agent/compare/v0.7.0...HEAD
 [0.7.0]: https://github.com/lauPhilip/au-btech-literature-review-agent/compare/v0.6.0...v0.7.0

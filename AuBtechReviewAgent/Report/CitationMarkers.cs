@@ -18,7 +18,19 @@ public static class CitationMarkers
     public const string UnconfirmedNote = "The automated check could not confirm this citation.";
 
     // Placed after a marked sentence before the text is escaped, and set as LaTeX by PaperLatex.Escape (Unicode private use).
+    // A mark counts only with Key behind it, a string drawn at random when the program starts and never written out, so
+    // a source or the model cannot forge one: a bare U+E000 or U+E001 in their text is dropped (#818).
     internal const char Dagger = '\uE000', DaggerWithNote = '\uE001';
+    private static readonly string Key = NewKey();
+    private static readonly Regex AnyMark = new("[\uE000\uE001](" + Regex.Escape(Key) + ")?", RegexOptions.Compiled | RegexOptions.CultureInvariant);
+
+    private static string NewKey() => string.Concat(Enumerable.Range(0, 6).Select(_ => (char)('\uE100' + System.Security.Cryptography.RandomNumberGenerator.GetInt32(256))));
+
+    /// <summary>The mark that PaperLatex.Escape sets as a dagger, or as a dagger with the footnote. Public for unit tests.</summary>
+    public static string Mark(bool withNote) => (withNote ? DaggerWithNote : Dagger) + Key;
+
+    /// <summary>How many real marks the text holds. Public for unit tests.</summary>
+    public static int CountMarks(string text) => AnyMark.Matches(text).Count(m => m.Groups[1].Success);
 
     /// <summary>
     /// The LaTeX of the two marks: a dagger, and the first in a section a dagger with its footnote. Each starts with a
@@ -55,7 +67,7 @@ public static class CitationMarkers
         {
             var (start, length) = spans[i];
             if (!sentences.TryGetValue(i, out string? read) || text.Substring(start, length).Trim() != read.Trim()) continue;
-            result.Append(text, from, start + length - from).Append(first ? DaggerWithNote : Dagger);
+            result.Append(text, from, start + length - from).Append(Mark(first));
             from = start + length;
             first = false;
         }
@@ -76,7 +88,7 @@ public static class CitationMarkers
         {
             if (ReportEdits.FieldText(copy, field) is not { } text) continue;
             string after = MarkSentences(text, sentences);
-            marked += after.Count(c => c is Dagger or DaggerWithNote);
+            marked += CountMarks(after);
             ReportEdits.SetField(copy, field, after);
         }
         if (marked == 0) return report;
@@ -92,7 +104,7 @@ public static class CitationMarkers
     /// <summary>The escaped text with its marks set as LaTeX.</summary>
     internal static string MarksToLatex(string escaped) =>
         escaped.IndexOfAny(new[] { Dagger, DaggerWithNote }) < 0 ? escaped
-            : escaped.Replace(Dagger.ToString(), DaggerLatex).Replace(DaggerWithNote.ToString(), DaggerWithNoteLatex);
+            : AnyMark.Replace(escaped, m => !m.Groups[1].Success ? "" : m.Value[0] == Dagger ? DaggerLatex : DaggerWithNoteLatex);
 
     // "[1]", "[1, 2]", "[2-4]", "[2–4, 7]": a marker of reference numbers only.
     private static readonly Regex Marker = new(@"\[(\d{1,4}(?:\s*(?:,|[-–])\s*\d{1,4})*)\]", RegexOptions.Compiled);

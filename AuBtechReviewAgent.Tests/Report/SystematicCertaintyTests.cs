@@ -113,6 +113,9 @@ public class SystematicCertaintyTests : IDisposable
         Assert.Contains(@"\caption{\normalsize Certainty of the Evidence for Each Answer}\label{tab:certainty}", tex);
         Assert.Contains(PaperLatex.Escape(file.Answers[0].Phrase) + "\\par", tex);
         Assert.Contains("(certainty not rated: no evidence bears on this question)\\par", tex);
+        // Each answer names its certainty, so the sentences above the table are not repeated in the Conclusion (#811).
+        string summary = PaperLatex.Escape(EvidenceCertainty.Summary(file.Answers, file.Rule));
+        Assert.Equal(1, tex.Split(summary).Length - 1);
         // Every answer is rated the same way again from the same files.
         using var again = new ZipArchive(new MemoryStream(engine.GenerateWorkspaceArchiveFromDisk(runId)));
         using var reader = new StreamReader(again.GetEntry(CertaintyFile.FileName)!.Open());

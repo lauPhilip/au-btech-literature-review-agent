@@ -125,4 +125,21 @@ public class PaperLatexTests
     [InlineData("([3])", @"({\cite{ref3}})")]
     public void A_citation_gets_a_tie_and_markers_side_by_side_become_one(string input, string expected) =>
         Assert.Equal(expected, PaperLatex.Escape(input)); // issue #725
+
+    [Fact]
+    public void A_mark_character_in_text_from_a_source_prints_no_dagger()
+    {
+        // Issue #818: FsCheck's shrunk input "x\uE001y" printed a dagger and the footnote of an unconfirmed citation.
+        Assert.Equal("xy", PaperLatex.Escape("x\uE001y"));
+        Assert.Equal("xy", PaperLatex.Escape("x\uE000y"));
+        Assert.Equal("xy", PaperLatex.Escape("x\uE001\uE001y"));
+    }
+
+    [Fact]
+    public void The_marks_code_adds_still_print_a_dagger()
+    {
+        string escaped = PaperLatex.Escape("Loops recover." + CitationMarkers.Mark(true) + " Audits help." + CitationMarkers.Mark(false));
+        Assert.Contains(CitationMarkers.DaggerWithNoteLatex, escaped);
+        Assert.Contains(CitationMarkers.DaggerLatex, escaped);
+    }
 }

@@ -43,7 +43,7 @@ public class UnconfirmedCitationTests : IDisposable
 
         string marked = CitationMarkers.MarkSentences(text, CitationMarkers.Unconfirmed(checks)["discussionItem"]);
 
-        Assert.Equal("Loops recover [1]. Audits help [2]. Both matter [1, 2].", marked);
+        Assert.Equal("Loops recover [1]." + CitationMarkers.Mark(true) + " Audits help [2]. Both matter [1, 2]." + CitationMarkers.Mark(false), marked);
         Assert.Equal(@"Loops recover~\cite{ref1}.{\renewcommand{\thefootnote}{\dag}\footnote{The automated check could not confirm this citation.}} Audits help~\cite{ref2}. Both matter~\cite{ref1,ref2}.{\textsuperscript{\dag}}",
             PaperLatex.Escape(marked));
     }
@@ -79,8 +79,8 @@ public class UnconfirmedCitationTests : IDisposable
 
         var marked = CitationMarkers.MarkUnconfirmed(report, checks);
 
-        Assert.Equal("Loops recover [1].", marked.DiscussionItem);
-        Assert.Equal("Audits help [2]. [MERMAID_START]graph TD[MERMAID_END]", marked.SynthesisResultsItem);
+        Assert.Equal("Loops recover [1]." + CitationMarkers.Mark(true), marked.DiscussionItem);
+        Assert.Equal("Audits help [2]." + CitationMarkers.Mark(true) + " [MERMAID_START]graph TD[MERMAID_END]", marked.SynthesisResultsItem);
         Assert.Equal("All checked. 2 sentences whose citation the check did not confirm (judged not supported, or not judged) are marked with a dagger (†) and a footnote.", marked.CitationCheckSummary);
         Assert.Equal("Loops recover [1].", report.DiscussionItem);
     }

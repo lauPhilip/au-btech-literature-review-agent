@@ -214,8 +214,11 @@ public partial class PrismaReviewEngine
             // Written in code when the answer cites a secondary study.
             if (!string.IsNullOrWhiteSpace(a.Note)) latex.AppendLine($"\\noindent{{\\small\\itshape {EscapeLatexText(a.Note)}}}\\par\\smallskip");
         }
-        // Whether the answers hold without the weakest evidence, in plain sentences (the sensitivity check).
-        if (certainty != null && EvidenceCertainty.Summary(certainty.Answers, certainty.Rule) is { Length: > 0 } held)
+        // Whether the answers hold without the weakest evidence, in plain sentences (the sensitivity check). The results
+        // print the same sentences above the certainty table, so the Conclusion repeats them only when an answer names
+        // no certainty of its own (#811).
+        bool eachNamesCertainty = certainty != null && answers.All(a => !string.IsNullOrEmpty(certainty.Answers.FirstOrDefault(c => c.Number == a.Number)?.Phrase));
+        if (certainty != null && !eachNamesCertainty && EvidenceCertainty.Summary(certainty.Answers, certainty.Rule) is { Length: > 0 } held)
             latex.AppendLine($"\\noindent {EscapeLatexText(held)}\\par\\smallskip");
         latex.AppendLine(EscapeLatexText(report.ConclusionItem));
         return new PaperSection("Conclusion", report.ConclusionItem, latex.ToString());

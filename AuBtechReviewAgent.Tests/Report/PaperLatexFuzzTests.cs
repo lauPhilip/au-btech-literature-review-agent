@@ -20,6 +20,9 @@ public class PaperLatexFuzzTests
     {
         if (LatexSafety.Problem(escaped) is { } problem)
             throw new InvalidOperationException($"{what} {problem}.\nEscaped: {Fuzz.Escape(escaped)}");
+        // Only code adds the marks of an unconfirmed citation, and the text of a property holds none (#818).
+        if (escaped.Contains(CitationMarkers.DaggerLatex, StringComparison.Ordinal) || escaped.Contains(CitationMarkers.DaggerWithNoteLatex, StringComparison.Ordinal))
+            throw new InvalidOperationException($"{what} holds the dagger of an unconfirmed citation, which no one marked.\nEscaped: {Fuzz.Escape(escaped)}");
     }
 
     [Fact]
