@@ -100,6 +100,16 @@ public class PaperSelfCheckNumbersTests
     public void ACountInWordsReadsAsItsWholeValue(string sentence, string value) =>
         Assert.Equal(value, Assert.Single(PaperSelfCheck.NumbersOf(sentence)).Value);
 
+    // Issue #814: FsCheck shrank to "1,000 records", which the check read as the figure "1,000" and called no count of the run.
+    [Fact]
+    public void ACountWithAThousandsSeparatorReadsAsTheCount()
+    {
+        var count = Assert.Single(PaperSelfCheck.NumbersOf("A pilot search identified 1,000 records."));
+        Assert.Equal(("1000", false), (count.Value, count.Figure));
+        var decimalComma = Assert.Single(PaperSelfCheck.NumbersOf("The effect was 0,5 across studies."));
+        Assert.Equal(("0,5", true), (decimalComma.Value, decimalComma.Figure));
+    }
+
     [Fact]
     public void OneStudyIsProseAndNotACount() => Assert.Empty(PaperSelfCheck.NumbersOf("One study found fewer defects."));
 

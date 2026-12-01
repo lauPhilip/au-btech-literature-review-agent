@@ -13,7 +13,7 @@ namespace AuBtechReviewAgent;
 /// </summary>
 public static partial class PaperSelfCheck
 {
-    private static readonly Regex Number = new(@"(?<![\p{L}\d.,])(?<!\p{L}-)\d+(?:[.,]\d+)?", RegexOptions.Compiled);
+    private static readonly Regex Number = new(@"(?<![\p{L}\d.,])(?<!\p{L}-)(?:" + ReviewWriter.DigitsPattern + ")", RegexOptions.Compiled);
 
     // A standard or a model named by letters and a number ("ISO 26262", "GPT-4.1", "GPT 4") is a name, not a figure. A decimal
     // after a space ("F1 0.9718", "R1 29.353 s") is a figure: only a hyphen joins a decimal to a name (issue #673).
@@ -59,7 +59,7 @@ public static partial class PaperSelfCheck
     {
         var real = ReviewWriter.ResultFigures(sentence);
         var found = Number.Matches(sentence).Cast<Match>()
-            .Select(m => (Value: m.Value.TrimEnd('.', ','), m.Index, m.Length))
+            .Select(m => (Value: ReviewWriter.NumberValue(m.Value), m.Index, m.Length))
             .Where(m => real.Contains(m.Value))
             .Select(m => (m.Value, m.Index, m.Length, Figure: m.Value.Contains('.') || m.Value.Contains(',') || PercentAfter.IsMatch(sentence[(m.Index + m.Length)..])))
             .ToList();
