@@ -48,6 +48,18 @@ public class SecondaryStudyTests
         Assert.Equal(("systematic review", "method quote", quote), found);
     }
 
+    [Theory]
+    [InlineData("systematic literature review", "The data analysis stage integrates both quantitative and qualitative data of the 25 primary sources.", true, "systematic review")]
+    [InlineData("systematic literature review", "The data analysis stage integrates data of the 25 primary sources.", false, null)]
+    [InlineData("interview study", "We compared the 25 primary sources with the interview data.", true, null)]
+    [InlineData("case study", "Interviews with 12 engineers were coded.", true, null)]
+    public void A_verified_sample_quote_naming_primary_sources_counts_with_a_review_study_type(string studyType, string sampleQuote, bool verified, string? expected)
+    {
+        var e = Study("Agents in test authoring", studyType, "The thematic analysis of extracted data resulted in a four-dimensional taxonomy.");
+        e.Sample = new EvidencedValue { Value = "25 primary sources", Quote = sampleQuote, QuoteVerified = verified };
+        Assert.Equal(expected, SecondaryStudy.Classify(e)?.Kind);
+    }
+
     [Fact]
     public void The_study_type_alone_never_makes_a_study_secondary()
     {
@@ -74,7 +86,7 @@ public class SecondaryStudyTests
         });
         Assert.Equal(new[] { 2, 4 }, secondary.Keys);
         string text = SecondaryStudy.MethodsSentence(secondary);
-        Assert.StartsWith("Two included studies are secondary studies, reviews of other studies (a systematic review [2], a meta-analysis [4]), decided in code from each title or from a quote of the method found word for word in the study's text.", text);
+        Assert.StartsWith("Two included studies are secondary studies, reviews of other studies (a systematic review [2], a meta-analysis [4]), decided in code from each title or from a quote of the method, sample or findings, found word for word in the study's text, that names a review design or the primary studies it reviews, together with a study type that names a review design.", text);
         Assert.Contains("labelled as secondary in Table A.2", text);
         Assert.Equal("", SecondaryStudy.MethodsSentence(new SortedDictionary<int, string>()));
     }
