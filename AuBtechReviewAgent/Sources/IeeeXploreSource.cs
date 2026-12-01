@@ -66,29 +66,29 @@ public class IeeeXploreSource : IAcademicSource
         var papers = new List<AcademicPaper>();
         using var jsonDocument = JsonDocument.Parse(rawJson);
 
-        if (jsonDocument.RootElement.TryGetProperty("articles", out var articlesElement) && articlesElement.ValueKind == JsonValueKind.Array)
+        if (SourceJson.Has(jsonDocument.RootElement, "articles", JsonValueKind.Array, out var articlesElement))
         {
             foreach (var article in articlesElement.EnumerateArray())
             {
-                string articleId = article.TryGetProperty("article_number", out var idProp) ? $"IEEE_{idProp.GetString()}" : $"IEEE_{Guid.NewGuid()}";
-                string title = article.TryGetProperty("title", out var titleProp) ? titleProp.GetString() ?? "Untitled Document" : "Untitled Document";
-                string abstractText = article.TryGetProperty("abstract", out var absProp) ? absProp.GetString() ?? string.Empty : string.Empty;
-                string venue = article.TryGetProperty("publication_title", out var publicationProp) ? publicationProp.GetString() ?? "IEEE Publication" : "IEEE Publication";
+                if (article.ValueKind != JsonValueKind.Object) continue;
+                // A field of the wrong type counts as missing (issue #816), so it gets the same stand-in as a missing one.
+                string articleId = article.TryGetProperty("article_number", out var idProp) ? $"IEEE_{Scalar(idProp)}" : $"IEEE_{Guid.NewGuid()}";
+                string title = Field(article, "title") ?? "Untitled Document";
+                string abstractText = Field(article, "abstract") ?? string.Empty;
+                string venue = Field(article, "publication_title") ?? "IEEE Publication";
                 // publication_year is the reliable field; publication_date is free text ("12-15 Nov. 2025").
-                string dateText = article.TryGetProperty("publication_year", out var yearProp)
-                    ? (yearProp.ValueKind == JsonValueKind.Number ? yearProp.GetInt32().ToString() : yearProp.GetString() ?? "")
-                    : article.TryGetProperty("publication_date", out var dateProp) ? dateProp.GetString() ?? "" : "";
-                string? doi = article.TryGetProperty("doi", out var doiProp) ? doiProp.GetString() : null;
-                string? htmlUrl = article.TryGetProperty("html_url", out var urlProp) ? urlProp.GetString() : null;
+                string dateText = article.TryGetProperty("publication_year", out var yearProp) ? Scalar(yearProp) : Field(article, "publication_date") ?? "";
+                string? doi = Field(article, "doi");
+                string? htmlUrl = SourceJson.Web(Field(article, "html_url"));
                 
                 var authorsList = new List<string>();
-                if (article.TryGetProperty("authors", out var authorsRoot) && authorsRoot.ValueKind == JsonValueKind.Object && authorsRoot.TryGetProperty("authors", out var authorsArray) && authorsArray.ValueKind == JsonValueKind.Array)
+                if (SourceJson.Has(article, "authors", JsonValueKind.Object, out var authorsRoot) && SourceJson.Has(authorsRoot, "authors", JsonValueKind.Array, out var authorsArray))
                 {
                     foreach (var authorObj in authorsArray.EnumerateArray())
                     {
-                        if (authorObj.TryGetProperty("full_name", out var nameProp))
+                        if (authorObj.ValueKind == JsonValueKind.Object && authorObj.TryGetProperty("full_name", out var nameProp))
                         {
-                            authorsList.Add(nameProp.GetString() ?? "Unknown Author");
+                            authorsList.Add(nameProp.ValueKind == JsonValueKind.String ? SourceJson.Text(nameProp) : "Unknown Author");
                         }
                     }
                 }
@@ -110,4 +110,11 @@ public class IeeeXploreSource : IAcademicSource
         }
         return papers;
     }
+
+    /// <summary>The string property, even when empty; null when it is missing, null or of another type.</summary>
+    private static string? Field(JsonElement article, string name) =>
+        article.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String ? SourceJson.Text(v) : null;
+
+    /// <summary>A string or a number as text, otherwise "".</summary>
+    private static string Scalar(JsonElement value) => value.ValueKind == JsonValueKind.Number ? value.GetRawText() : SourceJson.Text(value);
 }

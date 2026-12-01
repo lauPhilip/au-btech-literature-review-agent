@@ -127,4 +127,56 @@ public class HostileAnswerTests
         Assert.Null(paper.Doi);
         Assert.Empty(SemanticScholarSource.Parse("[]"));
     }
+
+    [Theory]
+    [InlineData("javascript:alert(1)")]
+    [InlineData("file:///etc/passwd")]
+    [InlineData("//evil.example/x")]
+    [InlineData("mailto:a@b.example")]
+    public void IeeeDropsAnArticleAddressThatIsNotAWebAddress(string address)
+    {
+        string json = $$$"""{"articles":[{"article_number":"1","title":"T","html_url":"{{{address}}}"}]}""";
+
+        Assert.Null(Assert.Single(IeeeXploreSource.Parse(json)).Url);
+    }
+
+    [Fact]
+    public void IeeeKeepsAnArticleWhoseFieldsAreOfTheWrongType()
+    {
+        // A number for the article number, the year as a fraction, a title that is a list, an author that is null, a lone surrogate.
+        const string json = """
+        {"articles":[null,{"article_number":10890123,"title":[],"abstract":7,"publication_title":null,"publication_year":1.5,"doi":3,
+          "html_url":false,"authors":{"authors":[null,{"full_name":5},{"full_name":"\ud800"},{"full_name":"Kim Lee"}]}}]}
+        """;
+
+        var paper = Assert.Single(IeeeXploreSource.Parse(json));
+
+        Assert.Equal("IEEE_10890123", paper.Id);
+        Assert.Equal("Untitled Document", paper.Title);
+        Assert.Equal("IEEE Publication", paper.JournalSource);
+        Assert.Equal("Published: 1.5", paper.PublishedDate);
+        Assert.Null(paper.Doi);
+        Assert.Equal(new[] { "Unknown Author", "", "Kim Lee" }, paper.Authors);
+        Assert.Empty(IeeeXploreSource.Parse("[]"));
+    }
+
+    [Fact]
+    public void ScopusKeepsAnEntryWhoseFieldsAreOfTheWrongType()
+    {
+        const string json = """
+        {"search-results":{"entry":[3,null,{"dc:identifier":"SCOPUS_ID:1","dc:title":["T"],"dc:description":42,"dc:creator":7,
+          "author":[null,{"surname":"\ud800"}],"prism:coverDate":20250101,"prism:doi":{}},
+          {"dc:identifier":"SCOPUS_ID:2","subtypeDescription":{}}]}}
+        """;
+
+        var papers = ElsevierSource.Parse(json, SearchDay);
+
+        Assert.Equal(2, papers.Count);
+        Assert.Equal("Untitled Document", papers[0].Title);
+        Assert.Equal("No abstract metadata available.", papers[0].Abstract);
+        Assert.Equal("Published: N/A", papers[0].PublishedDate);
+        Assert.Equal("Document Classification: ", papers[1].Abstract);
+        Assert.Empty(ElsevierSource.Parse("[]", SearchDay));
+        Assert.Empty(ElsevierSource.Parse("""{"search-results":[]}""", SearchDay));
+    }
 }
