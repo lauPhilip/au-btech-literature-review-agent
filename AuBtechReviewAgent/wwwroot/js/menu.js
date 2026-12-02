@@ -1,7 +1,7 @@
 // The phone menu of the header is a <details data-menu>, which opens and closes without a script. This file only
 // adds what a <details> lacks: Escape closes an open menu and gives the focus back to its button, and a click
 // outside it closes it. It is a file, not an inline script, because the Content-Security-Policy allows only
-// scripts from this site.
+// scripts from this site. A page without this file still has a working menu; it just does not close on Escape.
 (function () {
     'use strict';
 
