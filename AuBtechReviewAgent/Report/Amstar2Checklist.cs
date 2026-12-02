@@ -98,7 +98,8 @@ public static partial class Amstar2Checklist
             f.HasQuestions && f.HasCriteria
                 ? Row("1", "Research questions and inclusion criteria include the PICO components", false, Where("Objectives (Introduction)", "Eligibility Criteria" + Method), AmstarStatus.PartialYes,
                     "the questions and the inclusion and exclusion criteria are stated; population, intervention, comparison and outcome are not asked for as separate parts")
-                : Row("1", "Research questions and inclusion criteria include the PICO components", false, Where("Eligibility Criteria" + Method), AmstarStatus.No, "the run holds no question or no inclusion criteria"),
+                : Row("1", "Research questions and inclusion criteria include the PICO components", false, Where("Eligibility Criteria" + Method), AmstarStatus.No,
+                    f.HasQuestions ? "the run holds no inclusion criteria" : f.HasCriteria ? "the run holds no research question" : "the run holds no research question and no inclusion criteria"),
             f.HasProtocol
                 ? Row("2", "Protocol established before the review, deviations justified", true, Where("Registration and Protocol" + Decl, "protocol.md in the run archive"), AmstarStatus.PartialYes,
                     "protocol.md was written before the search and fingerprinted (SHA-256 on file); it was not registered or published")
@@ -110,7 +111,7 @@ public static partial class Amstar2Checklist
                     string.Create(inv, $"{f.Databases} databases were searched with every string and its day on file") + (f.ChainingDone ? ", and the references and citations of the included studies were followed" : "")
                     + "; no study registry, grey literature or expert was consulted, and the cap per source and the years are set by the reviewer without a justification in the paper")
                 : Row("4", "Comprehensive literature search strategy", true, Where("Search Execution" + Method, f.SearchTable), AmstarStatus.No,
-                    "fewer than two databases were searched, or no search table was written"),
+                    NoSearch(f)),
             Duplicate("5", "Study selection in duplicate", f, dual, limits),
             IfStudies(Row("6", "Data extraction in duplicate", false, Where("Data Collection and Quality Appraisal" + Method), AmstarStatus.No,
                 "one model extracted each study once and no person checked the values; the quote rule is a check in code, not a second extractor")),
@@ -146,6 +147,13 @@ public static partial class Amstar2Checklist
                 : Row("16", "Conflicts of interest and funding of the review reported", false, Where("Support & Funding" + Decl, "Competing Interests" + Decl), AmstarStatus.No,
                     "the run recorded no funding statement, and competing interests are left for the authors to declare"),
         };
+    }
+
+    /// <summary>Why item 4 is No, naming the cause that is true: too few databases, no search table, or both.</summary>
+    internal static string NoSearch(AmstarFacts f)
+    {
+        string few = f.Databases == 0 ? "no database was searched" : "only 1 database was searched";
+        return f.Databases >= 2 ? "no search table was written" : f.SearchTable == null ? few + " and no search table was written" : few;
     }
 
     private static AmstarRow Duplicate(string item, string question, AmstarFacts f, string dual, string limits)
