@@ -46,6 +46,7 @@ public static class SystematicSelfCheck
 
         var themesById = book?.Themes.ToDictionary(t => t.Id) ?? new();
         var questions = state.ResearchQuestions ?? new List<string>();
+        var certainty = SystematicCertainty.Assess(report, book, state.Extractions); // as the paper and the writer rate the answers
         return new PaperCheckInput
         {
             Parts = parts,
@@ -55,7 +56,8 @@ public static class SystematicSelfCheck
             FactsText = SystematicEvidence.BaseFacts(state.Extractions ?? new List<StudyExtraction>()),
             Themes = report.SynthesisSections.Select(x => themesById.TryGetValue(x.ThemeId, out var t)
                 ? new PaperTheme(x.Heading, t.Studies, t.SingleStudyReason) : new PaperTheme(x.Heading, ThematicSynthesis.CitedIn(x.Text).ToList())).ToList(),
-            Questions = questions.Select((q, i) => new PaperQuestion($"RQ{i + 1}", q, report.ResearchAnswers.FirstOrDefault(a => a.Number == i + 1)?.Answer ?? "")).ToList(),
+            Questions = questions.Select((q, i) => new PaperQuestion($"RQ{i + 1}", q, report.ResearchAnswers.FirstOrDefault(a => a.Number == i + 1)?.Answer ?? "",
+                certainty?.Answers.FirstOrDefault(a => a.Number == i + 1)?.Overall)).ToList(),
             References = records.Select(r => new PaperReference(r.Number, r.Record.ApaCitation, r.Record.Year, r.Record.VenueName, r.Record.Doi, r.Record.Title,
                 r.Record.Details?.EnrichedFrom?.Count ?? 0)).ToList(),
             Included = records.Select(r => r.Number).ToList(),
