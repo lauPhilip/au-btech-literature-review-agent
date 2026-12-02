@@ -24,7 +24,8 @@ public static class McpSetup
         // from one caller (their key least of all) is kept for the next.
         services.AddMcpServer()
             .WithHttpTransport(options => options.Stateless = true)
-            .WithTools<ReviewMcpTools>();
+            .WithTools<ReviewMcpTools>()
+            .WithResources<ReviewMcpResources>().WithPrompts<ReviewMcpPrompts>();
         return services;
     }
 
