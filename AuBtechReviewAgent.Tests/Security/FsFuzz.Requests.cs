@@ -51,7 +51,7 @@ public static partial class FsFuzz
     {
         "{keyA}", "{keyA}", "{keyB}", "{keyB}", "key-of-a-caller-1234567890", "abc", "", " ", "Bearer {keyA}", "Bearer", "Basic dXNlcjpwYXNz", "Digest x=\"y\"", "Negotiate abc",
         "a,b", "{keyA},{keyB}", "key with spaces", "\u00E9\u00FF", "a\tb", "%00", "<script>alert(1)</script>", "\u202Ekey", "../../etc/passwd", "'; DROP TABLE runs;--",
-        "application/json", "*/*", "text/html", "gzip, br", "bytes=0-", "999.999.999.999", "::1", "[::1]:80", "evil.example", "https", "\"etag\"", "unknown, unknown, 1.2.3.4",
+        "application/json", "*/*", "text/html", "gzip, br", "bytes=0-", "http://localhost", "HTTP://LOCALHOST", "http://localhost/", "http://evil.example", "https://localhost", "null", "999.999.999.999", "::1", "[::1]:80", "evil.example", "https", "\"etag\"", "unknown, unknown, 1.2.3.4",
     };
 
     private static readonly string[] ContentTypes =
