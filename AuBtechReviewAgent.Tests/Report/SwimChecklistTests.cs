@@ -126,4 +126,22 @@ public class SwimChecklistTests
         Assert.Equal((1, 1, 3), (f.Themes, f.Uncoded, f.Included));
         Assert.Equal(0, SwimFacts.From(null, 0, false, false, false, false, false, null, null).Themes);
     }
+
+    [Fact]
+    public void TheFactsOfAFinishedReportAreReadFromItsCodebookAndItsText()
+    {
+        var book = new ThematicCodebook();
+        book.Themes.Add(new Theme { Id = "T1", Name = "n", Studies = { 1, 2 } });
+        var report = new PrismaReport { SynthesisMethodsItem = "Thematic synthesis.", SynthesisSections = { new SynthesisSection { Field = "synthesis-1" } }, EvidenceLimitationsItem = "Few studies [1]." };
+
+        var f = SwimFacts.ForReport(book, report, 2, hasCertainty: true, "Table A.2");
+        Assert.True(f.HasSynthesisMethods && f.HasEvidenceMap && f.HasCertainty && f.HasEvidenceLimitations);
+        Assert.False(f.HasReviewLimitations);
+        Assert.Equal((1, 2, "Table A.2"), (f.Themes, f.Included, f.ExtractionTable));
+        Assert.False(SwimFacts.ForReport(null, report, 2, false).HasEvidenceMap); // no themes, no map
+
+        // The page and the API print the same text as main.tex, and none when the report has no synthesis methods.
+        Assert.Equal(SwimChecklist.Methods(SwimFacts.ForReport(book, report, 2, true)), SwimFacts.MethodsText(book, report, 2, true));
+        Assert.Null(SwimFacts.MethodsText(book, new PrismaReport(), 2, true));
+    }
 }
