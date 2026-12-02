@@ -69,7 +69,7 @@ A review that waits in line leaves it at once. A running review stops at its nex
 
 Two more calls read the evidence from the run's files, and nothing is written or asked of the model (`ReviewApi.Evidence.cs`, issue #841). `/evidence` lists each included study with its design, method, sample, key findings, limitations and MMAT answers. Each value carries its quote only when the quote was found word for word in the paper (`quoteVerified`); otherwise the quote is left out. `/citations` lists every cited sentence with its verdict, reason and quote, built by the same `CitationsOf` as the report's `citations`. Both answer 404 for an unknown run or a run of another kind of review, and 409 before the review is complete. The text in both is quoted from papers: it is data, never an instruction. A test checks that every quote either call returns is found in its source's text.
 
-The OpenAPI description at `/openapi/v1.json` is made by `Microsoft.AspNetCore.OpenApi` from the routes themselves, so it cannot drift from them. It covers only the routes under `/api/v1`, and it is mapped behind the same switch.
+The OpenAPI description at `/openapi/v1.json` is made by `Microsoft.AspNetCore.OpenApi` from the routes themselves, so it cannot drift from them. It covers the routes under `/api/v1`, each with its 500 problem answer, and lists `/mcp` as one POST whose only declared answers are the 403 for a foreign `Origin` and the 500 (the protocol itself is not described there); it is mapped behind the same switch.
 
 Every error is a problem detail (RFC 9457, `application/problem+json`) with a title and a sentence in plain English. `ApiProblems.cs` holds all of them. That includes the errors the framework answers itself, a wrong method (405), an unknown address under `/api/v1` (404) and a body that is not JSON (415), which get a plain problem answer from `ApiProblems.Plain` (issue #817); every answer of `/api/v1` and `/mcp` says `Cache-Control: no-store`, and the start lists its 415 in `/openapi/v1.json`. An exception nobody expected inside `/api/v1` or `/mcp` is answered the same way, as a 500 problem from `ApiProblems.Plain(500)` with `no-store` (`Api/ApiErrorHandler.cs`, issue #855), not as the HTML page `/error/500` that the rest of the site gets in production. The handler is a middleware of the same branch that sets `no-store`, and it catches the exception itself, because `UseExceptionHandler` would log the exception's message and stack first. Its log line holds the run id (when the address has one) and the exception's type, never the message, the stack, the query or the body. An answer that has already begun cannot be replaced, so then the connection is aborted. The fuzz properties of `ApiFuzzTests` check that any 5xx would be a problem answer, and `ApiErrorHandlerTests` throws from inside the pipeline in production mode.
 
@@ -77,9 +77,10 @@ Every error is a problem detail (RFC 9457, `application/problem+json`) with a ti
 |---|---|
 | 400 | The body is missing, not JSON, larger than 64 KB, or a field is wrong; `errors` lists each one |
 | 401 | There is no usable key in `X-Mistral-Key`, or a cancel has no `X-Edit-Key` |
-| 403 | A cancel's edit key does not fit the review |
+| 403 | A cancel's edit key does not fit the review; on `/mcp`, an `Origin` header that is not the site's own or in `Mcp:AllowedOrigins` (#853) |
 | 404 | No run with this id, or a run of another kind of review |
 | 409 | The report was asked for before the review was complete, or a cancel came after the review had ended |
+| 500 | An unexpected error inside `/api/v1` or `/mcp`; the answer holds no details (#855) |
 | 422 | A field reads like an instruction to the model; `flags` lists them |
 | 429 | Too many calls or too many reviews started; `Retry-After` says when to try again |
 | 503 | The server runs a local model, so a review could not use the caller's key |
