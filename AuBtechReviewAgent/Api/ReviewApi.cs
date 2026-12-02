@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
-using System.Threading.RateLimiting;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
 
@@ -25,7 +24,7 @@ public sealed partial class ReviewApi
     private readonly PrismaReviewEngine _engine;
     private readonly RunQuotaService _quota;
     private readonly ApiKeyFingerprint _fingerprint;
-    private readonly PartitionedRateLimiter<string>? _starts;
+    private readonly StartLimits _starts;
 
     private static ILogger Log => AppLog.For<ReviewApi>();
 
@@ -35,13 +34,9 @@ public sealed partial class ReviewApi
         _quota = quota;
         _fingerprint = fingerprint;
         // Starting a review is what costs: per key and per address, as many runs an hour as the form allows
-        // with an own key (Quota:OwnKeyRunsPerHour; 0 means no limit there, and none here).
-        int perHour = quota.Options.OwnKeyRunsPerHour;
-        if (perHour > 0)
-        {
-            // Shared across instances when ConnectionStrings:Runs is set (issue #851).
-            _starts = PartitionedRateLimiter.Create<string, string>(partition => SharedLimits.FixedWindow(limits, partition, perHour, TimeSpan.FromHours(1)));
-        }
+        // with an own key (Quota:OwnKeyRunsPerHour; 0 means no limit there, and none here). Shared across
+        // instances when ConnectionStrings:Runs is set (issue #851).
+        _starts = new StartLimits(limits ?? new MemoryLimitStore(), fingerprint, quota.Options.OwnKeyRunsPerHour);
     }
 
     /// <summary>Checks the request as the form does, then starts the run and answers at once.</summary>
@@ -60,7 +55,7 @@ public sealed partial class ReviewApi
         var runId = Guid.NewGuid();
         var admission = _engine.Coordinator.TryAdmit(runId, clientAddress);
         if (!admission.Admitted) return ApiProblems.Busy(admission);
-        if (!TryTakeStart(keys.Mistral, clientAddress, out var wait))
+        if (!_starts.TryTake(keys.Mistral, clientAddress, out var wait))
         {
             _engine.Coordinator.Withdraw(runId);
             return ApiProblems.TooMany(wait);
@@ -125,21 +120,6 @@ public sealed partial class ReviewApi
             else problems.Add($"Database \"{Clip(name ?? "")}\" is not one of: {string.Join(", ", SourceCatalog.AllKeys)}.");
         }
         return picked;
-    }
-
-    /// <summary>One start more for this key and this address, or false with how long to wait.</summary>
-    private bool TryTakeStart(string mistralKey, string clientAddress, out TimeSpan wait)
-    {
-        wait = TimeSpan.Zero;
-        if (_starts == null) return true;
-        foreach (string partition in new[] { "key:" + _fingerprint.Of(mistralKey), "address:" + _fingerprint.OfAddress(clientAddress) })
-        {
-            using var lease = _starts.AttemptAcquire(partition);
-            if (lease.IsAcquired) continue;
-            wait = lease.TryGetMetadata(MetadataName.RetryAfter, out var retry) ? retry : TimeSpan.FromHours(1);
-            return false;
-        }
-        return true;
     }
 
     internal static ReviewLinks LinksFor(Guid runId, string baseUrl) => new(
