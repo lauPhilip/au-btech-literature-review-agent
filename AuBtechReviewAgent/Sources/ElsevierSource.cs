@@ -78,12 +78,12 @@ public class ElsevierSource : IAcademicSource
         var papers = new List<AcademicPaper>();
         using JsonDocument doc = JsonDocument.Parse(json);
 
-        if (doc.RootElement.TryGetProperty("search-results", out var results) &&
-            results.TryGetProperty("entry", out var entries) &&
-            entries.ValueKind == JsonValueKind.Array)
+        if (SourceJson.Has(doc.RootElement, "search-results", JsonValueKind.Object, out var results) &&
+            SourceJson.Has(results, "entry", JsonValueKind.Array, out var entries))
         {
             foreach (var entry in entries.EnumerateArray())
             {
+                if (entry.ValueKind != JsonValueKind.Object) continue;
                 // Ignore error placeholder rows if returned
                 if (entry.TryGetProperty("error", out _)) continue;
 
@@ -92,8 +92,8 @@ public class ElsevierSource : IAcademicSource
 
                 // Standard Scopus metadata fallbacks for summary tracking
                 string abstractText = "No abstract metadata available.";
-                if (entry.TryGetProperty("dc:description", out var descProp)) abstractText = descProp.GetString() ?? abstractText;
-                else if (entry.TryGetProperty("subtypeDescription", out var subProp)) abstractText = $"Document Classification: {subProp.GetString()}";
+                if (entry.TryGetProperty("dc:description", out var descProp)) abstractText = descProp.ValueKind == JsonValueKind.String ? SourceJson.Text(descProp) : abstractText;
+                else if (entry.TryGetProperty("subtypeDescription", out var subProp)) abstractText = $"Document Classification: {SourceJson.Text(subProp)}";
 
                 string? doi = Str(entry, "prism:doi") is { Length: > 0 } d ? d : null;
                 string journalName = Str(entry, "prism:publicationName") is { Length: > 0 } j ? j : "Scopus Indexed Journal";
@@ -133,6 +133,7 @@ public class ElsevierSource : IAcademicSource
         {
             foreach (var a in list.EnumerateArray())
             {
+                if (a.ValueKind != JsonValueKind.Object) continue;
                 string given = Str(a, "given-name"), surname = Str(a, "surname");
                 string name = surname.Length > 0 ? (given.Length > 0 ? $"{surname}, {given}" : surname) : Str(a, "authname");
                 if (name.Length > 0) authors.Add(name);
@@ -148,6 +149,5 @@ public class ElsevierSource : IAcademicSource
         return authors;
     }
 
-    private static string Str(JsonElement e, string name) =>
-        e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String ? (v.GetString() ?? "").Trim() : "";
+    private static string Str(JsonElement e, string name) => SourceJson.Str(e, name).Trim();
 }

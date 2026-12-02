@@ -57,21 +57,22 @@ public class SemanticScholarSource : IAcademicSource
     {
         var papers = new List<AcademicPaper>();
         using var doc = JsonDocument.Parse(json);
-        if (!doc.RootElement.TryGetProperty("data", out var data) || data.ValueKind != JsonValueKind.Array) return papers;
+        if (!SourceJson.Has(doc.RootElement, "data", JsonValueKind.Array, out var data)) return papers;
 
         foreach (var p in data.EnumerateArray())
         {
+            if (p.ValueKind != JsonValueKind.Object) continue;
             string id = Str(p, "paperId");
             if (id.Length == 0) continue;
-            int year = p.TryGetProperty("year", out var y) && y.ValueKind == JsonValueKind.Number ? y.GetInt32() : 0;
-            int? citedBy = p.TryGetProperty("citationCount", out var c) && c.ValueKind == JsonValueKind.Number && c.TryGetInt32(out int cites) && cites >= 0 ? cites : null;
+            int year = SourceJson.Int(p, "year") ?? 0;
+            int? citedBy = SourceJson.Int(p, "citationCount") is >= 0 and var cites ? cites : null;
 
-            var authors = p.TryGetProperty("authors", out var a) && a.ValueKind == JsonValueKind.Array
+            var authors = SourceJson.Has(p, "authors", JsonValueKind.Array, out var a)
                 ? a.EnumerateArray().Select(x => Str(x, "name")).Where(n => n.Length > 0).ToList()
                 : new List<string>();
 
             string? doi = null, arxiv = null;
-            if (p.TryGetProperty("externalIds", out var ext) && ext.ValueKind == JsonValueKind.Object)
+            if (SourceJson.Has(p, "externalIds", JsonValueKind.Object, out var ext))
             {
                 doi = Str(ext, "DOI") is { Length: > 0 } d ? d : null;
                 arxiv = Str(ext, "ArXiv") is { Length: > 0 } x ? x : null;
@@ -82,7 +83,7 @@ public class SemanticScholarSource : IAcademicSource
             string venue = Str(p, "venue");
             if (venue.Contains("arXiv", StringComparison.OrdinalIgnoreCase)) venue = "";
 
-            string? pdf = p.TryGetProperty("openAccessPdf", out var oa) && oa.ValueKind == JsonValueKind.Object && Str(oa, "url") is { Length: > 0 } u ? u : null;
+            string? pdf = SourceJson.Has(p, "openAccessPdf", JsonValueKind.Object, out var oa) ? SourceJson.Web(Str(oa, "url")) : null;
 
             papers.Add(new AcademicPaper(
                 Id: $"S2_{id}",
@@ -92,13 +93,12 @@ public class SemanticScholarSource : IAcademicSource
                 Authors: authors,
                 JournalSource: venue,
                 Doi: doi,
-                Url: Str(p, "url") is { Length: > 0 } link ? link : $"https://www.semanticscholar.org/paper/{id}",
+                Url: SourceJson.Web(Str(p, "url")) ?? SourceJson.Web($"https://www.semanticscholar.org/paper/{id}"),
                 PdfUrl: pdf,
                 CitedByCount: citedBy));
         }
         return papers;
     }
 
-    private static string Str(JsonElement e, string name) =>
-        e.ValueKind == JsonValueKind.Object && e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() ?? "" : "";
+    private static string Str(JsonElement e, string name) => SourceJson.Str(e, name);
 }

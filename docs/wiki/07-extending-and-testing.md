@@ -131,7 +131,17 @@ The third step (issue #815) fuzzes `LlmJson`, which turns the model's answer tex
 | Half of a surrogate pair in the raw answer made the serializer throw an `ArgumentException`, which ended the whole step instead of a send-back | `"{\uD979\"items\":[]}"` (a raw half outside a string) | `LlmJson.ExtractObject` replaces a lone half with U+FFFD before parsing; inside a string it costs nothing, outside one it is an ordinary parse error |
 | An escaped half inside a string (`"\ud979"`) made the reader throw an `InvalidOperationException` | `{"items":[{"name":"\ud979"}]}` | `GetAsync` sends it back as not valid JSON |
 
-For the systematic review, a model answer with such a character no longer stops a step. A raw half becomes U+FFFD in the text, so a quote holding it no longer matches its source and is refused as before. No prompt or golden file changed. The shrunk inputs are in `LlmJsonNullTests`. The next steps fuzz the source parsers (#816) and the public API (#817).
+For the systematic review, a model answer with such a character no longer stops a step. A raw half becomes U+FFFD in the text, so a quote holding it no longer matches its source and is refused as before. No prompt or golden file changed. The shrunk inputs are in `LlmJsonNullTests`.
+
+The fourth step (issue #816) fuzzes the parsers of the sources' answers. For each source (arXiv, OpenAlex, Crossref, Semantic Scholar, IEEE Xplore and ScienceDirect), `Security/FsFuzz.Seeds.cs` holds an answer of the documented shape, and `FsFuzz.Responses.cs` mutates it. A mutation gives a field the wrong type, drops, adds or repeats a field, or writes a huge or negative number. It can put in an odd link (javascript:, data:, file:, //host, a leading space, http:/x), lone surrogates or deep nesting, or cut the answer off. For arXiv it adds CDATA, entities and a document type declaration. A failing case shrinks back towards the stored answer. `Sources/SourceParserFuzzTests.cs` checks that each parser gives records or its declared error (a `JsonException`, or an `XmlException` for arXiv), never another exception or a hang, and that no record carries a link that is not http(s), as rule 7 of AGENTS.md asks. `Sources/MermaidPdfFuzzTests.cs` checks that `MermaidSanitizer` gives nothing or a diagram with a known header, the same when cleaned twice. It also checks that `PdfVisibleText` never throws on a damaged PDF that PdfPig accepts.
+
+| Fault FsCheck found | What changed |
+|---|---|
+| The five JSON sources put any link they were given into the record, such as javascript:, data:, file: or //host | A link that is not http(s) is dropped; Crossref falls back to the DOI link and Semantic Scholar and OpenAlex to their own page |
+| A field of the wrong type, a number that is not a whole number, a lone surrogate or a root that is not an object threw, and the whole answer of that source was lost | `Sources/SourceJson.cs` reads such a field as missing, with the same stand-ins as before, and keeps the other records; the chaining of an OpenAlex paper reads its referenced works the same way |
+| arXiv read a document type declaration with its entities, so only the 10 MB cap stopped an entity bomb | arXiv answers are read with DTD processing prohibited, so such an answer is refused and logged |
+
+For the systematic review, a record now carries only http(s) links. A source answer with one odd field keeps its other records, so fewer sources show as failed in the search log. Real answers read as before. The shrunk inputs are in `Sources/HostileAnswerTests.cs`. A new parser should read its fields with `SourceJson` and its links with `SourceJson.Web`. The next step fuzzes the public API (#817).
 
 ## Mutation testing
 
