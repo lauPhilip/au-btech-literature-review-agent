@@ -194,6 +194,9 @@ public sealed partial class MultivocalScreener
         // κ over the audit sample only: the targeted second screenings are reported apart, as counts.
         var sample = file.Sources.Where(s => s.AuditSample && s.Decision != "Error").ToList();
         file.Kappa = MultivocalSecondScreening.Kappa(sample);
+        // Named only when a second screening was made by another model than the first (Llm:SecondScreenerModel, #792).
+        string secondModel = _modelFor(SecondStage).Trim();
+        if (file.Sources.Any(s => s.Second != null) && MethodsSectionWriter.TwoScreeningModels(file.Model, secondModel)) file.SecondModel = secondModel;
         if (plan.UsesFormalPool)
         {
             // Each pool's agreement apart as well, since the two pools are screened from different kinds of record (G10).

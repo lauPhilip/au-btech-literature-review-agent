@@ -31,7 +31,7 @@ public partial class MultivocalStart
     internal bool FlagsConfirmed => FlagLines.Count == 0 || confirmedFlags == string.Join("\n", FlagLines);
     internal void ConfirmFlags(ChangeEventArgs e) => confirmedFlags = e.Value is true ? string.Join("\n", FlagLines) : null;
     internal string ProtocolPreview =>
-        MultivocalProtocol.Write(plan, Guid.Empty, DateTime.UtcNow).Replace(Guid.Empty.ToString(), "assigned when the protocol is written");
+        MultivocalProtocol.Write(plan, Guid.Empty, DateTime.UtcNow, screeningModel: Planner.ScreeningModel, secondScreenerModel: Planner.SecondScreenerModel).Replace(Guid.Empty.ToString(), "assigned when the protocol is written");
 
     // Which academic databases can be searched: the keyless ones always, Scopus and IEEE when the server has a key
     // (decision 7). Read once; the key itself never reaches the page or the plan.

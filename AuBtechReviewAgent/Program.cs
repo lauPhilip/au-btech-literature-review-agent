@@ -111,15 +111,18 @@ var multivocalPlanner = new AuBtechReviewAgent.MultivocalPlanner(reviewEngine.St
 {
     SeedStudies = Math.Clamp(openSources.SeedStudies, 0, 50),
     SeedChainingPerDirection = Math.Clamp(openSources.SeedChainingPerDirection, 1, AuBtechReviewAgent.CitationSeeds.PoolPerDirection),
+    ScreeningModel = llmOptions.ModelFor("screening"),
+    SecondScreenerModel = llmOptions.HasSecondScreenerModel ? llmOptions.SecondScreenerModel.Trim() : "",
 };
 builder.Services.AddSingleton(multivocalPlanner); // multivocal planning (preview)
 var multivocalSearcher = new AuBtechReviewAgent.MultivocalSearcher(reviewEngine.Store, multivocalPlanner, key => AuBtechReviewAgent.GreySourceCatalog.Create(key, openSources.ContactEmail),
     reviewEngine.CreateServerSource); // the formal pool: the systematic review's databases, with the server's keys
 builder.Services.AddSingleton(multivocalSearcher); // multivocal grey searches (preview)
 // Inside a run started by the runner, the steps use the run's recording service, so their calls land in llm-calls.json.
-// As in the systematic review, the screenings and citation checks go to Llm:FastModel when one is set. Llm:SecondScreenerModel
-// is left out: the multivocal protocol and paper say both screenings are one model (#792).
-var multivocalLlm = llmOptions.WithoutSecondScreener();
+// As in the systematic review, the screenings and citation checks go to Llm:FastModel when one is set, and the second
+// screening to Llm:SecondScreenerModel when one is set (#792): the protocol, the method and the statement on AI use then
+// say that the two screenings are two models.
+var multivocalLlm = llmOptions;
 var multivocalChat = () => (Microsoft.SemanticKernel.ChatCompletion.IChatCompletionService?)AuBtechReviewAgent.LlmRecording.Current
     ?? AuBtechReviewAgent.LlmFactory.CreateForReview(multivocalLlm, mistralApiKey, runsOptions.MaxConcurrentRuns);
 var multivocalScreener = new AuBtechReviewAgent.MultivocalScreener(reviewEngine.Store, multivocalPlanner, multivocalSearcher,

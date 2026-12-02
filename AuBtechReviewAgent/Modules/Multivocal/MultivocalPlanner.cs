@@ -38,6 +38,13 @@ public sealed class MultivocalPlanner
     public int SeedChainingPerDirection { get; init; }
 
     /// <summary>
+    /// The models of the first and the second screening (Llm:SecondScreenerModel, #792), for the protocol. The second is
+    /// empty when one model makes both screenings, and then the protocol says what it always said.
+    /// </summary>
+    public string ScreeningModel { get; init; } = "";
+    public string SecondScreenerModel { get; init; } = "";
+
+    /// <summary>
     /// Writes the run; returns its id and edit key. Throws <see cref="ArgumentException"/> when the plan is incomplete,
     /// or when its text has instruction-like phrases (<see cref="MultivocalPlanGuard"/>) the reviewer has not confirmed
     /// in <paramref name="confirmedFlags"/>. The flags are worked out here again, so the browser cannot leave one out.
@@ -60,7 +67,7 @@ public sealed class MultivocalPlanner
         var now = DateTime.UtcNow;
 
         await RunHeader.WriteAsync(folder, new RunHeader(runId, "multivocal", plan.Card, now, StagePlanned));
-        string protocol = MultivocalProtocol.Write(plan, runId, now, SeedStudies, SeedChainingPerDirection);
+        string protocol = MultivocalProtocol.Write(plan, runId, now, SeedStudies, SeedChainingPerDirection, ScreeningModel, SecondScreenerModel);
         await SafeFile.WriteAllTextAsync(Path.Join(folder, RunStore.ProtocolFile), protocol);
         string sha = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(protocol))).ToLowerInvariant();
         await SafeFile.WriteAllTextAsync(Path.Join(folder, PlanFile), JsonSerializer.Serialize(new PlannedRun(runId, plan, sha, now), Json));
