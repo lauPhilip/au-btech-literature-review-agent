@@ -69,6 +69,8 @@ public static class ApiEndpoints
             {
                 if (siteRejected != null) await siteRejected(context, cancellationToken); // Retry-After and the log line
                 if (!IsApiPath(context.HttpContext.Request.Path)) return;
+                // The limiter answers before the branch that sets no-store (MapReviewApi), so this answer needs it here.
+                context.HttpContext.Response.Headers.CacheControl = "no-store";
                 await Problem(ApiProblems.TooManyCalls()).ExecuteAsync(context.HttpContext);
             };
         });

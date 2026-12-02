@@ -172,6 +172,27 @@ public class ReviewApiPlanTests
     }
 
     [Fact]
+    public async Task The_answer_of_the_call_limiter_is_no_store_too()
+    {
+        using var host = new ApiTestHost();
+        var client = host.CreateClient();
+        HttpResponseMessage? refused = null;
+        for (int i = 0; i <= ApiEndpoints.CallsPerMinute && refused == null; i++)
+        {
+            using var message = new HttpRequestMessage(HttpMethod.Get, $"/api/v1/reviews/{Guid.NewGuid()}");
+            message.Headers.Add(ApiEndpoints.MistralKeyHeader, CallerKey);
+            var response = await client.SendAsync(message);
+            if (response.StatusCode == HttpStatusCode.TooManyRequests) refused = response; else response.Dispose();
+        }
+        Assert.NotNull(refused);
+        using (refused)
+        {
+            Assert.Contains("no-store", refused.Headers.CacheControl?.ToString());
+            Assert.Equal("Too many calls", (await ReviewApiTests.ProblemOf(refused)).GetProperty("title").GetString());
+        }
+    }
+
+    [Fact]
     public async Task OpenAPI_lists_the_plan()
     {
         using var host = new ApiTestHost();
