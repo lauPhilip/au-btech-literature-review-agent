@@ -104,6 +104,13 @@ public sealed class ReviewEvidence
     /// </summary>
     public IReadOnlyList<AnswerCertainty>? AnswerCertainty { get; init; }
 
+    /// <summary>
+    /// The sources that are themselves reviews of other studies, by reference number with their kind ("systematic review"),
+    /// decided in code (<see cref="SecondaryStudy"/>, issue #850). The discussion sets the findings against them as earlier
+    /// reviews. Empty when the module gives none, so the prompt is as before.
+    /// </summary>
+    public IReadOnlyDictionary<int, string> SecondaryStudies { get; init; } = new Dictionary<int, string>();
+
     private Dictionary<int, EvidenceSource>? _byReference;
     private Dictionary<int, EvidenceSource> ByReference => _byReference ??= Sources.ToDictionary(s => s.Reference);
 
