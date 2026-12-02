@@ -1,5 +1,5 @@
 @* The API documentation page (ApiDocs.razor), part 3: the MCP server for AI assistants. The configuration comes
-   first, then what to say, then the seven tools; the tool names are checked against ReviewMcpTools in a test. *@
+   first, then what to say, then the eight tools; the tool names are checked against ReviewMcpTools in a test. *@
 
 <section id="assistant" class="mt-12 scroll-mt-6" aria-labelledby="assistant-title">
     <h2 id="assistant-title" class="font-display text-xl font-semibold tracking-tight text-heading">Use it from an AI assistant</h2>
@@ -51,6 +51,7 @@
     /// <summary>Every tool of ReviewMcpTools, in the order a review uses them.</summary>
     public static readonly (string Tool, string Does)[] Tools =
     {
+        ("plan_literature_review", "Checks the same fields before a start. Shows the protocol, the search strings, the databases and the keys. Starts nothing."),
         ("start_literature_review", "Starts a review with the same fields as the API. Returns the id and the edit key at once."),
         ("get_review_status", "Says where the review is: the stage, the step of seven and the counts."),
         ("get_review_report", "Gives the finished report, and each citation that is not fully supported."),

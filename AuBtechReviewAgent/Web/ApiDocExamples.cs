@@ -41,6 +41,33 @@ public static class ApiDocExamples
         }
         """;
 
+    public static string PlanCurl(string baseUrl) => $"""
+        curl -X POST {baseUrl}/api/v1/reviews/plan \
+          -H "X-Mistral-Key: $MISTRAL_API_KEY" \
+          -H "Content-Type: application/json" \
+          -d '{Indent(StartBody, 2).TrimStart()}'
+        """;
+
+    /// <summary>The plan for <see cref="StartBody"/>; the protocol is cut short here, and the real answer has all of it.</summary>
+    public const string Plan = """
+        {
+          "canStart": true,
+          "errors": [],
+          "inputCheck": { "needsAcceptFlaggedInput": false, "flaggedInputAccepted": false, "flags": [] },
+          "search": {
+            "query": "AI agents error recovery",
+            "strings": ["AI agents error recovery"],
+            "modelWouldPropose": true,
+            "maxResultsPerDatabase": 5,
+            "perDatabase": [ { "key": "arxiv", "strings": ["AI agents error recovery"] } ]
+          },
+          "databases": [ { "key": "arxiv", "name": "arXiv", "searched": true, "keyUsed": "arXiv: no key needed" } ],
+          "keys": ["Mistral: your key", "arXiv: no key needed"],
+          "protocol": "# Review protocol\n\nRun 00000000-0000-0000-0000-000000000000 ...",
+          "note": "No extra search strings were given, so the model would propose up to three during the run; the plan never asks it. ..."
+        }
+        """;
+
     public static string StatusCurl(string baseUrl) => $"curl {baseUrl}/api/v1/reviews/{RunId}";
 
     public static string Status(string baseUrl) => $$"""

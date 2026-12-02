@@ -25,13 +25,13 @@ public static partial class FsFuzz
 
     private static readonly string[] Prefixes =
     {
-        "/api/v1/reviews", "/api/v1/reviews", "/api/v1/reviews", "/api/v1/reviews", "/api/v1", "/api/v1/", "/api/v1/Reviews", "/api/V1/reviews",
+        "/api/v1/reviews", "/api/v1/reviews", "/api/v1/reviews", "/api/v1/reviews/plan", "/api/v1/reviews/plan", "/api/v1/reviews/Plan", "/api/v1/reviews/plan/", "/api/v1", "/api/v1/", "/api/v1/Reviews", "/api/V1/reviews",
         "/api/v2/reviews", "//api/v1/reviews", "/api/v1/reviews/", "/api/v1/reviews;x=1", "/openapi/v1.json", "/openapi/v1.json/x", "/api/v1/reviews/%2e%2e/reviews",
     };
 
     private static readonly string[] Segments =
     {
-        "{A}", "{A}", "{A}", "{B}", "{B}", "{AU}", "{AB}", "{AN}", "%20{A}", "{A}%20", "{A}%2Freport", "{A}/report", "report", "report", "Report", "report/", "{A}/evidence", "{A}/citations", "{B}/evidence", "{B}/citations", "evidence", "citations", "file", "files", "cancel",
+        "{A}", "{A}", "{A}", "{B}", "{B}", "{AU}", "{AB}", "{AN}", "%20{A}", "{A}%20", "{A}%2Freport", "{A}/report", "report", "report", "Report", "plan", "plan", "report/", "{A}/evidence", "{A}/citations", "{B}/evidence", "{B}/citations", "evidence", "citations", "file", "files", "cancel",
         "not-a-guid", "123", "", ".", "..", "%2e%2e", "%2E", "%2F", "%5C", "%252F", "%ZZ", "%C3%28", "\u00E9", "{id}", "null", "00000000-0000-0000-0000-000000000000",
         "ffffffff-ffff-ffff-ffff-ffffffffffff", "{A};x=1", "{A}.json", "..;/{A}",
     };
@@ -118,7 +118,7 @@ public static partial class FsFuzz
     }
 
     private static readonly string[] McpMethods = { "initialize", "tools/list", "tools/call", "tools/call", "tools/call", "ping", "resources/list", "prompts/list", "notifications/initialized", "nonsense", "" };
-    private static readonly string[] McpTools = { "start_literature_review", "get_review_status", "get_review_report", "get_review_file", "get_review_evidence", "explain_sentence", "cancel_review", "nonsense" };
+    private static readonly string[] McpTools = { "start_literature_review", "get_review_status", "get_review_report", "get_review_file", "get_review_evidence", "explain_sentence", "cancel_review", "plan_literature_review", "plan_literature_review", "nonsense" };
 
     /// <summary>A JSON-RPC message for the MCP address: a call of one of the tools with arguments that are right or wrong.</summary>
     public static string McpText(Random random)
@@ -150,18 +150,18 @@ public static partial class FsFuzz
             var random = new Random(s);
             string Pick(string[] pool) => pool[random.Next(pool.Length)];
             bool mcp = family == "mcp" || family == "mixed" && random.Next(6) == 0;
-            string method = family == "start" ? "POST" : family == "cancel" ? "DELETE" : mcp ? (random.Next(5) == 0 ? Pick(new[] { "GET", "DELETE", "PUT" }) : "POST") : Pick(new[] { "GET", "GET", "GET", "POST", "POST", "POST", "DELETE", "DELETE", "DELETE", "PUT", "PATCH", "HEAD", "OPTIONS", "TRACE" });
-            string path = mcp ? Pick(new[] { "/mcp", "/mcp", "/mcp", "/mcp/", "/MCP", "/mcp/x" }) : family == "start" ? "/api/v1/reviews" : family == "cancel" ? "/api/v1/reviews/" + Pick(new[] { "{A}", "{B}", "{A}", "{B}", "{RANDOM}" }) : Pick(Prefixes);
+            string method = family is "start" or "plan" ? "POST" : family == "cancel" ? "DELETE" : mcp ? (random.Next(5) == 0 ? Pick(new[] { "GET", "DELETE", "PUT" }) : "POST") : Pick(new[] { "GET", "GET", "GET", "POST", "POST", "POST", "DELETE", "DELETE", "DELETE", "PUT", "PATCH", "HEAD", "OPTIONS", "TRACE" });
+            string path = mcp ? Pick(new[] { "/mcp", "/mcp", "/mcp", "/mcp/", "/MCP", "/mcp/x" }) : family == "start" ? "/api/v1/reviews" : family == "plan" ? "/api/v1/reviews/plan" : family == "cancel" ? "/api/v1/reviews/" + Pick(new[] { "{A}", "{B}", "{A}", "{B}", "{RANDOM}" }) : Pick(Prefixes);
             if (!mcp && family == "mixed")
                 path += string.Concat(Enumerable.Range(0, random.Next(4)).Select(_ => "/" + (random.Next(40) == 0 ? new string('a', random.Next(1000, 20000)) : Pick(Segments))));
             var headers = new List<(string, string)>();
             for (int n = random.Next(5); n > 0; n--)
                 headers.Add((Pick(HeaderNames), random.Next(30) == 0 ? new string('k', random.Next(5000, 40000)) : Pick(HeaderValues)));
             if (mcp) headers.Add(("Accept", random.Next(6) == 0 ? "application/json" : "application/json, text/event-stream"));
-            bool hasBody = family == "start" || random.Next(4) != 0 && method is not ("GET" or "HEAD" or "TRACE") || random.Next(15) == 0;
+            bool hasBody = family is "start" or "plan" || random.Next(4) != 0 && method is not ("GET" or "HEAD" or "TRACE") || random.Next(15) == 0;
             string? body = !hasBody ? null : mcp ? McpText(random) : BodyText(random);
             string? type = !hasBody ? null : random.Next(5) == 0 ? Pick(ContentTypes) : mcp || random.Next(8) != 0 ? "application/json" : null;
-            return Gen.Constant(new ApiRequest(method, path, mcp || family == "start" ? "" : Pick(Queries), headers.ToArray(), type, body));
+            return Gen.Constant(new ApiRequest(method, path, mcp || family is "start" or "plan" ? "" : Pick(Queries), headers.ToArray(), type, body));
         });
 
     /// <summary>Requests to the REST API and the MCP address: odd ids, queries, headers, content types and bodies.</summary>
@@ -172,6 +172,9 @@ public static partial class FsFuzz
 
     /// <summary>POSTs to the start of a review, with odd headers and bodies.</summary>
     public static Arbitrary<ApiRequest> StartRequests { get; } = Arb.From(RequestOf(Gen.Choose(0, int.MaxValue - 1), "start"), ShrinkRequest);
+
+    /// <summary>POSTs to the dry run of a review, with odd headers and bodies.</summary>
+    public static Arbitrary<ApiRequest> PlanRequests { get; } = Arb.From(RequestOf(Gen.Choose(0, int.MaxValue - 1), "plan"), ShrinkRequest);
 
     /// <summary>DELETEs of run A, run B or a run that does not exist, with odd headers.</summary>
     public static Arbitrary<ApiRequest> CancelRequests { get; } = Arb.From(RequestOf(Gen.Choose(0, int.MaxValue - 1), "cancel"), ShrinkRequest);

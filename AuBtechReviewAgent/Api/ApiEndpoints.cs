@@ -69,6 +69,8 @@ public static class ApiEndpoints
             {
                 if (siteRejected != null) await siteRejected(context, cancellationToken); // Retry-After and the log line
                 if (!IsApiPath(context.HttpContext.Request.Path)) return;
+                // The limiter answers before the branch that sets no-store (MapReviewApi), so this answer needs it here.
+                context.HttpContext.Response.Headers.CacheControl = "no-store";
                 await Problem(ApiProblems.TooManyCalls()).ExecuteAsync(context.HttpContext);
             };
         });
@@ -121,6 +123,23 @@ public static class ApiEndpoints
             .Produces<ReviewStarted>(StatusCodes.Status202Accepted)
             .ProducesProblem(StatusCodes.Status400BadRequest).ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status415UnsupportedMediaType).ProducesProblem(StatusCodes.Status422UnprocessableEntity).ProducesProblem(StatusCodes.Status429TooManyRequests)
+            .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
+
+        // The dry run: the same body as the start, answered without a run, a file or a model call.
+        api.MapPost("/reviews/plan", async (HttpContext context, ReviewApi reviews) =>
+        {
+            var (body, problem) = await ReadBodyAsync(context.Request);
+            if (problem != null) return Problem(problem);
+            var result = reviews.Plan(body, KeysFrom(context.Request), RunQuotaService.NormalizeClientAddress(context.Connection.RemoteIpAddress));
+            if (result.Problem?.Extensions?.TryGetValue("retryAfterSeconds", out var seconds) == true)
+                context.Response.Headers.RetryAfter = seconds?.ToString();
+            return ToResult(result);
+        })
+            .WithName("PlanReview").WithSummary("Check a review's fields before starting it: the protocol, the search strings, the input check and the databases and keys, with nothing started. Needs X-Mistral-Key, which is not used.")
+            .Accepts<StartReviewBody>("application/json")
+            .Produces<ApiReviewPlan>()
+            .ProducesProblem(StatusCodes.Status400BadRequest).ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status415UnsupportedMediaType).ProducesProblem(StatusCodes.Status429TooManyRequests)
             .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
 
         api.MapGet("/reviews/{id:guid}", (Guid id, HttpContext context, ReviewApi reviews) =>

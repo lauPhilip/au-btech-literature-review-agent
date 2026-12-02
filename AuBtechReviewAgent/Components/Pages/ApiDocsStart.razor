@@ -19,6 +19,26 @@
         the review, and you get it only this once.
     </p>
 
+    <h3 class="mt-8 font-display text-base font-semibold text-heading">Check it first</h3>
+    <div class="mt-3 flex flex-wrap items-center gap-3 font-mono text-[15px]">
+        <span class="border border-heading px-2 py-0.5 text-xs font-semibold tracking-wide text-heading">POST</span>
+        <span class="break-all text-heading">/api/v1/reviews/plan</span>
+    </div>
+    <p class="mt-4">
+        Send the same body to <code class="@Code">/plan</code> to learn what a start would do. Nothing starts, nothing is
+        saved, and the model is never asked. The answer says if the review can start, and why not if it cannot.
+        It also gives the search strings, the databases and which key each would use, and the protocol as it would be written.
+        Keys are named, never shown. Send your Mistral key here too. It is not used, but it shows early if it is missing.
+        You may ask 30 times a minute.
+    </p>
+    <CodeBlock Id="plan-request" Label="Request" Code="@AuBtechReviewAgent.ApiDocExamples.PlanCurl(BaseUrl)" />
+    <CodeBlock Id="plan-answer" Label="200 OK" Code="@AuBtechReviewAgent.ApiDocExamples.Plan" />
+    <p class="mt-4">
+        A field a start would refuse is listed in <code class="@Code">errors</code>, and there is no protocol then.
+        A phrase that reads like an order to the model is listed in <code class="@Code">inputCheck</code>. Send
+        <code class="@Code">acceptFlaggedInput</code> to start with it.
+    </p>
+
     <details class="group mt-6 border-y border-line">
         <summary class="flex min-h-[48px] cursor-pointer list-none items-center justify-between gap-4 font-medium text-heading [&::-webkit-details-marker]:hidden">
             Every field you can send

@@ -151,12 +151,7 @@ public partial class PrismaReviewEngine
 
         // A ticked source without a usable key is not queried, and is recorded as unavailable so the report
         // says so instead of implying it was searched.
-        var selectedKeys = (request.SelectedSources == null || request.SelectedSources.Count == 0 ? SourceCatalog.AllKeys : request.SelectedSources)
-            .Select(k => SourceCatalog.Find(k)?.Key)
-            .Where(k => k != null)
-            .Select(k => k!)
-            .Distinct()
-            .ToList();
+        var selectedKeys = SelectedSourceKeys(request);
         var availability = GetSourceAvailability(request.UserKeys);
 
         var ctx = new RunContext

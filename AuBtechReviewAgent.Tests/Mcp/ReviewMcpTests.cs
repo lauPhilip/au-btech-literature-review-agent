@@ -42,12 +42,12 @@ public class ReviewMcpTests
     }
 
     [Fact]
-    public async Task The_server_offers_the_seven_tools()
+    public async Task The_server_offers_the_eight_tools()
     {
         using var host = new ApiTestHost();
         await using var client = await ConnectAsync(host);
         var names = (await client.ListToolsAsync()).Select(t => t.Name).OrderBy(n => n, StringComparer.Ordinal).ToList();
-        Assert.Equal(new[] { "cancel_review", "explain_sentence", "get_review_evidence", "get_review_file", "get_review_report", "get_review_status", "start_literature_review" }, names);
+        Assert.Equal(new[] { "cancel_review", "explain_sentence", "get_review_evidence", "get_review_file", "get_review_report", "get_review_status", "plan_literature_review", "start_literature_review" }, names);
     }
 
     [Fact]
@@ -61,8 +61,8 @@ public class ReviewMcpTests
             Assert.NotNull(t.ProtocolTool.OutputSchema);
             Assert.Equal("object", t.ProtocolTool.OutputSchema!.Value.GetProperty("type").GetString());
         });
-        var read = tools.Where(t => t.Name.StartsWith("get_", StringComparison.Ordinal) || t.Name == "explain_sentence").ToList();
-        Assert.Equal(5, read.Count);
+        var read = tools.Where(t => t.Name.StartsWith("get_", StringComparison.Ordinal) || t.Name is "explain_sentence" or "plan_literature_review").ToList();
+        Assert.Equal(6, read.Count);
         Assert.All(read, t =>
         {
             var a = t.ProtocolTool.Annotations!;
@@ -92,6 +92,30 @@ public class ReviewMcpTests
         await host.WaitForRunAsync(structured.GetProperty("id").GetGuid(), TimeSpan.FromSeconds(90));
     }
 
+    [Fact]
+    public async Task The_plan_tool_answers_with_the_plan_and_starts_nothing()
+    {
+        using var host = new ApiTestHost();
+        await using var client = await ConnectAsync(host);
+        var result = await client.CallToolAsync("plan_literature_review", new Dictionary<string, object?>
+        {
+            ["searchWords"] = "agent loops", ["inclusion"] = "Agent architecture", ["databases"] = new[] { "arxiv", "scopus" }, ["visualSummary"] = "none",
+        });
+        Assert.NotEqual(true, result.IsError);
+        var plan = result.StructuredContent!.Value;
+        Assert.True(plan.GetProperty("canStart").GetBoolean());
+        Assert.StartsWith("# Review protocol", plan.GetProperty("protocol").GetString());
+        Assert.Contains("Scopus / ScienceDirect: no key", plan.GetProperty("keys").EnumerateArray().Select(k => k.GetString()));
+        Assert.Empty(host.KeysSeenByModel);
+        Assert.Equal(0, host.Engine.Coordinator.Queued);
+        Assert.Empty(Directory.Exists(host.Root) ? Directory.GetDirectories(host.Root) : Array.Empty<string>());
+
+        await using var keyless = await ConnectAsync(host, key: null);
+        var (error, text) = await CallAsync(keyless, "plan_literature_review", new() { ["searchWords"] = "agent loops", ["inclusion"] = "x" });
+        Assert.True(error);
+        Assert.Contains(ApiEndpoints.MistralKeyHeader, text);
+    }
+
     // 2025-11-25 opens with the initialize handshake, as clients built on SDK 1.x do; 2026-07-28 sends the version
     // and the standard headers with every request and has no handshake. The stateless server must answer both.
     [Theory]
@@ -102,7 +126,7 @@ public class ReviewMcpTests
         using var host = new ApiTestHost();
         await using var client = await ConnectAsync(host, protocolVersion: version);
         Assert.Equal(version, client.NegotiatedProtocolVersion);
-        Assert.Equal(7, (await client.ListToolsAsync()).Count);
+        Assert.Equal(8, (await client.ListToolsAsync()).Count);
         var (error, text) = await CallAsync(client, "get_review_status", new() { ["id"] = "not-a-run" });
         Assert.True(error);
         Assert.Contains("run id is not valid", text);
