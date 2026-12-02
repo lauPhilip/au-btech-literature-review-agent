@@ -72,6 +72,7 @@ public class SiteSeoTests
 
         Assert.Contains("Sitemap: " + Base + "/sitemap.xml", robots);
         Assert.Contains("Disallow: /api/", robots);
+        Assert.Contains("Disallow: /embed/", robots);
         // Run pages are not blocked: a crawler has to fetch them to see their noindex.
         Assert.DoesNotContain("Disallow: /review", robots);
     }
@@ -83,6 +84,9 @@ public class SiteSeoTests
     [InlineData("/spec-matrix/0b6b1f0e-0000-0000-0000-000000000000", true)]
     [InlineData("/Error", true)]
     [InlineData("/design/report", true)]
+    [InlineData("/embed/review", true)]
+    [InlineData("/Embed", true)]
+    [InlineData("/embedded", false)]
     [InlineData("/", false)]
     [InlineData("/review", false)]
     [InlineData("/metrics", false)]
@@ -91,6 +95,14 @@ public class SiteSeoTests
     public void OnlyRunPagesDownloadsAndErrorsAreNoIndex(string path, bool noIndex)
     {
         Assert.Equal(noIndex, SiteSeo.IsNoIndexPath(path));
+    }
+
+    [Fact]
+    public void TheEmbeddedWidgetIsNeitherInTheSitemapNorInLlmsTxt()
+    {
+        Assert.DoesNotContain("/embed", SiteSeo.SitemapXml(Base));
+        Assert.DoesNotContain("/embed", LlmsTxt.Build(Base, apiEnabled: true));
+        Assert.DoesNotContain(SiteSeo.IndexedPages, p => p.Path.StartsWith("/embed", StringComparison.Ordinal));
     }
 
     [Fact]
