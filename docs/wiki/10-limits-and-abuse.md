@@ -52,7 +52,7 @@ Both forms that start a review carry a field no person sees: `Components/Layout/
 
 ## What is logged
 
-A refusal writes one warning line, at most once a minute per kind and address, so a flood of refusals cannot flood the log: "Refused probes from one address over its limit (fingerprint d6581aaf68)." The fingerprint is an HMAC of the address with a key that is made new on every start of the app, so lines can be matched within one run of the app but never turned back into an address. A refused run start logs only that it was refused and how full the line is. The privacy page says what is counted and that none of it is written to disk.
+A refusal writes one warning line, at most once a minute per kind and address, so a flood of refusals cannot flood the log: "Refused probes from one address over its limit (fingerprint d6581aaf68)." The fingerprint is an HMAC of the address with a key that is made new on every start of the app, unless `Limits:HmacSecret` gives one shared by every instance (issue #851, wiki page 06), so lines can be matched within one run of the app but never turned back into an address. A refused run start logs only that it was refused and how full the line is. The privacy page says what is counted and that none of it is written to disk.
 
 ## Measured
 
