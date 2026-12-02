@@ -60,7 +60,9 @@ public static class MermaidSanitizer
                 sb.AppendLine("    " + line);
                 continue;
             }
-            sb.AppendLine("    " + SanitizeStatement(line.TrimEnd(';')));
+            // A statement that cleans to nothing, such as a lone ";", is left out, so a second cleaning gives the same text (#816).
+            string statement = SanitizeStatement(line.TrimEnd(';'));
+            if (statement.Length > 0) sb.AppendLine("    " + statement);
         }
         return sb.ToString().TrimEnd();
     }
