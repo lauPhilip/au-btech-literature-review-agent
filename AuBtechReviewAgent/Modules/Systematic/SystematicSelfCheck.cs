@@ -51,6 +51,7 @@ public static class SystematicSelfCheck
             Parts = parts,
             Facts = Facts(state),
             MapLinks = audit.MapLinks,
+            SourceCounts = state.SearchLogs.Count > 0 ? SourceCounts.From(state) : null,
             FactsText = SystematicEvidence.BaseFacts(state.Extractions ?? new List<StudyExtraction>()),
             Themes = report.SynthesisSections.Select(x => themesById.TryGetValue(x.ThemeId, out var t)
                 ? new PaperTheme(x.Heading, t.Studies, t.SingleStudyReason) : new PaperTheme(x.Heading, ThematicSynthesis.CitedIn(x.Text).ToList())).ToList(),

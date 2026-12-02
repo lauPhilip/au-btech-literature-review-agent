@@ -71,6 +71,12 @@ public sealed class PaperCheckInput
     public List<PaperQuestion> Questions { get; init; } = new();
     public List<PaperReference> References { get; init; } = new();
 
+    /// <summary>
+    /// The records per source as the appendix table gives them, counted in code from the ledger; null when the review keeps none.
+    /// The numbers check adds them up against the run's counts, which the flow diagram prints.
+    /// </summary>
+    public IReadOnlyList<SourceCountRow>? SourceCounts { get; init; }
+
     /// <summary>The included sources, by reference number.</summary>
     public List<int> Included { get; init; } = new();
 
