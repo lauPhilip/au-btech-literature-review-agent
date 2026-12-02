@@ -112,7 +112,7 @@ async function clickButtons(page, label, owner) {
 }
 
 // The systematic report's front page carries the paper's self-check (#532): one closed table under the citation summary,
-// whose summary line says how the ten checks went, with a row for each and its evidence behind a click. The Done card links to
+// whose summary line says how the thirteen checks went, with a row for each and its evidence behind a click. The Done card links to
 // its id, so the id must be on the page.
 async function checkSelfCheck(page, label) {
   const table = page.locator('details#self-check');
