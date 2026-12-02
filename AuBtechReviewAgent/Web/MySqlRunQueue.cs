@@ -1,5 +1,6 @@
 using MySqlConnector;
 using System;
+using System.Collections.Generic;
 using System.Data;
 using System.Globalization;
 
@@ -78,6 +79,16 @@ public sealed class MySqlRunQueue(SharedDatabase database) : IRunQueue
     {
         using var connection = database.Open();
         return Count(connection, "SELECT COUNT(*) FROM run_queue WHERE claimed_by IS NOT NULL");
+    }
+
+    public IReadOnlyList<Guid> EnqueuedBefore(DateTime enqueuedBefore)
+    {
+        using var connection = database.Open();
+        using var command = SharedDatabase.Command(connection, "SELECT run_id FROM run_queue WHERE enqueued <= @before ORDER BY seq", ("before", SharedDatabase.Utc(enqueuedBefore)));
+        using var reader = command.ExecuteReader();
+        var ids = new List<Guid>();
+        while (reader.Read()) ids.Add(Guid.ParseExact(reader.GetString(0), "N"));
+        return ids;
     }
 
     public bool Remove(Guid runId)

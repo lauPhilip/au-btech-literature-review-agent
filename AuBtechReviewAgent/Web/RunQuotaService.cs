@@ -133,9 +133,23 @@ public partial class RunQuotaService
 
             DateTime now = _utcNow();
             string bucket = BucketFor(clientAddress, tier);
-            Add(bucket, now);
             bool global = tier == QuotaTier.Free;
-            if (global) Add(GlobalFreeBucket, now);
+            // The look above only decides the message. The place itself is taken with TryAdd, which checks the limit and adds in one
+            // step, so two instances that start together cannot both take the last place (issue: quota overshoot).
+            DateTime since = global ? now.Date.AddTicks(-1) : now.AddHours(-1);
+            int limit = global ? Math.Max(0, _options.FreeRunsPerDay) : _options.OwnKeyRunsPerHour > 0 ? _options.OwnKeyRunsPerHour : int.MaxValue;
+            bool taken = TryAddEvent(bucket, now, since, limit);
+            if (taken && global)
+            {
+                int globalLimit = _options.GlobalFreeRunsPerDay > 0 ? _options.GlobalFreeRunsPerDay : int.MaxValue;
+                if (!TryAddEvent(GlobalFreeBucket, now, since, globalLimit)) { Remove(bucket, now); taken = false; }
+            }
+            if (!taken)
+            {
+                status = Evaluate(clientAddress, tier);
+                if (status.Allowed) status = status with { Allowed = false }; // the last place went to a start on another instance
+                return false;
+            }
             Save();
 
             lease = new QuotaLease(bucket, now, global);

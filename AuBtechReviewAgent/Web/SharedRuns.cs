@@ -49,7 +49,23 @@ public sealed class RunHeartbeat(SharedLine line, RunCoordinator coordinator, Fu
             taken++;
             AppLog.For<RunHeartbeat>().LogWarning("Took over run {RunId}: its instance stopped answering. The run is marked interrupted.", row.Id);
         }
+        SweepOrphans(before);
         return taken;
+    }
+
+    /// <summary>
+    /// Takes out the rows of the waiting line whose run has no record in the index: the run is gone, so nothing would ever claim or
+    /// clear the row, and it would hold a place or a slot for good. Only rows older than the silence limit are looked at, because a
+    /// run's row is written just before its record. The decision is logged with the run's id only (no key, no address, no run data).
+    /// </summary>
+    private void SweepOrphans(DateTime enqueuedBefore)
+    {
+        foreach (var id in line.Queue.EnqueuedBefore(enqueuedBefore))
+        {
+            if (line.Index.Get(id) != null) continue;
+            if (line.Queue.Remove(id))
+                AppLog.For<RunHeartbeat>().LogWarning("Removed run {RunId} from the waiting line: it has no run record, so nothing would ever clear it.", id);
+        }
     }
 }
 
