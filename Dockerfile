@@ -6,7 +6,9 @@
 #     -e Llm__BaseUrl=http://host.docker.internal:11434/v1 --add-host=host.docker.internal:host-gateway traceableai
 # Configuration keys use a double underscore for sections (Llm__Model = Llm:Model).
 
-FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+# Base images are pinned by digest (OpenSSF Scorecard); Dependabot proposes new digests weekly. The digests are the
+# multi-architecture 10.0 manifests from Microsoft's image-info in github.com/dotnet/versions (build-info/docker).
+FROM mcr.microsoft.com/dotnet/sdk:10.0@sha256:046c6df62a10abcd536338aeefa0aba0faa63d028f35250e50ef62feb2a034db AS build
 ARG APP_VERSION=0.0.0-local
 WORKDIR /src
 # The lock file names the exact package versions; --locked-mode fails the build if the project and the file disagree.
@@ -20,7 +22,7 @@ COPY docs/wiki/ docs/wiki/
 RUN dotnet publish AuBtechReviewAgent/AuBtechReviewAgent.csproj -c Release -o /app/publish --no-restore \
       -p:MinVerSkip=true -p:InformationalVersion=${APP_VERSION#v}
 
-FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS final
+FROM mcr.microsoft.com/dotnet/aspnet:10.0@sha256:8f53668f73aeeaa7a97b2306c11c982889bbb9e2f30f2054e791ebc42658aa1c AS final
 WORKDIR /app
 COPY --from=build /app/publish .
 # Runs, quota counters and the cache live in these folders; mount volumes to keep them across restarts.
