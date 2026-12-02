@@ -1,0 +1,78 @@
+@page "/embed/review"
+@layout EmbedLayout
+@rendermode InteractiveServer
+@implements IDisposable
+
+@* The review widget for other sites (issue #843): a short form that starts a review with the visitor's own Mistral key,
+   then shows the step of seven and a link to the finished review. It talks only to this site; the page around the
+   iframe never sees the key. EmbedReview.razor.cs holds what it does. There is no <form> element on purpose: before the
+   live connection opens, a form would send its fields, key included, in the address. *@
+
+<SeoHead Title="Start a review" Path="/embed/review" NoIndex="true" Description="A review form to embed in another site." />
+
+@if (Embed.Enabled)
+{
+    <div class="mx-auto w-full max-w-[640px] px-4 py-4 sm:py-6">
+        @if (runId == Guid.Empty)
+        {
+            <h1 class="font-display text-xl font-semibold tracking-tight text-heading">Start a review</h1>
+            @* The fields stay off until the live connection is up, so nothing typed before then is lost. *@
+            <p class="mt-1 text-sm text-muted">Say what to look for. The review runs on TraceableAI with your own Mistral key, and every citation in it is checked.</p>
+
+            @if (errors.Count > 0)
+            {
+                <div id="e-errors" role="alert" class="mt-4 border border-not-supported-border bg-not-supported-fill p-3 text-sm text-not-supported">
+                    <p class="font-semibold">@errorTitle</p>
+                    <ul class="mt-1 list-disc pl-5">
+                        @foreach (string error in errors)
+                        {
+                            <li>@error</li>
+                        }
+                    </ul>
+                </div>
+            }
+
+            @if (flagged != null)
+            {
+                <div id="e-flagged" role="alert" class="mt-4 border border-line-field bg-active p-3 text-sm text-ink">
+                    <p class="font-semibold">Some of your text reads like instructions to the model</p>
+                    <p class="mt-1">The review uses your text only as data and never follows it as instructions. The phrases are written to the review's protocol. Start anyway?</p>
+                    <div class="mt-3 flex flex-wrap gap-2">
+                        <button type="button" class="ui-btn-primary ui-btn-sm" disabled="@starting" @onclick="StartAnywayAsync">Start anyway</button>
+                        <button type="button" class="ui-btn-secondary ui-btn-sm" @onclick="ChangeText">Change my text</button>
+                    </div>
+                </div>
+            }
+
+            <div class="mt-4 space-y-4" role="group" aria-label="Review details">
+                <div>
+                    <label for="e-query" class="ui-label">Search words</label>
+                    <input id="e-query" type="text" maxlength="500" autocomplete="off" class="ui-input" placeholder="For example: agentic AI software frameworks"
+                           disabled="@(!ready)" @bind="query" @bind:event="oninput" />
+                </div>
+                <div>
+                    <label for="e-inclusion" class="ui-label">Which studies to include</label>
+                    <textarea id="e-inclusion" rows="3" maxlength="2000" class="ui-input" placeholder="For example: studies that evaluate an agent framework"
+                              disabled="@(!ready)" @bind="inclusion" @bind:event="oninput"></textarea>
+                </div>
+                <div>
+                    <label for="e-objective" class="ui-label">What should it find out? <span class="font-normal text-muted">(optional)</span></label>
+                    <textarea id="e-objective" rows="2" maxlength="2000" class="ui-input" disabled="@(!ready)" @bind="objective" @bind:event="oninput"></textarea>
+                </div>
+                <div>
+                    <label for="e-key" class="ui-label">Your Mistral API key</label>
+                    <input id="e-key" type="password" autocomplete="off" spellcheck="false" aria-describedby="e-key-help" class="ui-input font-mono text-xs"
+                           disabled="@(!ready)" @bind="apiKey" @bind:event="oninput" />
+                    <p id="e-key-help" class="mt-1 text-xs text-muted">The key goes only to TraceableAI, is used for this review and is not stored. The site around this form never sees it. This form has no free runs.</p>
+                </div>
+                <div>
+                    <button type="button" id="e-start" class="ui-btn-primary min-h-[44px]" disabled="@(starting || !ready)" @onclick="StartAsync">@(starting ? "Starting…" : "Start review")</button>
+                </div>
+            </div>
+        }
+        else
+        {
+            <EmbedProgress Stats="stats" Stage="@stage" RunId="runId" EditKey="@editKey" Objective="@(string.IsNullOrWhiteSpace(objective) ? query : objective)" />
+        }
+    </div>
+}
