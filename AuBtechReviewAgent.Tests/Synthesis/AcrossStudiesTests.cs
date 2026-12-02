@@ -62,4 +62,41 @@ public class AcrossStudiesTests
         Assert.Contains("design, setting, population or year", rule);
         Assert.Contains("a run of 4 or more sentences", rule);
     }
+
+    private static ReviewEvidence Evidence() => new()
+    {
+        Sources = Enumerable.Range(1, 4).Select(r => new EvidenceSource { Reference = r, ReferenceLine = $"Author {r} (2025)." }).ToList(),
+        Themes = new[] { new EvidenceTheme { Id = "T1", Name = "Logs", Sources = new[] { 1, 2, 3, 4 } } },
+    };
+
+    private const string Compared = "Logging helps recovery in the studies that tried it [1, 2]. Two studies that replay logs report faster recovery [3, 4], while the one that only stores them does not [1].";
+
+    [Fact]
+    public async Task AThemeThatListsIsSentBackOnceAndTheComparisonIsKept()
+    {
+        var evidence = Evidence();
+        var model = new FakeChatService().Returns($$"""{"heading":"Logs","text":"{{Listing}}"}""").Returns($$"""{"heading":"Logs","text":"{{Compared}}"}""");
+
+        var (section, coverage) = await ReviewWriter.WriteThemeAsync(model, WritingProfile.Systematic, "Map logging", evidence, evidence.Themes[0], 1, referenceCount: 4);
+
+        Assert.Equal(2, model.Prompts.Count);
+        Assert.Contains("Lead each paragraph with the finding across the studies", model.Prompts[0]);
+        Assert.Contains("4 sentences in a row each report one different study", model.Prompts[1]);
+        Assert.Equal(Compared, section!.Text);
+        Assert.Contains(coverage.WritingNotes!, n => n.StartsWith("The subsection was sent back for a walk through the studies one at a time (1 of 2)"));
+        Assert.DoesNotContain(coverage.WritingNotes!, n => n.Contains("kept although"));
+    }
+
+    [Fact]
+    public async Task AThemeThatStillListsAfterTheSendBackIsKeptWithANote()
+    {
+        var evidence = Evidence();
+        var model = new FakeChatService().Returns($$"""{"heading":"Logs","text":"{{Listing}}"}""").Returns($$"""{"heading":"Logs","text":"{{Listing}}"}""");
+
+        var (section, coverage) = await ReviewWriter.WriteThemeAsync(model, WritingProfile.Systematic, "Map logging", evidence, evidence.Themes[0], 1, referenceCount: 4);
+
+        Assert.Equal(2, model.Prompts.Count);
+        Assert.Equal(Listing, section!.Text);
+        Assert.Contains(coverage.WritingNotes!, n => n.StartsWith("The subsection was kept although it still walks through the studies one at a time: 4 sentences in a row"));
+    }
 }
