@@ -33,6 +33,13 @@ public sealed class MultivocalPlanner
 
     public MultivocalPlanner(RunStore runs) => _runs = runs;
 
+    /// <summary>
+    /// The protocol of a plan with this server's settings: the one stored when a run is planned, and the preview on the
+    /// planning page, so the two cannot differ (the preview used to leave out the seed step).
+    /// </summary>
+    public string Protocol(MultivocalPlan plan, Guid runId, DateTime createdUtc) =>
+        MultivocalProtocol.Write(plan, runId, createdUtc, SeedStudies, SeedChainingPerDirection, ScreeningModel, SecondScreenerModel);
+
     /// <summary>The seed step's settings (OpenSources:SeedStudies and SeedChainingPerDirection), for the protocol; 0 when the step is off.</summary>
     public int SeedStudies { get; init; }
     public int SeedChainingPerDirection { get; init; }
@@ -67,7 +74,7 @@ public sealed class MultivocalPlanner
         var now = DateTime.UtcNow;
 
         await RunHeader.WriteAsync(folder, new RunHeader(runId, "multivocal", plan.Card, now, StagePlanned));
-        string protocol = MultivocalProtocol.Write(plan, runId, now, SeedStudies, SeedChainingPerDirection, ScreeningModel, SecondScreenerModel);
+        string protocol = Protocol(plan, runId, now);
         await SafeFile.WriteAllTextAsync(Path.Join(folder, RunStore.ProtocolFile), protocol);
         string sha = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(protocol))).ToLowerInvariant();
         await SafeFile.WriteAllTextAsync(Path.Join(folder, PlanFile), JsonSerializer.Serialize(new PlannedRun(runId, plan, sha, now), Json));
