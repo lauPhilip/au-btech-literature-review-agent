@@ -78,6 +78,13 @@ The paper now ends with a table that rates the review against AMSTAR 2's 16 item
 - A test host now runs two instances side by side.
 - The free-run counter starts again at zero once after this update, because its name is now an HMAC.
 
+#### Signed downloads
+
+> A researcher who downloads a version should be able to prove it was built from the tagged code by our own workflow.
+
+- **Release files**: GitHub's source archives only ⇒ also the app as a zip, its checksum and its signed build provenance, which `gh attestation verify` checks with no key (#872).
+- The Docker image on ghcr.io now carries the same kind of signed proof.
+
 ### 🐛 Bug fixes
 
 - Fixed a bug where the Docker image for a release did not build, because the wiki pages it needs were left out (#870).
