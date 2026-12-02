@@ -54,9 +54,9 @@ public class SupportCheckSecondCheckTests : IDisposable
         var byRef = results.ToDictionary(r => r.Reference);
 
         // Supported, "no verdict" and "insufficient evidence" stay as the first check left them.
-        Assert.Equal((CitationSupportChecker.Supported, (string?)null, "first check"), (byRef[1].Verdict, byRef[1].SecondVerdict, byRef[1].ResolvedBy));
-        Assert.Equal((CitationSupportChecker.Unverifiable, (string?)null), (byRef[5].Verdict, byRef[5].SecondVerdict));
-        Assert.Equal((CitationSupportChecker.InsufficientEvidence, (string?)null), (byRef[6].Verdict, byRef[6].SecondVerdict));
+        Assert.Equal((CitationSupportChecker.Supported, null, "first check"), (byRef[1].Verdict, byRef[1].SecondVerdict, byRef[1].ResolvedBy));
+        Assert.Equal((CitationSupportChecker.Unverifiable, null), (byRef[5].Verdict, byRef[5].SecondVerdict));
+        Assert.Equal((CitationSupportChecker.InsufficientEvidence, null), (byRef[6].Verdict, byRef[6].SecondVerdict));
 
         // A better verdict with a found quote replaces the first one and carries the second check's evidence.
         var up = byRef[2];
