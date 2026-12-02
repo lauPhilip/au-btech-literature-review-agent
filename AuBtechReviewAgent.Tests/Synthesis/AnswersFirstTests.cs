@@ -81,7 +81,7 @@ public class AnswersFirstTests
     {
         limitations = "The evidence rests on two studies.",
         implications = "Teams should add supervisors.",
-        futureResearch = "Certification needs its own trials.",
+        futureResearchPoints = new[] { new { point = "Certification needs its own trials.", population = "certification", outcome = "trials" } },
         conclusion,
     });
 
