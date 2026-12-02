@@ -65,7 +65,10 @@ public sealed partial class ReviewApi
             ReportOutline.IntroductionId => Join(new[] { r.RationaleItem, r.ObjectivesItem }
                 .Concat(questions.Select((q, i) => $"RQ{i + 1}. {q}")).ToArray()),
             ReportOutline.MethodologyId => Join(r.EligibilityItem, r.SourcesItem, r.SearchStrategyItem, r.SelectionProcessItem,
-                r.BiasAssessmentItem, r.SynthesisMethodsItem, r.CitationCheckSummary),
+                r.BiasAssessmentItem, r.SynthesisMethodsItem,
+                SwimFacts.MethodsText(state.ThematicSynthesis, r, state.SynthesizedRecords.Count,
+                    SystematicCertainty.Assess(r, state.ThematicSynthesis, state.Extractions) != null),
+                r.CitationCheckSummary),
             ReportOutline.ResultsId => Join(r.SynthesisResultsItem, r.CoverageSummary),
             ReportOutline.DiscussionId => Join(r.DiscussionItem, r.EvidenceLimitationsItem, r.ReviewLimitationsItem,
                 r.ImplicationsItem, r.FutureResearchItem),

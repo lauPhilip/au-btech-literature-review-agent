@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -40,6 +41,10 @@ public class ReviewApiReportTests
         Assert.Equal(outline, sections.Select(s => s.GetProperty("id").GetString()!).ToList());
         var discussion = sections.Single(s => s.GetProperty("id").GetString() == ReportOutline.DiscussionId);
         Assert.Contains(onFile.DiscussionItem.Trim(), discussion.GetProperty("text").GetString());
+        // The methods name the nine SWiM items after the synthesis methods, as main.tex does.
+        string methods = sections.Single(s => s.GetProperty("id").GetString() == ReportOutline.MethodologyId).GetProperty("text").GetString()!;
+        Assert.Equal(Enumerable.Range(1, 9).Select(i => i.ToString()), Regex.Matches(methods, @"SWiM item (\d),").Select(m => m.Groups[1].Value));
+        Assert.True(methods.IndexOf(onFile.SynthesisMethodsItem.Trim(), StringComparison.Ordinal) < methods.IndexOf("SWiM item 1,", StringComparison.Ordinal));
 
         var citations = report.GetProperty("citations").EnumerateArray().ToList();
         Assert.Equal(status.GetProperty("verdicts").GetProperty("checked").GetInt32(), citations.Count);
