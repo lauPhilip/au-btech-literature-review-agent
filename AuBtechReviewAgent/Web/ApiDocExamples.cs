@@ -213,7 +213,8 @@ public static class ApiDocExamples
                   "quote": "we ran 40 tasks",
                   "quoteVerified": true
                 }
-              ]
+              ],
+              "flags": []
             }
           ]
         }
