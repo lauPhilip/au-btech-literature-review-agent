@@ -17,7 +17,7 @@ namespace AuBtechReviewAgent.Tests;
 public class ApiFuzzTests
 {
     private const int Cases = 200;
-    private static readonly Regex Canonical = new(@"^/api/v1/reviews(/[0-9a-f-]{36}(/report)?)?$", RegexOptions.Compiled);
+    private static readonly Regex Canonical = new(@"^/api/v1/reviews(/[0-9a-f-]{36}(/(report|evidence|citations))?)?$", RegexOptions.Compiled);
 
     private static void AssertProblem(ApiAnswer a)
     {
@@ -40,6 +40,9 @@ public class ApiFuzzTests
     {
         var requests = FsFuzz.Requests.Generator.Sample(3000, 40);
         Assert.Contains(requests, r => r.Method == "GET" && r.Path.EndsWith("/{A}/report"));
+        Assert.Contains(requests, r => r.Method == "GET" && r.Path.EndsWith("/{A}/evidence"));
+        Assert.Contains(requests, r => r.Method == "GET" && r.Path.EndsWith("/{B}/citations"));
+        Assert.Contains(requests, r => r.Path == "/mcp" && r.Body != null && r.Body.Contains("explain_sentence"));
         Assert.Contains(requests, r => r.Method == "DELETE" && r.Headers.Any(h => h.Name == "X-Edit-Key" && h.Value == "{keyB}"));
         Assert.Contains(requests, r => r.Method == "POST" && r.Body is { Length: > 60_000 });
         Assert.Contains(requests, r => r.Path.Contains("%2F") || r.Path.Contains("%2e%2e"));
