@@ -64,6 +64,57 @@ public class FrameTests
     }
 
     [Fact]
+    public async Task TheLandingLayoutGivesAPhoneMenuWithThePlacesAndNoWideList()
+    {
+        RenderFragment body = b => b.AddContent(0, "PAGE CONTENT");
+        string html = await RenderAsync<LandingLayout>("", new() { ["Body"] = body });
+
+        // One disclosure (no script needed), closed by default, with the four places and no list for wide screens.
+        Assert.Equal(1, Count(html, "<details data-menu"));
+        Assert.DoesNotContain("<details data-menu open", html);
+        Assert.Contains("<summary", html);
+        Assert.Contains("href=\"/gallery\"", html);
+        Assert.Contains("href=\"/metrics\"", html);
+        Assert.DoesNotContain("<ul class=\"hidden items-center gap-1 md:flex\"", html);
+        // Without a visible menu on a wide screen the nav landmark hides too, so no empty landmark is left.
+        Assert.Contains("<nav aria-label=\"Main\" class=\"md:hidden\"", html);
+
+        // The menu script closes it on Escape and ships as a file the strict CSP allows.
+        string? root = AppContext.BaseDirectory;
+        while (root != null && !File.Exists(Path.Join(root, "AuBtechReviewAgent.sln"))) root = Path.GetDirectoryName(root);
+        if (root == null) return;
+        string js = File.ReadAllText(Path.Join(root, "AuBtechReviewAgent", "wwwroot", "js", "menu.js"));
+        Assert.Contains("'Escape'", js);
+        Assert.Contains("details[data-menu]", js);
+        Assert.Contains("js/menu.js", File.ReadAllText(Path.Join(root, "AuBtechReviewAgent", "Components", "App.razor")));
+    }
+
+    [Fact]
+    public async Task TheFooterIsSetInSmallerTypeUnder361PixelsSoItStaysOneLine()
+    {
+        foreach (bool landing in new[] { false, true })
+        {
+            string html = await RenderAsync<SiteFooter>("", new() { ["Landing"] = landing });
+            Assert.Contains("text-sm max-[360px]:text-xs", html);
+            Assert.Contains("max-[360px]:px-1", html);
+            Assert.Contains("href=\"/gallery\"", html);
+            Assert.Contains("href=\"/privacy\"", html);
+            Assert.Contains("href=\"/accessibility\"", html);
+        }
+    }
+
+    [Fact]
+    public void TheWikiPageAddsNoSecondFooterLandmark()
+    {
+        string? root = AppContext.BaseDirectory;
+        while (root != null && !File.Exists(Path.Join(root, "AuBtechReviewAgent.sln"))) root = Path.GetDirectoryName(root);
+        if (root == null) return;
+        string wiki = File.ReadAllText(Path.Join(root, "AuBtechReviewAgent", "Components", "Pages", "Wiki.razor"));
+        Assert.DoesNotContain("<footer", wiki);
+        Assert.Contains("This page is", wiki);
+    }
+
+    [Fact]
     public async Task TheThemeToggleIsARealButtonWithANameForEachTheme()
     {
         string html = await RenderAsync<ThemeToggle>("");
