@@ -181,6 +181,15 @@ The Decision log on a systematic paper now downloads the run's full ledger as JS
 - **New MCP tools**: five ⇒ seven, with `get_review_evidence` and `explain_sentence`, which takes one sentence of the report and gives its citations
 - Every MCP tool now has an output schema and gives structured results, so an assistant can rely on the field names.
 
+#### Running more than one instance
+
+> A load balancer needs to know when an instance can take traffic, and every instance must count limits alike.
+
+- **Health for a load balancer**: `/health` only ⇒ also `/health/live` and `/health/ready`, which turns 503 as soon as the app starts to stop
+- A server can now share its key ring through a folder or PostgreSQL, and its limit counters through `Limits:HmacSecret`. Left unset, nothing changes.
+- A server can set `Host:ShutdownTimeoutMinutes` so a restart waits for running reviews instead of stopping them after 30 seconds.
+- **Client address in the API's limiter**: held as the plain address ⇒ counted by an HMAC
+
 #### Developer wiki
 
 > The wiki lived only in GitHub's Wiki tab, which search engines and AI tools rank poorly.
