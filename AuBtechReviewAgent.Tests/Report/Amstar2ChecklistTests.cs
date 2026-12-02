@@ -155,7 +155,7 @@ public class Amstar2ChecklistTests
     {
         string tex = Amstar2Checklist.Latex(Amstar2Checklist.Rows(Full), Full, "tab:A.9", PaperLatex.Escape);
         string sentence = "The tool gives no overall confidence rating: AMSTAR 2's authors advise against a score, and the tool does not judge its own review.";
-        Assert.Equal(1, System.Text.RegularExpressions.Regex.Matches(tex, System.Text.RegularExpressions.Regex.Escape(sentence)).Count);
+        Assert.Single(System.Text.RegularExpressions.Regex.Matches(tex, System.Text.RegularExpressions.Regex.Escape(sentence)));
     }
 
     [Fact]

@@ -77,16 +77,16 @@ jobs:
         with:
           dotnet-version: '10.0.x'
 
-      # No packages.lock.json, so setup-dotnet's own cache cannot be used; the key is the project files instead.
+      # The cache key is the NuGet lock files, so it changes exactly when a package version does.
       - name: Cache NuGet packages
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.nuget/packages
-          key: nuget-build-${{ runner.os }}-${{ hashFiles('**/*.csproj') }}
+          key: nuget-build-${{ runner.os }}-${{ hashFiles('**/packages.lock.json') }}
           restore-keys: nuget-build-${{ runner.os }}-
 
       - name: Restore
-        run: dotnet restore AuBtechReviewAgent.sln
+        run: dotnet restore AuBtechReviewAgent.sln --locked-mode
 
       - name: Build
         run: dotnet build AuBtechReviewAgent.sln --configuration Release --no-restore
@@ -192,12 +192,12 @@ jobs:
         with:
           dotnet-version: '10.0.x'
 
-      # No packages.lock.json, so setup-dotnet's own cache cannot be used; the key is the project files instead.
+      # The cache key is the NuGet lock files, so it changes exactly when a package version does.
       - name: Cache NuGet packages
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.nuget/packages
-          key: nuget-app-${{ runner.os }}-${{ hashFiles('**/*.csproj') }}
+          key: nuget-app-${{ runner.os }}-${{ hashFiles('**/packages.lock.json') }}
           restore-keys: nuget-app-${{ runner.os }}-
 
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0

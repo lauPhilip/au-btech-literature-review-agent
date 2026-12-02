@@ -184,7 +184,7 @@ public class ReviewApiPlanTests
             var response = await client.SendAsync(message);
             if (response.StatusCode == HttpStatusCode.TooManyRequests) refused = response; else response.Dispose();
         }
-        Assert.NotNull(refused);
+        if (refused is null) throw new Xunit.Sdk.XunitException("The call limiter never refused a call.");
         using (refused)
         {
             Assert.Contains("no-store", refused.Headers.CacheControl?.ToString());
