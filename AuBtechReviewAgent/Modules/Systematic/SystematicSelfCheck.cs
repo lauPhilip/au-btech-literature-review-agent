@@ -61,6 +61,7 @@ public static class SystematicSelfCheck
             References = records.Select(r => new PaperReference(r.Number, r.Record.ApaCitation, r.Record.Year, r.Record.VenueName, r.Record.Doi, r.Record.Title,
                 r.Record.Details?.EnrichedFrom?.Count ?? 0)).ToList(),
             Included = records.Select(r => r.Number).ToList(),
+            SecondaryStudies = SecondaryStudy.In(state.Extractions),
             NotCitedReasons = NotCitedReasons(audit, book),
             CitationsFinal = audit.Final,
             CitationsInitial = audit.Initial,
