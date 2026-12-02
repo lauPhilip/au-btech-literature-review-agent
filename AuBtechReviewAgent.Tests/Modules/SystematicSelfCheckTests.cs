@@ -16,8 +16,8 @@ public class SystematicSelfCheckTests
         var run = await ModuleKit.RunAsync("systematic");
 
         var file = JsonSerializer.Deserialize<PaperSelfCheckFile>(run.Archive[PaperSelfCheckFile.FileName])!;
-        Assert.Equal(10, file.Checks.Count);
-        Assert.Equal(10, file.Passed + file.Notes + file.Faults);
+        Assert.Equal(11, file.Checks.Count);
+        Assert.Equal(11, file.Passed + file.Notes + file.Faults);
         Assert.All(file.Checks, c => Assert.Contains(c.Outcome, new[] { CheckOutcome.Pass, CheckOutcome.Note, CheckOutcome.Fault }));
 
         var ledger = GallerySnapshot.LoadLedger(run.Folder)!;
