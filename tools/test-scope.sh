@@ -106,8 +106,17 @@ while IFS= read -r path; do
       code=1; name=${path#"$app"/Modules/}; name=${name%%/*}
       if [ -d "$app/Modules/$name" ]; then module "$name"; say "$path" "$name module tests"
       else full="the $name module was removed"; say "$path" "whole suite"; fi ;;
+    "$app"/Web/ApiSwitch.cs)
+      # It writes into the OpenAPI description, which the client packages are checked against (Clients/OpenApiSnapshotTests).
+      code=1; folder Web; folder Clients; say "$path" "Web tests and the client package tests" ;;
+    clients/*|samples/*)
+      # The client packages and their samples: their tests in the test project, and the "clients" CI job builds the rest.
+      code=1; folder Clients; say "$path" "Clients tests (the clients CI job builds the rest)" ;;
     "$app"/Api/*|"$app"/Evidence/*|"$app"/Mcp/*|"$app"/Runs/*|"$app"/Screening/*|"$app"/Search/*|"$app"/Sources/*|"$app"/Web/*)
-      code=1; sub=${path#"$app"/}; sub=${sub%%/*}; folder "$sub"; say "$path" "$sub tests" ;;
+      code=1; sub=${path#"$app"/}; sub=${sub%%/*}; folder "$sub"
+      # The API's routes and models make up the OpenAPI description that the client packages are written against.
+      if [ "$sub" = Api ] || [ "$sub" = Mcp ]; then folder Clients; fi
+      say "$path" "$sub tests" ;;
     .github/*|tools/a11y/*|tools/ReleaseCheck/*|tools/ScreeningEval/*|deploy/*|Dockerfile|.dockerignore|.gitignore)
       code=1; say "$path" "no test of its own (its CI job or the build checks it)" ;;
     *)
