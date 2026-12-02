@@ -52,25 +52,7 @@ public sealed partial class ReviewApi
         if (body == null) return ApiProblems.Invalid("The request has no body. Send the review's fields as JSON.", Array.Empty<string>());
 
         var userKeys = keys.ToUserKeys();
-        var problems = new List<string>();
-        string kind = string.IsNullOrWhiteSpace(body.VisualSummary) ? ArtifactKinds.ConceptMap : body.VisualSummary.Trim();
-        if (!ArtifactKinds.All.Any(k => k.Key == kind))
-            problems.Add($"Visual summary \"{Clip(kind)}\" is not one of: {string.Join(", ", ArtifactKinds.All.Select(k => k.Key))}.");
-        var sources = PickSources(body.Databases, userKeys, problems);
-        int maxYear = DateTime.UtcNow.Year + 1;
-        foreach (var (name, year) in new[] { ("Year from", body.YearFrom), ("Year to", body.YearTo) })
-        {
-            if (year != 0 && (year < 1800 || year > maxYear)) problems.Add($"{name} is {year}; use 0 for no limit, or a year from 1800 to {maxYear}.");
-        }
-
-        var request = new ReviewRequest(body.SearchWords ?? "", body.Objective ?? "", body.Inclusion ?? "", body.Exclusion ?? "",
-            _quota.MaxResultsFor(QuotaTier.OwnKey, body.MaxResultsPerSource ?? DefaultMaxResults),
-            body.PeerReviewOnly, body.VisualSummaryNote ?? "", userKeys, sources, body.YearFrom, body.YearTo,
-            HumanScreeningReview: false, DualScreening: body.DualScreening ?? true, CitationChaining: body.CitationChaining,
-            ArtifactKind: kind, SearchStrings: body.SearchStrings, Method: ReviewMethod.SystematicKey,
-            ResearchQuestions: body.ResearchQuestions, ArxivCategories: body.ArxivCategories);
-        var check = ReviewInputGuard.Check(request);
-        problems.AddRange(check.Errors);
+        var (request, check, problems) = Prepare(body, userKeys);
         if (problems.Count > 0) return ApiProblems.Invalid("Some fields need a change before the review can start.", problems);
         if (check.Flags.Count > 0 && !body.AcceptFlaggedInput) return ApiProblems.Flagged(check.Flags.Select(f => f.ToString()).ToList());
 
@@ -101,6 +83,34 @@ public sealed partial class ReviewApi
         }
         Log.LogInformation("API run {RunId} started", runId);
         return ApiResult<ReviewStarted>.Ok(new ReviewStarted(runId, editKey, PrismaReviewEngine.StageQueued, LinksFor(runId, baseUrl)));
+    }
+
+    /// <summary>
+    /// Builds the run's request from the body and checks it as the form does. A start and a dry run (<see cref="Plan"/>) both
+    /// call it, so they refuse the same requests for the same reasons.
+    /// </summary>
+    private (ReviewRequest Request, InputCheck Check, List<string> Problems) Prepare(StartReviewBody body, UserApiKeys userKeys)
+    {
+        var problems = new List<string>();
+        string kind = string.IsNullOrWhiteSpace(body.VisualSummary) ? ArtifactKinds.ConceptMap : body.VisualSummary.Trim();
+        if (!ArtifactKinds.All.Any(k => k.Key == kind))
+            problems.Add($"Visual summary \"{Clip(kind)}\" is not one of: {string.Join(", ", ArtifactKinds.All.Select(k => k.Key))}.");
+        var sources = PickSources(body.Databases, userKeys, problems);
+        int maxYear = DateTime.UtcNow.Year + 1;
+        foreach (var (name, year) in new[] { ("Year from", body.YearFrom), ("Year to", body.YearTo) })
+        {
+            if (year != 0 && (year < 1800 || year > maxYear)) problems.Add($"{name} is {year}; use 0 for no limit, or a year from 1800 to {maxYear}.");
+        }
+
+        var request = new ReviewRequest(body.SearchWords ?? "", body.Objective ?? "", body.Inclusion ?? "", body.Exclusion ?? "",
+            _quota.MaxResultsFor(QuotaTier.OwnKey, body.MaxResultsPerSource ?? DefaultMaxResults),
+            body.PeerReviewOnly, body.VisualSummaryNote ?? "", userKeys, sources, body.YearFrom, body.YearTo,
+            HumanScreeningReview: false, DualScreening: body.DualScreening ?? true, CitationChaining: body.CitationChaining,
+            ArtifactKind: kind, SearchStrings: body.SearchStrings, Method: ReviewMethod.SystematicKey,
+            ResearchQuestions: body.ResearchQuestions, ArxivCategories: body.ArxivCategories);
+        var check = ReviewInputGuard.Check(request);
+        problems.AddRange(check.Errors);
+        return (request, check, problems);
     }
 
     /// <summary>The databases asked for, checked against the catalogue; none asked for means every one the keys reach.</summary>
