@@ -29,7 +29,7 @@ public class TestScopeTests
         {
             WorkingDirectory = root, RedirectStandardInput = true, RedirectStandardOutput = true,
             RedirectStandardError = true, UseShellExecute = false,
-        };
+        }.WithoutGitVariables();
         foreach (string arg in new[] { "tools/test-scope.sh", "--paths" }) bash.ArgumentList.Add(arg);
         try
         {
@@ -157,7 +157,7 @@ public class TestScopeTests
         var start = new ProcessStartInfo(program)
         {
             WorkingDirectory = folder, RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false,
-        };
+        }.WithoutGitVariables();
         foreach (string arg in args) start.ArgumentList.Add(arg);
         using var process = Process.Start(start)!;
         var error = process.StandardError.ReadToEndAsync();
