@@ -51,6 +51,35 @@ public sealed class ReviewMcpTools(ReviewApi reviews, IHttpContextAccessor http,
             RunQuotaService.NormalizeClientAddress(context.Connection.RemoteIpAddress), BaseUrl));
     }
 
+    [McpServerTool(Name = "plan_literature_review", UseStructuredContent = true, ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false), Description(
+        "Checks a review before it starts, with the same fields as start_literature_review, and starts nothing. Returns whether it can start, the errors, " +
+        "the input check (flagged phrases that need acceptFlaggedInput), the search strings per database, the databases and the keys they would use " +
+        "(named, never shown), and the protocol text as a start would write it. It never calls the model. It needs the X-Mistral-Key header, as a start does, but does not use it.")]
+    public ApiReviewPlan PlanLiteratureReview(
+        [Description("The search words, the primary query.")] string searchWords,
+        [Description("What a study must be about to be included.")] string inclusion,
+        [Description("What the review should find out.")] string? objective = null,
+        [Description("What leaves a study out.")] string? exclusion = null,
+        [Description("Up to four extra search strings; left out, the model would propose them during the run.")] string[]? searchStrings = null,
+        [Description("First publication year, 0 for no limit.")] int yearFrom = 0,
+        [Description("Last publication year, 0 for no limit.")] int yearTo = 0,
+        [Description("Databases: arxiv, scopus, ieee, openalex, semanticscholar, crossref. Left out: every one the keys reach.")] string[]? databases = null,
+        [Description("Up to eight arXiv subject categories, such as cs.SE. Left out: all of arXiv.")] string[]? arxivCategories = null,
+        [Description("Up to four research questions.")] string[]? researchQuestions = null,
+        [Description("The visual summary: concept-map, flowchart, table, bullets, custom or none.")] string? visualSummary = null,
+        [Description("True when the start would accept fields that read like an instruction to the model.")] bool acceptFlaggedInput = false)
+    {
+        var context = Context;
+        var body = new StartReviewBody
+        {
+            SearchWords = searchWords, Inclusion = inclusion, Objective = objective, Exclusion = exclusion,
+            SearchStrings = searchStrings?.ToList(), YearFrom = yearFrom, YearTo = yearTo, Databases = databases?.ToList(),
+            ArxivCategories = arxivCategories?.ToList(),
+            ResearchQuestions = researchQuestions?.ToList(), VisualSummary = visualSummary, AcceptFlaggedInput = acceptFlaggedInput,
+        };
+        return Answer(reviews.Plan(body, ApiEndpoints.KeysFrom(context.Request), RunQuotaService.NormalizeClientAddress(context.Connection.RemoteIpAddress)));
+    }
+
     [McpServerTool(Name = "get_review_status", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false, UseStructuredContent = true), Description(
         "Where a review stands: its stage, the step of seven, the progress and the counts; when it is complete, the citation verdicts and the download addresses.")]
     public ReviewStatus GetReviewStatus([Description("The run id that start_literature_review returned.")] string id) =>
