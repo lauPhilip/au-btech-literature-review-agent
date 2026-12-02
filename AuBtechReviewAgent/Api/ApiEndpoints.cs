@@ -82,6 +82,12 @@ public static class ApiEndpoints
     public static WebApplication MapReviewApi(this WebApplication app)
     {
         var configuration = app.Configuration;
+        // An error that the framework answers with no body (a wrong method, a content type the route refuses, an unknown
+        // address) gets a problem answer like every other error here, and no answer of the API or MCP is cached. The site's own addresses keep their answers.
+        app.UseWhen(context => context.Request.Path.StartsWithSegments("/api/v1", StringComparison.OrdinalIgnoreCase)
+            || context.Request.Path.StartsWithSegments(McpSetup.Path, StringComparison.OrdinalIgnoreCase),
+            branch => branch.Use((context, next) => { context.Response.Headers.CacheControl = "no-store"; return next(context); })
+                .UseStatusCodePages(context => Problem(ApiProblems.Plain(context.HttpContext.Response.StatusCode)).ExecuteAsync(context.HttpContext)));
         var api = app.MapGroup("/api/v1");
         // Answers carry an edit key or a run's live state: no cache may keep them.
         api.AddEndpointFilter(async (context, next) =>
@@ -110,7 +116,7 @@ public static class ApiEndpoints
             .Accepts<StartReviewBody>("application/json")
             .Produces<ReviewStarted>(StatusCodes.Status202Accepted)
             .ProducesProblem(StatusCodes.Status400BadRequest).ProducesProblem(StatusCodes.Status401Unauthorized)
-            .ProducesProblem(StatusCodes.Status422UnprocessableEntity).ProducesProblem(StatusCodes.Status429TooManyRequests)
+            .ProducesProblem(StatusCodes.Status415UnsupportedMediaType).ProducesProblem(StatusCodes.Status422UnprocessableEntity).ProducesProblem(StatusCodes.Status429TooManyRequests)
             .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
 
         api.MapGet("/reviews/{id:guid}", (Guid id, HttpContext context, ReviewApi reviews) =>

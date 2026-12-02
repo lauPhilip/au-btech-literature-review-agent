@@ -55,4 +55,20 @@ public static class ApiProblems
 
     public static ApiProblem NotSystematic() => new(404, "Not a systematic review",
         "This run is another kind of review. The API serves systematic reviews only.");
+
+    public static ApiProblem NotJson() => new(415, "The call must be JSON",
+        "Send the call as JSON, with the header Content-Type: application/json.");
+
+    /// <summary>The answer for an error that has no body of its own, such as a wrong method or an unknown address.</summary>
+    public static ApiProblem Plain(int status) => new(status, Microsoft.AspNetCore.WebUtilities.ReasonPhrases.GetReasonPhrase(status) is { Length: > 0 } phrase ? phrase : "The request failed",
+        status switch
+        {
+            404 => "There is nothing at this address. The API's addresses are listed at /openapi/v1.json.",
+            405 => "This address does not take this method. The API's addresses and methods are listed at /openapi/v1.json.",
+            415 => "Send the body as JSON, with the header Content-Type: application/json.",
+            _ => "The request could not be answered. The API's addresses are listed at /openapi/v1.json.",
+        });
+
+    public static ApiProblem BadCall() => new(400, "The call is not a valid MCP message",
+        "The body is JSON, but the call's own fields are missing or have the wrong type.");
 }

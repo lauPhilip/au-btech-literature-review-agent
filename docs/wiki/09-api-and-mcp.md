@@ -60,7 +60,7 @@ A review that waits in line leaves it at once. A running review stops at its nex
 
 The OpenAPI description at `/openapi/v1.json` is made by `Microsoft.AspNetCore.OpenApi` from the routes themselves, so it cannot drift from them. It covers only the routes under `/api/v1`, and it is mapped behind the same switch.
 
-Every error is a problem detail (RFC 9457, `application/problem+json`) with a title and a sentence in plain English. `ApiProblems.cs` holds all of them.
+Every error is a problem detail (RFC 9457, `application/problem+json`) with a title and a sentence in plain English. `ApiProblems.cs` holds all of them. That includes the errors the framework answers itself, a wrong method (405), an unknown address under `/api/v1` (404) and a body that is not JSON (415), which get a plain problem answer from `ApiProblems.Plain` (issue #817); every answer of `/api/v1` and `/mcp` says `Cache-Control: no-store`, and the start lists its 415 in `/openapi/v1.json`.
 
 | Status | When |
 |---|---|
@@ -87,7 +87,7 @@ The SDK is version 2.x, which speaks two revisions of the protocol at the same a
 | `get_review_file` | `bibtex`, `ris` or `main.tex` as text, or the address of the `archive` |
 | `cancel_review` | Cancels a queued or running review with the edit key that the start returned, and an optional reason |
 
-Each tool calls `ReviewApi`, the same methods the REST API calls, so the checks, the limits and the key handling exist once. A problem comes back as a tool error with the same plain-English title and detail. A review takes minutes, so the start tool returns at once and the assistant polls the status tool. MCP answers are never compressed, because a start carries the edit key.
+Each tool calls `ReviewApi`, the same methods the REST API calls, so the checks, the limits and the key handling exist once. A problem comes back as a tool error with the same plain-English title and detail. A review takes minutes, so the start tool returns at once and the assistant polls the status tool. MCP answers are never compressed, because a start carries the edit key. A POST to `/mcp` must be JSON: another content type or an unknown charset gets 415, and a call whose own fields do not fit their type gets 400, both as problem answers, where the SDK used to make the server answer 500 (issue #817).
 
 The caller's MCP client sends its own Mistral key in the `X-Mistral-Key` header, as for the API. A client that reads a JSON configuration, such as Claude Code (`.mcp.json`), would add the server like this, with the key taken from the caller's own environment:
 

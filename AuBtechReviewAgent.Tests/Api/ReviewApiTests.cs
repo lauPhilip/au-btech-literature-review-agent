@@ -162,4 +162,30 @@ public class ReviewApiTests
         Assert.DoesNotContain("secret", keys.ToString());
         Assert.DoesNotContain(CallerKey, keys.ToString());
     }
+
+    // Found by the FsCheck search of the API (#817): the framework answered these with an empty body.
+    [Theory]
+    [InlineData("POST", "/api/v1/reviews", "text/plain", 415)]
+    [InlineData("PUT", "/api/v1/reviews", null, 405)]
+    [InlineData("GET", "/api/v1/nothing", null, 404)]
+    [InlineData("GET", "/api/v1/reviews/not-a-guid", null, 404)]
+    public async Task An_error_the_framework_answers_is_a_problem_answer_that_no_cache_keeps(string method, string path, string? contentType, int status)
+    {
+        using var host = new ApiTestHost();
+        using var request = new HttpRequestMessage(new HttpMethod(method), path);
+        if (contentType != null) request.Content = new StringContent("{}", Encoding.UTF8, contentType);
+        using var response = await host.CreateClient().SendAsync(request);
+        Assert.Equal(status, (int)response.StatusCode);
+        Assert.Equal(status, (await ProblemOf(response)).GetProperty("status").GetInt32());
+        Assert.Contains("no-store", response.Headers.CacheControl?.ToString());
+    }
+
+    [Fact]
+    public async Task The_description_lists_the_415_that_a_start_with_another_content_type_gets()
+    {
+        using var host = new ApiTestHost();
+        var spec = await host.CreateClient().GetFromJsonAsync<JsonElement>("/openapi/v1.json");
+        var start = spec.GetProperty("paths").GetProperty("/api/v1/reviews").GetProperty("post").GetProperty("responses");
+        Assert.True(start.TryGetProperty("415", out _));
+    }
 }

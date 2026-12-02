@@ -142,7 +142,17 @@ The fourth step (issue #816) fuzzes the parsers of the sources' answers. For eac
 | arXiv read a document type declaration with its entities, so only the 10 MB cap stopped an entity bomb | arXiv answers are read with DTD processing prohibited, so such an answer is refused and logged |
 | `MermaidSanitizer` cleaned a statement that was only ";" to a line of spaces, which a second cleaning removed; the property failed only now and then on master | A statement that cleans to nothing is left out (`"flowchart\n;\np"` in `MermaidSanitizerTests`) |
 
-For the systematic review, a record now carries only http(s) links. A source answer with one odd field keeps its other records, so fewer sources show as failed in the search log. Real answers read as before. The shrunk inputs are in `Sources/HostileAnswerTests.cs`. A new parser should read its fields with `SourceJson` and its links with `SourceJson.Web`. The next step fuzzes the public API (#817).
+For the systematic review, a record now carries only http(s) links. A source answer with one odd field keeps its other records, so fewer sources show as failed in the search log. Real answers read as before. The shrunk inputs are in `Sources/HostileAnswerTests.cs`. A new parser should read its fields with `SourceJson` and its links with `SourceJson.Web`.
+
+The fifth step (issue #817) fuzzes the public API and the MCP server. `Security/FsFuzz.Requests.cs` draws whole HTTP requests. Paths get odd segments: ids that are not GUIDs, GUIDs of no run, very long ids, encoded slashes and dot segments. Headers get odd authorisation schemes and oversized or repeated values. Bodies are mutated, huge or empty JSON, sent with wrong content types, and there are JSON-RPC calls for the MCP tools. A request names the two finished runs of the test host by tokens such as `{A}` and `{keyB}`, so a shrunk failure can be pasted into an ordinary test. `Security/ApiFuzzTarget.cs` starts the whole app once per property and gives every call a fresh client address, so the call limits do not hide the search. `Security/ApiFuzzTests.cs` checks four properties at 200 cases each. No request gets a 5xx, and every error is a problem answer whose status `/openapi/v1.json` lists. A start without a usable key starts nothing. A cancel with any key but the run's own is refused with 401, 403 or 404. No MCP call gets a 5xx.
+
+| Fault FsCheck found | Shrunk request | What changed |
+|---|---|---|
+| The MCP SDK threw, so the server answered 500, for a POST with no or a non-JSON content type, an unknown charset, or a call whose parameters do not fit their type | `POST /mcp` without a content type; `{"jsonrpc":"2.0","id":6,"method":"initialize","params":{"":{"":""}}}` | 415 or 400 with a problem answer (`McpSetup`) |
+| Errors the framework answers (a wrong method, an unknown address, a body that is not JSON) had an empty body, and the routing-level 415 had no `no-store` | `POST /api/v1/reviews` with `text/plain` | Every error of `/api/v1` and `/mcp` without a body of its own gets a problem answer (`ApiProblems.Plain`), and every answer says `no-store` |
+| The start's 415 was not in `/openapi/v1.json` | | The start declares 415 |
+
+Nothing in a review or its paper changes. The shrunk requests are in `ReviewApiTests` and `ReviewMcpTests`. This ends the fuzzing plan of issues #813 to #817.
 
 ## Mutation testing
 
