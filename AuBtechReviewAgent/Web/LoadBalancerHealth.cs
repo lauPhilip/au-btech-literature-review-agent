@@ -37,8 +37,8 @@ public static class LoadBalancerHealth
         services.AddSingleton<StorageProbe>();
         services.AddSingleton(new ShutdownWait(minutes is > 0));
         services.AddHostedService<ShutdownDrain>();
-        if (minutes is > 0)
-            services.Configure<HostOptions>(options => options.ShutdownTimeout = TimeSpan.FromMinutes(Math.Min(minutes.Value, 24 * 60)));
+        if (minutes is int wait && wait > 0)
+            services.Configure<HostOptions>(options => options.ShutdownTimeout = TimeSpan.FromMinutes(Math.Min(wait, 24 * 60)));
         return services;
     }
 
