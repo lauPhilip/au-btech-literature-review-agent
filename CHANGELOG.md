@@ -30,12 +30,14 @@ Version 0.7.0 is in [docs/changelog-0.7.md](docs/changelog-0.7.md), version 0.6.
 
 ## [Unreleased]
 
-> **Dev note:** The Decision log button used to hand you a list of screened records. Now it gives you the whole log of the run, every step and why it was taken.
+## [0.8.0] - 2026-12-02
+
+> **Dev note:** This patch is about papers a journal would take seriously and an API other sites can trust. The themes now compare their studies, strong verbs need strong evidence, and the paper reports its AI use and its search the way the guidelines ask. Other tools can now plan, start and check a review through the API and MCP.
 > — The TraceableAI team
 
 ### 🌟 Patch highlights
 
-The Decision log on a systematic paper now downloads the run's full ledger as JSON. A server can now choose to call the model in the EU, and can give the second screening a model of its own. A systematic paper no longer loses its theme sections when the discussion fails. An arXiv search can now be kept to the subject categories you name, on the New review form or through the API. Citations in the text are now written in one form, such as "[2, 9, 11]" and "Study [9] describes". A systematic paper no longer opens a sentence on a number or writes a theme name with capitals in running text. A book chapter is now cited in its book, not its book series. A theme that tells its studies one by one is now sent back to compare them, so a new run's themes can read differently, in both kinds of review. The statement on AI use now follows RAISE, step by step, with a table of its points. Otherwise a new systematic run gives the same results as 0.7.0, and a multivocal summary can be worded a little differently.
+Themes that walk through their studies one by one are sent back to compare them, and a claim stronger than its evidence is sent back to be toned down. The statement on AI use now follows RAISE, and the search is reported with PRISMA-S, both with tables in the appendix. The self-check has two new checks, so it has twelve. The Decision log now downloads the run's full ledger as JSON, an arXiv search can be kept to the subject categories you name, and citations are written in one form, such as "[2, 9, 11]". Through the API and MCP you can now check a review before it starts, and read each study's evidence and each citation's verdict. A new run can differ from 0.7.0: themes, the closing parts and the statement on AI use can read differently, and a multivocal summary can be worded a little differently.
 
 ### 🔬 Systematic review
 
@@ -274,7 +276,8 @@ The Decision log on a systematic paper now downloads the run's full ledger as JS
 - Fixed a bug where a private-use character in a source's text printed a dagger and the footnote "The automated check could not confirm this citation."
 - Fixed a bug where the sentences on the certainty of the answers were printed twice, with the certainty table and again in the Conclusion.
 
-[Unreleased]: https://github.com/lauPhilip/au-btech-literature-review-agent/compare/v0.7.0...HEAD
+[Unreleased]: https://github.com/lauPhilip/au-btech-literature-review-agent/compare/v0.8.0...HEAD
+[0.8.0]: https://github.com/lauPhilip/au-btech-literature-review-agent/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/lauPhilip/au-btech-literature-review-agent/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/lauPhilip/au-btech-literature-review-agent/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/lauPhilip/au-btech-literature-review-agent/compare/v0.4.0...v0.5.0
