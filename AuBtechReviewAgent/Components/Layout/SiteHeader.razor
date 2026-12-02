@@ -1,7 +1,7 @@
 @* The top bar of every page: a "Skip to content" link for keyboard users (it jumps to the element with id="main"),
    the bare mark and the name linking to the landing page, and the four places of the app with the current one
-   marked (New review, Review output, Example reports and Metrics; the trust pages stay in the footer). Under 768 px the places fold into a menu button. The landing page shows the bar without the places
-   (ShowNav="false"). The theme toggle is shown where the layout asks for it (ShowThemeToggle):
+   marked (New review, Review output, Example reports and Metrics; the trust pages stay in the footer). Under 768 px the places fold into a menu button (a <details>; wwwroot/js/menu.js closes it on Escape and gives the focus back to the button). The landing page shows the bar without the places
+   (ShowNav="false"), apart from the phone menu the landing layout asks for (PhoneMenu). The theme toggle is shown where the layout asks for it (ShowThemeToggle):
    always on the landing page, and on the app pages while ThemeToggle.OfferedOnAppPages is on (since step 12).
 
    Which place is current, and where New review and Review output lead, follow from the address when the page
@@ -19,9 +19,11 @@
         </a>
 
         <div class="flex min-w-0 items-center sm:gap-2">
-            @if (ShowNav)
+            @if (ShowNav || PhoneMenu)
             {
-                <nav aria-label="Main">
+                <nav aria-label="Main" class="@(ShowNav ? null : "md:hidden")">
+                    @if (ShowNav)
+                    {
                     <ul class="hidden items-center gap-1 md:flex">
                         @foreach (var item in Items)
                         {
@@ -29,8 +31,9 @@
                             <li><a href="@place.Href" aria-current="@(place.Key == current.Active ? "page" : null)" class="@LinkClass(place.Key) inline-flex min-h-11 items-center px-3">@place.Label</a></li>
                         }
                     </ul>
+                    }
                     @* A <details> menu opens without a script, so it works on pages that are not interactive. *@
-                    <details class="group relative md:hidden">
+                    <details data-menu class="group relative md:hidden">
                         <summary class="inline-flex h-11 cursor-pointer list-none items-center gap-2 rounded-btn px-2 sm:px-3 font-display text-sm font-semibold text-heading hover:bg-active [&::-webkit-details-marker]:hidden">
                             <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false">
                                 <path class="group-open:hidden" d="M4 7h16M4 12h16M4 17h16" />
@@ -68,6 +71,9 @@
 
     /// <summary>Whether the four places are shown; the landing page has only the mark and the theme toggle.</summary>
     [Parameter] public bool ShowNav { get; set; } = true;
+
+    /// <summary>Whether the phone menu is shown even though the places are not (ShowNav false): the landing page has no places on a wide screen, but a phone gets the menu button.</summary>
+    [Parameter] public bool PhoneMenu { get; set; }
 
     /// <summary>Whether the theme toggle is shown. LandingLayout always asks for it; AppLayout once ThemeToggle.OfferedOnAppPages is on.</summary>
     [Parameter] public bool ShowThemeToggle { get; set; }
