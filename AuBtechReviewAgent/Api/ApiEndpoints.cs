@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace AuBtechReviewAgent;
 
@@ -38,13 +39,23 @@ public static class ApiEndpoints
         path.StartsWithSegments("/api/v1", StringComparison.OrdinalIgnoreCase) || path.StartsWithSegments("/mcp", StringComparison.OrdinalIgnoreCase)
         || path.StartsWithSegments("/openapi", StringComparison.OrdinalIgnoreCase);
 
-    public static IServiceCollection AddReviewApi(this IServiceCollection services)
+    /// <summary>
+    /// What starting a review through <see cref="ReviewApi"/> needs: the key fingerprint, the key check and the class itself.
+    /// The embedded widget (Web/EmbedSetup.cs) uses it with the API switched off, and AddReviewApi adds it to the rest.
+    /// </summary>
+    public static IServiceCollection AddReviewApiCore(this IServiceCollection services)
     {
         // Limits:HmacSecret when set, so every instance names a key's or an address's counter alike (Web/LimitSecret.cs).
-        services.AddSingleton(sp => new ApiKeyFingerprint(LimitSecret.FromConfiguration(sp.GetRequiredService<IConfiguration>())));
+        services.TryAddSingleton(sp => new ApiKeyFingerprint(LimitSecret.FromConfiguration(sp.GetRequiredService<IConfiguration>())));
         services.AddHttpClient(nameof(MistralKeyCheck));
-        services.AddSingleton<IMistralKeyCheck, MistralKeyCheck>();
-        services.AddSingleton<ReviewApi>();
+        services.TryAddSingleton<IMistralKeyCheck, MistralKeyCheck>();
+        services.TryAddSingleton<ReviewApi>();
+        return services;
+    }
+
+    public static IServiceCollection AddReviewApi(this IServiceCollection services)
+    {
+        services.AddReviewApiCore();
         services.AddReviewMcp();
         // The description covers the API's own routes only, not the site's downloads or health check.
         services.AddOpenApi(options => options.ShouldInclude = description =>
