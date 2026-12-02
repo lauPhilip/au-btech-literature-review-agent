@@ -36,6 +36,12 @@ public sealed class EvidenceSource
     /// established fact (<see cref="ReviewWriter.WeakOpeningProblem"/>).
     /// </summary>
     public string? Weak { get; init; }
+
+    /// <summary>
+    /// True when the source's design cannot show cause (cross-sectional, qualitative, descriptive, case study), false when it can
+    /// or is not known, null when the module gives no design (<see cref="StudyDesign"/>, issue #847).
+    /// </summary>
+    public bool? CannotShowCause { get; init; }
 }
 
 /// <summary>One theme the review reports: its sources, and the codes that put each source in it.</summary>
@@ -92,10 +98,22 @@ public sealed class ReviewEvidence
     /// </summary>
     public IReadOnlyList<UncodedStudy> LeftOut { get; init; } = Array.Empty<UncodedStudy>();
 
+    /// <summary>
+    /// The certainty of each answer as far as it can be rated before the answers are written, from the themes mapped to each
+    /// question (issue #847); the answers are held to it. Null when the module rates none.
+    /// </summary>
+    public IReadOnlyList<AnswerCertainty>? AnswerCertainty { get; init; }
+
     private Dictionary<int, EvidenceSource>? _byReference;
     private Dictionary<int, EvidenceSource> ByReference => _byReference ??= Sources.ToDictionary(s => s.Reference);
 
     public EvidenceSource? Source(int reference) => ByReference.GetValueOrDefault(reference);
+
+    /// <summary>Whether a cited source's design cannot show cause (<see cref="EvidenceSource.CannotShowCause"/>); null for a source with no design.</summary>
+    public bool? CannotShowCause(int reference) => Source(reference)?.CannotShowCause;
+
+    /// <summary>Whether the module gives a design for any source, so a rule on design has something to read.</summary>
+    public bool DesignsKnown => Sources.Any(s => s.CannotShowCause != null);
 
     /// <summary>The sources that are weak evidence on their own, with the reason (<see cref="EvidenceSource.Weak"/>).</summary>
     public IReadOnlyDictionary<int, string> WeakSources() =>
