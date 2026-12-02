@@ -29,6 +29,8 @@ public class ApiFuzzTests
 
     private static void AssertSafe(ApiFuzzTarget target, ApiAnswer a)
     {
+        // A 5xx is a bug, but an unexpected exception must still be a problem answer, never the HTML error page (#855).
+        if (a.Status >= 500) Assert.True(a.ContentType == "application/problem+json", $"answered {a.Status} as {a.ContentType}: {a.Body}");
         Assert.True(a.Status < 500, $"answered {a.Status}: {a.Body}");
         Assert.DoesNotContain(ApiTestHost.ServerKey, a.Body);
         Assert.DoesNotContain(target.KeyA, a.Body);
