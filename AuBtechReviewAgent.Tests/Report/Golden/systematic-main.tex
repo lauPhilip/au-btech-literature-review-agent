@@ -175,6 +175,19 @@ Third, each theme was written up as a subsection from its own studies only, with
 Finally, the part of every cited sentence attributed to a paper was checked against that paper; sentences judged not supported or only partly supported were rewritten once from the paper's evidence and checked again.
 The requested artifact could not be built: The artifact could not be built from the results (LlmOutputException).
 
+\subsection{Synthesis Reporting to SWiM}\label{sec:synthesis-reporting-to-swim}
+
+The synthesis is reported to the SWiM guideline for synthesis without meta-analysis (Campbell et al., 2020), item by item.
+SWiM item 1, grouping studies for synthesis: the 2 included studies were grouped by 1 descriptive theme that came from the codes of their findings; the groups were not planned in the protocol, so none was changed after it, and every coded study was placed in a theme.
+SWiM item 2, the standardised metric: none was used, because no effect size or direction of effect was derived, so each finding stays a statement with its quote.
+SWiM item 3, the synthesis method: thematic synthesis after Thomas and Harden (2008), described under Synthesis Methods, with no vote counting and no statistical test.
+SWiM item 4, the criteria for prioritising results: no result was ranked by its size, direction or risk of bias; in a theme of more than 5 studies the text rests on the studies that report its claims most directly, and the studies it does not cite are listed.
+SWiM item 5, the investigation of heterogeneity: none was made, since there was no subgroup analysis, meta-regression or other exploration of why results differ.
+SWiM item 6, the certainty of the evidence: it was not rated, because the run has no answers to research questions to rate.
+SWiM item 7, the data presentation methods: an evidence map shows which studies contribute to which theme, and tables in the appendix list the studies; no plot of effects was drawn, since no effect was derived.
+SWiM item 8, where the results are reported: in the section Results \& Synthesis, by theme, with a citation for each statement.
+SWiM item 9, the limitations of the synthesis: they are named under What This Review Did Not Assess, and in the discussion of the limitations of the review process.
+
 \subsection{Automated Citation Check}\label{sec:automated-citation-check}
 
 An automated check compared the part of each cited sentence attributed to a paper with the text of that paper.
@@ -550,7 +563,29 @@ Publishers ask for the use of AI to be disclosed in different places. Each state
 \end{tabularx}
 \vspace{2pt}\noindent{\scriptsize The search is written in code, so this table is too. An item the tool does not carry out is marked as not done with the reason. Item numbers and topics follow Rethlefsen, Kirtley, Waffenschmidt, Ayala, Moher, Page \& Koffel (2021), PRISMA-S: an extension to the PRISMA statement for reporting literature searches in systematic reviews, Systematic Reviews 10, 39, doi:\allowbreak{}10.\allowbreak{}1186/\allowbreak{}s13643-020-01542-z.\par}
 \begin{tabularx}{\textwidth}{l >{\hsize=0.9\hsize}Y >{\hsize=1.0\hsize}Y >{\hsize=1.1\hsize}Y}
-\caption{Self-appraisal against AMSTAR 2}\label{tab:A.8}\\
+\caption{SWiM items for the synthesis}\label{tab:A.8}\\
+\toprule
+\textbf{Item} & \textbf{What SWiM asks} & \textbf{Where reported} & \textbf{Status} \\
+\midrule
+\endfirsthead%
+\toprule
+\textbf{Item} & \textbf{What SWiM asks} & \textbf{Where reported} & \textbf{Status} \\
+\midrule
+\endhead%
+1 & Grouping studies for synthesis & Synthesis Reporting to SWiM (Methodology); Evidence Map of the Thematic Synthesis (Table~\ref{tab:evidence-map}) & Reported: studies are grouped by descriptive themes that come from the codes of their findings; the groups were not planned in the protocol, so none changed after it\\ \addlinespace
+2 & Standardised metric and transformation methods & Synthesis Reporting to SWiM (Methodology) & Not done by the tool: no common metric was derived, so each finding stays a statement with its quote, with no effect size, direction of effect or transformation\\ \addlinespace
+3 & Synthesis methods & Synthesis Methods (Methodology); Synthesis Reporting to SWiM (Methodology) & Reported: thematic synthesis after Thomas and Harden (2008), with no vote counting and no statistical test\\ \addlinespace
+4 & Criteria used to prioritise results & Synthesis Reporting to SWiM (Methodology) & In part: no result is ranked by size, direction or risk of bias; in a theme of more than 5 studies the text rests on the studies that report its claims most directly, and the studies it does not cite are listed\\ \addlinespace
+5 & Investigation of heterogeneity & Synthesis Reporting to SWiM (Methodology); What This Review Did Not Assess (Methodology) & Not done by the tool: heterogeneity was not investigated; there was no subgroup analysis, meta-regression or other exploration of why results differ\\ \addlinespace
+6 & Certainty of the evidence & -- & Not done by the tool: the run rated no answers\\ \addlinespace
+7 & Data presentation methods & Evidence Map of the Thematic Synthesis (Table~\ref{tab:evidence-map}); Table~\ref{tab:A.2}; Table~\ref{tab:A.3} & In part: an evidence map and tables of the studies; no forest, harvest or effect direction plot, since no effect was derived\\ \addlinespace
+8 & Reporting results & Results \& Synthesis; Table~\ref{tab:A.2} & In part: the results are reported by theme with a citation for each statement; the findings of single studies are quotes, without effect estimates\\ \addlinespace
+9 & Limitations of the synthesis & Limitations of the Review Process (Discussion); What This Review Did Not Assess (Methodology) & Reported\\ \addlinespace
+\bottomrule
+\end{tabularx}
+\vspace{2pt}\noindent{\scriptsize The findings were synthesised in words, so SWiM applies in place of the statistical items of PRISMA 2020. The table is written in code from the run. An item the tool does not carry out is marked as not done with the reason. Items follow Campbell, McKenzie, Sowden, Katikireddi, Brennan, Ellis, Hartmann-Boyce, Ryan, Shepperd, Thomas, Welch \& Thomson (2020), Synthesis without meta-analysis (SWiM) in systematic reviews: reporting guideline, BMJ 368, l6890, doi:\allowbreak{}10.\allowbreak{}1136/\allowbreak{}bmj.\allowbreak{}l6890.\par}
+\begin{tabularx}{\textwidth}{l >{\hsize=0.9\hsize}Y >{\hsize=1.0\hsize}Y >{\hsize=1.1\hsize}Y}
+\caption{Self-appraisal against AMSTAR 2}\label{tab:A.9}\\
 \toprule
 \textbf{Item} & \textbf{What AMSTAR 2 asks} & \textbf{Where reported} & \textbf{Status} \\
 \midrule
@@ -585,7 +620,7 @@ Publishers ask for the use of AI to be disclosed in different places. Each state
 \par
 \vspace{4pt}\noindent{\scriptsize An asterisk marks a critical domain of AMSTAR 2. The table is written in code from the run's ledger, and a status is Yes only when the ledger shows the thing was done as AMSTAR 2 asks. The tool gives no overall confidence rating, because AMSTAR 2's authors advise against a score. Items follow Shea, Reeves, Wells, Thuku, Hamel, Moran, Moher, Tugwell, Welch, Kristjansson \& Henry (2017), AMSTAR 2: a critical appraisal tool for systematic reviews that include randomised or non-randomised studies of healthcare interventions, or both, BMJ 358, j4008, doi:\allowbreak{}10.\allowbreak{}1136/\allowbreak{}bmj.\allowbreak{}j4008, and the domains follow Whiting, Savović, Higgins, Caldwell, Reeves, Shea, Davies, Kleijnen \& Churchill (2016), ROBIS: a new tool to assess risk of bias in systematic reviews was developed, Journal of Clinical Epidemiology 69, 225–234, doi:\allowbreak{}10.\allowbreak{}1016/\allowbreak{}j.\allowbreak{}jclinepi.\allowbreak{}2015.\allowbreak{}06.\allowbreak{}005.\par}
 \begin{tabularx}{\textwidth}{l >{\hsize=0.9\hsize}Y >{\hsize=1.0\hsize}Y >{\hsize=1.1\hsize}Y}
-\caption{PRISMA 2020 checklist}\label{tab:A.9}\\
+\caption{PRISMA 2020 checklist}\label{tab:A.10}\\
 \toprule
 \textbf{Item} & \textbf{Topic} & \textbf{Where reported} & \textbf{Status} \\
 \midrule
