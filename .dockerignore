@@ -11,5 +11,7 @@
 .vs/
 .vscode/
 docs/
+# The site serves the wiki under /docs, and the Dockerfile copies it in.
+!docs/wiki/
 AuBtechReviewAgent.Tests/
 tools/
