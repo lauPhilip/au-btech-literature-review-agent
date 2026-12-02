@@ -9,8 +9,9 @@
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 ARG APP_VERSION=0.0.0-local
 WORKDIR /src
-COPY AuBtechReviewAgent/AuBtechReviewAgent.csproj AuBtechReviewAgent/
-RUN dotnet restore AuBtechReviewAgent/AuBtechReviewAgent.csproj
+# The lock file names the exact package versions; --locked-mode fails the build if the project and the file disagree.
+COPY AuBtechReviewAgent/AuBtechReviewAgent.csproj AuBtechReviewAgent/packages.lock.json AuBtechReviewAgent/
+RUN dotnet restore AuBtechReviewAgent/AuBtechReviewAgent.csproj --locked-mode
 COPY AuBtechReviewAgent/ AuBtechReviewAgent/
 # The developer wiki is built into the app and served under /docs (Web/WikiDocs.cs).
 COPY docs/wiki/ docs/wiki/
