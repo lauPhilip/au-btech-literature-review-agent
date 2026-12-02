@@ -106,7 +106,7 @@ public class ApiFuzzTests
             AssertSafe(target, a);
             AssertProblem(a);
             bool exists = !target.Expand(request.Path).EndsWith(target.NoRun.ToString());
-            string given = string.Join(",", NotOwn(request).Headers.Where(h => h.Name == ApiEndpoints.EditKeyHeader).Select(h => target.Expand(h.Value).Trim()));
+            string given = string.Join(",", NotOwn(request).Headers.Where(h => h.Name == ApiEndpoints.EditKeyHeader).Select(h => target.Expand(h.Value).Trim()).Where(v => v.Length > 0));
             int expected = !exists ? 404 : string.IsNullOrWhiteSpace(given) ? 401 : 403;
             Assert.True(a.Status == expected, $"answered {a.Status}, expected {expected}: {a.Body}");
         }, Cases, r => NotOwn(r).ToString());
