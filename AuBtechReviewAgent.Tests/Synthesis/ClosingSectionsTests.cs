@@ -19,7 +19,7 @@ public class ClosingSectionsTests : IDisposable
     private const string Answer = "Agent loops recover through supervisor checks [1].";
 
     private static string Respond(string prompt) => prompt.Contains("You are writing the sections that follow the discussion of")
-        ? $$"""{"limitations":"The evidence rests on abstracts only [1].","implications":"Teams should add supervisor checks [1].","futureResearch":"Field trials of governance layers are needed [2].","conclusion":"{{Conclusion}}","answers":["{{Answer}}"]}"""
+        ? $$"""{"limitations":"The evidence rests on abstracts only [1].","implications":"Teams should add supervisor checks [1].","futureResearchPoints":[{"point":"Field trials of governance layers are needed [2].","population":"field","outcome":"needed"}],"conclusion":"{{Conclusion}}","answers":["{{Answer}}"]}"""
         : prompt.Contains("You are writing the Discussion section") // the discussion call writes the answer first (issue #446)
             ? $$"""{"answers":["{{Answer}}"],"text":"Recovery and audits complement each other [1, 2]."}"""
             : ReviewWriterTests.Respond(prompt);
@@ -52,7 +52,7 @@ public class ClosingSectionsTests : IDisposable
         // The front matter gets the same rating (issue #676).
         Assert.Contains(prompts, p => p.Contains("You are writing the title, abstract") && p.Contains("\nRQ1: low\n") && p.Contains("No answer is of high certainty, so the abstract states every general claim"));
         Assert.DoesNotContain("\"answers\"", prompt);
-        Assert.Contains("{\"limitations\":\"...\",\"implications\":\"...\",\"futureResearch\":\"...\",\"conclusion\":\"...\"}", prompt);
+        Assert.Contains("{\"limitations\":\"...\",\"implications\":\"...\",\"futureResearchPoints\":[{\"point\":\"...\",\"evidence\":\"...\",\"population\":\"...\",\"intervention\":\"\",\"comparison\":\"\",\"outcome\":\"...\",\"timeFrame\":\"\"}],\"conclusion\":\"...\"}", prompt);
 
         var report = System.Text.Json.JsonSerializer.Deserialize<PrismaReport>(File.ReadAllText(Path.Join(_root, runId.ToString("N"), "prisma-report.json")))!;
         Assert.Equal("The evidence rests on abstracts only [1].", report.EvidenceLimitationsItem);
