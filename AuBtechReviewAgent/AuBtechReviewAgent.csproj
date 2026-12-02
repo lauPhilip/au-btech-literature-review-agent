@@ -5,6 +5,8 @@
     <!-- Simply.com (IIS shared hosting): in-process hosting returned empty static files from the network share -->
     <AspNetCoreHostingModel>OutOfProcess</AspNetCoreHostingModel>
     <Nullable>enable</Nullable>
+    <!-- The exact package versions are on file in packages.lock.json; CI and the Dockerfile restore in locked mode. -->
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
     <ImplicitUsings>enable</ImplicitUsings>
     <BlazorDisableThrowNavigationException>true</BlazorDisableThrowNavigationException>
     <UserSecretsId>5292a10a-c6ef-49ff-853e-f9af5140575d</UserSecretsId>
