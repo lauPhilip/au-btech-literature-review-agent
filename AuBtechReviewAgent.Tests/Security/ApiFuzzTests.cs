@@ -27,6 +27,22 @@ public class ApiFuzzTests
         Assert.False(string.IsNullOrWhiteSpace(doc.RootElement.GetProperty("title").GetString()));
     }
 
+    /// <summary>
+    /// True when the call limit answered, as a problem. The limit counts every call of one key (the runs' own keys are in
+    /// most requests) before the route, the key check and the origin check run, so after a few hundred cases any request
+    /// may be answered 429 "Too many calls" instead of its own answer (#862). Nothing else is judged on such an answer.
+    /// </summary>
+    private static bool CallLimited(FsFuzz.ApiRequest request, ApiAnswer a)
+    {
+        if (a.Status != 429) return false;
+        AssertProblem(a);
+        using var doc = JsonDocument.Parse(a.Body);
+        if (doc.RootElement.GetProperty("title").GetString() != "Too many calls") return false;
+        // Every call comes from a new address, so only a key's counter can be full: a call with no key is never limited.
+        Assert.True(request.Headers.Any(h => string.Equals(h.Name, ApiEndpoints.MistralKeyHeader, StringComparison.OrdinalIgnoreCase)), "answered 429 to a call with no key");
+        return true;
+    }
+
     private static void AssertSafe(ApiFuzzTarget target, ApiAnswer a)
     {
         // A 5xx is a bug, but an unexpected exception must still be a problem answer, never the HTML error page (#855).
@@ -69,8 +85,11 @@ public class ApiFuzzTests
             var a = target.Send(request);
             if (a == null) return;
             AssertSafe(target, a);
+            if (CallLimited(request, a)) return;
             string path = target.Expand(request.Path);
-            if (path.StartsWith("/api/v1", StringComparison.Ordinal) && a.Status >= 400 && a.Body.Length > 0) AssertProblem(a);
+            // Judged by the path the server was asked for, not the one written: "..%2e" segments fold away on the client, and a
+            // request that lands on "/" is the site's own page, answered as HTML, not an API problem (#862).
+            if (a.SentPath.StartsWith("/api/v1", StringComparison.Ordinal) && a.Status >= 400 && a.Body.Length > 0) AssertProblem(a);
             if (!Canonical.IsMatch(path)) return;
             string template = Regex.Replace(path, "/[0-9a-f-]{36}", "/{id}");
             if (!operations.TryGetValue(request.Method + " " + template, out var declared)) return;
@@ -93,6 +112,7 @@ public class ApiFuzzTests
             var a = target.Send(Keyless(request));
             if (a == null) return;
             AssertSafe(target, a);
+            if (CallLimited(request, a)) return;
             Assert.True(a.Status is 400 or 401 or 415, $"answered {a.Status}: {a.Body}");
             AssertProblem(a);
         }, Cases, r => Keyless(r).ToString());
@@ -137,6 +157,7 @@ public class ApiFuzzTests
             if (a == null) return;
             AssertSafe(target, a);
             AssertProblem(a);
+            if (CallLimited(request, a)) return;
             bool exists = !target.Expand(request.Path).EndsWith(target.NoRun.ToString());
             string given = string.Join(",", NotOwn(request).Headers.Where(h => h.Name == ApiEndpoints.EditKeyHeader).Select(h => target.Expand(h.Value).Trim()).Where(v => v.Length > 0));
             int expected = !exists ? 404 : string.IsNullOrWhiteSpace(given) ? 401 : 403;
@@ -174,6 +195,7 @@ public class ApiFuzzTests
             var a = target.Send(request);
             if (a == null) return;
             AssertSafe(target, a);
+            if (CallLimited(request, a)) return;
             bool own = origins.Count == 1 && origins[0].TrimEnd('/').Equals("http://localhost", StringComparison.OrdinalIgnoreCase);
             if (origins.Count == 0 || own) Assert.True(a.Status != 403, $"answered 403: {a.Body}");
             else
