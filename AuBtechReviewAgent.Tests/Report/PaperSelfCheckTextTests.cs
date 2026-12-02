@@ -58,14 +58,14 @@ public class PaperSelfCheckTextTests
     }
 
     [Fact]
-    public void TheWholeCheckRunsElevenChecksInOrderAndCountsThem()
+    public void TheWholeCheckRunsTwelveChecksInOrderAndCountsThem()
     {
         var file = PaperSelfCheck.Run(SelfCheckPaper.Input(), new DateTime(2026, 11, 25, 17, 18, 0, DateTimeKind.Utc));
 
-        Assert.Equal(new[] { "numbers", "answers", "parts", "citation-load", "figures", "coverage", "citation-check", "references", "terms", "readability", "synthesis" },
+        Assert.Equal(new[] { "numbers", "answers", "parts", "citation-load", "figures", "coverage", "citation-check", "references", "terms", "readability", "synthesis", "claim-strength" },
             file.Checks.Select(c => c.Id));
-        Assert.Equal(Enumerable.Range(1, 11), file.Checks.Select(c => c.Number));
-        Assert.Equal(11, file.Passed + file.Notes + file.Faults);
+        Assert.Equal(Enumerable.Range(1, 12), file.Checks.Select(c => c.Number));
+        Assert.Equal(12, file.Passed + file.Notes + file.Faults);
         Assert.Equal("2026-11-25 17:18:00 UTC", file.CheckedUtc);
         Assert.All(file.Checks, c => Assert.False(string.IsNullOrWhiteSpace(c.Summary), c.Id));
     }

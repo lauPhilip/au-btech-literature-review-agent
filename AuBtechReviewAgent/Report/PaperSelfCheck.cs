@@ -169,7 +169,7 @@ public static partial class PaperSelfCheck
     {
         var checks = new List<Func<PaperCheckInput, PaperCheck>>
         {
-            NumbersCheck, AnswersCheck, PartsCheck, CitationLoadCheck, FiguresCheck, CoverageCheck, CitationCheckCheck, ReferencesCheck, TermsCheck, ReadabilityCheck, SynthesisCheck,
+            NumbersCheck, AnswersCheck, PartsCheck, CitationLoadCheck, FiguresCheck, CoverageCheck, CitationCheckCheck, ReferencesCheck, TermsCheck, ReadabilityCheck, SynthesisCheck, ClaimStrengthCheck,
         };
         var results = checks.Select((check, i) =>
         {
