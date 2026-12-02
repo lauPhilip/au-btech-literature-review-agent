@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- A client for a site's SERVER, never for a browser or an app on a user's device: every call carries the caller's own
+       Mistral key, and the API has no CORS on purpose. The version comes from the release tag when the package is packed:
+       dotnet pack -p:Version=1.2.3 (release.yml does it). -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <!-- The records name each field as the API does; a comment on every one would only repeat the name. -->
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+    <Version>0.0.0-local</Version>
+    <PackageId>TraceableAI.Client</PackageId>
+    <Description>A server-side client for the TraceableAI API (/api/v1): start a systematic literature review with your own Mistral key, follow it, and read the report, the evidence and the citation checks.</Description>
+    <Authors>Philip Lau</Authors>
+    <Company>BTECH, Aarhus University</Company>
+    <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
+    <PackageTags>traceableai;literature-review;prisma;api-client</PackageTags>
+    <RepositoryUrl>https://github.com/lauPhilip/au-btech-literature-review-agent</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageProjectUrl>https://au-btech-literature-review-agent.dk/docs/api</PackageProjectUrl>
+  </PropertyGroup>
+
+</Project>
