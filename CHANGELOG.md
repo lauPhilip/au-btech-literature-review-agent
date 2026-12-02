@@ -65,6 +65,8 @@ The Decision log on a systematic paper now downloads the run's full ledger as JS
 - **A theme that walks through its studies**: kept as written ⇒ sent back once to lead with the finding across the studies, then the studies that support, qualify or contradict it
 - A theme that still lists after the send-back is kept, and its writing notes say so. The multivocal review's themes get the same rule.
 - **Self-check**: ten checks ⇒ eleven. The new note, "Synthesis across studies", counts the themes that only list.
+- **Strong verbs under low certainty**: allowed ⇒ an answer or conclusion rated low certainty that says "shows" or "proves" is sent back once
+- A sentence that cites only surveys, interviews or case studies and says "leads to" or "improves" is sent back once, to say "was associated with" instead.
 
 #### Discussion
 
