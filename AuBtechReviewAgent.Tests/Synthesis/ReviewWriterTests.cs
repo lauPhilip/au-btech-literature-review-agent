@@ -30,6 +30,7 @@ public class ReviewWriterTests : IDisposable
         "You are writing one subsection of the Results",
         "You are revising one theme subsection",
         "You are writing the Discussion section",
+        "You are writing the sections that follow the discussion of",
         "strict but constructive peer reviewer",
         "You are the author revising one section",
         "You are writing the title, abstract, rationale and objectives",
