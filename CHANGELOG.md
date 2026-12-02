@@ -184,6 +184,7 @@ The Decision log on a systematic paper now downloads the run's full ledger as JS
 - **New API calls**: none ⇒ `/evidence` (each study's values with their quotes) and `/citations` (each cited sentence with its verdict and quote)
 - **New MCP tools**: five ⇒ seven, with `get_review_evidence` and `explain_sentence`, which takes one sentence of the report and gives its citations
 - Every MCP tool now has an output schema and gives structured results, so an assistant can rely on the field names.
+- **Check before you start**: none ⇒ `POST /reviews/plan` and the MCP tool `plan_literature_review` show the protocol, strings, databases and keys a start would use, with nothing started
 
 #### Running more than one instance
 
@@ -231,6 +232,7 @@ The Decision log on a systematic paper now downloads the run's full ledger as JS
 
 ### 🐛 Bug fixes
 
+- Fixed a bug where the API's answer to too many calls could be kept by a cache.
 - Fixed a bug where an API cancel that sent the edit key header twice, both times blank, could be told the key was wrong instead of missing.
 - Fixed a bug where a deleted run's download, a mistyped address or another error showed a blank page in the browser. Every error now has its own page that says what happened and where to go next.
 - Fixed a bug where hidden characters could stay in text sent to the model: a zero-width joiner next to a plain letter, or a tag character that formed again once the characters around it were removed.
