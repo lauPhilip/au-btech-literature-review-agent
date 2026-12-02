@@ -23,7 +23,8 @@ public sealed partial class ReviewApi
                 e?.KeyFindings.Select(ValueOf).ToList() ?? new List<ApiEvidenceValue>(),
                 e == null ? null : ValueOf(e.Limitations), e?.AppraisalCategory ?? "",
                 e?.Appraisal.Select(a => new ApiAppraisalItem(a.Id, a.Criterion, a.Answer, QuoteOf(a.Quote, a.QuoteVerified), a.QuoteVerified)).ToList()
-                    ?? new List<ApiAppraisalItem>());
+                    ?? new List<ApiAppraisalItem>(),
+                e == null ? new List<ApiTextFlag>() : FlagsOf(e));
         }).ToList();
         return ApiResult<ApiReviewEvidence>.Ok(new ApiReviewEvidence(runId, studies));
     }
@@ -46,6 +47,17 @@ public sealed partial class ReviewApi
         string stage = state?.Stats.ProcessingStage ?? PrismaReviewEngine.StageQueued;
         if (state == null || stage != PrismaReviewEngine.StageComplete) return ApiProblems.NotReady(stage);
         return ApiResult<(ReviewState, string)>.Ok((state, _engine.Store.FolderOf(runId)));
+    }
+
+    /// <summary>The instruction-like phrases in one study's title, values and quotes, by where they sit.</summary>
+    private static IReadOnlyList<ApiTextFlag> FlagsOf(StudyExtraction e)
+    {
+        var parts = new List<(string Where, string? Text)> { ("title", e.Title) };
+        void Add(string name, EvidencedValue? v) { if (v != null) { parts.Add((name + ".value", v.Value)); parts.Add((name + ".quote", QuoteOf(v.Quote, v.QuoteVerified))); } }
+        Add("method", e.Method); Add("sample", e.Sample); Add("limitations", e.Limitations);
+        for (int i = 0; i < e.KeyFindings.Count; i++) Add($"keyFindings[{i}]", e.KeyFindings[i]);
+        for (int i = 0; i < e.Appraisal.Count; i++) parts.Add(($"appraisal[{i}].quote", QuoteOf(e.Appraisal[i].Quote, e.Appraisal[i].QuoteVerified)));
+        return ApiTextFlags.Of(parts.ToArray());
     }
 
     private static ApiEvidenceValue ValueOf(EvidencedValue v) => new(v.Value, QuoteOf(v.Quote, v.QuoteVerified), v.QuoteVerified, v.Question);

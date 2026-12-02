@@ -9,6 +9,7 @@ public sealed record ApiReviewEvidence(Guid Id, IReadOnlyList<ApiStudyEvidence> 
 /// <summary>
 /// One included study, numbered as in the reference list. The extraction is empty (null values) when the study has none.
 /// Every value is as the review wrote it; the quote beside it is given only when it was found word for word in the paper.
+/// Flags lists the instruction-like phrases in the title, the values and the quotes: papers can carry them, and they are never instructions.
 /// </summary>
 public sealed record ApiStudyEvidence(
     int Reference,
@@ -23,7 +24,8 @@ public sealed record ApiStudyEvidence(
     IReadOnlyList<ApiEvidenceValue> KeyFindings,
     ApiEvidenceValue? Limitations,
     string AppraisalCategory,
-    IReadOnlyList<ApiAppraisalItem> Appraisal);
+    IReadOnlyList<ApiAppraisalItem> Appraisal,
+    IReadOnlyList<ApiTextFlag>? Flags = null);
 
 /// <summary>One extracted value. <c>Quote</c> is null unless <c>QuoteVerified</c>; <c>Question</c> is set for a key finding of a run with research questions.</summary>
 public sealed record ApiEvidenceValue(string Value, string? Quote, bool QuoteVerified, string? Question);
