@@ -15,21 +15,21 @@ public sealed class MySqlLimitStore(SharedDatabase database) : ILimitStore
     public int Count(string bucket, DateTime since)
     {
         using var connection = database.Open();
-        using var command = Command(connection, "SELECT COUNT(*) FROM limit_events WHERE bucket = @b AND `at` > @since", ("b", bucket), ("since", Utc(since)));
+        using var command = SharedDatabase.Command(connection, "SELECT COUNT(*) FROM limit_events WHERE bucket = @b AND `at` > @since", ("b", bucket), ("since", SharedDatabase.Utc(since)));
         return Convert.ToInt32(command.ExecuteScalar(), CultureInfo.InvariantCulture);
     }
 
     public DateTime? Oldest(string bucket, DateTime since)
     {
         using var connection = database.Open();
-        using var command = Command(connection, "SELECT MIN(`at`) FROM limit_events WHERE bucket = @b AND `at` > @since", ("b", bucket), ("since", Utc(since)));
+        using var command = SharedDatabase.Command(connection, "SELECT MIN(`at`) FROM limit_events WHERE bucket = @b AND `at` > @since", ("b", bucket), ("since", SharedDatabase.Utc(since)));
         return command.ExecuteScalar() is DateTime found ? DateTime.SpecifyKind(found, DateTimeKind.Utc) : null;
     }
 
     public void Add(string bucket, DateTime at)
     {
         using var connection = database.Open();
-        using var command = Command(connection, "INSERT INTO limit_events (bucket, `at`) VALUES (@b, @at)", ("b", bucket), ("at", Utc(at)));
+        using var command = SharedDatabase.Command(connection, "INSERT INTO limit_events (bucket, `at`) VALUES (@b, @at)", ("b", bucket), ("at", SharedDatabase.Utc(at)));
         command.ExecuteNonQuery();
     }
 
@@ -42,14 +42,14 @@ public sealed class MySqlLimitStore(SharedDatabase database) : ILimitStore
         if (limit <= 0) return false;
         using var connection = database.Open();
         using var transaction = connection.BeginTransaction(IsolationLevel.ReadCommitted);
-        using (var gate = Command(connection, "INSERT INTO limit_counters (bucket, `count`, window_start) VALUES (@b, 0, @at) ON DUPLICATE KEY UPDATE `count` = `count`", ("b", "gate:" + bucket), ("at", Utc(at))))
+        using (var gate = SharedDatabase.Command(connection, "INSERT INTO limit_counters (bucket, `count`, window_start) VALUES (@b, 0, @at) ON DUPLICATE KEY UPDATE `count` = `count`", ("b", "gate:" + bucket), ("at", SharedDatabase.Utc(at))))
         {
             gate.Transaction = transaction;
             gate.ExecuteNonQuery(); // takes the row lock that holds other instances back until commit
         }
-        using var insert = Command(connection,
+        using var insert = SharedDatabase.Command(connection,
             "INSERT INTO limit_events (bucket, `at`) SELECT @b, @at FROM DUAL WHERE (SELECT COUNT(*) FROM limit_events WHERE bucket = @b AND `at` > @since) < @limit",
-            ("b", bucket), ("at", Utc(at)), ("since", Utc(since)), ("limit", limit));
+            ("b", bucket), ("at", SharedDatabase.Utc(at)), ("since", SharedDatabase.Utc(since)), ("limit", limit));
         insert.Transaction = transaction;
         bool added = insert.ExecuteNonQuery() == 1;
         transaction.Commit();
@@ -59,7 +59,7 @@ public sealed class MySqlLimitStore(SharedDatabase database) : ILimitStore
     public bool Remove(string bucket, DateTime at)
     {
         using var connection = database.Open();
-        using var command = Command(connection, "DELETE FROM limit_events WHERE bucket = @b AND `at` = @at LIMIT 1", ("b", bucket), ("at", Utc(at)));
+        using var command = SharedDatabase.Command(connection, "DELETE FROM limit_events WHERE bucket = @b AND `at` = @at LIMIT 1", ("b", bucket), ("at", SharedDatabase.Utc(at)));
         return command.ExecuteNonQuery() == 1;
     }
 
@@ -68,14 +68,14 @@ public sealed class MySqlLimitStore(SharedDatabase database) : ILimitStore
         using var connection = database.Open();
         using var transaction = connection.BeginTransaction(IsolationLevel.ReadCommitted);
         // Assignments run left to right, so `count` still sees the old window_start when it decides whether to start again at 1.
-        using (var upsert = Command(connection,
+        using (var upsert = SharedDatabase.Command(connection,
             "INSERT INTO limit_counters (bucket, `count`, window_start) VALUES (@b, 1, @w) ON DUPLICATE KEY UPDATE `count` = IF(window_start = @w, `count` + 1, 1), window_start = @w",
-            ("b", bucket), ("w", Utc(windowStart))))
+            ("b", bucket), ("w", SharedDatabase.Utc(windowStart))))
         {
             upsert.Transaction = transaction;
             upsert.ExecuteNonQuery();
         }
-        using var read = Command(connection, "SELECT `count` FROM limit_counters WHERE bucket = @b", ("b", bucket));
+        using var read = SharedDatabase.Command(connection, "SELECT `count` FROM limit_counters WHERE bucket = @b", ("b", bucket));
         read.Transaction = transaction;
         int count = Convert.ToInt32(read.ExecuteScalar(), CultureInfo.InvariantCulture);
         transaction.Commit();
@@ -85,19 +85,9 @@ public sealed class MySqlLimitStore(SharedDatabase database) : ILimitStore
     public void Purge(DateTime before)
     {
         using var connection = database.Open();
-        using var events = Command(connection, "DELETE FROM limit_events WHERE `at` <= @before", ("before", Utc(before)));
+        using var events = SharedDatabase.Command(connection, "DELETE FROM limit_events WHERE `at` <= @before", ("before", SharedDatabase.Utc(before)));
         events.ExecuteNonQuery();
-        using var counters = Command(connection, "DELETE FROM limit_counters WHERE window_start <= @before", ("before", Utc(before)));
+        using var counters = SharedDatabase.Command(connection, "DELETE FROM limit_counters WHERE window_start <= @before", ("before", SharedDatabase.Utc(before)));
         counters.ExecuteNonQuery();
-    }
-
-    private static DateTime Utc(DateTime time) => time.Kind == DateTimeKind.Local ? time.ToUniversalTime() : DateTime.SpecifyKind(time, DateTimeKind.Utc);
-
-    private static MySqlCommand Command(MySqlConnection connection, string sql, params (string Name, object Value)[] parameters)
-    {
-        var command = connection.CreateCommand();
-        command.CommandText = sql;
-        foreach (var (name, value) in parameters) command.Parameters.AddWithValue(name, value);
-        return command;
     }
 }

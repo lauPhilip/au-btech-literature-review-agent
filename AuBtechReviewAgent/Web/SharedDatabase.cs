@@ -22,7 +22,7 @@ public sealed class SharedDatabase(string connectionString) : IDisposable
     public static readonly Version MinMySql = new(8, 0);
     public static readonly Version MinMariaDb = new(10, 6);
 
-    private readonly Lazy<MySqlDataSource> _source = new(() => new MySqlDataSource(connectionString));
+    private readonly Lazy<MySqlDataSource> _source = new(() => new MySqlDataSource(Normalised(connectionString)));
     private readonly object _gate = new();
     private bool _ready;
 
@@ -35,6 +35,25 @@ public sealed class SharedDatabase(string connectionString) : IDisposable
     {
         if (FromConfiguration(configuration) is { } connection) services.TryAddSingleton(new SharedDatabase(connection));
         return services;
+    }
+
+    /// <summary>Counts matched rows, not changed ones, so "did this update find the run" has the same answer whatever the string says.</summary>
+    private static string Normalised(string connectionString) =>
+        new MySqlConnectionStringBuilder(connectionString) { UseAffectedRows = false }.ConnectionString;
+
+    /// <summary>The time as UTC, cut to whole milliseconds: the columns are DATETIME(3), so a time the app made and the same time read back are equal.</summary>
+    public static DateTime Utc(DateTime time)
+    {
+        var utc = time.Kind == DateTimeKind.Local ? time.ToUniversalTime() : DateTime.SpecifyKind(time, DateTimeKind.Utc);
+        return new DateTime(utc.Ticks - utc.Ticks % TimeSpan.TicksPerMillisecond, DateTimeKind.Utc);
+    }
+
+    public static MySqlCommand Command(MySqlConnection connection, string sql, params (string Name, object Value)[] parameters)
+    {
+        var command = connection.CreateCommand();
+        command.CommandText = sql;
+        foreach (var (name, value) in parameters) command.Parameters.AddWithValue(name, value);
+        return command;
     }
 
     /// <summary>An open connection, with the tables created on first use.</summary>
@@ -103,6 +122,8 @@ public static class SharedSchema
     [
         "CREATE TABLE IF NOT EXISTS data_protection_keys (id VARCHAR(190) NOT NULL PRIMARY KEY, xml MEDIUMTEXT NOT NULL, created DATETIME(3) NOT NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
         "CREATE TABLE IF NOT EXISTS limit_events (id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY, bucket VARCHAR(96) NOT NULL, `at` DATETIME(3) NOT NULL, INDEX ix_limit_events_bucket (bucket, `at`)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
+        "CREATE TABLE IF NOT EXISTS runs (id CHAR(32) NOT NULL PRIMARY KEY, instance_id VARCHAR(64) NOT NULL, created DATETIME(3) NOT NULL, heartbeat DATETIME(3) NOT NULL, cancel_reason VARCHAR(400) NULL, INDEX ix_runs_instance (instance_id), INDEX ix_runs_heartbeat (heartbeat)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
+        "CREATE TABLE IF NOT EXISTS run_queue (run_id CHAR(32) NOT NULL PRIMARY KEY, seq BIGINT NOT NULL AUTO_INCREMENT, client_hmac VARCHAR(96) NOT NULL, instance_id VARCHAR(64) NOT NULL, enqueued DATETIME(3) NOT NULL, claimed_by VARCHAR(64) NULL, claimed_at DATETIME(3) NULL, UNIQUE KEY uq_run_queue_seq (seq), INDEX ix_run_queue_client (client_hmac), INDEX ix_run_queue_claimed (claimed_by)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
         "CREATE TABLE IF NOT EXISTS limit_counters (bucket VARCHAR(96) NOT NULL PRIMARY KEY, `count` INT NOT NULL, window_start DATETIME(3) NOT NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
     ];
 }
