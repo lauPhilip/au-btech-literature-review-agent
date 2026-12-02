@@ -151,6 +151,14 @@ public class Amstar2ChecklistTests
     }
 
     [Fact]
+    public void TheTableNoteSaysInOneSentenceWhyThereIsNoOverallRating()
+    {
+        string tex = Amstar2Checklist.Latex(Amstar2Checklist.Rows(Full), Full, "tab:A.9", PaperLatex.Escape);
+        string sentence = "The tool gives no overall confidence rating: AMSTAR 2's authors advise against a score, and the tool does not judge its own review.";
+        Assert.Equal(1, System.Text.RegularExpressions.Regex.Matches(tex, System.Text.RegularExpressions.Regex.Escape(sentence)).Count);
+    }
+
+    [Fact]
     public void TheTableIsLatexWithBothReferencesAndTheCriticalDomainsMarked()
     {
         string tex = Amstar2Checklist.Latex(Amstar2Checklist.Rows(Full), Full, "tab:A.9", PaperLatex.Escape).Replace(@"\allowbreak{}", "");
@@ -175,5 +183,39 @@ public class Amstar2ChecklistTests
         Assert.Equal((2, 1, 4, 1), (f.ScreenedRecords, f.RecordsWithReason, f.HumanReviewed, f.HumanOverrides));
         Assert.Equal(0.5, f.ScreeningKappa);
         Assert.False(AmstarFacts.From(new ReviewState(), 0, true, false, false, null, null, null).HasProtocol);
+    }
+
+    [Theory]
+    [InlineData(false, true, "No: the run holds no research question")]
+    [InlineData(true, false, "No: the run holds no inclusion criteria")]
+    [InlineData(false, false, "No: the run holds no research question and no inclusion criteria")]
+    public void ItemOneNamesWhichOfTheTwoPartsIsMissing(bool questions, bool criteria, string expected)
+    {
+        var row = Row(Full with { HasQuestions = questions, HasCriteria = criteria }, "1");
+        Assert.Equal(expected, Amstar2Checklist.StatusText(row));
+        Assert.DoesNotContain(" or ", row.Reason);
+    }
+
+    [Theory]
+    [InlineData(0, "Table A.5", "No: no database was searched")]
+    [InlineData(1, "Table A.5", "No: only 1 database was searched")]
+    [InlineData(1, null, "No: only 1 database was searched and no search table was written")]
+    [InlineData(0, null, "No: no database was searched and no search table was written")]
+    [InlineData(3, null, "No: no search table was written")]
+    public void ItemFourNamesWhichCauseIsTrue(int databases, string? table, string expected)
+    {
+        var row = Row(Full with { Databases = databases, SearchTable = table }, "4");
+        Assert.Equal(expected, Amstar2Checklist.StatusText(row));
+        Assert.DoesNotContain(" or ", row.Reason);
+    }
+
+    [Fact]
+    public void NoReasonOffersTwoCausesJoinedByOrWhateverTheRun()
+    {
+        var runs = new[] { Full, Full with { HasQuestions = false }, Full with { HasCriteria = false, HasProtocol = false }, Full with { Databases = 1, SearchTable = null },
+            Full with { Included = 0 }, Full with { Extracted = 0, Appraised = 0, HasCertainty = false, ScreenedRecords = 0, FundingDeclared = false } };
+        foreach (var facts in runs)
+            foreach (var row in Amstar2Checklist.Rows(facts).Where(r => r.Status == AmstarStatus.No))
+                Assert.DoesNotMatch(@"(?:^|, | )or no ", row.Reason);
     }
 }

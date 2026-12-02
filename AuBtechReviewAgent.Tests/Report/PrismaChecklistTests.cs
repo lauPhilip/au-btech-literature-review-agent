@@ -49,6 +49,17 @@ public class PrismaChecklistTests
     }
 
     [Fact]
+    public void Item13dPointsToTheSwimSubsectionAsWellAsToTheSynthesisMethods()
+    {
+        var row = Row(PrismaChecklist.Rows(Full()), "13d");
+
+        Assert.Equal("Synthesis Methods (Methodology), Synthesis Reporting to SWiM (Methodology), " + MethodsSectionWriter.NotAssessedHeading + " (Methodology)", row.Where);
+        Assert.Equal(ChecklistStatus.Reported, row.Status);
+        var none = Row(PrismaChecklist.Rows(Full() with { HasSynthesisMethods = false }), "13d");
+        Assert.DoesNotContain("SWiM", none.Where); // a run with no synthesis has no SWiM subsection to point to
+    }
+
+    [Fact]
     public void AFullRunNamesItsSectionsAndTables()
     {
         var rows = PrismaChecklist.Rows(Full());
