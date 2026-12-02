@@ -123,6 +123,11 @@
  * spinners, use rounded-full.
  */
 @layer components {
+    /* The frame of every page (AppLayout, LandingLayout; issues #873, #867): one screen tall, the header and footer stay
+       put and only the content area scrolls, never sideways. It is the containing block of its absolute parts (a hidden
+       tooltip) so they cannot make the window scroll. Under 420 px tall the frame is released (WCAG 1.4.10, see below). */
+    .ui-frame { @apply flex h-dvh w-full flex-col overflow-hidden bg-soft font-sans text-ink; }
+    .ui-frame-main { @apply relative min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain; }
     .ui-container { @apply max-w-6xl mx-auto px-4 sm:px-6; }
     .ui-eyebrow { @apply text-xs font-semibold uppercase tracking-[0.14em] text-heading; }
     .ui-h1 { @apply font-display text-4xl sm:text-5xl font-semibold tracking-tight text-heading leading-[1.08]; }
@@ -143,10 +148,10 @@
     .ui-label { @apply block text-sm font-medium text-ink mb-1; }
     /* A term with a plain-language explanation on hover and keyboard focus (Components/Layout/Term.razor). */
     .ui-term { @apply relative inline cursor-help underline decoration-dotted decoration-muted underline-offset-2; }
-    .ui-term-tip { @apply invisible opacity-0 absolute left-0 bottom-full z-50 w-64 max-w-[80vw] bg-gray-900 bg-clip-padding border-b-[6px] border-transparent text-white text-xs font-normal normal-case tracking-normal leading-snug text-left px-3 py-2 shadow-lift transition-opacity; }
+    .ui-term-tip { @apply invisible opacity-0 absolute left-0 bottom-full z-50 w-64 max-w-[80vw] max-sm:fixed max-sm:inset-x-4 max-sm:bottom-4 max-sm:w-auto max-sm:max-w-none bg-gray-900 bg-clip-padding border-b-[6px] border-transparent text-white text-xs font-normal normal-case tracking-normal leading-snug text-left px-3 py-2 shadow-lift transition-opacity; }
     /* 16 px to look at, 24 px to hit (WCAG 2.5.8): the ::after box widens the target without moving the text. */
     .ui-term-icon { @apply no-underline inline-flex items-center justify-center w-4 h-4 ml-1 align-text-top rounded-full border border-line-field text-[10px] font-semibold text-muted hover:border-heading hover:text-heading after:absolute after:-inset-1 after:content-['']; }
-    .ui-term-tip-below { @apply bottom-auto top-full border-b-0 border-t-[6px]; }
+    .ui-term-tip-below { @apply bottom-auto top-full border-b-0 border-t-[6px] max-sm:top-auto max-sm:bottom-4; }
     .ui-term:hover .ui-term-tip, .ui-term:focus .ui-term-tip, .ui-term:focus-within .ui-term-tip { @apply visible opacity-100; }
     .ui-term.ui-term-dismissed .ui-term-tip { @apply invisible opacity-0; }
     .ui-skip { @apply sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[200] focus:bg-page focus:text-heading focus:px-4 focus:py-2 focus:font-semibold focus:shadow-lift; }
@@ -185,12 +190,12 @@
     .ui-live-text { @apply min-w-0 break-words; }
     .ui-live-count { @apply font-mono text-xs text-muted max-sm:hidden; }
 }
-@media (prefers-reduced-motion: no-preference) {
-    .ui-live-dot:not(.ui-live-dot-wait) { animation: tai-live-pulse 1.8s ease-in-out infinite; }
-    .ui-live-text { animation: tai-live-in 0.3s ease-out; }
-}
+@media (prefers-reduced-motion: no-preference) { .ui-live-dot:not(.ui-live-dot-wait) { animation: tai-live-pulse 1.8s ease-in-out infinite; } .ui-live-text { animation: tai-live-in 0.3s ease-out; } }
 @keyframes tai-live-pulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.35; transform: scale(0.75); } }
 @keyframes tai-live-in { from { opacity: 0; transform: translateY(2px); } to { opacity: 1; transform: none; } }
+
+@media (max-width: 639.98px) { .ui-frame-main { scrollbar-width: none; } .ui-frame-main::-webkit-scrollbar { display: none; } }
+@media (max-height: 419.98px) { .ui-frame { overflow-x: hidden; overflow-y: auto; } .ui-frame-main { flex: none; overflow: visible; } }
 
 /* Landing page: the looping citation example (Components/Landing/CitationLoop.razor). Three citations take a
    third of the 12.6 s cycle each: 1.1 s "checking" (to 8.7 %), then the verdict until a third. Every moving part
@@ -219,10 +224,7 @@
     .tai-loop:not([data-state="playing"]) .tai-loop-when-playing { display: none; }
 }
 
-@keyframes tai-loop-check {
-    0%, 8% { opacity: 1; }
-    9.5%, 100% { opacity: 0; }
-}
+@keyframes tai-loop-check { 0%, 8% { opacity: 1; } 9.5%, 100% { opacity: 0; } }
 @keyframes tai-loop-verdict {
     0%, 8% { opacity: 0; transform: translateY(4px); }
     9.5%, 31.5% { opacity: 1; transform: none; }
@@ -233,10 +235,7 @@
     9.5%, 31.5% { background-color: rgb(var(--loop-fill)); color: rgb(var(--loop-ink)); box-shadow: inset 0 0 0 1px rgb(var(--loop-edge)); }
     33.3%, 100% { background-color: transparent; color: rgb(var(--navy)); box-shadow: inset 0 0 0 1px transparent; }
 }
-@keyframes tai-loop-dot {
-    0%, 31.5% { background-color: rgb(var(--navy)); }
-    33.3%, 100% { background-color: rgb(var(--field-border)); }
-}
+@keyframes tai-loop-dot { 0%, 31.5% { background-color: rgb(var(--navy)); } 33.3%, 100% { background-color: rgb(var(--field-border)); } }
 
 /* The reconnect banner (Components/Layout/ReconnectModal.razor). Blazor sets one state class on the dialog;
    each text and button says in which states it shows. */
@@ -273,9 +272,7 @@
 #components-reconnect-modal.components-reconnect-resume-failed .reconnect-spinner { animation: none; border-color: #B45309; }
 @keyframes reconnect-spin { to { transform: rotate(360deg); } }
 @keyframes reconnect-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-@media (prefers-reduced-motion: reduce) {
-    .reconnect-spinner, #components-reconnect-modal[open] { animation: none; }
-}
+@media (prefers-reduced-motion: reduce) { .reconnect-spinner, #components-reconnect-modal[open] { animation: none; } }
 
 /* Printing (Review Output: "Print or save as PDF"). The app's frame scrolls inside a fixed-height window on
    screen; on paper everything has to flow over pages, so heights and overflow are released, and tables,
