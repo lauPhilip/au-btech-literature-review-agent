@@ -2,21 +2,22 @@
    Model card, Privacy, Verify an archive, Glossary, Accessibility) with GitHub; on phones only About, Example reports,
    Privacy and Accessibility (the header already carries the name), so it stays one line at 390 px (issues #244, #639). Privacy and Accessibility are on every page, as on a
    public body's site (issues #543, #544); GitHub is one click away on About.
-   The landing page (Landing="true") names the department and OSSYM 2026, with Metrics, Example reports, Privacy, Accessibility, Docs and GitHub. *@
+   The landing page (Landing="true") names the department and OSSYM 2026, with Metrics, Example reports, Privacy, Accessibility, Docs and GitHub;
+   on phones, as on the app pages, only Example reports, Privacy and Accessibility, so the footer stays one line and the content keeps the room. *@
 
 <footer class="shrink-0 border-t border-line bg-page text-sm text-muted print:hidden">
     <div class="mx-auto flex w-full max-w-[1600px] flex-wrap items-center justify-between gap-x-6 gap-y-1 px-[clamp(16px,3vw,40px)] py-1">
         @if (Landing)
         {
-            <p class="py-2">@AuBtechReviewAgent.SiteSeo.Organisation · OSSYM 2026</p>
+            <p class="py-2 max-sm:hidden">@AuBtechReviewAgent.SiteSeo.Organisation · OSSYM 2026</p>
             <nav aria-label="Project">
                 <ul class="-mx-2 flex flex-wrap items-center">
-                    <li><a href="/metrics" class="@LinkClass">Metrics</a></li>
+                    <li class="hidden sm:block"><a href="/metrics" class="@LinkClass">Metrics</a></li>
                     <li><a href="/gallery" class="@LinkClass">Example reports</a></li>
                     <li><a href="/privacy" class="@LinkClass">Privacy</a></li>
                     <li><a href="/accessibility" class="@LinkClass">Accessibility</a></li>
-                    <li><a href="@($"{AuBtechReviewAgent.SiteSeo.RepositoryUrl}/blob/master/docs/wiki/README.md")" class="@LinkClass">Docs</a></li>
-                    <li><a href="@AuBtechReviewAgent.SiteSeo.RepositoryUrl" class="@LinkClass">GitHub</a></li>
+                    <li class="hidden sm:block"><a href="@($"{AuBtechReviewAgent.SiteSeo.RepositoryUrl}/blob/master/docs/wiki/README.md")" class="@LinkClass">Docs</a></li>
+                    <li class="hidden sm:block"><a href="@AuBtechReviewAgent.SiteSeo.RepositoryUrl" class="@LinkClass">GitHub</a></li>
                 </ul>
             </nav>
         }
@@ -43,5 +44,5 @@
     /// <summary>The landing page's footer instead of the slim one of the app pages.</summary>
     [Parameter] public bool Landing { get; set; }
 
-    private const string LinkClass = "inline-flex min-h-11 items-center px-2 underline-offset-4 hover:text-heading hover:underline";
+    private const string LinkClass = "inline-flex min-h-11 items-center px-2 max-[360px]:px-1 underline-offset-4 hover:text-heading hover:underline";
 }
