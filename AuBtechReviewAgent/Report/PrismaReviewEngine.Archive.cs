@@ -129,7 +129,7 @@ public partial class PrismaReviewEngine
 
         string title = (report.TitleItem ?? "Systematic Review Manuscript").Replace("[Source Context Anchor 1]", "").Trim();
         // Before the PRISMA 2020 checklist, which ends the paper: what RAISE expects of evidence synthesists, and the PRISMA-S
-        // checklist for the search, each against where this paper reports it.
+        // checklist for the search, each against where this paper reports it, then the review's own appraisal against AMSTAR 2 and ROBIS.
         int nextTable = int.Parse(appendixTables.Next[2..]);
         if (state != null)
         {
@@ -137,6 +137,9 @@ public partial class PrismaReviewEngine
                 !string.IsNullOrWhiteSpace(report.ReviewLimitationsItem))), $"tab:A.{nextTable++}", EscapeLatexText);
             appendixLatex += PrismaSChecklist.Latex(PrismaSChecklist.Rows(PrismaSFacts.From(state, appendixTables.Search, appendixTables.Counts, appendixTables.Seed)),
                 $"tab:A.{nextTable++}", EscapeLatexText);
+            var amstarFacts = AmstarFacts.From(state, records.Count, !string.IsNullOrWhiteSpace(report.ProtocolItem), certainty != null,
+                PaperDeclarations.Funding(report.SupportItem) != PaperDeclarations.ToComplete, appendixTables.Search, appendixTables.Extraction, appendixTables.Appraisal);
+            appendixLatex += Amstar2Checklist.Latex(Amstar2Checklist.Rows(amstarFacts), amstarFacts, $"tab:A.{nextTable++}", EscapeLatexText);
         }
         // The paper ends with the PRISMA 2020 checklist, written in code from what this paper holds.
         appendixLatex += PrismaChecklist.Latex(PrismaChecklist.Rows(new PrismaChecklistFacts

@@ -260,7 +260,7 @@ public partial class PrismaReviewEngine
             EvidenceLimitationsItem = closing == null ? "" : textOf["evidenceLimitationsItem"],
             ReviewLimitationsItem = (MethodsSectionWriter.ReviewProcessLimitations(finalState, Llm.DisplayNameFor("screening"), Llm.DisplayName,
                 Llm.DisplayNameFor(LlmOptions.SecondScreeningStage)) + " " +
-                SearchAdequacy.LimitationSentence(finalState)).Trim(),
+                SearchAdequacy.LimitationSentence(finalState).Trim() + " " + Amstar2Checklist.Weaknesses(finalState)).Trim(),
             ImplicationsItem = closing == null ? "" : textOf["implicationsItem"],
             FutureResearchItem = closing == null ? "" : textOf["futureResearchItem"],
             ConclusionItem = closing == null ? ClosingUnwrittenText(run.UseThematic && thematic?.Evidence != null, run.Answers != null, run.AnswersFromEvidence) : textOf["conclusionItem"],
