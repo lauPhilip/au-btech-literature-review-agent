@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Microsoft.AspNetCore.Http;
 
 namespace AuBtechReviewAgent;
@@ -11,7 +12,11 @@ namespace AuBtechReviewAgent;
 /// </summary>
 public static class SecurityHeaders
 {
-    public static string ContentSecurityPolicy(bool isDevelopment) => string.Join("; ", new[]
+    /// <summary>
+    /// The policy. <paramref name="frameAncestors"/> is null for every page, which no site may frame; the widget's pages
+    /// (/embed/*) pass the sites listed in Embed:AllowedOrigins, and then only those and this site may frame them.
+    /// </summary>
+    public static string ContentSecurityPolicy(bool isDevelopment, IReadOnlyList<string>? frameAncestors = null) => string.Join("; ", new[]
     {
         "default-src 'self'",
         "script-src 'self'",
@@ -22,14 +27,21 @@ public static class SecurityHeaders
         "object-src 'none'",
         "base-uri 'self'",
         "form-action 'self'",
-        "frame-ancestors 'none'",
+        frameAncestors == null ? "frame-ancestors 'none'" : "frame-ancestors 'self' " + string.Join(' ', frameAncestors),
     });
 
-    public static void Apply(IHeaderDictionary headers, bool isDevelopment)
+    /// <summary>
+    /// Sets the headers of one response. On the widget's pages, when sites are listed, frame-ancestors names them and
+    /// X-Frame-Options is left out, because it cannot say "these sites" (a browser that knows frame-ancestors ignores it
+    /// anyway). Everywhere else the page may not be framed by any site, and both headers say so.
+    /// </summary>
+    public static void Apply(IHeaderDictionary headers, bool isDevelopment, PathString path = default, EmbedOptions? embed = null)
     {
-        headers["Content-Security-Policy"] = ContentSecurityPolicy(isDevelopment);
+        bool framable = embed is { Enabled: true } && EmbedOptions.IsEmbedPath(path);
+        headers["Content-Security-Policy"] = ContentSecurityPolicy(isDevelopment, framable ? embed!.Origins : null);
         headers["X-Content-Type-Options"] = "nosniff";
-        headers["X-Frame-Options"] = "DENY";
+        if (framable) headers.Remove("X-Frame-Options");
+        else headers["X-Frame-Options"] = "DENY";
         headers["Referrer-Policy"] = "strict-origin-when-cross-origin";
         headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=(), payment=()";
     }
