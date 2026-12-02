@@ -43,6 +43,34 @@
             <ApiDocsFollow BaseUrl="@BaseUrl" />
             <ApiDocsAssistant BaseUrl="@BaseUrl" />
             <ApiDocsErrors StartsPerHour="QuotaOptions.OwnKeyRunsPerHour" RetentionDays="RunsOptions.RetentionDays" />
+
+            <section id="clients" class="mt-12 scroll-mt-6" aria-labelledby="clients-title">
+                <h2 id="clients-title" class="font-display text-xl font-semibold tracking-tight text-heading">Use a client package</h2>
+                <p class="mt-4">
+                    Two small packages make the calls for you: <code class="@ApiDocsStart.Code">@@traceableai/client</code> for Node
+                    and <code class="@ApiDocsStart.Code">TraceableAI.Client</code> for .NET. Each takes your Mistral key, starts a
+                    review, waits for it and reads the report.
+                </p>
+                <p class="mt-4 max-w-[70ch] border-l-2 border-heading pl-4 text-ink">
+                    <strong class="font-semibold text-heading">Use them on your server only.</strong> Never use them in a
+                    browser or in an app on a phone. Every start carries your own Mistral key, and this API has no CORS on
+                    purpose. A call from a page would show your key to every visitor. Let your page call your own backend,
+                    and let your backend call this API.
+                </p>
+                <p class="mt-4">
+                    The packages send your key only with a start or a plan. They wait for a review with a pause between two
+                    looks, and they wait longer when a call says Retry-After. Every error becomes one error with the title
+                    and the detail from the server. They are made for this API version, <code class="@ApiDocsStart.Code">/api/v1</code>.
+                    Here is a backend route in each.
+                </p>
+                <CodeBlock Id="client-node" Label="Node backend" Code="@NodeRoute" />
+                <CodeBlock Id="client-dotnet" Label="ASP.NET backend" Code="@DotnetRoute" />
+                <p class="mt-4">
+                    Keep the edit key on your server. It is the only way to cancel the review. Take your keys from the
+                    environment, and never from a file in your project. The repository has a full sample of each in
+                    its <code class="@ApiDocsStart.Code">samples</code> folder.
+                </p>
+            </section>
         </ChildContent>
     </DocPage>
 }
@@ -55,7 +83,39 @@
     {
         ("start", "Start a review"), ("follow", "Follow it"), ("report", "Read the report"), ("cancel", "Cancel it"),
         ("assistant", "Use it from an AI assistant"), ("errors", "When something goes wrong"), ("key", "Your key and the limits"),
+        ("clients", "Use a client package"),
     };
+
+    private const string NodeRoute = """
+        // npm install @traceableai/client   (on your server)
+        import { TraceableAiClient } from "@traceableai/client";
+
+        const api = new TraceableAiClient({ mistralKey: process.env.MISTRAL_API_KEY });
+
+        app.post("/reviews", async (req, res) => {
+          const started = await api.start({ searchWords: "agent loops", inclusion: "Agent architecture" });
+          // Keep started.editKey on your server. Send your page only the id.
+          res.status(202).json({ id: started.id });
+        });
+
+        app.get("/reviews/:id", async (req, res) => res.json(await api.status(req.params.id)));
+        """;
+
+    private const string DotnetRoute = """
+        // dotnet add package TraceableAI.Client   (on your server)
+        using TraceableAI.Client;
+
+        var api = new TraceableAiClient(new ApiKeys(Environment.GetEnvironmentVariable("MISTRAL_API_KEY")!));
+
+        app.MapPost("/reviews", async (CancellationToken cancel) =>
+        {
+            var started = await api.StartAsync(new StartReviewRequest { SearchWords = "agent loops", Inclusion = "Agent architecture" }, cancel);
+            // Keep started.EditKey on your server. Send your page only the id.
+            return Results.Accepted(value: new { started.Id });
+        });
+
+        app.MapGet("/reviews/{id:guid}", (Guid id, CancellationToken cancel) => api.GetStatusAsync(id, cancel));
+        """;
 
     /// <summary>This server's address (Site:PublicUrl, or the address the page was asked on), for the examples.</summary>
     private string BaseUrl => AuBtechReviewAgent.SiteSeo.BaseUrl(Configuration, HttpContext?.Request) is { Length: > 0 } url

@@ -1,0 +1,109 @@
+# Publishing the two client packages on a version tag (issue #836): @traceableai/client to npm and TraceableAI.Client to
+# NuGet, both with trusted publishing (OpenID Connect), so no token is stored in the repository or its secrets. It is its own
+# workflow because release.yml is at the 300-line limit; the trusted publishers on npmjs.com and nuget.org name this file.
+#
+# It does nothing until the repository variable PUBLISH_CLIENTS is 'true', so a tag that nobody set up for publishing skips
+# every job cleanly. What the owner sets up: on npmjs.com, a trusted publisher for the package @traceableai/client (this
+# repository, workflow publish-clients.yml); on nuget.org, a trusted publishing policy for this repository and workflow, and
+# the repository variable NUGET_USER with the nuget.org profile name that owns TraceableAI.Client. See docs/wiki/09-api-and-mcp.md.
+# Only the two publishing jobs hold id-token: write. The version is the tag without its "v"; a tag with a pre-release part
+# (v0.2.0-rc.1) goes to the npm tag "next".
+name: Publish clients
+
+on:
+  push:
+    tags: [ 'v*.*.*' ]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Check the tag, changelog and citation
+    if: vars.PUBLISH_CLIENTS == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0   # the whole history, so MinVer finds the last version tag
+
+      # The same check as release.yml, so a tag that cannot be released does not publish a package either.
+      - name: Fetch the annotated tag
+        env:
+          TAG: ${{ github.ref_name }}
+        run: git fetch --force origin "refs/tags/${TAG}:refs/tags/${TAG}"
+
+      - name: Check the release
+        env:
+          TAG: ${{ github.ref_name }}
+        run: python3 tools/ReleaseCheck/release_check.py "$TAG"
+
+  npm:
+    name: Publish @traceableai/client to npm
+    needs: check
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write   # trusted publishing: npm trusts this workflow's OpenID Connect token, so no npm token is stored
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+          registry-url: 'https://registry.npmjs.org'
+
+      # Trusted publishing needs npm 11.5.1 or newer; the runner's Node 22 brings an older npm.
+      - name: Use a new enough npm
+        run: npm install --global npm@^11.5.1
+
+      - name: Build and test the client
+        working-directory: clients/typescript
+        run: |
+          npm ci
+          npm run typecheck
+          npm test
+
+      - name: Publish with the version of the tag
+        working-directory: clients/typescript
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          version="${TAG#v}"
+          npm version "$version" --no-git-tag-version
+          if [[ "$version" == *-* ]]; then dist_tag=next; else dist_tag=latest; fi
+          npm publish --access public --provenance --tag "$dist_tag"
+
+  nuget:
+    name: Publish TraceableAI.Client to NuGet
+    needs: check
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write   # trusted publishing: NuGet trades this workflow's OpenID Connect token for a short-lived key
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0   # the whole history, so MinVer finds the last version tag
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Test the client against the test host
+        run: dotnet test AuBtechReviewAgent.sln --configuration Release -p:RestoreLockedMode=true --filter "FullyQualifiedName~Client|FullyQualifiedName~OpenApiSnapshotTests"
+
+      - name: Pack with the version of the tag
+        env:
+          TAG: ${{ github.ref_name }}
+        run: dotnet pack clients/dotnet/TraceableAI.Client/TraceableAI.Client.csproj --configuration Release -p:Version="${TAG#v}" --output nupkg
+
+      - name: Get a short-lived NuGet key
+        id: login
+        uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841 # v1.2.0
+        with:
+          user: ${{ vars.NUGET_USER }}
+
+      - name: Push the package
+        env:
+          NUGET_KEY: ${{ steps.login.outputs.NUGET_API_KEY }}
+        run: dotnet nuget push nupkg/*.nupkg --api-key "$NUGET_KEY" --source https://api.nuget.org/v3/index.json --skip-duplicate
