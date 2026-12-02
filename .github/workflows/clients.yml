@@ -1,0 +1,113 @@
+# The client packages for other websites' servers (issue #836). The TypeScript client is typed from clients/openapi/v1.json
+# (a test in the test project keeps that file equal to the live API description), tested with a fake fetch and packed; the .NET
+# client is packed here and tested against the test host in Build & Test (CI/CD). Both samples then run against the real app
+# with a plan, which needs no model and no key that works. A whole review through a client is the job of the .NET tests with
+# the scripted fake model: Mistral's key check and model are not reachable from here, so the samples start no review in CI.
+# This is its own workflow because ci.yml is at the 300-line limit; it runs when a pull request touches the clients, the samples
+# or the API's own files, and on every push to master. Publishing is publish-clients.yml.
+name: Client packages
+
+on:
+  push:
+    branches: [ master ]
+  pull_request:
+    branches: [ master ]
+    paths:
+      - 'clients/**'
+      - 'samples/**'
+      - 'AuBtechReviewAgent/Api/**'
+      - 'AuBtechReviewAgent/Mcp/**'
+      - 'AuBtechReviewAgent/Web/ApiSwitch.cs'
+      - '.github/workflows/clients.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  clients:
+    name: Client packages and samples
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0   # the whole history, so MinVer finds the last version tag
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Cache NuGet packages
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.nuget/packages
+          key: nuget-app-${{ runner.os }}-${{ hashFiles('**/packages.lock.json') }}
+          restore-keys: nuget-app-${{ runner.os }}-
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: clients/typescript/package-lock.json
+
+      - name: Build and test the TypeScript client
+        working-directory: clients/typescript
+        run: |
+          npm ci
+          npm run typecheck
+          npm test
+
+      # src/schema.d.ts is made from the committed snapshot of the API description: if it differs after generating it again,
+      # run "npm run generate" in clients/typescript and commit the result.
+      - name: Check the types match the API description
+        working-directory: clients/typescript
+        run: |
+          npm run generate
+          git diff --exit-code -- src/schema.d.ts
+
+      - name: Pack the .NET client
+        run: |
+          dotnet pack clients/dotnet/TraceableAI.Client/TraceableAI.Client.csproj --configuration Release -p:Version=0.0.0-ci --output nupkg
+          ls nupkg/TraceableAI.Client.0.0.0-ci.nupkg
+          unzip -l nupkg/TraceableAI.Client.0.0.0-ci.nupkg | grep -q 'lib/net10.0/TraceableAI.Client.dll'
+
+      - name: Pack the TypeScript client
+        working-directory: clients/typescript
+        run: npm pack --dry-run
+
+      # The app runs without real keys: a plan never calls the model or the sources.
+      - name: Start the app
+        env:
+          ASPNETCORE_ENVIRONMENT: Development
+          MISTRAL_API_KEY: ci-placeholder
+        run: |
+          dotnet run --project AuBtechReviewAgent/AuBtechReviewAgent.csproj --no-launch-profile --urls http://localhost:5039 > app.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf http://localhost:5039/ > /dev/null && exit 0; sleep 2; done
+          cat app.log; exit 1
+
+      - name: Run the Node sample against the app
+        working-directory: samples/node-backend
+        env:
+          MISTRAL_API_KEY: ci-placeholder
+          TRACEABLEAI_URL: http://localhost:5039
+        run: |
+          node server.mjs --plan | tee plan.txt
+          grep -q 'Can start: true' plan.txt
+
+      - name: Run the ASP.NET sample against the app
+        working-directory: samples/aspnet-backend
+        env:
+          MISTRAL_API_KEY: ci-placeholder
+          TRACEABLEAI_URL: http://localhost:5039
+          ASPNETCORE_URLS: http://localhost:5040
+        run: |
+          dotnet run Program.cs > sample.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf http://localhost:5040/plan > plan.json && break; sleep 2; done
+          cat plan.json
+          grep -q '"canStart":true' plan.json || { cat sample.log; exit 1; }
