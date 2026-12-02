@@ -45,7 +45,7 @@ public partial class PrismaReviewEngine
         ab.AppendLine(@"\vspace{4pt}\noindent Table~\ref{tab:A.1} lists each included study with a short summary, the reason it was included, the database it came from with its venue's rank, and its reference.\par");
         ab.AppendLine(@"\noindent{\small " + EscapeLatexText(VenueRankNote) + @"\par}");
         int nextTable = 2;
-        string? extraction = null, appraisal = null, search = null;
+        string? extraction = null, appraisal = null, search = null, counts = null, seed = null;
         if (state?.Extractions is { Count: > 0 } extractions)
         {
             ab.AppendLine(@"\vspace{10pt}");
@@ -56,7 +56,10 @@ public partial class PrismaReviewEngine
         }
         if (nextTable == 2) ab.AppendLine(@"\vspace{10pt}"); // the extraction tables end with this space already
         if (state?.SeedChaining is { Seeds.Count: > 0 } seeds)
+        {
+            seed = $"Table A.{nextTable}";
             ab.Append(SeedStudiesTable.Latex(seeds, $"tab:A.{nextTable++}", EscapeLatexText));
+        }
         // The full search strategy per source (PRISMA 2020 item 7), written from the search log.
         if (state != null && SearchStrategyTable.Latex(state.SearchLogs, $"tab:A.{nextTable}", EscapeLatexText, state.MaxResultsPerSource,
                 Math.Max(1, state.SearchPerspectives.Count), state.YearFrom, state.YearTo, state.PeerReviewOnlyToggle,
@@ -65,7 +68,13 @@ public partial class PrismaReviewEngine
             ab.Append(strategy);
             search = $"Table A.{nextTable++}";
         }
-        names = new AppendixTableNames(extraction, appraisal, search, $"A.{nextTable}");
+        // The records per source (PRISMA-S items 15 and 16), counted from the search log and the records removed before screening.
+        if (state != null && SourceCounts.Latex(SourceCounts.From(state), $"tab:A.{nextTable}", EscapeLatexText) is { Length: > 0 } perSource)
+        {
+            ab.Append(perSource);
+            counts = $"Table A.{nextTable++}";
+        }
+        names = new AppendixTableNames(extraction, appraisal, search, $"A.{nextTable}", counts, seed);
         return ab.ToString();
     }
 
@@ -208,5 +217,5 @@ public partial class PrismaReviewEngine
     }
 
     /// <summary>The names of the appendix tables a paper has ("Table A.2"), null for one it has not, and the next free number.</summary>
-    private sealed record AppendixTableNames(string? Extraction, string? Appraisal, string? Search, string Next);
+    private sealed record AppendixTableNames(string? Extraction, string? Appraisal, string? Search, string Next, string? Counts = null, string? Seed = null);
 }
