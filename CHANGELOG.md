@@ -68,6 +68,7 @@ The Decision log on a systematic paper now downloads the run's full ledger as JS
 - **Self-check**: ten checks ⇒ eleven. The new note, "Synthesis across studies", counts the themes that only list.
 - **Strong verbs under low certainty**: allowed ⇒ an answer or conclusion rated low certainty that says "shows" or "proves" is sent back once
 - A sentence that cites only surveys, interviews or case studies and says "leads to" or "improves" is sent back once, to say "was associated with" instead.
+- **Self-check**: eleven checks ⇒ twelve. The new note, "Claim strength", counts sentences in the answers and the conclusion whose verb is stronger than their certainty.
 
 #### Discussion
 

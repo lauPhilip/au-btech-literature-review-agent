@@ -1,4 +1,4 @@
-@* The paper's check of itself (PaperSelfCheck, issues #531 and #532): eleven checks made in code once the report was written,
+@* The paper's check of itself (PaperSelfCheck, issues #531 and #532): twelve checks made in code once the report was written,
    shown under the report, outside the paper's body (issue #735). It is one <details> element, so it opens without scripts; the summary line says how
    they went ("8 checks passed, 2 notes, 1 fault"). Each row has the outcome, what was found and, opened, the evidence and
    what the check looks for. Every value is shown as text. Square corners, ui-* classes, screen only. *@
@@ -11,7 +11,7 @@
         These checks were made in code when the report was finished. They change nothing in the paper; they show a reader what to look at.
         A note is worth a look. A fault is something a reader would notice as wrong.@(Result.CheckedUtc.Length > 0 ? $" Checked {Result.CheckedUtc}." : "")
     </p>
-    <div class="mt-3 overflow-x-auto" tabindex="0" role="region" aria-label="The eleven checks of the paper; scrolls sideways when it is wider than the screen">
+    <div class="mt-3 overflow-x-auto" tabindex="0" role="region" aria-label="The twelve checks of the paper; scrolls sideways when it is wider than the screen">
         <table class="w-full min-w-[34rem] border-collapse text-left text-[15px]">
             <caption class="sr-only">The checks the paper made of itself, with their outcome and what each found</caption>
             <thead>

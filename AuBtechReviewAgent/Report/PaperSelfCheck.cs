@@ -46,8 +46,8 @@ public sealed record PaperMapLinks(int Total, int Reading, int Dropped)
 /// <summary>One theme: its name, the sources it rests on and, for a theme on one source, the reason on file.</summary>
 public sealed record PaperTheme(string Name, IReadOnlyList<int> Sources, string? SingleSourceReason = null);
 
-/// <summary>One research question and its answer as printed (empty when the paper has none).</summary>
-public sealed record PaperQuestion(string Id, string Question, string Answer);
+/// <summary>A research question, its answer and, when the run rated it, the certainty of the evidence behind it.</summary>
+public sealed record PaperQuestion(string Id, string Question, string Answer, string? Certainty = null);
 
 /// <summary>One entry of the reference list, with what a reader looks for in it.</summary>
 public sealed record PaperReference(int Number, string Text, int? Year, string? Venue, string? Doi, string? Title = null, int FieldsCompleted = 0);
@@ -169,7 +169,7 @@ public static partial class PaperSelfCheck
     {
         var checks = new List<Func<PaperCheckInput, PaperCheck>>
         {
-            NumbersCheck, AnswersCheck, PartsCheck, CitationLoadCheck, FiguresCheck, CoverageCheck, CitationCheckCheck, ReferencesCheck, TermsCheck, ReadabilityCheck, SynthesisCheck,
+            NumbersCheck, AnswersCheck, PartsCheck, CitationLoadCheck, FiguresCheck, CoverageCheck, CitationCheckCheck, ReferencesCheck, TermsCheck, ReadabilityCheck, SynthesisCheck, ClaimStrengthCheck,
         };
         var results = checks.Select((check, i) =>
         {
