@@ -122,7 +122,7 @@ async function checkSelfCheck(page, label) {
   if (await table.evaluate(el => el.open)) problems.push(`${label}: the self-check table is open before anyone opened it`);
   await table.locator('summary').first().click(wait);
   const rows = await table.locator('tbody tr').count();
-  if (rows !== 11) problems.push(`${label}: the self-check table has ${rows} rows, not 11`);
+  if (rows !== 12) problems.push(`${label}: the self-check table has ${rows} rows, not 12`);
   if (await table.locator('[class*="rounded"]').count()) problems.push(`${label}: the self-check table has rounded corners`);
   // Open one row's evidence, then close the table again, so the button pass below meets it as a reader first does.
   const evidence = table.locator('tbody details > summary').first();
