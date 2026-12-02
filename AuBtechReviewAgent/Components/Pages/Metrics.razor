@@ -87,7 +87,7 @@
         <section id="chart" aria-labelledby="chart-title" class="ui-card scroll-mt-6 p-5 sm:p-6">
             <h2 id="chart-title" class="font-display text-xl font-semibold tracking-tight text-heading">Citation verdicts per run</h2>
             <p class="mt-1 max-w-[70ch] text-[15px] text-muted">The share of each final verdict in every run, oldest on the left. Point at a bar for its date, version and counts.</p>
-            <div class="mt-4"><RunVerdictChart Runs="overview.Runs" Grey="Grey" /></div>
+            <div class="mt-4 max-w-full overflow-x-auto" tabindex="0" role="region" aria-label="Verdicts per run, scrolls sideways when there are many runs"><RunVerdictChart Runs="overview.Runs" Grey="Grey" /></div>
         </section>
 
         <section id="shares" aria-labelledby="shares-title" class="ui-card scroll-mt-6 p-5 sm:p-6">
