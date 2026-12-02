@@ -93,7 +93,7 @@ public static class SharedSchema
     public static readonly IReadOnlyList<string> Statements =
     [
         "CREATE TABLE IF NOT EXISTS data_protection_keys (id VARCHAR(190) NOT NULL PRIMARY KEY, xml MEDIUMTEXT NOT NULL, created DATETIME(3) NOT NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
-        "CREATE TABLE IF NOT EXISTS limit_events (id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY, bucket VARCHAR(64) NOT NULL, `at` DATETIME(3) NOT NULL, INDEX ix_limit_events_bucket (bucket, `at`)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
-        "CREATE TABLE IF NOT EXISTS limit_counters (bucket VARCHAR(64) NOT NULL PRIMARY KEY, `count` INT NOT NULL, window_start DATETIME(3) NOT NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
+        "CREATE TABLE IF NOT EXISTS limit_events (id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY, bucket VARCHAR(96) NOT NULL, `at` DATETIME(3) NOT NULL, INDEX ix_limit_events_bucket (bucket, `at`)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
+        "CREATE TABLE IF NOT EXISTS limit_counters (bucket VARCHAR(96) NOT NULL PRIMARY KEY, `count` INT NOT NULL, window_start DATETIME(3) NOT NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
     ];
 }
