@@ -140,6 +140,7 @@ The fourth step (issue #816) fuzzes the parsers of the sources' answers. For eac
 | The five JSON sources put any link they were given into the record, such as javascript:, data:, file: or //host | A link that is not http(s) is dropped; Crossref falls back to the DOI link and Semantic Scholar and OpenAlex to their own page |
 | A field of the wrong type, a number that is not a whole number, a lone surrogate or a root that is not an object threw, and the whole answer of that source was lost | `Sources/SourceJson.cs` reads such a field as missing, with the same stand-ins as before, and keeps the other records; the chaining of an OpenAlex paper reads its referenced works the same way |
 | arXiv read a document type declaration with its entities, so only the 10 MB cap stopped an entity bomb | arXiv answers are read with DTD processing prohibited, so such an answer is refused and logged |
+| `MermaidSanitizer` cleaned a statement that was only ";" to a line of spaces, which a second cleaning removed; the property failed only now and then on master | A statement that cleans to nothing is left out (`"flowchart\n;\np"` in `MermaidSanitizerTests`) |
 
 For the systematic review, a record now carries only http(s) links. A source answer with one odd field keeps its other records, so fewer sources show as failed in the search log. Real answers read as before. The shrunk inputs are in `Sources/HostileAnswerTests.cs`. A new parser should read its fields with `SourceJson` and its links with `SourceJson.Web`. The next step fuzzes the public API (#817).
 
