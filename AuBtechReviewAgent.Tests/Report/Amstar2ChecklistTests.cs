@@ -151,6 +151,14 @@ public class Amstar2ChecklistTests
     }
 
     [Fact]
+    public void TheTableNoteSaysInOneSentenceWhyThereIsNoOverallRating()
+    {
+        string tex = Amstar2Checklist.Latex(Amstar2Checklist.Rows(Full), Full, "tab:A.9", PaperLatex.Escape);
+        string sentence = "The tool gives no overall confidence rating: AMSTAR 2's authors advise against a score, and the tool does not judge its own review.";
+        Assert.Equal(1, System.Text.RegularExpressions.Regex.Matches(tex, System.Text.RegularExpressions.Regex.Escape(sentence)).Count);
+    }
+
+    [Fact]
     public void TheTableIsLatexWithBothReferencesAndTheCriticalDomainsMarked()
     {
         string tex = Amstar2Checklist.Latex(Amstar2Checklist.Rows(Full), Full, "tab:A.9", PaperLatex.Escape).Replace(@"\allowbreak{}", "");

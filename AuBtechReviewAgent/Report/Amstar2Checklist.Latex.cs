@@ -75,7 +75,7 @@ public static partial class Amstar2Checklist
             sb.AppendLine($"\\par\\smallskip\\noindent\\textit{{{escape(domain)}.}} {escape(sentence)}");
         sb.AppendLine(@"\par");
         string note = "An asterisk marks a critical domain of AMSTAR 2. The table is written in code from the run's ledger, and a status is Yes only when the ledger shows the thing was done as AMSTAR 2 asks. "
-            + "The tool gives no overall confidence rating, because AMSTAR 2's authors advise against a score. Items follow " + Amstar + ", and the domains follow " + Robis + ".";
+            + "The tool gives no overall confidence rating: AMSTAR 2's authors advise against a score, and the tool does not judge its own review. Items follow " + Amstar + ", and the domains follow " + Robis + ".";
         sb.AppendLine(@"\vspace{4pt}\noindent{\scriptsize " + escape(note) + @"\par}");
         return sb.ToString();
     }
