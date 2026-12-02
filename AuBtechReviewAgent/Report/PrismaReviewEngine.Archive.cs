@@ -138,10 +138,7 @@ public partial class PrismaReviewEngine
             appendixLatex += PrismaSChecklist.Latex(PrismaSChecklist.Rows(PrismaSFacts.From(state, appendixTables.Search, appendixTables.Counts, appendixTables.Seed)),
                 $"tab:A.{nextTable++}", EscapeLatexText);
             // The synthesis in words is reported to SWiM: the nine items named in the methods, and mapped to where they are reported.
-            var swim = SwimFacts.From(state, records.Count, !string.IsNullOrWhiteSpace(report.SynthesisMethodsItem),
-                state.ThematicSynthesis is { Themes.Count: > 0 } && (report.SynthesisSections?.Count ?? 0) > 0, certainty != null,
-                !string.IsNullOrWhiteSpace(report.EvidenceLimitationsItem), !string.IsNullOrWhiteSpace(report.ReviewLimitationsItem),
-                appendixTables.Extraction, appendixTables.Appraisal);
+            var swim = SwimFacts.ForReport(state.ThematicSynthesis, report, records.Count, certainty != null, appendixTables.Extraction, appendixTables.Appraisal);
             int at = methods.FindIndex(m => m.Heading == "Synthesis Methods");
             if (at >= 0) methods.Insert(at + 1, new(SwimChecklist.Heading, SwimChecklist.Methods(swim)));
             appendixLatex += SwimChecklist.Latex(SwimChecklist.Rows(swim), $"tab:A.{nextTable++}", EscapeLatexText);

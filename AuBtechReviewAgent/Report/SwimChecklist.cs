@@ -23,6 +23,29 @@ public sealed record SwimFacts
     public string? ExtractionTable { get; init; }
     public string? AppraisalTable { get; init; }
 
+    /// <summary>
+    /// The facts of a finished systematic review from its codebook and report, read the same way for main.tex, the Review
+    /// output page and the API, so the three print the same SWiM text.
+    /// </summary>
+    public static SwimFacts ForReport(ThematicCodebook? book, PrismaReport report, int included, bool hasCertainty,
+        string? extractionTable = null, string? appraisalTable = null) => new()
+    {
+        Included = included,
+        Themes = book?.Themes.Count ?? 0,
+        CodedStudies = book?.CodedStudies.Count() ?? 0,
+        Uncoded = book?.Uncoded.Count ?? 0,
+        HasSynthesisMethods = !string.IsNullOrWhiteSpace(report.SynthesisMethodsItem),
+        HasEvidenceMap = book is { Themes.Count: > 0 } && (report.SynthesisSections?.Count ?? 0) > 0,
+        HasCertainty = hasCertainty,
+        HasEvidenceLimitations = !string.IsNullOrWhiteSpace(report.EvidenceLimitationsItem),
+        HasReviewLimitations = !string.IsNullOrWhiteSpace(report.ReviewLimitationsItem),
+        ExtractionTable = extractionTable, AppraisalTable = appraisalTable,
+    };
+
+    /// <summary>The SWiM methods text of a finished run, or null when the report has no synthesis methods for it to follow, as main.tex then has none.</summary>
+    public static string? MethodsText(ThematicCodebook? book, PrismaReport report, int included, bool hasCertainty) =>
+        string.IsNullOrWhiteSpace(report.SynthesisMethodsItem) ? null : SwimChecklist.Methods(ForReport(book, report, included, hasCertainty));
+
     public static SwimFacts From(ReviewState? state, int included, bool hasSynthesisMethods, bool hasEvidenceMap, bool hasCertainty,
         bool hasEvidenceLimitations, bool hasReviewLimitations, string? extractionTable, string? appraisalTable)
     {

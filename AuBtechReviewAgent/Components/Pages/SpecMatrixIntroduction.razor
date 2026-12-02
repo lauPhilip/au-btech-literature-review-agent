@@ -66,11 +66,20 @@
     </div>
 }
 
+@* The SWiM items as main.tex names them after the synthesis methods, from the same facts (SwimFacts.ForReport). *@
+@if (SwimText is { } swim)
+{
+    <div class="space-y-2">
+        <h3 class="font-display text-base font-semibold text-heading">2.7 @AuBtechReviewAgent.SwimChecklist.Heading</h3>
+        <p class="text-ink">@swim</p>
+    </div>
+}
+
 @* The citation check is a method, so it is written here and not in the interpretation (issue #679). *@
 @if (!string.IsNullOrWhiteSpace(Page.report.CitationCheckSummary))
 {
     <div class="space-y-2">
-        <h3 class="font-display text-base font-semibold text-heading">2.@(string.IsNullOrWhiteSpace(Page.report.SynthesisMethodsItem) ? 6 : 7) Automated Citation Check</h3>
+        <h3 class="font-display text-base font-semibold text-heading">2.@(string.IsNullOrWhiteSpace(Page.report.SynthesisMethodsItem) ? 6 : SwimText == null ? 7 : 8) Automated Citation Check</h3>
         <p class="text-ink">@Page.report.CitationCheckSummary</p>
     </div>
 }
@@ -78,6 +87,8 @@
 </section>
 
 @code {
+    private string? SwimText => AuBtechReviewAgent.SwimFacts.MethodsText(Page.codebook, Page.report, Page.tableRecords.Count, Page.certainty != null);
+
     [Parameter, EditorRequired] public SpecMatrix Page { get; set; } = default!;
 
     /// <summary>
