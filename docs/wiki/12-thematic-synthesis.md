@@ -78,3 +78,5 @@ Steps that do not read each other's output run at the same time, which shortens 
 | The copy-edits of the abstract, rationale and objectives | Three separate calls |
 
 The codebook, coverage, second coding and the list of studies not cited (with the reason) are saved as `thematic-codebook.json` and as `ReviewState.ThematicSynthesis`. The Review Output page and `main.tex` show them as an evidence map (themes × studies).
+
+The main.tex reports this synthesis to SWiM (Campbell et al., 2020): a methods subsection names its nine items, and an appendix table maps each to where the paper reports it. The tool derives no common metric and investigates no heterogeneity, and the text says so (issue #848; see [04](04-evidence-and-report.md)).
