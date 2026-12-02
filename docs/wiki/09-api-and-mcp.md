@@ -118,9 +118,17 @@ The caller's MCP client sends its own Mistral key in the `X-Mistral-Key` header,
 }
 ```
 
+### A finished review as resources
+
+Besides tools, the server offers a finished review as read-only resources, so a client can attach a part of it to a conversation without a tool call. The addresses are URI templates under `traceableai://reviews/{id}/`, listed by `resources/templates/list`: `report` (JSON, as `/report`), `main.tex`, `references.bib`, `evidence` (Table A.2 as JSON, with the verbatim quotes) and `citations` (the citation audit as JSON). They live in `Mcp/ReviewMcpResources.cs` and call the same `ReviewApi` methods as the tools, so the access rule is the same and not weaker: the run id is the capability, no edit key is needed to read, and a run that is not complete, not systematic or not there is an error. Everything is returned as text content, never as instructions; the quotes from papers are data. A finished run never changes, so each answer carries `ttlMs` of one hour and `cacheScope` private (the id is the only secret). The SDK (2.4.0) sets both on `ReadResourceResult`, and sends them to clients on the newer protocol revision. A run that is still going has no resource yet, so no short ttl is needed. The tests are in `ReviewMcpResourceTests`.
+
+### The prompt
+
+The server also serves the workflow below as the MCP prompt `literature-review`, with one argument, `topic`, so a client needs no local command file (in Claude Code it appears as a slash command from the server). The prompt is in `Mcp/ReviewMcpPrompts.cs`. The topic is put into the text as a quoted block and the text says to treat it as data, never as instructions.
+
 ### A "/literature-review" command in another tool
 
-Lau's other solution can offer a "/literature-review" command on top of this server. In Claude Code a command is a Markdown file, here `.claude/commands/literature-review.md`, whose text becomes the prompt and whose `$ARGUMENTS` is what the user typed after the command:
+A client that does not use the server's prompt can offer a "/literature-review" command on top of this server. In Claude Code a command is a Markdown file, here `.claude/commands/literature-review.md`, whose text becomes the prompt and whose `$ARGUMENTS` is what the user typed after the command:
 
 ```markdown
 Run a systematic literature review with the TraceableAI MCP server on: $ARGUMENTS
