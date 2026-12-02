@@ -29,7 +29,7 @@ public sealed partial class ReviewApi
 
     private static ILogger Log => AppLog.For<ReviewApi>();
 
-    public ReviewApi(PrismaReviewEngine engine, RunQuotaService quota, ApiKeyFingerprint fingerprint)
+    public ReviewApi(PrismaReviewEngine engine, RunQuotaService quota, ApiKeyFingerprint fingerprint, ILimitStore? limits = null)
     {
         _engine = engine;
         _quota = quota;
@@ -39,8 +39,8 @@ public sealed partial class ReviewApi
         int perHour = quota.Options.OwnKeyRunsPerHour;
         if (perHour > 0)
         {
-            _starts = PartitionedRateLimiter.Create<string, string>(partition => RateLimitPartition.GetFixedWindowLimiter(partition,
-                _ => new FixedWindowRateLimiterOptions { PermitLimit = perHour, Window = TimeSpan.FromHours(1), QueueLimit = 0 }));
+            // Shared across instances when ConnectionStrings:Runs is set (issue #851).
+            _starts = PartitionedRateLimiter.Create<string, string>(partition => SharedLimits.FixedWindow(limits, partition, perHour, TimeSpan.FromHours(1)));
         }
     }
 
@@ -132,7 +132,7 @@ public sealed partial class ReviewApi
     {
         wait = TimeSpan.Zero;
         if (_starts == null) return true;
-        foreach (string partition in new[] { "key:" + _fingerprint.Of(mistralKey), "address:" + clientAddress })
+        foreach (string partition in new[] { "key:" + _fingerprint.Of(mistralKey), "address:" + _fingerprint.OfAddress(clientAddress) })
         {
             using var lease = _starts.AttemptAcquire(partition);
             if (lease.IsAcquired) continue;

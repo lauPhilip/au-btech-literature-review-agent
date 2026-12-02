@@ -19,7 +19,7 @@ public partial class RunQuotaService
         {
             DateTime now = _utcNow();
             string marker = CancelledPrefix + lease.Bucket;
-            if (Count(marker, t => t.Date == now.Date) > 0) return false;
+            if (Count(marker, now.Date.AddTicks(-1)) > 0) return false;
             Remove(lease.Bucket, lease.ReservedAtUtc);
             if (lease.CountsTowardsGlobal) Remove(GlobalFreeBucket, lease.ReservedAtUtc);
             Add(marker, now);

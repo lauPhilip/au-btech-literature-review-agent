@@ -62,7 +62,7 @@ public sealed partial class ReviewApi
     private bool TryTakePlan(string mistralKey, string clientAddress, out TimeSpan wait)
     {
         wait = TimeSpan.Zero;
-        foreach (string partition in new[] { "key:" + _fingerprint.Of(mistralKey), "address:" + clientAddress })
+        foreach (string partition in new[] { "key:" + _fingerprint.Of(mistralKey), "address:" + _fingerprint.OfAddress(clientAddress) })
         {
             using var lease = _plans.AttemptAcquire(partition);
             if (lease.IsAcquired) continue;
