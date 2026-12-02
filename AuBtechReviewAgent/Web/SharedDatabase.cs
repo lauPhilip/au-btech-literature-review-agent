@@ -1,4 +1,6 @@
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using MySqlConnector;
 using System;
 using System.Collections.Generic;
@@ -27,6 +29,13 @@ public sealed class SharedDatabase(string connectionString) : IDisposable
     /// <summary>The connection string, or null when none is set (the app then works on one instance, as before).</summary>
     public static string? FromConfiguration(IConfiguration configuration) =>
         string.IsNullOrWhiteSpace(configuration.GetConnectionString("Runs")) ? null : configuration.GetConnectionString("Runs");
+
+    /// <summary>Makes the one shared database available to the app when a connection string is set; does nothing when it is not.</summary>
+    public static IServiceCollection Register(IServiceCollection services, IConfiguration configuration)
+    {
+        if (FromConfiguration(configuration) is { } connection) services.TryAddSingleton(new SharedDatabase(connection));
+        return services;
+    }
 
     /// <summary>An open connection, with the tables created on first use.</summary>
     public MySqlConnection Open()
