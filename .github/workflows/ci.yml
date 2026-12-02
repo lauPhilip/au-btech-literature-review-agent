@@ -239,13 +239,14 @@ jobs:
         env:
           ASPNETCORE_ENVIRONMENT: Development
           MISTRAL_API_KEY: ci-placeholder
+          Embed__AllowedOrigins__0: http://localhost:5101   # the sample page the embed check serves (tools/a11y/embed-check.mjs)
         run: |
           dotnet run --project AuBtechReviewAgent/AuBtechReviewAgent.csproj --no-launch-profile --urls http://localhost:5038 > app.log 2>&1 &
           for i in $(seq 1 60); do curl -sf http://localhost:5038/ > /dev/null && exit 0; sleep 2; done
           cat app.log; exit 1
 
-      # The five browser checks run side by side against the one app (tools/a11y/run-checks.sh), each with its own log group:
-      # axe-core, the print check then the paged report check, the smoke test, and the link and button check (wiki page 07).
+      # The browser checks run side by side against the one app (tools/a11y/run-checks.sh), each with its own log group:
+      # axe-core, the print check then the paged report check, the smoke test, the link and button check (wiki page 07), and the embed check (the widget framed by a listed and an unlisted site).
       # axe fails on any "serious" or "critical" problem; since redesign step 12 the main pages are checked in the dark theme too.
       # The /design/* pages exist only in development: the frame, New review while running, stopped and done, and
       # the report and Metrics pages with made-up figures. The print check needs the made-up report over 3 A4 pages.
@@ -253,7 +254,7 @@ jobs:
         working-directory: tools/a11y
         env:
           BASE_URL: http://localhost:5038
-          A11Y_PAGES: /,/review,/spec-matrix,/start,/metrics,/about,/model-card,/privacy,/accessibility,/verify,/glossary,/traceable-literature-review,/guides/verify-ai-citations,/guides/ten-questions,/citation-numbers,/compare,/compare/elicit,/compare/rayyan,/compare/asreview,/compare/storm,/compare/deep-research,/compare/reading-assistants,/compare/copaper-ai,/docs/api,/not-found,/design/frame,/design/run,/design/run?state=stopped,/design/run?state=done,/design/report,/design/metrics
+          A11Y_PAGES: /,/review,/spec-matrix,/start,/metrics,/about,/model-card,/privacy,/accessibility,/verify,/glossary,/traceable-literature-review,/guides/verify-ai-citations,/guides/ten-questions,/citation-numbers,/compare,/compare/elicit,/compare/rayyan,/compare/asreview,/compare/storm,/compare/deep-research,/compare/reading-assistants,/compare/copaper-ai,/docs/api,/not-found,/design/frame,/design/run,/design/run?state=stopped,/design/run?state=done,/design/report,/design/metrics,/embed/review
           A11Y_DARK_PAGES: /,/review,/start,/metrics,/about,/model-card,/privacy,/accessibility,/verify,/glossary,/traceable-literature-review,/guides/verify-ai-citations,/guides/ten-questions,/citation-numbers,/compare,/compare/elicit,/compare/rayyan,/compare/asreview,/compare/storm,/compare/deep-research,/compare/reading-assistants,/compare/copaper-ai,/docs/api,/not-found,/design/frame,/design/run,/design/run?state=done,/design/report,/design/metrics
           A11Y_SCREENSHOTS: ${{ github.workspace }}/a11y-screenshots
           PRINT_PAGES: /design/report=3,/about=1
