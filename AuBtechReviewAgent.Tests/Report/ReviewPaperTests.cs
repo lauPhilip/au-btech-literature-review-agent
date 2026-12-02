@@ -60,6 +60,9 @@ public class ReviewPaperTests : IDisposable
         // Issue #133: Table 3.1 names the database as the paper page does.
         Assert.Contains(@"& \textbf{Source} & \textbf{Citation (APA 7th)}", tex);
         Assert.Contains("& Google Scholar; ", tex);
+        // Issue #844: the paper ends with the RAISE table, and its statement on AI use names each step.
+        Assert.Contains("RAISE points for evidence synthesists", tex);
+        Assert.Contains("The known limits are these.", tex);
 
         string path = GoldenPath();
         if (Environment.GetEnvironmentVariable("UPDATE_GOLDEN") == "1" || !File.Exists(path))
