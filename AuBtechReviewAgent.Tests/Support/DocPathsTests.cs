@@ -26,7 +26,7 @@ public class DocPathsTests
         while (dir != null && !File.Exists(Path.Join(dir, "AuBtechReviewAgent.sln"))) dir = Path.GetDirectoryName(dir);
         if (dir == null) return null;
         root = dir;
-        var git = new ProcessStartInfo("git") { RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false };
+        var git = new ProcessStartInfo("git") { RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false }.WithoutGitVariables();
         foreach (string arg in new[] { "-C", dir, "ls-files", "-z" }) git.ArgumentList.Add(arg);
         try
         {

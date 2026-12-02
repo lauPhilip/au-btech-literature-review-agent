@@ -29,7 +29,7 @@ public class TestScopeTests
         {
             WorkingDirectory = root, RedirectStandardInput = true, RedirectStandardOutput = true,
             RedirectStandardError = true, UseShellExecute = false,
-        };
+        }.WithoutGitVariables();
         foreach (string arg in new[] { "tools/test-scope.sh", "--paths" }) bash.ArgumentList.Add(arg);
         try
         {
@@ -157,7 +157,7 @@ public class TestScopeTests
         var start = new ProcessStartInfo(program)
         {
             WorkingDirectory = folder, RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false,
-        };
+        }.WithoutGitVariables();
         foreach (string arg in args) start.ArgumentList.Add(arg);
         using var process = Process.Start(start)!;
         var error = process.StandardError.ReadToEndAsync();
@@ -210,6 +210,50 @@ public class TestScopeTests
             foreach (string file in Directory.EnumerateFiles(repo, "*", SearchOption.AllDirectories))
                 File.SetAttributes(file, FileAttributes.Normal);
             Directory.Delete(repo, true);
+        }
+    }
+
+    /// <summary>Everything in a folder, name and bytes, so a change anywhere shows.</summary>
+    private static string Fingerprint(string folder) =>
+        string.Join("\n", Directory.EnumerateFiles(folder, "*", SearchOption.AllDirectories).Order(StringComparer.Ordinal)
+            .Select(file => file + ":" + Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(file)))));
+
+    [Fact]
+    public void GitVariablesOfTheCallerNeverReachTheTestsGit()
+    {
+        if (Root() == null || OperatingSystem.IsWindows()) return;
+        string decoy = Path.Join(Path.GetTempPath(), "scope-decoy-" + Guid.NewGuid().ToString("N"));
+        string[] names = { "GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE" };
+        var before = names.ToDictionary(name => name, Environment.GetEnvironmentVariable);
+        try
+        {
+            Directory.CreateDirectory(decoy);
+            Run(decoy, "git", "init", "-q", "-b", "main");
+            File.WriteAllText(Path.Join(decoy, "kept.txt"), "decoy\n");
+            Run(decoy, "git", "-c", "user.name=t", "-c", "user.email=t@example.org", "add", "-A");
+            Run(decoy, "git", "-c", "user.name=t", "-c", "user.email=t@example.org", "-c", "commit.gpgsign=false", "commit", "-q", "-m", "decoy");
+            string untouched = Fingerprint(decoy);
+
+            Environment.SetEnvironmentVariable("GIT_DIR", Path.Join(decoy, ".git"));
+            Environment.SetEnvironmentVariable("GIT_WORK_TREE", decoy);
+            Environment.SetEnvironmentVariable("GIT_INDEX_FILE", Path.Join(decoy, ".git", "index"));
+
+            BaseMeasuresFromTheMergeBaseSoALongBranchKeepsItsOwnScope(); // starts git in its own temporary folder
+
+            Assert.Equal(untouched, Fingerprint(decoy));
+            Assert.Equal("decoy", Run(decoy, "git", "log", "-1", "--format=%s"));
+            Assert.Equal("main", Run(decoy, "git", "branch", "--show-current"));
+            Assert.Equal("kept.txt", Run(decoy, "git", "ls-files"));
+        }
+        finally
+        {
+            foreach (var (name, value) in before) Environment.SetEnvironmentVariable(name, value);
+            if (Directory.Exists(decoy))
+            {
+                foreach (string file in Directory.EnumerateFiles(decoy, "*", SearchOption.AllDirectories))
+                    File.SetAttributes(file, FileAttributes.Normal);
+                Directory.Delete(decoy, true);
+            }
         }
     }
 }
