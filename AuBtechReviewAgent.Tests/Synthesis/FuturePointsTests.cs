@@ -82,6 +82,10 @@ public class FuturePointsTests
         Assert.Equal("Replay of logs needs study in small teams, with recovery time as the outcome. A study of audit trails in regulated firms should count faults.", fixedClosing!.FutureResearch);
         Assert.Contains(notes, n => n.Contains("sent back for a future-research point without its population or outcome (1 of"));
         Assert.DoesNotContain(notes, n => n.Contains("kept although a point"));
+        // The points are kept as data too, each part trimmed and an empty part as null.
+        Assert.Collection(fixedClosing.FuturePoints!,
+            p => { Assert.Equal("small teams", p.Population); Assert.Equal("recovery time", p.Outcome); Assert.Equal("six months", p.TimeFrame); Assert.Null(p.Comparison); },
+            p => { Assert.Equal("regulated firms", p.Population); Assert.Equal("faults", p.Outcome); Assert.Null(p.Evidence); });
 
         notes.Clear();
         var keptRun = new FakeChatService().Returns(Reply(Thin)).Returns(Reply(Thin));
@@ -102,5 +106,22 @@ public class FuturePointsTests
         Assert.DoesNotContain("EPICOT", model.Prompts[0]);
         Assert.Contains("\"futureResearch\":\"...\"", model.Prompts[0]);
         Assert.Equal("Replay needs study.", closing!.FutureResearch);
+        Assert.Null(closing.FuturePoints);
+    }
+
+    [Fact]
+    public void OnlyThePointsTheParagraphStillHoldsAreKept()
+    {
+        var points = new List<ReviewWriter.FuturePoint>
+        {
+            new() { Point = "Replay of logs needs study in small teams.", Population = "small teams", Outcome = "recovery" },
+            new() { Point = "Audit trails in regulated firms need study.", Population = "regulated firms", Outcome = "faults" },
+        };
+
+        Assert.Equal(2, ReviewWriter.PointsIn(points, "Replay of logs needs study in *small teams*. Audit trails in regulated firms need study.").Count);
+        var kept = Assert.Single(ReviewWriter.PointsIn(points, "Replay of logs needs study in small teams. Audit trails need more work."));
+        Assert.Equal("small teams", kept.Population);
+        Assert.Empty(ReviewWriter.PointsIn(points, ""));
+        Assert.Empty(ReviewWriter.PointsIn(null, "Replay of logs needs study in small teams."));
     }
 }
