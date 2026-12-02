@@ -96,7 +96,7 @@ for (const path of extraPages.filter(() => shots)) {
     const page = await context.newPage();
     await page.goto(base + path, { waitUntil: 'load' });
     const full = viewport.width === 1440;
-    if (full) await page.addStyleTag({ content: 'html,body,.h-dvh{height:auto!important;overflow:visible!important} #main{overflow:visible!important}' });
+    if (full) await page.addStyleTag({ content: 'html,body,.ui-frame{height:auto!important;overflow:visible!important} #main{overflow:visible!important}' });
     await page.waitForTimeout(300);
     const height = full ? Math.min(3200, await page.evaluate(() => document.documentElement.scrollHeight)) : viewport.height;
     const jpeg = await page.screenshot({ type: 'jpeg', quality: 50, fullPage: full, clip: { x: 0, y: 0, width: viewport.width, height } });

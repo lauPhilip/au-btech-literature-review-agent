@@ -128,13 +128,32 @@ public class FrameTests
         })
         {
             Assert.Equal(1, Count(html, "<main id=\"main\""));
-            Assert.Contains("h-dvh", html);
+            Assert.Contains("class=\"ui-frame", html);
+            Assert.Contains("ui-frame-main", html);
             int header = html.IndexOf("<header", StringComparison.Ordinal);
             int content = html.IndexOf("PAGE CONTENT", StringComparison.Ordinal);
             int footer = html.IndexOf("<footer", StringComparison.Ordinal);
             Assert.True(header >= 0 && header < content && content < footer);
             // The app pages get the toggle only once they can all take the dark theme; the landing page has it now.
             Assert.Equal(toggle, html.Contains("data-theme-toggle", StringComparison.Ordinal));
+        }
+    }
+
+    [Fact]
+    public void TheFrameIsOneScreenWhereOnlyTheContentScrollsAndNeverSideways()
+    {
+        string? web = WebRoot();
+        if (web == null) return; // not run from the repository
+        string css = File.ReadAllText(Path.Join(web, "..", "Styles", "tailwind.input.css"));
+        Assert.Matches(@"\.ui-frame \{ @apply [^}]*h-dvh[^}]*overflow-hidden", css);
+        Assert.Matches(@"\.ui-frame-main \{ @apply [^}]*overflow-y-auto[^}]*overflow-x-hidden", css);
+        // The frame is released only on screens too short for a fixed header and footer (WCAG 1.4.10).
+        Assert.Contains("@media (max-height: 419.98px)", css);
+        foreach (var layout in new[] { "AppLayout", "LandingLayout" })
+        {
+            string razor = File.ReadAllText(Path.Join(web, "..", "Components", "Layout", layout + ".razor"));
+            Assert.Contains("class=\"ui-frame", razor);
+            Assert.Contains("ui-frame-main", razor);
         }
     }
 

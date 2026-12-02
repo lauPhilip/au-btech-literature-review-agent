@@ -53,8 +53,10 @@ async function check({ path, theme }) {
       lines.push(`  [${v.impact}] ${v.id}: ${v.help}`);
       for (const node of v.nodes.slice(0, 4)) lines.push(`      ${node.target.join(' ')}`);
     }
+    const layout = await checkLayout(page);
+    for (const problem of layout) lines.push(`  [layout] ${problem}`);
     if (shots) await photograph(page, path, theme);
-    return { lines, failed: blocking.length };
+    return { lines, failed: blocking.length + layout.length };
   } finally {
     await context.close();
   }
@@ -75,6 +77,37 @@ async function settle(page) {
   });
 }
 
+// The layout rule of issues #873 and #867: at every width the window is exactly one screen, nothing makes it scroll
+// sideways (neither the window nor the content area), and only the content area scrolls up and down. At 1280 px the
+// content area must also scroll from the keyboard: the skip link puts focus in it, and Page Down moves it. The frame
+// is released on screens under 420 px tall (WCAG 1.4.10), so no screen that short is measured.
+async function checkLayout(page) {
+  const problems = [];
+  for (const [width, height] of [[320, 640], [768, 1024], [1280, 800]]) {
+    await page.setViewportSize({ width, height });
+    await page.waitForTimeout(250);
+    const m = await page.evaluate(() => {
+      const root = document.documentElement;
+      const main = document.querySelector('main#main');
+      return { sideways: root.scrollWidth - root.clientWidth, tall: root.scrollHeight - window.innerHeight,
+        mainSideways: main ? main.scrollWidth - main.clientWidth : 0 };
+    });
+    if (m.sideways > 0) problems.push(`${width} px: the window scrolls sideways by ${m.sideways} px`);
+    if (m.mainSideways > 0) problems.push(`${width} px: the content area scrolls sideways by ${m.mainSideways} px`);
+    if (m.tall > 1) problems.push(`${width} px: the window is ${m.tall} px taller than the screen, so the header or footer can move`);
+  }
+  const room = await page.evaluate(() => { const m = document.querySelector('main#main'); return m ? m.scrollHeight - m.clientHeight : 0; });
+  if (room > 0) {
+    await page.locator('.ui-skip').first().focus();
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('PageDown');
+    await page.waitForTimeout(300);
+    if ((await page.evaluate(() => document.querySelector('main#main').scrollTop)) === 0)
+      problems.push('Page Down does not scroll the content area after the skip link');
+  }
+  return problems;
+}
+
 async function photograph(page, path, theme) {
   const name = (path.replace(/[^a-z0-9]+/gi, '-').replace(/^-+|-+$/g, '') || 'landing') + '-' + theme;
   for (const [width, height] of widths) {
@@ -85,7 +118,7 @@ async function photograph(page, path, theme) {
   // The whole page at 1440 px, so long pages can be reviewed (issue #246). The app frame scrolls inside <main>,
   // so it is released as print mode releases it; this is the last step on the page, so nothing after it sees the change.
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.addStyleTag({ content: 'html,body,.h-dvh{height:auto!important;overflow:visible!important} #main{overflow:visible!important}' });
+  await page.addStyleTag({ content: 'html,body,.ui-frame{height:auto!important;overflow:visible!important} #main{overflow:visible!important}' });
   await page.waitForTimeout(300);
   if (await page.evaluate(() => document.documentElement.scrollHeight > window.innerHeight + 2))
     await page.screenshot({ path: `${shots}/${name}-1440-full.png`, fullPage: true });
