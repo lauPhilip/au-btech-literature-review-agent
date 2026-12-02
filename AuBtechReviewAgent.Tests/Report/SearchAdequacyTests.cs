@@ -82,7 +82,7 @@ public class SearchAdequacyTests
     {
         var state = Run(10, 24);
         string paragraph = MethodsSectionWriter.ReviewProcessLimitations(state, "m", "m") + " " + SearchAdequacy.LimitationSentence(state);
-        Assert.Equal(1, System.Text.RegularExpressions.Regex.Matches(paragraph, "at most 10 records per source").Count);
+        Assert.Single(System.Text.RegularExpressions.Regex.Matches(paragraph, "at most 10 records per source"));
         Assert.Contains("pilot run, not a comprehensive search", paragraph);
     }
 }

@@ -110,16 +110,16 @@ The workflow publishes nothing, and says why, if the tag is not a version, if it
 
 ## Checking a download
 
-Each release carries three files besides GitHub's source archives: the app as a zip, `traceableai-v0.1.0.zip`, its checksum, `traceableai-v0.1.0.zip.sha256`, and SLSA level 3 provenance, `traceableai-v0.1.0.zip.intoto.jsonl`. The provenance is signed without keys by the release workflow's own identity and says which commit and which workflow built the zip. Download the three files into one folder, then check the checksum with `sha256sum --check traceableai-v0.1.0.zip.sha256`. To prove where the zip came from, install [slsa-verifier](https://github.com/slsa-framework/slsa-verifier) and run the command below. It prints `PASSED` when the zip matches the provenance, was built from the tag by this repository's workflow, and the signature is on record in Sigstore's public log.
+Each release carries three files besides GitHub's source archives: the app as a zip, `traceableai-v0.1.0.zip`, its checksum, `traceableai-v0.1.0.zip.sha256`, and its SLSA build provenance, `traceableai-v0.1.0.zip.intoto.jsonl`. The provenance is a Sigstore bundle, signed without keys by the release workflow's own identity, and it says which commit and which workflow built the zip. Download the three files into one folder, then check the checksum with `sha256sum --check traceableai-v0.1.0.zip.sha256`. To prove where the zip came from, install the [GitHub CLI](https://cli.github.com/) and run the command below. It succeeds when the zip matches the provenance, was built by this repository's release workflow, and the signature is on record in Sigstore's public log.
 
 ```
-slsa-verifier verify-artifact traceableai-v0.1.0.zip \
-  --provenance-path traceableai-v0.1.0.zip.intoto.jsonl \
-  --source-uri github.com/lauPhilip/au-btech-literature-review-agent \
-  --source-tag v0.1.0
+gh attestation verify traceableai-v0.1.0.zip \
+  --bundle traceableai-v0.1.0.zip.intoto.jsonl \
+  --repo lauPhilip/au-btech-literature-review-agent \
+  --signer-workflow lauPhilip/au-btech-literature-review-agent/.github/workflows/release.yml
 ```
 
-The Docker image on ghcr.io has a build attestation instead, stored next to it in the registry. With the [GitHub CLI](https://cli.github.com/) installed, `gh attestation verify oci://ghcr.io/lauphilip/au-btech-literature-review-agent:0.1.0 --repo lauPhilip/au-btech-literature-review-agent` checks it. The image tag has no leading `v`. Both checks need no key and no account.
+GitHub also keeps the same provenance itself, so the command works without `--bundle` too. The Docker image on ghcr.io has the same kind of attestation, stored next to it in the registry: `gh attestation verify oci://ghcr.io/lauphilip/au-btech-literature-review-agent:0.1.0 --repo lauPhilip/au-btech-literature-review-agent` checks it. The image tag has no leading `v`. Both checks need no key.
 
 ## Reporting a bug
 

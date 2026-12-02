@@ -188,4 +188,21 @@ public class ReviewApiTests
         var start = spec.GetProperty("paths").GetProperty("/api/v1/reviews").GetProperty("post").GetProperty("responses");
         Assert.True(start.TryGetProperty("415", out _));
     }
+
+    [Fact]
+    public async Task The_description_lists_the_500_of_every_operation_and_the_403_and_500_of_mcp()
+    {
+        using var host = new ApiTestHost();
+        var spec = await host.CreateClient().GetFromJsonAsync<JsonElement>("/openapi/v1.json");
+        foreach (var path in spec.GetProperty("paths").EnumerateObject().Where(p => p.Name.StartsWith("/api/v1/")))
+            foreach (var operation in path.Value.EnumerateObject())
+            {
+                var responses = operation.Value.GetProperty("responses");
+                Assert.True(responses.TryGetProperty("500", out var problem), $"{operation.Name} {path.Name} lists no 500");
+                Assert.True(problem.GetProperty("content").TryGetProperty("application/problem+json", out _));
+            }
+        var mcp = spec.GetProperty("paths").GetProperty("/mcp").GetProperty("post").GetProperty("responses");
+        Assert.True(mcp.TryGetProperty("403", out _));
+        Assert.True(mcp.TryGetProperty("500", out _));
+    }
 }

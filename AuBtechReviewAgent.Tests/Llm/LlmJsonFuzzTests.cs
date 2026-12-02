@@ -70,10 +70,10 @@ public class LlmJsonFuzzTests
         FsFuzz.Check("counted", FsFuzz.Answers(Result), a => Holds<Counted>(a, Counted.Validate), Cases, a => a.ToString());
 
     [Fact]
-    public void An_unmutated_answer_is_accepted()
+    public async Task An_unmutated_answer_is_accepted()
     {
         Holds<ScreeningAnswer>(new FsFuzz.MutatedAnswer(Screening, Array.Empty<FsFuzz.Mutation>()), ScreeningAnswer.Validate);
         var chat = new FakeChatService().Returns(Screening);
-        Assert.True(LlmJson.GetAsync<ScreeningAnswer>(chat, "Answer.", null, ScreeningAnswer.Validate).Result.IsIncluded);
+        Assert.True((await LlmJson.GetAsync<ScreeningAnswer>(chat, "Answer.", null, ScreeningAnswer.Validate)).IsIncluded);
     }
 }

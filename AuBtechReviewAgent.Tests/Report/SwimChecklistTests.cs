@@ -112,7 +112,7 @@ public class SwimChecklistTests
         string tex = SwimChecklist.Latex(SwimChecklist.Rows(Full), "tab:A.7", PaperLatex.Escape).Replace(@"\allowbreak{}", "");
         Assert.Contains(@"\label{tab:A.7}", tex);
         Assert.Contains("SWiM items for the synthesis", tex);
-        Assert.Equal(1, Regex.Matches(tex, Regex.Escape("doi:10.1136/bmj.l6890")).Count);
+        Assert.Single(Regex.Matches(tex, Regex.Escape("doi:10.1136/bmj.l6890")));
         Assert.Contains(@"Table~\ref{tab:A.2}", tex);
     }
 

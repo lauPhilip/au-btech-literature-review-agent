@@ -22,9 +22,6 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 WORKFLOWS = ROOT / ".github" / "workflows"
-# The SLSA generator is the one action pinned by version tag: it and slsa-verifier refuse a hash (#872).
-SLSA_GENERATOR = "slsa-framework/slsa-github-generator/"
-
 
 def read(name: str) -> str:
     return (WORKFLOWS / name).read_text(encoding="utf-8")
@@ -215,7 +212,7 @@ class DockerImageWiringTests(unittest.TestCase):
     def test_every_action_is_pinned_by_its_full_hash(self):
         for line in self.release.splitlines():
             match = re.search(r"uses: ([^\s@]+)@(\S+)(.*)", line)
-            if match and not match.group(1).startswith("./") and not match.group(1).startswith(SLSA_GENERATOR):
+            if match and not match.group(1).startswith("./"):
                 self.assertRegex(match.group(2), r"^[0-9a-f]{40}$", line)
                 self.assertRegex(match.group(3), r"# v\d", line)
 
@@ -231,29 +228,24 @@ class SignedReleaseWiringTests(unittest.TestCase):
         top = self.release.split("\njobs:\n", 1)[0].split("\npermissions:\n", 1)[1]
         self.assertEqual("  contents: read\n", top)
         signing = {name for name, job in self.jobs.items() if "id-token: write" in job}
-        self.assertEqual({"docker-image", "provenance"}, signing)
+        self.assertEqual({"docker-image", "app-zip"}, signing)
 
-    def test_the_zip_is_published_hashed_and_attached(self):
+    def test_the_zip_is_published_hashed_signed_and_attached(self):
         job = self.jobs["app-zip"]
         self.assertIn("needs: github-release", job)
         self.assertIn("dotnet publish AuBtechReviewAgent/AuBtechReviewAgent.csproj", job)
-        self.assertIn("gh release upload", job)
         self.assertIn("sha256sum", job)
-        self.assertIn("base64 -w0", job)
-        self.assertIn("hashes: ${{ steps.hash.outputs.hashes }}", job)
-        self.assertNotIn("id-token", job)
+        self.assertRegex(job, r"uses: actions/attest-build-provenance@[0-9a-f]{40} # v\d")
+        self.assertIn("subject-path: dist/traceableai-${{ github.ref_name }}.zip", job)
+        self.assertIn("attestations: write", job)
+        self.assertIn("${{ steps.attest.outputs.bundle-path }}", job)
+        # Scorecard's Signed-Releases check gives full marks only to a *.intoto.jsonl file among the release's assets.
+        self.assertIn('.zip.intoto.jsonl"', job)
+        self.assertIn("gh release upload \"$TAG\" dist/*.zip dist/*.sha256 dist/*.intoto.jsonl", job)
 
-    def test_the_slsa_generator_is_called_at_job_level_with_the_zips_hashes(self):
-        job = self.jobs["provenance"]
-        self.assertIn("needs: app-zip", job)
-        self.assertRegex(job, r"uses: slsa-framework/slsa-github-generator/\.github/workflows/"
-                              r"generator_generic_slsa3\.yml@v\d+\.\d+\.\d+\s")
-        self.assertIn("base64-subjects: ${{ needs.app-zip.outputs.hashes }}", job)
-        self.assertIn("upload-assets: true", job)
-        self.assertIn("upload-tag-name: ${{ github.ref_name }}", job)
-        for permission in ("actions: read", "id-token: write", "contents: write"):
-            self.assertIn(permission, job)
-        self.assertNotIn("steps:", job)   # a reusable workflow call has no steps
+    def test_no_action_or_reusable_workflow_is_pinned_by_tag(self):
+        self.assertNotIn("slsa-github-generator", self.release)
+        self.assertNotIn("provenance", self.jobs)
 
     def test_the_image_is_attested_with_a_pinned_action(self):
         job = self.jobs["docker-image"]
