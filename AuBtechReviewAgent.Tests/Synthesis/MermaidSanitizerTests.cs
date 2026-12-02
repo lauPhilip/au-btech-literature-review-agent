@@ -59,4 +59,15 @@ public class MermaidSanitizerTests
     {
         Assert.Contains("end_[\"Done\"]", MermaidSanitizer.Sanitize("graph LR\nA[Start] --> end[Done]"));
     }
+
+    // FsCheck shrank this (#816): a lone ";" cleaned to a line of spaces, which a second cleaning removed.
+    [Theory]
+    [InlineData("flowchart\n;\np", "flowchart\n    p")]
+    [InlineData("graph LR\n;;\nA-->B", "graph LR\n    A --> B")]
+    public void AStatementThatCleansToNothingIsLeftOut(string source, string expected)
+    {
+        string once = MermaidSanitizer.Sanitize(source);
+        Assert.Equal(expected, once);
+        Assert.Equal(once, MermaidSanitizer.Sanitize(once));
+    }
 }
