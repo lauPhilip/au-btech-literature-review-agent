@@ -650,6 +650,9 @@
           "MySqlConnector": "[3.0.0, )",
           "PdfPig": "[0.1.16, )"
         }
+      },
+      "traceableai.client": {
+        "type": "Project"
       }
     }
   }
