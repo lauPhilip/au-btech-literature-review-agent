@@ -40,6 +40,19 @@ public static partial class ReviewWriter
         string answersField = asked.Count == 0 ? "" : $"\"answers\":[\"answer to {asked[0].Id}\"],";
         int paragraphs = Math.Clamp(2 + sections.Count / 2, 3, 6);
         string synthesis = string.Join("\n\n", sections.Select(x => $"### {x.Heading}\n{x.Text}"));
+        // Issue #847: the answers are held to the certainty rated for them, and a cause is not claimed from designs that cannot show it.
+        var askedIds = asked.Select(q => q.Id).ToList();
+        string certaintyBlock = asked.Count == 0 ? "" : CertaintyBlock(evidence.AnswerCertainty);
+        string strengthRule = asked.Count == 0 ? "" : ClaimStrengthRule(evidence.AnswerCertainty, "the text");
+        string designRule = DesignClaimRule(evidence.DesignsKnown, profile) is { Length: > 0 } onDesign ? " " + onDesign : "";
+        bool answersSent = false;
+        string? AnswersOnce(IReadOnlyList<string>? given)
+        {
+            if (answersSent || AnswerStrengthProblem(given, askedIds, evidence.AnswerCertainty) is not { } problem) return null;
+            answersSent = true;
+            return problem;
+        }
+        var causeFromSurveys = SendBackOnce(t => DesignClaimProblem(t, evidence.CannotShowCause, "the discussion"));
         string prompt = $$"""
             You are writing {{profile.DiscussionSection}} of {{profile.Review}} whose results are reported theme by theme below.
 
@@ -51,16 +64,16 @@ public static partial class ReviewWriter
             {{evidence.ReferenceLines()}}
 
             FACTS ABOUT THE EVIDENCE BASE ({{profile.BaseFactsFrom}}; use them wherever you describe the {{profile.Sources}} or how they were studied, and do not change them):
-            {{evidence.BaseFacts}}{{LeftOutBlock(evidence, profile)}}
+            {{evidence.BaseFacts}}{{LeftOutBlock(evidence, profile)}}{{certaintyBlock}}
 
             RESULTS BY THEME:
             {{synthesis}}
 
             REQUIREMENTS:
             1. Write about {{paragraphs}} paragraphs, separated by a blank line: {{profile.DiscussionParts}} {{EachPartOnceRule}}
-            2. Interpret, do not repeat the results. {{ReadingNotRetellingRule(profile)}} Ground every claim in the results above. {{VerifiedFigureRule(profile)}} {{EvidenceThenReadingRule(profile)}} {{ClaimPerCitationRule(profile)}} {{OwnCountRule}}
+            2. Interpret, do not repeat the results. {{ReadingNotRetellingRule(profile)}} Ground every claim in the results above. {{VerifiedFigureRule(profile)}} {{EvidenceThenReadingRule(profile)}} {{ClaimPerCitationRule(profile)}} {{OwnCountRule}}{{designRule}}
             3. Do not invent numbers, statistics or {{profile.Sources}}.
-            4. {{ReadingBasisRule(profile)}}{{AnswersRule(all, asked, profile)}}
+            4. {{ReadingBasisRule(profile)}}{{AnswersRule(all, asked, profile)}}{{strengthRule}}
             {{ProseCleaner.PlainProseRule}}
             Respond ONLY with a valid minified JSON object:
             {{{answersField}}"text":"the discussion with inline [n] citations"}
@@ -90,7 +103,10 @@ public static partial class ReviewWriter
                     "the review's own reading cited to one study, or a theme that is not one of the review's"),
                 // Issue #742: soft and last, so the other checks get the budget first; a sentence still over the rule is
                 // split in code below, and the discussion is never lost to a citation count.
-                (a => CitationLoadProblem(string.Join("\n", (a.Answers ?? new()).Append(a.Text))), LoadSendBack)),
+                (a => CitationLoadProblem(string.Join("\n", (a.Answers ?? new()).Append(a.Text))), LoadSendBack),
+                // Issue #847: sent back once each; text that still breaks them is kept, and the notes below say so.
+                (a => AnswersOnce(a.Answers), "an answer stronger than the certainty of its evidence"),
+                (a => causeFromSurveys(a.Text), "a cause claimed from cross-sectional, qualitative or case-study designs")),
                 // Issue #723: one try more than the soft budget, so a hard problem that comes after both soft send-backs
                 // still gets a repair instead of failing the discussion.
                 repairAttempts: FigureSendBacks + 1);
@@ -98,6 +114,10 @@ public static partial class ReviewWriter
             string text = OneLimitationsParagraph(MethodsSectionWriter.StripMarkdownEmphasis(SplitOverCited(reply.Text!.Trim(), "the discussion", splits)), out string? merged);
             if (merged != null) warn?.Invoke(merged);
             if (reply.Answers != null) reply.Answers = reply.Answers.Select((t, i) => SplitOverCited(t, $"answer {i + 1}", splits)).ToList();
+            if (AnswerStrengthProblem(reply.Answers, askedIds, evidence.AnswerCertainty) is { } stillStrong)
+                warn?.Invoke($"The answers were kept although one still claims more than its certainty allows: {stillStrong}");
+            if (DesignClaimProblem(reply.Text, evidence.CannotShowCause, "the discussion") is { } stillCause)
+                warn?.Invoke($"The discussion was kept although a sentence still states cause from designs that cannot show it: {stillCause}");
             foreach (var split in splits) warn?.Invoke(split);
             text = WithoutUncitedAgreement(text, out string? agreement);
             if (agreement != null) warn?.Invoke(agreement);
