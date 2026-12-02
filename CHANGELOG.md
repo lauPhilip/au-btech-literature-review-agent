@@ -30,12 +30,12 @@ Version 0.8.0 is in [docs/changelog-0.8.md](docs/changelog-0.8.md), version 0.7.
 
 ## [Unreleased]
 
-> **Dev note:** This patch is about a paper that judges itself the way a journal reviewer would. It now checks itself against AMSTAR 2 and ROBIS, says how it made its synthesis, and sets its findings against earlier reviews. Behind the scenes, two copies of the site can now share one waiting line and one set of limits.
+> **Dev note:** This patch is about a paper that judges itself the way a journal reviewer would. It now checks itself against AMSTAR 2 and ROBIS, says how it made its synthesis, and sets its findings against earlier reviews. Behind the scenes, two copies of the site can share one waiting line, and other sites and assistants can use the API and MCP more safely.
 > — The TraceableAI team
 
 ### 🌟 Patch highlights
 
-The paper now ends with a table that rates the review against AMSTAR 2's 16 items, with a short reason for each, and sums up the four ROBIS domains. The limitations now name the review's weak points plainly. The methods name the nine SWiM items and what the synthesis did for each. When a run includes reviews of other studies, the discussion says where the findings agree or differ with them. Future research is now one to four points, each naming who or where and what should be measured. The self-check has one new check, so it has thirteen. A new run can differ from 0.8.0: the discussion, the limitations and future research can read differently, and main.tex has two more tables in its appendix.
+The paper now ends with a table that rates the review against AMSTAR 2's 16 items, with a short reason for each, and sums up the four ROBIS domains. The limitations now name the review's weak points plainly. The methods name the nine SWiM items and what the synthesis did for each. When a run includes reviews of other studies, the discussion says where the findings agree or differ with them. Future research is now one to four points, each naming who or where and what should be measured. The self-check has one new check, so it has thirteen. A new run can differ from 0.8.0: the discussion, the limitations and future research can read differently, and main.tex has two more tables in its appendix. The report page now shows the SWiM text too, and an assistant on MCP can read a finished review as resources.
 
 ### 🔬 Systematic review
 
@@ -58,6 +58,22 @@ The paper now ends with a table that rates the review against AMSTAR 2's 16 item
 
 - **Earlier reviews**: when the run included reviews of other studies, the discussion now says how the findings agree or disagree with them, and names them as earlier reviews, not primary evidence (#850).
 - **Future research**: one free paragraph ⇒ one to four points framed with EPICOT. Each names a population or setting and an outcome; a point without them is sent back once, then kept with a note (#850).
+- **Future research as data**: the paragraph only ⇒ also each point and its parts in prisma-report.json and the API. A point you edit away drops out of the data too (#909).
+
+### 📄 Report page
+
+#### Methods
+
+> The paper named the nine SWiM items, but the page left them out.
+
+- **SWiM on the page**: main.tex only ⇒ also section 2.7 of the page. The citation check moves to 2.8 (#912).
+
+#### Fitting the screen
+
+> On a phone, the page should never scroll sideways or hide its links.
+
+- **One frame**: the whole page scrolled ⇒ the header and footer stay put and only the content scrolls, from 320 px wide (#904).
+- **Phone menu**: the start page had no menu on a phone ⇒ it has one, which Escape closes (#911).
 
 ### ✅ Self-check
 
@@ -66,6 +82,18 @@ The paper now ends with a table that rates the review against AMSTAR 2's 16 item
 - **Self-check**: twelve checks ⇒ thirteen. The new note, "Earlier reviews", appears when the run found reviews among its studies and the discussion cites none of them (#850).
 
 ### 🌐 Site
+
+#### API and MCP
+
+> Other sites and assistants should be able to use TraceableAI without risk to them or to us.
+
+- **Key check**: a made-up Mistral key took a place in the line ⇒ it gets 401 at once, before any place is taken (#908).
+- **Limits on a start**: a start refused for its address still used up the key's start ⇒ both are checked before either is taken (#908).
+- **MCP resources**: tools only ⇒ also a finished review's report, main.tex, references, evidence and citations to read, and a `literature-review` prompt (#907).
+- **Text from papers**: sent as is ⇒ still sent as is, but text that reads like an order to an assistant is flagged in a new `flags` field (#917).
+- **Other sites on MCP**: any page could call it ⇒ a page from another site gets 403, unless it is listed (#888).
+- **Errors**: an unexpected error gave a bare 500 ⇒ a plain problem answer that is never cached (#892).
+- The API's description now lists the 429 and 500 answers on every call (#902, #913).
 
 #### Running more than one instance
 
@@ -77,6 +105,8 @@ The paper now ends with a table that rates the review against AMSTAR 2's 16 item
 - **Limits across instances**: the run quota and the API's limits per minute and per start now count in the shared database, under HMAC names. If the database does not answer, they count in memory.
 - A test host now runs two instances side by side.
 - The free-run counter starts again at zero once after this update, because its name is now an HMAC.
+- **Racing starts**: two instances could both take the last free run ⇒ only one gets it (#916).
+- **Left-over places**: a place in the line whose run was gone stayed there ⇒ it is swept away (#916).
 
 #### Signed downloads
 
@@ -88,6 +118,8 @@ The paper now ends with a table that rates the review against AMSTAR 2's 16 item
 ### 🐛 Bug fixes
 
 - Fixed a bug where the Docker image for a release did not build, because the wiki pages it needs were left out (#870).
+- Fixed a bug where the wiki pages at /docs had two footers for a screen reader (#911).
+- Fixed a bug where the footer broke onto two lines on a 320 px screen (#911).
 
 [Unreleased]: https://github.com/lauPhilip/au-btech-literature-review-agent/compare/v0.8.0...HEAD
 [0.8.0]: https://github.com/lauPhilip/au-btech-literature-review-agent/compare/v0.7.0...v0.8.0
