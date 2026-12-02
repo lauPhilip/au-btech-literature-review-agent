@@ -321,6 +321,12 @@ No open-access full text was found for any of the 2 included studies, so all wer
 The search took at most 3 records per source.
 The extraction, the synthesis and the text were written by the language model mistral-large-latest (Mistral API); every cited sentence was checked against its source, but the review should be read by a person before it is relied on.
 This was a pilot run, not a comprehensive search: the search was capped below the 50 records per source that a full search needs and identified 3 records, so relevant studies are likely to be missing and the findings show what a small sample of the literature says, not the state of the field.
+Read against AMSTAR 2 (Shea et al., 2017), the review has critical weaknesses, which the table in the appendix gives item by item.
+No second person screened the records.
+The protocol was written before the search but not registered or published.
+The search used bibliographic databases only, with no study registry, no grey literature and no expert, which a systematic run does not search.
+One model extracted the data and appraised the studies, once, with no second person.
+No meta-analysis was done, and the risk of bias due to missing results was not assessed.
 
 \section{Conclusion}\label{sec:conclusion}
 
@@ -544,7 +550,42 @@ Publishers ask for the use of AI to be disclosed in different places. Each state
 \end{tabularx}
 \vspace{2pt}\noindent{\scriptsize The search is written in code, so this table is too. An item the tool does not carry out is marked as not done with the reason. Item numbers and topics follow Rethlefsen, Kirtley, Waffenschmidt, Ayala, Moher, Page \& Koffel (2021), PRISMA-S: an extension to the PRISMA statement for reporting literature searches in systematic reviews, Systematic Reviews 10, 39, doi:\allowbreak{}10.\allowbreak{}1186/\allowbreak{}s13643-020-01542-z.\par}
 \begin{tabularx}{\textwidth}{l >{\hsize=0.9\hsize}Y >{\hsize=1.0\hsize}Y >{\hsize=1.1\hsize}Y}
-\caption{PRISMA 2020 checklist}\label{tab:A.8}\\
+\caption{Self-appraisal against AMSTAR 2}\label{tab:A.8}\\
+\toprule
+\textbf{Item} & \textbf{What AMSTAR 2 asks} & \textbf{Where reported} & \textbf{Status} \\
+\midrule
+\endfirsthead%
+\toprule
+\textbf{Item} & \textbf{What AMSTAR 2 asks} & \textbf{Where reported} & \textbf{Status} \\
+\midrule
+\endhead%
+1 & Research questions and inclusion criteria include the PICO components & Objectives (Introduction); Eligibility Criteria (Methodology) & Partial yes: the questions and the inclusion and exclusion criteria are stated; population, intervention, comparison and outcome are not asked for as separate parts\\ \addlinespace
+2* & Protocol established before the review, deviations justified & Registration and Protocol (Declarations); protocol.md in the run archive & Partial yes: protocol.md was written before the search and fingerprinted (SHA-256 on file); it was not registered or published\\ \addlinespace
+3 & The choice of study designs is explained & Eligibility Criteria (Methodology) & No: the criteria say which studies count, but the paper gives no reason for the designs it chose\\ \addlinespace
+4* & Comprehensive literature search strategy & Search Execution (Methodology); Table~\ref{tab:A.4} & No: fewer than two databases were searched, or no search table was written\\ \addlinespace
+5 & Study selection in duplicate & Selection Automation (Methodology); Limitations of the Review Process (Discussion) & No: the model screened every record and no person checked a decision within the tool; a second prompt of the same model screened 3 records (kappa = 1.00), which is not a second reviewer\\ \addlinespace
+6 & Data extraction in duplicate & Data Collection and Quality Appraisal (Methodology) & No: one model extracted each study once and no person checked the values; the quote rule is a check in code, not a second extractor\\ \addlinespace
+7* & List of excluded studies with the reason for each exclusion & screened.ris in the run archive & Partial yes: screened.ris lists all 3 screened records with the decision, and 3 carry a reason; the studies excluded after the full text are not listed apart from the rest\\ \addlinespace
+8 & Included studies described in adequate detail & Characteristics of the Included Studies; Table~\ref{tab:A.1}; Table~\ref{tab:A.2} & Partial yes: method, sample, study type, key findings and limits of each study are listed with quotes; intervention, comparator and outcome are not extracted as separate items\\ \addlinespace
+9* & Satisfactory technique for the risk of bias of each study & Data Collection and Quality Appraisal (Methodology); Table~\ref{tab:A.3} & Partial yes: 2 of 2 studies were appraised with MMAT 2018, a general appraisal tool and not a risk of bias tool for each design, applied once by one model with no second appraiser\\ \addlinespace
+10 & Funding of the included studies reported & Table~\ref{tab:A.1}; Table~\ref{tab:A.2} & No: the extraction does not record who funded each study\\ \addlinespace
+11* & Appropriate methods for the statistical combination of results & What This Review Did Not Assess (Methodology) & Not applicable: no meta-analysis was done; the findings were synthesised in words, as themes\\ \addlinespace
+12 & Effect of risk of bias on the meta-analysis assessed & What This Review Did Not Assess (Methodology) & Not applicable: no meta-analysis was done; the findings were synthesised in words, as themes\\ \addlinespace
+13* & Risk of bias accounted for when interpreting the results & -- & No: the run rated no answers, so nothing on file shows the appraisal entering the interpretation\\ \addlinespace
+14 & Heterogeneity explained and discussed & What This Review Did Not Assess (Methodology); Evidence Map of the Thematic Synthesis (Table~\ref{tab:evidence-map}) & No: heterogeneity was not explored; the evidence map and the extraction table show which studies bear on each theme and their designs, but the paper does not analyse why findings differ\\ \addlinespace
+15* & Publication bias investigated in a quantitative synthesis & What This Review Did Not Assess (Methodology) & Not applicable: no quantitative synthesis was done, and the risk of bias due to missing results was not assessed at all\\ \addlinespace
+16 & Conflicts of interest and funding of the review reported & Support \& Funding (Declarations); Competing Interests (Declarations) & No: the run recorded no funding statement, and competing interests are left for the authors to declare\\ \addlinespace
+\bottomrule
+\end{tabularx}
+\vspace{6pt}\noindent\textbf{The four ROBIS domains.} Each domain of ROBIS (Whiting et al., 2016) is answered in one sentence as this run stands; the tool does not rate its own concern.
+\par\smallskip\noindent\textit{1. Study eligibility criteria.} The criteria were fixed in the protocol before the search, but the reviewer set them as free text without the PICO parts, and the paper does not justify the study designs it chose.
+\par\smallskip\noindent\textit{2. Identification and selection of studies.} The search covered 1 database, with no registry, grey literature or expert, and a model made every decision and no person checked one inside the tool, so studies may have been missed or wrongly left out.
+\par\smallskip\noindent\textit{3. Data collection and study appraisal.} One model extracted the data and applied MMAT 2018 once, each value backed by a quote checked in code, but no second person extracted or appraised, and the funding of the included studies was not recorded.
+\par\smallskip\noindent\textit{4. Synthesis and findings.} The findings were synthesised in words as themes, without a certainty rating, but no meta-analysis was done and neither heterogeneity nor the risk of bias due to missing results was assessed.
+\par
+\vspace{4pt}\noindent{\scriptsize An asterisk marks a critical domain of AMSTAR 2. The table is written in code from the run's ledger, and a status is Yes only when the ledger shows the thing was done as AMSTAR 2 asks. The tool gives no overall confidence rating, because AMSTAR 2's authors advise against a score. Items follow Shea, Reeves, Wells, Thuku, Hamel, Moran, Moher, Tugwell, Welch, Kristjansson \& Henry (2017), AMSTAR 2: a critical appraisal tool for systematic reviews that include randomised or non-randomised studies of healthcare interventions, or both, BMJ 358, j4008, doi:\allowbreak{}10.\allowbreak{}1136/\allowbreak{}bmj.\allowbreak{}j4008, and the domains follow Whiting, Savović, Higgins, Caldwell, Reeves, Shea, Davies, Kleijnen \& Churchill (2016), ROBIS: a new tool to assess risk of bias in systematic reviews was developed, Journal of Clinical Epidemiology 69, 225–234, doi:\allowbreak{}10.\allowbreak{}1016/\allowbreak{}j.\allowbreak{}jclinepi.\allowbreak{}2015.\allowbreak{}06.\allowbreak{}005.\par}
+\begin{tabularx}{\textwidth}{l >{\hsize=0.9\hsize}Y >{\hsize=1.0\hsize}Y >{\hsize=1.1\hsize}Y}
+\caption{PRISMA 2020 checklist}\label{tab:A.9}\\
 \toprule
 \textbf{Item} & \textbf{Topic} & \textbf{Where reported} & \textbf{Status} \\
 \midrule
