@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sample page with the TraceableAI review widget</title>
+  <style>
+    body { font-family: system-ui, sans-serif; line-height: 1.5; margin: 0; color: #1b1b1b; background: #fff; }
+    main { max-width: 44rem; margin: 0 auto; padding: 1.5rem 1rem; }
+    iframe { width: 100%; height: 42rem; border: 1px solid #c8c8c8; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Ask for a literature review</h1>
+    <p>
+      This page belongs to another site. The box below is the TraceableAI review widget. It starts a review
+      with your own Mistral key and shows how far the review has come. The key goes to TraceableAI only, never to this page.
+    </p>
+    <!--
+      Change the address to the TraceableAI server that lists your site in Embed:AllowedOrigins.
+      The sandbox keeps the widget apart from this page. The widget needs scripts, its own origin
+      and permission to open the finished review in a new tab.
+    -->
+    <iframe id="review-widget"
+            src="https://au-btech-literature-review-agent.dk/embed/review"
+            title="Start a literature review"
+            sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox"
+            referrerpolicy="strict-origin-when-cross-origin"
+            loading="lazy"></iframe>
+  </main>
+</body>
+</html>
