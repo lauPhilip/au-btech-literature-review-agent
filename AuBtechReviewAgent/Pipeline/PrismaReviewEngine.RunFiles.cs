@@ -140,10 +140,7 @@ public partial class PrismaReviewEngine
     /// <summary>Writes protocol.md before the search starts and records its fingerprint in the ledger.</summary>
     private async Task WriteProtocolAsync(RunContext ctx)
     {
-        var names = ctx.State.SelectedSources.Except(ctx.State.UnavailableSources).Select(SourceCatalog.DisplayNameFor).ToList();
-        string text = ProtocolWriter.Write(ctx.RunId, ctx.Request with { UserKeys = null }, names, Llm.DisplayNameFor("screening"), _runsOptions, DateTime.UtcNow, ctx.State.InputFlags,
-            Math.Clamp(OpenSources.SeedStudies, 0, 50), Math.Clamp(OpenSources.SeedChainingPerDirection, 1, CitationSeeds.PoolPerDirection),
-            Llm.DisplayNameFor(LlmOptions.SecondScreeningStage));
+        string text = ProtocolFor(ctx.RunId, ctx.Request, ctx.State.SelectedSources.Except(ctx.State.UnavailableSources).ToList(), DateTime.UtcNow, ctx.State.InputFlags);
         string path = Path.Join(ctx.Workspace, "protocol.md");
         await File.WriteAllTextAsync(path, text, new UTF8Encoding(false));
         ctx.State.ProtocolSha256 = RunManifest.Sha256(File.ReadAllBytes(path));
