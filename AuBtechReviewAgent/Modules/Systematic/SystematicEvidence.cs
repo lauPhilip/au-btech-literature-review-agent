@@ -67,6 +67,7 @@ public static class SystematicEvidence
         {
             Sources = sources, Themes = themes, BaseFacts = BaseFacts(extractions), LeftOut = book.Uncoded.OrderBy(u => u.Reference).ToList(),
             AnswerCertainty = PriorCertainty(book, extractions, questions),
+            SecondaryStudies = SecondaryStudy.In(extractions),
         };
     }
 

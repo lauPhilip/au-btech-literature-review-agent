@@ -71,7 +71,7 @@ public static partial class ReviewWriter
 
             REQUIREMENTS:
             1. Write about {{paragraphs}} paragraphs, separated by a blank line: {{profile.DiscussionParts}} {{EachPartOnceRule}}
-            2. Interpret, do not repeat the results. {{ReadingNotRetellingRule(profile)}} Ground every claim in the results above. {{VerifiedFigureRule(profile)}} {{EvidenceThenReadingRule(profile)}} {{ClaimPerCitationRule(profile)}} {{OwnCountRule}}{{designRule}}
+            2. Interpret, do not repeat the results. {{ReadingNotRetellingRule(profile)}} Ground every claim in the results above. {{VerifiedFigureRule(profile)}} {{EvidenceThenReadingRule(profile)}} {{ClaimPerCitationRule(profile)}} {{OwnCountRule}}{{designRule}}{{EarlierReviewsRule(evidence)}}
             3. Do not invent numbers, statistics or {{profile.Sources}}.
             4. {{ReadingBasisRule(profile)}}{{AnswersRule(all, asked, profile)}}{{strengthRule}}
             {{ProseCleaner.PlainProseRule}}
@@ -232,4 +232,16 @@ public static partial class ReviewWriter
     /// <summary>The message that sends back a text with such a sentence.</summary>
     public static string ReadingBasisProblem(string sentence, WritingProfile profile) =>
         $"\"{sentence.Trim()}\" says what this review read the {profile.Sources} from; the limitations of this review say that once, so leave it out, and never present it as a {profile.Source}'s method.";
+
+    /// <summary>
+    /// The prompt rule on earlier reviews (issue #850): where the run included reviews of other studies, the discussion says how
+    /// this review's findings agree or disagree with them and cites them as earlier reviews, never as primary evidence. Empty
+    /// when the run found none, so the prompt is as before.
+    /// </summary>
+    public static string EarlierReviewsRule(ReviewEvidence evidence)
+    {
+        if (evidence.SecondaryStudies.Count == 0) return "";
+        string list = string.Join(", ", evidence.SecondaryStudies.OrderBy(s => s.Key).Select(s => $"[{s.Key}] ({s.Value})"));
+        return $" Some of the studies are themselves reviews of other studies, earlier reviews: {list}. Say in one or two sentences how this review's findings agree or disagree with them, from what the results above report of them, and name each as an earlier review (for example \"an earlier systematic review [n] reached the same view\"); never cite one as primary evidence for a finding of this review. Keep to the rule on references per sentence.";
+    }
 }
