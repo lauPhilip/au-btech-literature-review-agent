@@ -51,7 +51,7 @@ public sealed class SharedLineTests
             pair.A.PumpOnce();
             pair.B.PumpOnce();
             await Task.Delay(2); // a woken run continues on another thread
-            foreach (var task in waiting.Where(t => t.IsCompletedSuccessfully && seen.Add(t))) holding.Add(task.Result);
+            foreach (var task in waiting.Where(t => t.IsCompletedSuccessfully && seen.Add(t))) holding.Add(await task);
             worst = Math.Max(worst, pair.Queue.Claimed());
             Assert.True(holding.Count <= 2, $"{holding.Count} runs hold a slot");
             if (round % 3 == 2 && holding.Count > 0) { holding[0].Dispose(); holding.RemoveAt(0); finished++; }
