@@ -5,7 +5,8 @@ namespace AuBtechReviewAgent;
 
 /// <summary>
 /// What the Review output page shows, as data. Everything is read from the run's files (prisma-report.json,
-/// citation-audit.json and the ledger), which the run checked in code; nothing is written for the API.
+/// citation-audit.json and the ledger), which the run checked in code; nothing is written for the API. FutureResearchPoints
+/// are the EPICOT parts of the future research in the Discussion section's text, empty when the run wrote one paragraph.
 /// </summary>
 public sealed record ApiReviewReport(
     Guid Id,
@@ -18,7 +19,8 @@ public sealed record ApiReviewReport(
     string AppVersion,
     string ProtocolFingerprint,
     string? ProtocolSha256,
-    DateTime? CompletedUtc);
+    DateTime? CompletedUtc,
+    IReadOnlyList<ReviewWriter.FuturePoint>? FutureResearchPoints = null);
 
 /// <summary>What the MCP tool get_review_report returns: the report without its references and counts, and only the flagged citations.</summary>
 public sealed record ApiMcpReport(

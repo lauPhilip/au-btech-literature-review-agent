@@ -124,7 +124,8 @@ public static partial class ReviewWriter
             var modelAnswers = new Queue<string>((answer.Answers ?? new()).Where(a => !string.IsNullOrWhiteSpace(a)).Select((a, i) => Clean(a, $"answer {i + 1}")));
             var closing = new ClosingSections(Clean(answer.Limitations, "the limitations"), Clean(answer.Implications, "the implications"),
                 Clean(answer.FutureResearch, "the future research"), Clean(answer.Conclusion, "the conclusion"),
-                all.Count == 0 ? null : given?.ToList() ?? all.Select(q => InCode(q) ? UnansweredText(profile) : modelAnswers.Dequeue()).ToList());
+                all.Count == 0 ? null : given?.ToList() ?? all.Select(q => InCode(q) ? UnansweredText(profile) : modelAnswers.Dequeue()).ToList(),
+                profile.EpicotPoints ? Trimmed(answer.FutureResearchPoints) : null);
             foreach (var split in splits.Concat(dropped.GetValueOrDefault(answer) ?? new())) warn?.Invoke(split);
             return closing;
         }

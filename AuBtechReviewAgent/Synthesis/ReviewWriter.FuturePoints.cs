@@ -57,6 +57,29 @@ public static partial class ReviewWriter
         return a;
     }
 
+    /// <summary>The points with every part trimmed and an empty part as null, those without a sentence left out.</summary>
+    private static List<FuturePoint> Trimmed(IEnumerable<FuturePoint>? points)
+    {
+        static string? T(string? s) => string.IsNullOrWhiteSpace(s) ? null : s.Trim();
+        return (points ?? Array.Empty<FuturePoint>()).Where(p => !string.IsNullOrWhiteSpace(p.Point))
+            .Select(p => new FuturePoint { Point = T(p.Point), Evidence = T(p.Evidence), Population = T(p.Population), Intervention = T(p.Intervention),
+                Comparison = T(p.Comparison), Outcome = T(p.Outcome), TimeFrame = T(p.TimeFrame) })
+            .ToList();
+    }
+
+    /// <summary>
+    /// The points whose sentence the paragraph still holds, word for word apart from emphasis marks. The paragraph is what was
+    /// checked and what a reviewer may edit, so a point it no longer holds is not kept as data either. Public for unit tests.
+    /// </summary>
+    public static List<FuturePoint> PointsIn(IEnumerable<FuturePoint>? points, string? paragraph)
+    {
+        if (string.IsNullOrWhiteSpace(paragraph)) return new();
+        string text = MethodsSectionWriter.StripMarkdownEmphasis(paragraph);
+        return (points ?? Array.Empty<FuturePoint>())
+            .Where(p => !string.IsNullOrWhiteSpace(p.Point) && text.Contains(MethodsSectionWriter.StripMarkdownEmphasis(p.Point.Trim()), StringComparison.Ordinal))
+            .ToList();
+    }
+
     /// <summary>Whether two texts share a word of four letters or more, compared on its first five letters.</summary>
     private static bool ShareWord(string a, string b)
     {

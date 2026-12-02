@@ -156,7 +156,18 @@ public static class ApiDocExamples
           "appVersion": "1.6.0",
           "protocolFingerprint": "7ab158ac",
           "protocolSha256": "dbdaaefd98dd06ecc028ea6042b0a7c5e4b78b61e22884525110269505c12f8c",
-          "completedUtc": "2026-11-22T09:31:47Z"
+          "completedUtc": "2026-11-22T09:31:47Z",
+          "futureResearchPoints": [
+            {
+              "point": "A trial in small software teams should measure recovery time after a failed agent step.",
+              "evidence": "few studies, low certainty",
+              "population": "small software teams",
+              "intervention": "supervised recovery",
+              "comparison": null,
+              "outcome": "recovery time",
+              "timeFrame": "six months"
+            }
+          ]
         }
         """;
 

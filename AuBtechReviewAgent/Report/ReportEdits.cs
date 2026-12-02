@@ -162,7 +162,7 @@ public static class ReportEdits
             case "discussionItem": report.DiscussionItem = text; break;
             case "evidenceLimitationsItem": report.EvidenceLimitationsItem = text; break;
             case "implicationsItem": report.ImplicationsItem = text; break;
-            case "futureResearchItem": report.FutureResearchItem = text; break;
+            case "futureResearchItem": report.FutureResearchItem = text; report.FutureResearchPoints = ReviewWriter.PointsIn(report.FutureResearchPoints, text); break;
             case "conclusionItem": report.ConclusionItem = text; break;
         }
     }

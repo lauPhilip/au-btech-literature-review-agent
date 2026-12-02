@@ -263,6 +263,7 @@ public partial class PrismaReviewEngine
                 SearchAdequacy.LimitationSentence(finalState).Trim() + " " + Amstar2Checklist.Weaknesses(finalState)).Trim(),
             ImplicationsItem = closing == null ? "" : textOf["implicationsItem"],
             FutureResearchItem = closing == null ? "" : textOf["futureResearchItem"],
+            FutureResearchPoints = closing == null ? new() : ReviewWriter.PointsIn(closing.FuturePoints, textOf["futureResearchItem"]),
             ConclusionItem = closing == null ? ClosingUnwrittenText(run.UseThematic && thematic?.Evidence != null, run.Answers != null, run.AnswersFromEvidence) : textOf["conclusionItem"],
             ResearchAnswers = run.Answers == null ? new List<ResearchAnswer>() : finalState.ResearchQuestions
                 .Select((question, i) => new ResearchAnswer { Number = i + 1, Question = question, Answer = textOf[$"researchAnswer{i + 1}"],

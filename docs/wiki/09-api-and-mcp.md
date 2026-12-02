@@ -54,7 +54,7 @@ A review that waits in line leaves it at once. A running review stops at its nex
 
 ## The report as data
 
-`GET /api/v1/reviews/{id}/report` returns what the Review output page shows, read from the run's files only: `prisma-report.json`, `citation-audit.json` and the ledger. Nothing is written or asked of the model for the API, and text is cleaned of its markers just as the page cleans it (`SpecMatrix.ScrubAnchors`). `ReviewApi.Report.cs` builds it.
+`GET /api/v1/reviews/{id}/report` returns what the Review output page shows, read from the run's files only: `prisma-report.json`, `citation-audit.json` and the ledger. Nothing is written or asked of the model for the API, and text is cleaned of its markers just as the page cleans it (`SpecMatrix.ScrubAnchors`). `ReviewApi.Report.cs` builds it. `futureResearchPoints` gives the future research as data: each EPICOT point's sentence with its evidence, population, intervention, comparison, outcome and time frame (those that apply, the others null), only for the points the Discussion section's text still holds after the citation check and the reviewer's edits; it is empty for a run that wrote one paragraph or was made before issue #850.
 
 | Part | What it holds |
 |---|---|
