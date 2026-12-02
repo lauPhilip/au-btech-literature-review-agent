@@ -99,13 +99,15 @@ public static partial class ReviewWriter
             1. "limitations": one paragraph on {{profile.LimitationsPart}}: what kinds of {{profile.Sources}} it rests on, what they leave unmeasured, and how far the findings generalise. Use the facts above. Do not describe how this review was done; that is written separately.
             2. "implications": one paragraph on {{profile.ImplicationsPart}}: what someone acting on these findings should do or watch for, and how firm each point is. A recommendation is the review's own reading and takes no citation; the finding behind it may come first, in its own cited sentence.
             3. "futureResearch": one paragraph on {{profile.FutureResearchPart}}: the open questions and missing kinds of study the results show, each tied by name to the theme it comes from. A proposal is the review's own reading and takes no citation: say what study is missing, not again what the {{profile.Sources}} found.
-            4. "conclusion": three to five sentences that answer the review objective in plain words, at most {{MaxConclusionWords}} words, with no new claims.{{conclusionRule}}{{HedgeRule(certainty, "the conclusion")}}
+            4. "conclusion": three to five sentences that answer the review objective in plain words, at most {{MaxConclusionWords}} words, with no new claims.{{conclusionRule}}{{HedgeRule(certainty, "the conclusion")}}{{ClaimStrengthRule(certainty, "the conclusion")}}
             {{FigureRule}}
             5. {{EvidenceThenReadingRule(profile)}} In the limitations, the directions for future research and the conclusion, an uncited sentence may name kinds of {{profile.Sources}} (what the evidence rests on, how it was studied, what study is missing). {{ClaimPerCitationRule(profile)}} {{OwnCountRule}} Do not invent numbers, statistics or {{profile.Sources}}.{{leftOutRule}} {{ReadingBasisRule(profile)}} This holds for the limitations too: how this review was done, including what it read, is written separately.{{answerRule}}
             {{ProseCleaner.PlainProseRule}}
             Respond ONLY with a valid minified JSON object:
             {"limitations":"...","implications":"...","futureResearch":"...","conclusion":"..."{{answerField}}}
             """;
+        // Issue #847: the conclusion reads every answer, so it is held to the weakest one; sent back once, then kept with a note.
+        var strongVerb = SendBackOnce(t => StrongVerbProblem(t, LowestLevel(certainty), "the conclusion"));
         try
         {
             ClosingAnswer answer;
@@ -117,8 +119,11 @@ public static partial class ReviewWriter
                     "closing call", warn, FigureSendBacks,
                     (a => ClosingFigureProblem(a, sections, discussion, given, facts + "\n" + evidence.BaseFacts), "a repeated result figure"),
                     (a => OverclaimProblem(a.Conclusion, certainty, "the conclusion"), "a claim stronger than the certainty of the evidence"),
+                    (a => strongVerb(a.Conclusion), "a verb stronger than the certainty of the evidence"),
                     // Issue #742: soft and last; a sentence still over the rule is split in code below, so the closing is never lost to it.
                     (a => ClosingLoadProblem(a), LoadSendBack)), repairAttempts: 2);
+            if (StrongVerbProblem(answer.Conclusion, LowestLevel(certainty), "the conclusion") is { } stillStrong)
+                warn?.Invoke($"The conclusion was kept although it still claims more than its certainty allows: {stillStrong}");
             var splits = new List<string>();
             string Clean(string? text, string part) => SplitOverCited(MethodsSectionWriter.StripMarkdownEmphasis(text!.Trim()), part, splits);
             var modelAnswers = new Queue<string>((answer.Answers ?? new()).Where(a => !string.IsNullOrWhiteSpace(a)).Select((a, i) => Clean(a, $"answer {i + 1}")));

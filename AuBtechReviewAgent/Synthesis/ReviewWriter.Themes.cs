@@ -138,6 +138,8 @@ public static partial class ReviewWriter
         // The research questions the theme answers (issue #124); without them the prompt is as before.
         string themeQuestion = theme.Question.Length == 0 ? "" : $"\nTHIS THEME ANSWERS: {theme.Question}";
 
+        // Issue #847: only when the module gives the design of its sources.
+        string designRule = DesignClaimRule(evidence.DesignsKnown, profile) is { Length: > 0 } onDesign ? " " + onDesign : "";
         string prompt = $$"""
             You are writing one subsection of {{profile.ResultsSection}} of {{profile.Review}}. The review used thematic synthesis; this subsection reports one theme.
 
@@ -159,7 +161,7 @@ public static partial class ReviewWriter
             3. Every sentence that states a finding, comparison or claim from the literature ends with an inline marker like [3] or [2, 5]. Attribute to a {{s}} only what its findings or excerpts above actually say; prefer the verified findings. Do not invent numbers, statistics or venue names. {{VerifiedFigureRule(profile)}}
             4. "heading" is a short subsection title for the theme (at most 10 words, no numbering).
             5. {{ReadingBasisRule(profile)}}
-            6. {{ClaimPerCitationRule(profile)}}
+            6. {{ClaimPerCitationRule(profile)}}{{designRule}}
             7. {{RedThreadRule(profile, evidence, theme)}} Each entry of "leftOut" is {"ref":n,"reason":"why it bears on the theme only indirectly"}; leave the list empty when every {{s}} fits.
             8. {{WordingRule(profile)}}
             {{ProseCleaner.PlainProseRule}}
@@ -170,6 +172,7 @@ public static partial class ReviewWriter
         string text;
         string heading;
         var walksThrough = SendBackOnce(t => AcrossStudiesProblem(t, profile));
+        var causeFromSurveys = SendBackOnce(t => DesignClaimProblem(t, evidence.CannotShowCause, "the subsection"));
         try
         {
             using (LlmStage.Begin("theme-sections"))
@@ -190,11 +193,15 @@ public static partial class ReviewWriter
                     (a => OtherThemeCaseProblem(a.Text, evidence.Themes.Where(t => t.Id != theme.Id).Select(t => t.Name)), "another theme named with its capitals"),
                     (a => OwnReadingCitedProblem(a.Text, "the subsection"), "the review's own reading cited to one study"),
                     // Issue #846: sent back once; a theme that still lists is kept, and the note below says so.
-                    (a => walksThrough(a.Text), "a walk through the studies one at a time")),
+                    (a => walksThrough(a.Text), "a walk through the studies one at a time"),
+                    // Issue #847: sent back once; a sentence that still states cause from surveys is kept, and the note below says so.
+                    (a => causeFromSurveys(a.Text), "a cause claimed from cross-sectional, qualitative or case-study designs")),
                     repairAttempts: 3);
                 text = MethodsSectionWriter.StripMarkdownEmphasis(answer.Text!.Trim());
                 if (AcrossStudiesProblem(text, profile) is { } stillLists)
                     Note($"The subsection was kept although it still walks through the {ss} one at a time: {stillLists}");
+                if (DesignClaimProblem(text, evidence.CannotShowCause, "the subsection") is { } stillCause)
+                    Note($"The subsection was kept although a sentence still states cause from designs that cannot show it: {stillCause}");
                 // A source left out of the theme is on file with its reason, and no fill pass puts it back (issue #675).
                 if (answer.LeftOut is { Count: > 0 } left)
                     coverage.LeftOut = left.Select(l => new UncodedStudy(l.Ref, l.Reason!.Trim())).ToList();

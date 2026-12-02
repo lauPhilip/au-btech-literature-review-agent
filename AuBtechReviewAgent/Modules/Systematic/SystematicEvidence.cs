@@ -29,6 +29,7 @@ public static class SystematicEvidence
                 Codes = book.Codes.Where(c => c.Reference == r.ReferenceNumber).Select(c => c.Label).ToList(),
                 Text = paper,
                 Weak = WeakBecause(e),
+                CannotShowCause = StudyDesign.CannotShowCauseOf(e),
             };
         }).ToList();
         // A study with a paper but no record of its own still gets a source, so its evidence is never lost.
@@ -44,6 +45,7 @@ public static class SystematicEvidence
                 Codes = book.Codes.Where(c => c.Reference == p.ReferenceNumber).Select(c => c.Label).ToList(),
                 Text = p,
                 Weak = WeakBecause(e),
+                CannotShowCause = StudyDesign.CannotShowCauseOf(e),
             };
         }));
         var themes = book.Themes.Select(t => new EvidenceTheme
@@ -61,7 +63,22 @@ public static class SystematicEvidence
             Question = string.Join("; ", questions.Select((q, i) => (Id: ReviewWriter.QuestionId(i), Text: q.Trim()))
                 .Where(q => t.Questions?.Contains(q.Id) == true).Select(q => $"{q.Id}: {q.Text}")),
         }).ToList();
-        return new ReviewEvidence { Sources = sources, Themes = themes, BaseFacts = BaseFacts(extractions), LeftOut = book.Uncoded.OrderBy(u => u.Reference).ToList() };
+        return new ReviewEvidence
+        {
+            Sources = sources, Themes = themes, BaseFacts = BaseFacts(extractions), LeftOut = book.Uncoded.OrderBy(u => u.Reference).ToList(),
+            AnswerCertainty = PriorCertainty(book, extractions, questions),
+        };
+    }
+
+    /// <summary>
+    /// The certainty of each answer before the answers exist: rated as the paper's certainty table rates it, but from the
+    /// themes mapped to each question alone, since an answer's own citations are not known yet (issue #847). Null without questions.
+    /// </summary>
+    public static IReadOnlyList<AnswerCertainty>? PriorCertainty(ThematicCodebook book, IReadOnlyList<StudyExtraction> extractions, IReadOnlyList<string> questions)
+    {
+        if (questions.Count == 0) return null;
+        var report = new PrismaReport { ResearchAnswers = questions.Select((q, i) => new ResearchAnswer { Number = i + 1, Question = q, Answer = "" }).ToList() };
+        return SystematicCertainty.Assess(report, book, extractions)?.Answers.Select(a => new AnswerCertainty(ReviewWriter.QuestionId(a.Number - 1), a.Overall)).ToList();
     }
 
     /// <summary>
