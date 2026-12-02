@@ -1,0 +1,13 @@
+@inherits LayoutComponentBase
+@* The frame of the review widget (/embed/review), which other sites put in an iframe: no header, no footer and no
+   menu, only the page and one line that names the tool. The same ui-frame as every page, so the content area scrolls
+   and the frame always fits the iframe. *@
+
+<div class="ui-frame bg-page">
+    <main id="main" tabindex="-1" class="ui-frame-main">
+        @Body
+    </main>
+    <p class="shrink-0 border-t border-line bg-page px-4 py-1 text-xs text-muted">
+        Reviews by <a href="/about" target="_blank" rel="noopener" class="font-semibold text-heading underline">TraceableAI<span class="sr-only"> (opens in a new tab)</span></a>, where every citation is checked.
+    </p>
+</div>

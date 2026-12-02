@@ -1,0 +1,65 @@
+@* What the review widget shows once a run has started: the step of seven, a progress bar, the edit key (once) and,
+   when the review is done, a link to it that opens in a new tab. The numbers come from ReviewStats; the step comes
+   from ReviewSteps, as on the New review page. *@
+
+@{
+    int percent = RunProgress.Percent(Stats);
+    int current = ReviewSteps.Current(Stats, Stage);
+    bool done = Stage == PrismaReviewEngine.StageComplete;
+    bool stopped = PrismaReviewEngine.IsFinishedStage(Stage) && !done;
+    bool queued = Stage == PrismaReviewEngine.StageQueued;
+    string label = done ? "Done" : stopped ? "Stopped" : queued ? "Waiting for a free slot" : ReviewSteps.Label(Stats, "Writing the protocol");
+}
+
+<p class="font-display text-xs font-semibold uppercase tracking-[0.14em] @(stopped ? "text-not-supported" : "text-muted")">
+    @(done ? "Review ready" : stopped ? $"Review stopped · step {ReviewSteps.Number(current)} of {ReviewSteps.Count}" : queued ? "Review waiting" : $"Review running · step {ReviewSteps.Number(current)} of {ReviewSteps.Count}")
+</p>
+<h1 id="e-title" class="mt-1 font-display text-lg font-semibold leading-tight text-heading line-clamp-3">@(string.IsNullOrWhiteSpace(Objective) ? "Your review" : Objective)</h1>
+
+<div class="mt-4 flex items-center justify-between gap-2 text-sm">
+    <span class="font-semibold text-ink">@label</span>
+    <span class="shrink-0 font-mono text-xs text-muted">@(stopped ? "stopped" : $"{percent}%")</span>
+</div>
+<div class="mt-2 h-2 w-full overflow-hidden bg-active" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="@percent" aria-label="Review progress">
+    <div class="h-full @(stopped ? "bg-not-supported-chart" : "bg-heading")" style="@(percent > 0 ? $"width:{percent}%" : "")"></div>
+</div>
+
+<ol class="mt-4 space-y-1" aria-label="The seven steps">
+    @for (int i = 0; i < ReviewSteps.Count; i++)
+    {
+        int index = i;
+        string state = ReviewSteps.StateOf(index, current);
+        <li class="flex items-center gap-2 px-2 py-1 text-sm @(state == "current" ? "bg-active" : "")" aria-current="@(state == "current" ? "step" : null)">
+            <span class="@(state == "pending" ? "text-muted" : "text-heading") font-semibold">@ReviewSteps.All[index].Title</span>
+            <span class="text-xs text-muted">@(state == "done" ? "done" : state == "current" ? (stopped ? "stopped here" : "running") : "waiting")</span>
+        </li>
+    }
+</ol>
+
+<p class="sr-only" role="status" aria-live="polite">@(done ? "The review is complete." : stopped ? "The review stopped." : $"Step {ReviewSteps.Number(current)} of {ReviewSteps.Count}.")</p>
+
+@if (done)
+{
+    <p class="mt-4"><a id="e-open" href="/review/@RunId" target="_blank" rel="noopener" class="ui-btn-primary min-h-[44px]">Open the finished review<span class="sr-only"> (opens in a new tab)</span></a></p>
+}
+else if (stopped)
+{
+    <p class="mt-4 text-sm text-not-supported">The review stopped before it was finished. <a href="/review/@RunId" target="_blank" rel="noopener" class="font-semibold underline">See what happened<span class="sr-only"> (opens in a new tab)</span></a></p>
+}
+
+@if (!string.IsNullOrEmpty(EditKey))
+{
+    <div class="mt-4 border border-line-field bg-active p-3 text-sm text-ink">
+        <p class="font-semibold">Your edit key</p>
+        <p class="mt-1"><code id="e-editkey" class="break-all font-mono text-xs">@EditKey</code></p>
+        <p class="mt-1 text-xs text-muted">Keep it somewhere safe. It is shown only now, and it is the only way to stop or change this review later.</p>
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired] public ReviewStats Stats { get; set; } = new();
+    [Parameter] public string Stage { get; set; } = "";
+    [Parameter] public Guid RunId { get; set; }
+    [Parameter] public string? EditKey { get; set; }
+    [Parameter] public string? Objective { get; set; }
+}
