@@ -46,6 +46,48 @@ public class ReviewMcpTests
         Assert.Equal(new[] { "cancel_review", "get_review_file", "get_review_report", "get_review_status", "start_literature_review" }, names);
     }
 
+    [Fact]
+    public async Task Every_tool_has_an_output_schema_and_honest_annotations()
+    {
+        using var host = new ApiTestHost();
+        await using var client = await ConnectAsync(host);
+        var tools = await client.ListToolsAsync();
+        Assert.All(tools, t =>
+        {
+            Assert.NotNull(t.ProtocolTool.OutputSchema);
+            Assert.Equal("object", t.ProtocolTool.OutputSchema!.Value.GetProperty("type").GetString());
+        });
+        var read = tools.Where(t => t.Name.StartsWith("get_", StringComparison.Ordinal)).ToList();
+        Assert.Equal(3, read.Count);
+        Assert.All(read, t =>
+        {
+            var a = t.ProtocolTool.Annotations!;
+            Assert.True(a.ReadOnlyHint);
+            Assert.False(a.DestructiveHint);
+            Assert.True(a.IdempotentHint);
+            Assert.False(a.OpenWorldHint);
+        });
+        Assert.True(tools.Single(t => t.Name == "cancel_review").ProtocolTool.Annotations!.DestructiveHint);
+        Assert.False(tools.Single(t => t.Name == "start_literature_review").ProtocolTool.Annotations!.ReadOnlyHint);
+    }
+
+    [Fact]
+    public async Task A_tool_answers_with_structured_content_and_the_same_JSON_as_text()
+    {
+        using var host = new ApiTestHost();
+        await using var client = await ConnectAsync(host);
+        var result = await client.CallToolAsync("start_literature_review", new Dictionary<string, object?>
+        {
+            ["searchWords"] = "agent loops", ["inclusion"] = "Agent architecture", ["databases"] = new[] { "arxiv" }, ["visualSummary"] = "none",
+        });
+        Assert.NotEqual(true, result.IsError);
+        var structured = result.StructuredContent!.Value;
+        string text = string.Concat(result.Content.OfType<TextContentBlock>().Select(c => c.Text));
+        Assert.Equal(structured.GetProperty("id").GetGuid(), JsonDocument.Parse(text).RootElement.GetProperty("id").GetGuid());
+        Assert.Equal(JsonValueKind.String, structured.GetProperty("editKey").ValueKind);
+        await host.WaitForRunAsync(structured.GetProperty("id").GetGuid(), TimeSpan.FromSeconds(90));
+    }
+
     // 2025-11-25 opens with the initialize handshake, as clients built on SDK 1.x do; 2026-07-28 sends the version
     // and the standard headers with every request and has no handshake. The stateless server must answer both.
     [Theory]
