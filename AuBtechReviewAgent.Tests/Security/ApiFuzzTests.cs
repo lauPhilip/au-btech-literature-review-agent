@@ -158,4 +158,29 @@ public class ApiFuzzTests
             Assert.True(a.Status < 500);
         }, Cases, r => r.ToString());
     }
+
+    [Fact]
+    public void An_MCP_call_with_an_origin_that_is_not_the_sites_own_is_refused_and_one_without_is_not()
+    {
+        using var target = new ApiFuzzTarget();
+        var requests = FsFuzz.McpRequests.Generator.Sample(3000, 40);
+        Assert.Contains(requests, r => r.Headers.Any(h => h.Name == "Origin" && h.Value == "http://localhost"));
+        Assert.Contains(requests, r => r.Headers.Any(h => h.Name == "Origin" && h.Value == "http://evil.example"));
+        FsFuzz.Check("mcp origin", FsFuzz.McpRequests, request =>
+        {
+            // The test host's own address is http://localhost. A blank value may or may not reach the server, so it is not judged.
+            var origins = request.Headers.Where(h => h.Name == "Origin").Select(h => h.Value.Trim()).ToList();
+            if (origins.Any(o => o.Length == 0)) return;
+            var a = target.Send(request);
+            if (a == null) return;
+            AssertSafe(target, a);
+            bool own = origins.Count == 1 && origins[0].TrimEnd('/').Equals("http://localhost", StringComparison.OrdinalIgnoreCase);
+            if (origins.Count == 0 || own) Assert.True(a.Status != 403, $"answered 403: {a.Body}");
+            else
+            {
+                Assert.Equal(403, a.Status);
+                AssertProblem(a);
+            }
+        }, Cases, r => r.ToString());
+    }
 }
