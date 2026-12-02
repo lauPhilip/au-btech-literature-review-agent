@@ -56,7 +56,8 @@ The Decision log on a systematic paper now downloads the run's full ledger as JS
 > Cochrane, Campbell, JBI and CEE now expect AI use in a review to be reported step by step (RAISE, 2025).
 
 - **Statement on AI use**: one line on the model ⇒ each step with its model, days and calls, what a person did or did not check, how each step was checked, and its known limits
-- main.tex has a new table of RAISE's points against where the paper reports them. The PRISMA 2020 checklist is now Table A.6.
+- main.tex has a new table of RAISE's points against where the paper reports them.
+- **Search reporting**: PRISMA 2020 only ⇒ also PRISMA-S, with a table of the records per source and a 16-item checklist. The PRISMA 2020 checklist still ends the paper.
 
 #### Themes
 

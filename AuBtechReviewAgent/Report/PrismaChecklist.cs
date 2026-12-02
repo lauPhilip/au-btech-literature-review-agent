@@ -174,7 +174,7 @@ public static class PrismaChecklist
         return sb.ToString();
     }
 
-    private static string Link(string where)
+    internal static string Link(string where)
     {
         string linked = System.Text.RegularExpressions.Regex.Replace(where, @"\bTable (A\.\d+)\b", @"Table~\ref{tab:$1}");
         foreach (var (name, label, kind) in Linked)

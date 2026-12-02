@@ -25,6 +25,8 @@ public class SystematicSelfCheckTests
         Assert.Equal(file.Notes, ledger.Stats.SelfCheckNotes);
         Assert.Equal(file.Faults, ledger.Stats.SelfCheckFaults);
         Assert.Equal(file.Faults, SystematicSelfCheck.Load(run.Folder)!.Faults);
+        // Issue #845: the records per source of the fake run add up to its flow diagram, and the check says so.
+        Assert.Equal(CheckOutcome.Pass, file.Checks.Single(c => c.Id == "numbers").Outcome);
     }
 
     [Fact]

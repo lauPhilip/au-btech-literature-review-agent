@@ -128,10 +128,16 @@ public partial class PrismaReviewEngine
             appendixLatex += PaperDeclarations.PublisherVariantsLatex(AiUseStatement.Used(state), AiUseStatement.Purpose, AiUseStatement.Short(state), AiUseStatement.Methods(state, sessionId, LoadReportEdits(sessionId), report.Artifact) + AiUseStatement.StepsPointer);
 
         string title = (report.TitleItem ?? "Systematic Review Manuscript").Replace("[Source Context Anchor 1]", "").Trim();
-        // Before the PRISMA 2020 checklist, which ends the paper: what RAISE expects of evidence synthesists, against where this paper reports it.
+        // Before the PRISMA 2020 checklist, which ends the paper: what RAISE expects of evidence synthesists, and the PRISMA-S
+        // checklist for the search, each against where this paper reports it.
+        int nextTable = int.Parse(appendixTables.Next[2..]);
         if (state != null)
+        {
             appendixLatex += RaiseChecklist.Latex(RaiseChecklist.Rows(RaiseFacts.From(state, AiUseSteps.DatedSteps(AiUseSteps.From(calls)), !string.IsNullOrWhiteSpace(report.ProtocolItem),
-                !string.IsNullOrWhiteSpace(report.ReviewLimitationsItem))), $"tab:{appendixTables.Next}", EscapeLatexText);
+                !string.IsNullOrWhiteSpace(report.ReviewLimitationsItem))), $"tab:A.{nextTable++}", EscapeLatexText);
+            appendixLatex += PrismaSChecklist.Latex(PrismaSChecklist.Rows(PrismaSFacts.From(state, appendixTables.Search, appendixTables.Counts, appendixTables.Seed)),
+                $"tab:A.{nextTable++}", EscapeLatexText);
+        }
         // The paper ends with the PRISMA 2020 checklist, written in code from what this paper holds.
         appendixLatex += PrismaChecklist.Latex(PrismaChecklist.Rows(new PrismaChecklistFacts
         {
@@ -151,7 +157,7 @@ public partial class PrismaReviewEngine
             HasReviewLimitations = !string.IsNullOrWhiteSpace(report.ReviewLimitationsItem),
             HasImplications = !string.IsNullOrWhiteSpace(report.ImplicationsItem),
             HasFutureResearch = !string.IsNullOrWhiteSpace(report.FutureResearchItem),
-        }), $"tab:A.{int.Parse(appendixTables.Next[2..]) + (state != null ? 1 : 0)}", EscapeLatexText);
+        }), $"tab:A.{nextTable}", EscapeLatexText);
         string bibtex = BibliographyExporter.ToBibTeX(records);
         bool hasProtocol = File.Exists(Path.Join(GetWorkspaceFolderPath(sessionId), "protocol.md"));
         var paper = new ReviewPaper

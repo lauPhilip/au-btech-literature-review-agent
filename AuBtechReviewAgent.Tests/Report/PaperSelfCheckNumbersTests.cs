@@ -57,6 +57,44 @@ public class PaperSelfCheckNumbersTests
         Assert.Empty(check.Evidence);
     }
 
+    private static List<SourceCountRow> Sources(int returnedB = 20) => new()
+    {
+        new("OpenAlex", 20, 4, 0, 0), new("Crossref", returnedB, 2, 0, 0),
+    };
+
+    [Fact]
+    public void RecordsPerSourceThatAddUpToTheFlowDiagramPass()
+    {
+        var check = SelfCheckPaper.Check(new PaperCheckInput { Parts = SelfCheckPaper.Input().Parts, Facts = SelfCheckPaper.Facts, SourceCounts = Sources() }, "numbers");
+
+        Assert.Equal(CheckOutcome.Pass, check.Outcome);
+        Assert.Contains("The records per source add up to the flow diagram.", check.Summary);
+    }
+
+    [Fact]
+    public void RecordsPerSourceThatDoNotAddUpAreAFaultNamingTheColumn()
+    {
+        var i = SelfCheckPaper.Input();
+        var check = SelfCheckPaper.Check(new PaperCheckInput { Parts = i.Parts, Facts = i.Facts, SourceCounts = Sources(returnedB: 17), Questions = i.Questions }, "numbers");
+
+        Assert.Equal(CheckOutcome.Fault, check.Outcome);
+        var e = Assert.Single(check.Evidence);
+        Assert.Equal("Records per source", e.Part);
+        Assert.Contains("add up to 37 records identified, but the run counts 40", e.Detail);
+        Assert.Equal("The records per source do not add up to the flow diagram.", check.Summary);
+    }
+
+    [Fact]
+    public void ASourceWithMoreRecordsRemovedThanReturnedIsAFault()
+    {
+        var i = SelfCheckPaper.Input();
+        var rows = new List<SourceCountRow> { new("OpenAlex", 3, 4, 0, 0), new("Crossref", 37, 2, 0, 0) };
+        var check = SelfCheckPaper.Check(new PaperCheckInput { Parts = i.Parts, Facts = i.Facts, SourceCounts = rows, Questions = i.Questions }, "numbers");
+
+        Assert.Equal(CheckOutcome.Fault, check.Outcome);
+        Assert.Contains(check.Evidence, e => e.Detail.Contains("OpenAlex has more records removed (4) than returned (3)"));
+    }
+
     [Fact]
     public void ACountAttachedToTheWrongThingIsAFault()
     {

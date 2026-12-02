@@ -1,0 +1,57 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using System.Text;
+
+namespace AuBtechReviewAgent;
+
+/// <summary>What one source gave and what became of it before screening: the records it returned, those removed with the reason, and those that went on.</summary>
+public sealed record SourceCountRow(string Source, int Returned, int Duplicates, int OutsideYears, int OverCap)
+{
+    public int Removed => Duplicates + OutsideYears + OverCap;
+    public int WentOn => Returned - Removed;
+}
+
+/// <summary>
+/// The records per source (PRISMA-S items 15 and 16), counted in code from the search log and the list of records removed
+/// before screening. Every identified record is in exactly one bucket (duplicate, outside the years, over the cap or sent
+/// on), so a source's row adds up and the rows add up to the flow diagram.
+/// </summary>
+public static class SourceCounts
+{
+    /// <summary>One row per source in the order it first appears in the search log; citation chaining is a source of its own.</summary>
+    public static IReadOnlyList<SourceCountRow> From(ReviewState state) =>
+        state.SearchLogs.Select(l => l.SourceName).Distinct(StringComparer.Ordinal).Select(source => new SourceCountRow(
+            source,
+            state.SearchLogs.Where(l => l.SourceName == source).Sum(l => l.PapersFound),
+            Removed(state, source, RemovedRecord.Duplicate),
+            Removed(state, source, RemovedRecord.OutsideYearRange),
+            Removed(state, source, RemovedRecord.OverCap))).ToList();
+
+    private static int Removed(ReviewState state, string source, string reason) =>
+        state.RemovedBeforeScreening.Count(r => r.Source == source && r.Reason == reason);
+
+    /// <summary>The table as LaTeX with the label <paramref name="label"/>; empty when no source was searched.</summary>
+    public static string Latex(IReadOnlyList<SourceCountRow> rows, string label, Func<string, string> escape)
+    {
+        if (rows.Count == 0) return "";
+        string N(int n) => n.ToString(CultureInfo.InvariantCulture);
+        var sb = new StringBuilder();
+        sb.AppendLine(@"\begin{tabularx}{\textwidth}{>{\hsize=1.6\hsize}Y r r r r r}");
+        sb.Append(PaperLatex.TableHead("Records per source before screening", label,
+            @"\textbf{Source} & \textbf{Returned} & \textbf{Duplicates} & \textbf{Outside years} & \textbf{Over cap} & \textbf{To screening}"));
+        foreach (var r in rows)
+            sb.AppendLine($"{escape(r.Source)} & {N(r.Returned)} & {N(r.Duplicates)} & {N(r.OutsideYears)} & {N(r.OverCap)} & {N(r.WentOn)}\\\\ \\addlinespace");
+        sb.AppendLine(@"\midrule");
+        sb.AppendLine($"All sources & {N(rows.Sum(r => r.Returned))} & {N(rows.Sum(r => r.Duplicates))} & {N(rows.Sum(r => r.OutsideYears))} & {N(rows.Sum(r => r.OverCap))} & {N(rows.Sum(r => r.WentOn))}\\\\");
+        sb.AppendLine(@"\bottomrule");
+        sb.AppendLine(@"\end{tabularx}");
+        string note = "Returned counts the records a source gave for all its strings, each once. A record was a duplicate when an earlier record, from this or another source, "
+            + "had the same identifier, the same DOI or the same title with punctuation and capitals ignored; the first record was kept. "
+            + "Sources are taken in the order of the table. Each removed record is in the run ledger with its reason.";
+        sb.AppendLine(@"\vspace{2pt}\noindent{\scriptsize " + escape(note) + @"\par}");
+        sb.AppendLine(@"\vspace{10pt}");
+        return sb.ToString();
+    }
+}

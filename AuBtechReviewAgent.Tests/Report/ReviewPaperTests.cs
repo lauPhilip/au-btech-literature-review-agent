@@ -62,6 +62,10 @@ public class ReviewPaperTests : IDisposable
         Assert.Contains("& Google Scholar; ", tex);
         // Issue #844: the paper ends with the RAISE table, and its statement on AI use names each step.
         Assert.Contains("RAISE points for evidence synthesists", tex);
+        // Issue #845: the records per source and the PRISMA-S checklist sit before the PRISMA 2020 checklist, which still ends the paper.
+        int perSource = tex.IndexOf(@"\caption{Records per source before screening}", StringComparison.Ordinal);
+        int prismaS = tex.IndexOf(@"\caption{PRISMA-S checklist for the search}", StringComparison.Ordinal);
+        Assert.True(perSource > 0 && prismaS > perSource && tex.IndexOf(@"\caption{PRISMA 2020 checklist}", StringComparison.Ordinal) > prismaS);
         Assert.Contains("The known limits are these.", tex);
 
         string path = GoldenPath();

@@ -93,7 +93,8 @@ public static partial class PaperSelfCheck
             Id = "numbers",
             Title = "Numbers in the abstract and conclusion",
             Explanation = "Every number in the abstract and the conclusion should be one of the run's own counts or a figure from the results, " +
-                "and a count should name the right thing: the number of studies included is not the number screened. Names with a number in them, years and citation markers are left out.",
+                "and a count should name the right thing: the number of studies included is not the number screened. Names with a number in them, years and citation markers are left out. " +
+                "The records per source in the appendix must add up to the counts of the flow diagram.",
         };
         var known = new HashSet<string>(input.Facts.Select(f => f.Value.ToString()));
         known.UnionWith(ReviewWriter.NumbersIn(input.FactsText));
@@ -119,11 +120,36 @@ public static partial class PaperSelfCheck
                         $"{value} is given as {named[0].Label}, but the run counts {named[0].Value} {named[0].Label}" +
                         (actual.Count > 0 ? $"; {value} is the number of {string.Join(" or ", actual)}." : ".")));
                 }
+        int mismatched = check.Evidence.Count;
+        bool perSource = SourceCountsAgainstFlow(check, input);
         check.Outcome = check.Evidence.Count == 0 ? CheckOutcome.Pass : CheckOutcome.Fault;
         check.Summary = check.Evidence.Count == 0
-            ? $"All {Plural(numbers, "number", "numbers")} match the run's counts or the results."
-            : $"{Plural(check.Evidence.Count, "number does", "numbers do")} not match the run's counts or the results.";
+            ? $"All {Plural(numbers, "number", "numbers")} match the run's counts or the results." + (perSource ? " The records per source add up to the flow diagram." : "")
+            : mismatched > 0 ? $"{Plural(mismatched, "number does", "numbers do")} not match the run's counts or the results." + (check.Evidence.Count > mismatched ? " The records per source do not add up to the flow diagram." : "")
+            : "The records per source do not add up to the flow diagram.";
         return check;
+    }
+
+    /// <summary>
+    /// The records per source (the appendix table) added up against the run's counts that the flow diagram prints. Both are written
+    /// in code from the ledger, so a difference is a fault a reader finds by adding a column, not a note. Returns whether the
+    /// review has per-source counts to check.
+    /// </summary>
+    private static bool SourceCountsAgainstFlow(PaperCheck check, PaperCheckInput input)
+    {
+        if (input.SourceCounts is not { Count: > 0 } rows) return false;
+        void Compare(string column, int sum, string label)
+        {
+            if (input.Facts.FirstOrDefault(f => f.Label == label) is { } fact && fact.Value != sum)
+                check.Evidence.Add(new("Records per source", "searchStrategyItem", $"{column}: {sum} in the table", $"The sources add up to {sum} {label}, but the run counts {fact.Value}."));
+        }
+        Compare("Returned", rows.Sum(r => r.Returned), "records identified");
+        Compare("Duplicates", rows.Sum(r => r.Duplicates), "duplicates removed");
+        Compare("Outside years", rows.Sum(r => r.OutsideYears), "records outside the year range");
+        Compare("Over cap", rows.Sum(r => r.OverCap), "records over the per-source cap");
+        foreach (var r in rows.Where(r => r.WentOn < 0))
+            check.Evidence.Add(new("Records per source", "searchStrategyItem", r.Source, $"{r.Source} has more records removed ({r.Removed}) than returned ({r.Returned})."));
+        return true;
     }
 
     /// <summary>The first sentence of a text that uses <paramref name="figure"/> as a result figure.</summary>
