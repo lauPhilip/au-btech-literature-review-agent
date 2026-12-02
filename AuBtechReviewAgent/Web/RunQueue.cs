@@ -6,6 +6,7 @@ namespace AuBtechReviewAgent;
 
 public enum EnqueueOutcome { Admitted, ClientFull, LineFull }
 
+/// <summary>The answer to a request to join the line: the outcome, and the counts the refusal messages need.</summary>
 /// <param name="ClientRuns">How many runs of this client are waiting or running, counting the new one when it was admitted.</param>
 /// <param name="Waiting">How many runs wait in the line, counting the new one when it was admitted.</param>
 public sealed record EnqueueResult(EnqueueOutcome Outcome, int ClientRuns, int Waiting);
