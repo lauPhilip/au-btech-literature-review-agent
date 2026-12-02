@@ -50,8 +50,12 @@ AuBtechReviewAgent.SiteRateLimits.LimitRequestBodies(builder, siteLimits);
 
 var quotaOptions = builder.Configuration.GetSection("Quota").Get<AuBtechReviewAgent.QuotaOptions>() ?? new AuBtechReviewAgent.QuotaOptions();
 builder.Services.AddSingleton(quotaOptions); // read by the privacy page
+// Limits:HmacSecret (optional) names the limit counters alike on every instance; a bad value stops the start here.
+var limitSecret = AuBtechReviewAgent.LimitSecret.FromConfiguration(builder.Configuration);
 builder.Services.AddSingleton(new AuBtechReviewAgent.RunQuotaService(
-    quotaOptions, builder.Environment.IsDevelopment(), builder.Environment.ContentRootPath));
+    quotaOptions, builder.Environment.IsDevelopment(), builder.Environment.ContentRootPath, hmacSecret: limitSecret));
+// The shared key ring, when DataProtection:KeyDirectory or ConnectionStrings:Runs is set (Web/KeyRing.cs).
+AuBtechReviewAgent.KeyRing.Add(builder.Services, builder.Configuration);
 builder.Services.AddHttpContextAccessor();
 
 builder.Services.AddRazorComponents()
