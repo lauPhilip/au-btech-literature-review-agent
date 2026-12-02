@@ -56,6 +56,9 @@ public static class ApiProblems
     public static ApiProblem NotSystematic() => new(404, "Not a systematic review",
         "This run is another kind of review. The API serves systematic reviews only.");
 
+    public static ApiProblem SentenceNotFound() => new(404, "That sentence is not in the report",
+        "None of the checked citations has this sentence. Copy the sentence from the report's text, as get_review_report gives it.");
+
     public static ApiProblem NotJson() => new(415, "The call must be JSON",
         "Send the call as JSON, with the header Content-Type: application/json.");
 
