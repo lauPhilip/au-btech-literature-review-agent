@@ -45,6 +45,9 @@ public class ReviewApiReportTests
         string methods = sections.Single(s => s.GetProperty("id").GetString() == ReportOutline.MethodologyId).GetProperty("text").GetString()!;
         Assert.Equal(Enumerable.Range(1, 9).Select(i => i.ToString()), Regex.Matches(methods, @"SWiM item (\d),").Select(m => m.Groups[1].Value));
         Assert.True(methods.IndexOf(onFile.SynthesisMethodsItem.Trim(), StringComparison.Ordinal) < methods.IndexOf("SWiM item 1,", StringComparison.Ordinal));
+        // The future research's EPICOT points come as data, the same as prisma-report.json holds them.
+        var points = report.GetProperty("futureResearchPoints").EnumerateArray().ToList();
+        Assert.Equal(onFile.FutureResearchPoints.Select(p => p.Point), points.Select(p => p.GetProperty("point").GetString()));
 
         var citations = report.GetProperty("citations").EnumerateArray().ToList();
         Assert.Equal(status.GetProperty("verdicts").GetProperty("checked").GetInt32(), citations.Count);

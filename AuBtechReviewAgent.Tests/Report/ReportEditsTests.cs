@@ -62,6 +62,26 @@ public class ReportEditsTests
     }
 
     [Fact]
+    public void AnEditedFutureResearchSentenceDropsItsPointAndKeepsTheOthers()
+    {
+        var report = new PrismaReport
+        {
+            FutureResearchItem = "Replay of logs needs study in small teams. Audit trails in regulated firms need study.",
+            FutureResearchPoints =
+            {
+                new() { Point = "Replay of logs needs study in small teams.", Population = "small teams", Outcome = "recovery" },
+                new() { Point = "Audit trails in regulated firms need study.", Population = "regulated firms", Outcome = "faults" },
+            },
+        };
+        var log = new ReportEditLog { Edits = { Edit(1, "futureResearchItem", 1, "Audit trails in regulated firms need study.", "Audit trails need more work.") } };
+
+        var edited = ReportEdits.Apply(report, log);
+
+        Assert.Equal("small teams", Assert.Single(edited.FutureResearchPoints).Population);
+        Assert.Equal(2, report.FutureResearchPoints.Count); // the run's own report is not changed
+    }
+
+    [Fact]
     public void EditsReachEveryKindOfFieldAndTheOverviewKeepsItsDiagram()
     {
         var report = new PrismaReport

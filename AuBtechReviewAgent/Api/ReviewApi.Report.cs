@@ -39,7 +39,7 @@ public sealed partial class ReviewApi
         return ApiResult<ApiReviewReport>.Ok(new ApiReviewReport(runId, SpecMatrix.ScrubAnchors(report.TitleItem),
             SpecMatrix.ScrubAnchors(report.AbstractItem), sections, citations, references, PrismaOf(state),
             state.RunSettings?.AppVersion ?? "", string.IsNullOrEmpty(report.ProtocolHash) ? state.ProtocolHash : report.ProtocolHash,
-            state.ProtocolSha256, state.CompletedUtc));
+            state.ProtocolSha256, state.CompletedUtc, report.FutureResearchPoints));
     }
 
     /// <summary>Every checked citation as the report lists it, with the reviewer's checked edits applied; the source link only for a web address.</summary>

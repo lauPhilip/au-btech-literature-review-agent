@@ -32,6 +32,9 @@ public class PrismaReport
     public string ReviewLimitationsItem { get; set; } = "";          // Item 23c
     public string ImplicationsItem { get; set; } = "";               // Item 23d
     public string FutureResearchItem { get; set; } = "";             // Item 23d
+    // The future research as EPICOT points (issue #850): each point's sentence and its parts, only for the points the
+    // paragraph above still holds. Empty for runs made before #850 and for a review that writes one paragraph.
+    public List<ReviewWriter.FuturePoint> FutureResearchPoints { get; set; } = new();
     public string ConclusionItem { get; set; } = "";
 
     // The reviewer's research questions with the answer to each, in order (empty when the run had none); every answer

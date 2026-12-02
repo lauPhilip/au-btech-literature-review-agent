@@ -18,8 +18,12 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace AuBtechReviewAgent.Tests;
 
-/// <summary>What the API answered: the status, the content type, the body and the answer's headers.</summary>
-internal sealed record ApiAnswer(int Status, string? ContentType, string Body, string Headers);
+/// <summary>
+/// What the API answered: the status, the content type, the body and the answer's headers, and the path the request reached
+/// the server with. That path can differ from the one written in the request: the client folds ".." and "%2e%2e" away before
+/// it sends, so "/api/v1/reviews/%2e%2e/%2e%2e/.." arrives as "/" (#862).
+/// </summary>
+internal sealed record ApiAnswer(int Status, string? ContentType, string Body, string Headers, string SentPath);
 
 /// <summary>
 /// The app with the API on and two finished runs, A and B, for the fuzzing of the API (#817). Every call comes from a
@@ -94,7 +98,8 @@ internal sealed class ApiFuzzTarget : IDisposable
             bytes = plain.ToArray();
         }
         string body = Encoding.UTF8.GetString(bytes);
-        return new ApiAnswer((int)response.StatusCode, response.Content.Headers.ContentType?.MediaType, body, response.Headers.ToString());
+        return new ApiAnswer((int)response.StatusCode, response.Content.Headers.ContentType?.MediaType, body, response.Headers.ToString(),
+            response.RequestMessage?.RequestUri?.AbsolutePath ?? message.RequestUri!.ToString());
     }
 
     /// <summary>The operations the app declares at /openapi/v1.json: "METHOD /path" to the status codes and the content types it lists.</summary>

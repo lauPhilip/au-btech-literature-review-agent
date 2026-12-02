@@ -1,11 +1,11 @@
 @inherits LayoutComponentBase
-@* The frame of the landing page: the header without the places (only the mark, the name and the theme toggle),
+@* The frame of the landing page: the header without the places (the mark, the name and the theme toggle, and under 768 px the menu button),
    the page, and the landing footer. It is the same frame as AppLayout (ui-frame): the header and the footer stay
    in place and only the content area scrolls, without a scroll bar under 640 px. The page inside fills the
    content area, so a short page is centred between the two. *@
 
 <div class="ui-frame bg-page print:block print:h-auto print:overflow-visible print:bg-white">
-    <SiteHeader ShowNav="false" ShowThemeToggle="true" />
+    <SiteHeader ShowNav="false" PhoneMenu="true" ShowThemeToggle="true" />
     <main id="main" tabindex="-1" class="ui-frame-main flex flex-col print:overflow-visible">
         @Body
     </main>

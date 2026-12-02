@@ -57,6 +57,12 @@ public class EarlierReviewsRunTests : IDisposable
         Assert.Contains(notes, n => n.Contains("sent back for a future-research point without its population or outcome"));
         Assert.Contains(notes, n => n.StartsWith("The future research was kept although a point still lacks what EPICOT asks for"));
 
+        // The kept point is in prisma-report.json as data, as the paragraph prints it.
+        var report = JsonSerializer.Deserialize<PrismaReport>(File.ReadAllText(Path.Join(_root, runId.ToString("N"), "prisma-report.json")))!;
+        var point = Assert.Single(report.FutureResearchPoints);
+        Assert.Equal("production teams", point.Population);
+        Assert.Contains(point.Point!, report.FutureResearchItem);
+
         var file = JsonSerializer.Deserialize<PaperSelfCheckFile>(File.ReadAllText(Path.Join(_root, runId.ToString("N"), PaperSelfCheckFile.FileName)))!;
         var check = file.Checks.Single(c => c.Id == "earlier-reviews");
         Assert.Equal(13, check.Number);

@@ -13,8 +13,9 @@ namespace AuBtechReviewAgent;
 /// checked results and discussion. The limitations of the review processes (item 23c) are not here: they describe the
 /// method, so they are written in code (<see cref="MethodsSectionWriter.ReviewProcessLimitations"/>).
 /// </summary>
+/// <see cref="FuturePoints"/> are the EPICOT parts of the future research (issue #850), empty for a review that writes one paragraph.
 public sealed record ClosingSections(string EvidenceLimitations, string Implications, string FutureResearch, string Conclusion,
-    IReadOnlyList<string>? Answers = null);
+    IReadOnlyList<string>? Answers = null, IReadOnlyList<ReviewWriter.FuturePoint>? FuturePoints = null);
 
 /// <summary>The title, abstract, rationale and objectives of a review, written last from its checked sections.</summary>
 public sealed record FrontMatter(string Title, string Abstract, string Rationale, string Objectives);
