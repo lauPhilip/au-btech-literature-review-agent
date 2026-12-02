@@ -22,6 +22,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\AuBtechReviewAgent\AuBtechReviewAgent.csproj" />
+    <ProjectReference Include="..\clients\dotnet\TraceableAI.Client\TraceableAI.Client.csproj" />
   </ItemGroup>
 
 </Project>
