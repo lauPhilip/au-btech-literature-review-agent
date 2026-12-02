@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text;
 using System.Text.Json;
 using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
@@ -160,5 +161,36 @@ public class ReviewMcpTests
         using var body = new StringContent("{}");
         using var response = await host.CreateClient().PostAsync(McpSetup.Path, body);
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    // Found by the FsCheck search of the API (#817): each of these gave a 500 from the SDK before the server checked them.
+    [Theory]
+    [InlineData(null, "", 415)]
+    [InlineData("text/plain", "{}", 415)]
+    [InlineData("application/json; charset=nonsense", "", 415)]
+    [InlineData("application/json", "{\"jsonrpc\":\"2.0\",\"id\":6,\"method\":\"initialize\",\"params\":{\"\":{\"\":\"\"}}}", 400)]
+    public async Task A_call_the_SDK_cannot_read_is_a_problem_answer_not_a_500(string? contentType, string body, int status)
+    {
+        using var host = new ApiTestHost();
+        using var request = new HttpRequestMessage(HttpMethod.Post, McpSetup.Path) { Content = new ByteArrayContent(Encoding.UTF8.GetBytes(body)) };
+        request.Content.Headers.Remove("Content-Type");
+        if (contentType != null) request.Content.Headers.TryAddWithoutValidation("Content-Type", contentType);
+        request.Headers.TryAddWithoutValidation("Accept", "application/json, text/event-stream");
+        using var response = await host.CreateClient().SendAsync(request);
+        Assert.Equal(status, (int)response.StatusCode);
+        var problem = await ReviewApiTests.ProblemOf(response);
+        Assert.Equal(status, problem.GetProperty("status").GetInt32());
+    }
+
+    [Fact]
+    public async Task A_JSON_call_with_a_charset_the_server_knows_still_reaches_the_tools()
+    {
+        using var host = new ApiTestHost();
+        using var request = new HttpRequestMessage(HttpMethod.Post, McpSetup.Path)
+        { Content = new StringContent("{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\"}", Encoding.UTF8, "application/json") };
+        request.Headers.TryAddWithoutValidation("Accept", "application/json, text/event-stream");
+        using var response = await host.CreateClient().SendAsync(request);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Contains("start_literature_review", await response.Content.ReadAsStringAsync());
     }
 }

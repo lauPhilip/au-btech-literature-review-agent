@@ -55,4 +55,10 @@ public static class ApiProblems
 
     public static ApiProblem NotSystematic() => new(404, "Not a systematic review",
         "This run is another kind of review. The API serves systematic reviews only.");
+
+    public static ApiProblem NotJson() => new(415, "The call must be JSON",
+        "Send the call as JSON, with the header Content-Type: application/json.");
+
+    public static ApiProblem BadCall() => new(400, "The call is not a valid MCP message",
+        "The body is JSON, but the call's own fields are missing or have the wrong type.");
 }
