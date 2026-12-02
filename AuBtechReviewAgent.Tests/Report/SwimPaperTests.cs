@@ -30,7 +30,7 @@ public class SwimPaperTests : IDisposable
         Assert.Equal(Enumerable.Range(1, 9).Select(i => i.ToString()), Regex.Matches(table, @"^(\d) & ", RegexOptions.Multiline).Select(m => m.Groups[1].Value));
         Assert.Contains("2 & Standardised metric and transformation methods & ", table);
         Assert.Matches(@"5 & Investigation of heterogeneity & [^\n]*& Not done by the tool", table);
-        Assert.Equal(1, Regex.Matches(tex.Replace(@"\allowbreak{}", ""), Regex.Escape("doi:10.1136/bmj.l6890")).Count);
+        Assert.Single(Regex.Matches(tex.Replace(@"\allowbreak{}", ""), Regex.Escape("doi:10.1136/bmj.l6890")));
     }
 
     [Fact]
@@ -40,7 +40,7 @@ public class SwimPaperTests : IDisposable
         var lines = tex.Split('\n').Select(l => l.Trim()).ToList();
         foreach (Match m in Regex.Matches(tex, @"SWiM item \d,[^.]*\."))
             Assert.Equal(1, lines.Count(l => l.Contains(m.Value, StringComparison.Ordinal)));
-        Assert.Equal(1, Regex.Matches(tex, "Campbell et al\\., 2020").Count);
+        Assert.Single(Regex.Matches(tex, "Campbell et al\\., 2020"));
         int publishers = tex.IndexOf("Publishers ask for the use of AI", StringComparison.Ordinal);
         Assert.True(publishers > 0);
         Assert.DoesNotContain("SWiM", tex[publishers..tex.IndexOf(@"\caption{RAISE points", StringComparison.Ordinal)]);
