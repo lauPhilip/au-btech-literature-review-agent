@@ -113,7 +113,7 @@ public static partial class FsFuzz
         string text;
         try { text = body.ToJsonString(); }
         catch (InvalidOperationException) { text = ValidBody().ToJsonString(); } // a lone surrogate cannot be written as JSON text
-        if (raw.Length > 0) text = text[..^1] + raw.ToString() + "}";
+        if (raw.Length > 0) text = text[..^1] + raw + "}";
         return random.Next(10) == 0 ? text[..random.Next(text.Length + 1)] : text;
     }
 
