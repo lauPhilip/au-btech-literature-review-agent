@@ -26,7 +26,7 @@ public class ResearchQuestionWritingTests : IDisposable
         if (prompt.Contains("You are writing the Discussion section"))
             return $$"""{"answers":["{{Answer}}"],"text":"Recovery and audits complement each other [1, 2]."}""";
         if (prompt.Contains("You are writing the sections that follow the discussion of"))
-            return """{"limitations":"The evidence rests on abstracts only [1].","implications":"Teams should add supervisor checks [1].","futureResearch":"Certification of agent loops needs study [2].","conclusion":"Safe agent loops need recovery and oversight, while certification is still open."}""";
+            return """{"limitations":"The evidence rests on abstracts only [1].","implications":"Teams should add supervisor checks [1].","futureResearchPoints":[{"point":"Certification of agent loops needs study [2].","population":"certification","outcome":"study"}],"conclusion":"Safe agent loops need recovery and oversight, while certification is still open."}""";
         return ReviewWriterTests.Respond(prompt);
     }
 

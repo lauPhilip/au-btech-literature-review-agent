@@ -98,7 +98,7 @@ public class ClaimWiringTests
         Assert.DoesNotContain("Code sends back a sentence that does", unrated.Prompts[0]);
     }
 
-    private const string Closing = """{"limitations":"The evidence rests on abstracts only [1].","implications":"Teams should add logs [1].","futureResearch":"Replay needs study [2].","conclusion":"{0}"}""";
+    private const string Closing = """{"limitations":"The evidence rests on abstracts only [1].","implications":"Teams should add logs [1].","futureResearchPoints":[{"point":"Replay needs study [2].","population":"replay","outcome":"study"}],"conclusion":"{0}"}""";
 
     [Fact]
     public async Task AConclusionThatShowsMoreThanTheWeakestAnswerAllowsIsSentBackOnceThenKeptWithANote()
