@@ -89,10 +89,11 @@ public static class ApiEndpoints
     {
         var configuration = app.Configuration;
         // An error that the framework answers with no body (a wrong method, a content type the route refuses, an unknown
-        // address) gets a problem answer like every other error here, and no answer of the API or MCP is cached. The site's own addresses keep their answers.
+        // address) and an unexpected exception get a problem answer like every other error here, and no answer of the API or MCP is cached. The site's own addresses keep their answers.
         app.UseWhen(context => context.Request.Path.StartsWithSegments("/api/v1", StringComparison.OrdinalIgnoreCase)
             || context.Request.Path.StartsWithSegments(McpSetup.Path, StringComparison.OrdinalIgnoreCase),
             branch => branch.Use((context, next) => { context.Response.Headers.CacheControl = "no-store"; return next(context); })
+                .Use(ApiErrorHandler.InvokeAsync) // an exception is a 500 problem, not the HTML page (#855)
                 .UseStatusCodePages(context => Problem(ApiProblems.Plain(context.HttpContext.Response.StatusCode)).ExecuteAsync(context.HttpContext)));
         var api = app.MapGroup("/api/v1");
         // Answers carry an edit key or a run's live state: no cache may keep them.

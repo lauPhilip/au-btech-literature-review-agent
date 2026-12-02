@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text;
+using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
@@ -32,6 +33,10 @@ internal sealed class ApiTestHost : WebApplicationFactory<Program>
 
     private readonly bool? _enabled;
     private readonly string _environment;
+    private readonly bool _throwingRoutes;
+
+    /// <summary>The message of the exception the throwing routes raise; it must never reach an answer or a log line.</summary>
+    public const string ThrownSecret = "secret-message-of-a-thrown-exception";
 
     public string Root { get; } = Path.Join(Path.GetTempPath(), "api-" + Guid.NewGuid().ToString("N"));
     public ConcurrentQueue<string> KeysSeenByModel { get; } = new();
@@ -45,9 +50,11 @@ internal sealed class ApiTestHost : WebApplicationFactory<Program>
     /// <param name="enabled">Api:Enabled, or null to leave the app's own default.</param>
     /// <param name="environment">The hosting environment, Development unless a test needs Production.</param>
     /// <param name="gate">When given, the model waits at its first call until the gate opens.</param>
+    /// <param name="throwingRoutes">Adds the addresses /api/v1/reviews/{id}/boom, /mcp/boom and /boom, which throw as the last step of the pipeline.</param>
     /// <param name="papers">Papers the fake sources return besides their usual ones, such as an attack paper.</param>
-    public ApiTestHost(bool? enabled = true, string environment = "Development", ManualResetEventSlim? gate = null, AcademicPaper[]? papers = null)
+    public ApiTestHost(bool? enabled = true, string environment = "Development", ManualResetEventSlim? gate = null, AcademicPaper[]? papers = null, bool throwingRoutes = false)
     {
+        _throwingRoutes = throwingRoutes;
         _enabled = enabled;
         _environment = environment;
         Engine = new PrismaReviewEngine(ServerKey, "", null, null, null, new RunsOptions())
@@ -78,7 +85,11 @@ internal sealed class ApiTestHost : WebApplicationFactory<Program>
             logging.AddProvider(Logs);
             logging.AddFilter<LogCapture>(null, LogLevel.Debug);
         });
-        builder.ConfigureTestServices(services => services.AddSingleton(Engine));
+        builder.ConfigureTestServices(services =>
+        {
+            services.AddSingleton(Engine);
+            if (_throwingRoutes) services.AddSingleton<Microsoft.AspNetCore.Hosting.IStartupFilter>(new ThrowingRoutes());
+        });
     }
 
     /// <summary>How long the tests wait between two looks at a run. The run is in memory, so a look is cheap.</summary>
@@ -123,6 +134,19 @@ internal sealed class ApiTestHost : WebApplicationFactory<Program>
         base.Dispose(disposing);
         TestFolders.TryDelete(Root);
     }
+}
+
+/// <summary>Runs after the app's own pipeline, so an exception passes the same handlers as one thrown inside a route.</summary>
+internal sealed class ThrowingRoutes : Microsoft.AspNetCore.Hosting.IStartupFilter
+{
+    public Action<Microsoft.AspNetCore.Builder.IApplicationBuilder> Configure(Action<Microsoft.AspNetCore.Builder.IApplicationBuilder> next) => app =>
+    {
+        next(app);
+        app.Use((context, nextStep) =>
+            context.Request.Path.Value?.EndsWith("/boom", StringComparison.Ordinal) == true
+                ? throw new InvalidOperationException(ApiTestHost.ThrownSecret)
+                : nextStep(context));
+    };
 }
 
 /// <summary>Keeps every log line with its values, its exception and its scopes, so a test can search them.</summary>
