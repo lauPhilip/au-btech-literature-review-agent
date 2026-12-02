@@ -72,6 +72,9 @@ public static class ApiProblems
             _ => "The request could not be answered. The API's addresses are listed at /openapi/v1.json.",
         });
 
+    public static ApiProblem ForeignOrigin() => new(403, "This origin may not call the MCP address",
+        "The request carries an Origin header that is not this site's own. Call the MCP address from a server-side client, which sends no Origin, or ask the operator to list the origin in Mcp:AllowedOrigins.");
+
     public static ApiProblem BadCall() => new(400, "The call is not a valid MCP message",
         "The body is JSON, but the call's own fields are missing or have the wrong type.");
 }
