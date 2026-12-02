@@ -84,7 +84,7 @@ public partial class PrismaReviewEngine
     {
         _runsOptions = runsOptions ?? new RunsOptions();
         Coordinator = new RunCoordinator(_runsOptions);
-        Store = new RunStore(Path.Join(Directory.GetCurrentDirectory(), "WorkspaceStore"), _runsOptions, Coordinator.IsActive);
+        Store = new RunStore(string.IsNullOrWhiteSpace(_runsOptions.Root) ? Path.Join(Directory.GetCurrentDirectory(), "WorkspaceStore") : Path.GetFullPath(_runsOptions.Root), _runsOptions, Coordinator.IsActive);
         _globalMistralKey = mistralApiKey;
         _globalElsevierKey = elsevierApiKey;
         _globalIeeeKey = ieeeApiKey;

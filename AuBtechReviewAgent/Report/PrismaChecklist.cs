@@ -97,7 +97,7 @@ public static class PrismaChecklist
             new("13b", "Synthesis: preparing the data", notAssessed, ChecklistStatus.NotApplicable, "no statistics were prepared, so no data were converted or imputed"),
             f.HasEvidenceMap ? new("13c", "Synthesis: tabulating the results", EvidenceMap, R)
                              : new("13c", "Synthesis: tabulating the results", "", ChecklistStatus.NotDone, "the run has no themes to map"),
-            f.HasSynthesisMethods ? new("13d", "Synthesis: methods", Tables(Method("Synthesis Methods"), notAssessed), R)
+            f.HasSynthesisMethods ? new("13d", "Synthesis: methods", Tables(Method("Synthesis Methods"), Method(SwimChecklist.Heading), notAssessed), R)
                                   : new("13d", "Synthesis: methods", notAssessed, ChecklistStatus.NotDone, "the run wrote no synthesis"),
             new("13e", "Synthesis: heterogeneity", notAssessed, ChecklistStatus.NotDone, NoStatistics),
             new("13f", "Synthesis: sensitivity analyses", f.HasCertainty ? certainty : notAssessed, sensitivity.Item1, sensitivity.Item2),

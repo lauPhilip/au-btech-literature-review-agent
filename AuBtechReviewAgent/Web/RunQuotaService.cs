@@ -56,13 +56,16 @@ public record QuotaLease(string Bucket, DateTime ReservedAtUtc, bool CountsTowar
 /// never attached (and could not have worked anyway: in Blazor Server a button click travels over the
 /// SignalR circuit, not as an HTTP request the middleware sees).
 ///
-/// Counters are written to a small JSON file so a restart or redeploy does not reset everyone's quota.
+/// Counters are written to a small JSON file so a restart or redeploy does not reset everyone's quota. With a shared limit store
+/// (issue #851, RunQuotaService.Counters.cs) every instance counts in the same place and the file keeps only the secret.
 /// Client addresses are never stored: each is replaced by an HMAC with Limits:HmacSecret or else a random per-install secret, which
 /// is enough to count runs but cannot be turned back into an IP address.
 /// </summary>
 public partial class RunQuotaService
 {
-    private const string GlobalFreeBucket = "global-free";
+    // Named by an HMAC like the address buckets, so the shared table holds no readable bucket names.
+    private string GlobalFreeBucket => _globalFreeBucket ??= "global:" + Digest("global-free");
+    private string? _globalFreeBucket;
 
     private readonly QuotaOptions _options;
     private readonly bool _isDevelopment;
@@ -72,8 +75,9 @@ public partial class RunQuotaService
     private readonly QuotaFile _data;
     private readonly byte[] _hmacKey;
 
-    public RunQuotaService(QuotaOptions options, bool isDevelopment, string contentRoot, Func<DateTime>? utcNow = null, byte[]? hmacSecret = null)
+    public RunQuotaService(QuotaOptions options, bool isDevelopment, string contentRoot, Func<DateTime>? utcNow = null, byte[]? hmacSecret = null, ILimitStore? shared = null)
     {
+        _shared = shared;
         _options = options;
         _isDevelopment = isDevelopment;
         _utcNow = utcNow ?? (() => DateTime.UtcNow);
@@ -182,10 +186,10 @@ public partial class RunQuotaService
             {
                 int limit = _options.OwnKeyRunsPerHour;
                 if (limit <= 0) return new QuotaStatus(tier, true, 0, int.MaxValue, "Own Mistral key: no run limit.");
-                int used = Count(BucketFor(clientAddress, tier), t => t > now.AddHours(-1));
+                int used = Count(BucketFor(clientAddress, tier), now.AddHours(-1));
                 if (used < limit) return new QuotaStatus(tier, true, used, limit, $"Own Mistral key: {limit - used} of {limit} runs left this hour.");
                 // The oldest run in the last hour drops out of the window first.
-                DateTime frees = Oldest(BucketFor(clientAddress, tier), t => t > now.AddHours(-1)).AddHours(1);
+                DateTime frees = Oldest(BucketFor(clientAddress, tier), now.AddHours(-1)).AddHours(1);
                 return new QuotaStatus(tier, false, used, limit,
                     $"Own Mistral key: all {limit} runs for this hour are used. The next one is available {ResetText(frees - now)}.", frees);
             }
@@ -193,8 +197,8 @@ public partial class RunQuotaService
             default:
             {
                 int limit = Math.Max(0, _options.FreeRunsPerDay);
-                int used = Count(BucketFor(clientAddress, tier), t => t.Date == now.Date);
-                int globalUsed = Count(GlobalFreeBucket, t => t.Date == now.Date);
+                int used = Count(BucketFor(clientAddress, tier), now.Date.AddTicks(-1));
+                int globalUsed = Count(GlobalFreeBucket, now.Date.AddTicks(-1));
 
                 DateTime midnight = now.Date.AddDays(1);
                 if (used >= limit)
@@ -210,9 +214,13 @@ public partial class RunQuotaService
 
     private string BucketFor(string clientAddress, QuotaTier tier)
     {
+        return $"{(tier == QuotaTier.OwnKey ? "own" : "free")}:{Digest(clientAddress ?? "unknown")}";
+    }
+
+    private string Digest(string text)
+    {
         using var hmac = new HMACSHA256(_hmacKey);
-        string digest = Convert.ToHexString(hmac.ComputeHash(Encoding.UTF8.GetBytes(clientAddress ?? "unknown")))[..24];
-        return $"{(tier == QuotaTier.OwnKey ? "own" : "free")}:{digest}";
+        return Convert.ToHexString(hmac.ComputeHash(Encoding.UTF8.GetBytes(text)))[..24];
     }
 
     /// <summary>"in 5 h 12 min", "in 12 min" or "in less than a minute", rounded up so it is never too early.</summary>
@@ -221,74 +229,5 @@ public partial class RunQuotaService
         int minutes = (int)Math.Ceiling(Math.Max(0, wait.TotalMinutes));
         if (minutes <= 0) return "in less than a minute";
         return minutes < 60 ? $"in {minutes} min" : $"in {minutes / 60} h{(minutes % 60 == 0 ? "" : $" {minutes % 60} min")}";
-    }
-
-    // Called under _gate, like Count.
-    private DateTime Oldest(string bucket, Func<DateTime, bool> predicate) =>
-        _data.Events.TryGetValue(bucket, out var events) && events.Any(predicate) ? events.Where(predicate).Min() : _utcNow();
-
-    private int Count(string bucket, Func<DateTime, bool> predicate) =>
-        _data.Events.TryGetValue(bucket, out var list) ? list.Count(predicate) : 0;
-
-    private void Add(string bucket, DateTime at)
-    {
-        if (!_data.Events.TryGetValue(bucket, out var list)) _data.Events[bucket] = list = new List<DateTime>();
-        list.Add(at);
-    }
-
-    private void Remove(string bucket, DateTime at)
-    {
-        if (_data.Events.TryGetValue(bucket, out var list)) list.Remove(at);
-    }
-
-    private QuotaFile Load()
-    {
-        try
-        {
-            if (File.Exists(_storagePath))
-            {
-                var loaded = JsonSerializer.Deserialize<QuotaFile>(File.ReadAllText(_storagePath));
-                if (loaded != null && !string.IsNullOrEmpty(loaded.Secret))
-                {
-                    loaded.Events ??= new();
-                    return loaded;
-                }
-            }
-        }
-        catch (Exception ex)
-        {
-            AppLog.For<RunQuotaService>().LogWarning("Could not read {Path}, starting with empty counters: {Message}", _storagePath, ex.Message);
-        }
-        return new QuotaFile { Secret = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)) };
-    }
-
-    private void Save()
-    {
-        // Only the last two days are ever needed; drop the rest so the file stays small.
-        DateTime cutoff = _utcNow().AddDays(-2);
-        foreach (var key in _data.Events.Keys.ToList())
-        {
-            _data.Events[key].RemoveAll(t => t < cutoff);
-            if (_data.Events[key].Count == 0) _data.Events.Remove(key);
-        }
-
-        try
-        {
-            Directory.CreateDirectory(Path.GetDirectoryName(_storagePath)!);
-            string tmp = _storagePath + ".tmp";
-            File.WriteAllText(tmp, JsonSerializer.Serialize(_data));
-            File.Move(tmp, _storagePath, overwrite: true);
-        }
-        catch (Exception ex)
-        {
-            // Counting still works in memory; it just would not survive a restart.
-            AppLog.For<RunQuotaService>().LogWarning("Could not write {Path}: {Message}", _storagePath, ex.Message);
-        }
-    }
-
-    private class QuotaFile
-    {
-        public string Secret { get; set; } = "";
-        public Dictionary<string, List<DateTime>> Events { get; set; } = new();
     }
 }

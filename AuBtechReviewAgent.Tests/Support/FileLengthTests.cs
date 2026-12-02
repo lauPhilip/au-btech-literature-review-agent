@@ -35,7 +35,7 @@ public class FileLengthTests
         string? root = Root();
         if (root == null) return null;
 
-        var git = new ProcessStartInfo("git") { RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false };
+        var git = new ProcessStartInfo("git") { RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false }.WithoutGitVariables();
         foreach (string arg in new[] { "-C", root, "ls-files", "-z" }) git.ArgumentList.Add(arg);
         string listing;
         try

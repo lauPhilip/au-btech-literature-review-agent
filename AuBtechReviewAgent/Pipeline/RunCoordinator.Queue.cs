@@ -65,6 +65,7 @@ public partial class RunCoordinator
     /// </summary>
     public RunAdmission TryAdmit(Guid runId, string? client)
     {
+        if (_shared != null) return TryAdmitShared(runId, client);
         string key = ClientKey(runId, client);
         RunAdmission refusal;
         lock (_gate)
@@ -100,6 +101,7 @@ public partial class RunCoordinator
     /// <summary>Takes a run out of the line, or gives back a slot it was handed and never claimed. Safe to call twice.</summary>
     public void Withdraw(Guid runId)
     {
+        ForgetShared(runId);
         lock (_gate)
         {
             _clients.Remove(runId);
@@ -119,16 +121,17 @@ public partial class RunCoordinator
     /// <summary>1-based place in the waiting line, or 0 when the run is not waiting.</summary>
     public int QueuePosition(Guid runId)
     {
+        int local = 0;
         lock (_gate)
         {
             int i = 1;
             foreach (var ticket in _queue)
             {
-                if (ticket.RunId == runId) return i;
+                if (ticket.RunId == runId) { local = i; break; }
                 i++;
             }
-            return 0;
         }
+        return local == 0 || _shared == null ? local : SharedPosition(runId, local);
     }
 
     /// <summary>The run's place in line with a rough wait, or null when it is not waiting.</summary>
@@ -146,14 +149,17 @@ public partial class RunCoordinator
     public async Task<IDisposable> AcquireSlotAsync(Guid runId, CancellationToken cancellationToken = default)
     {
         Ticket ticket;
+        string? joined = null;
         lock (_gate)
         {
             if (!_tickets.TryGetValue(runId, out ticket!))
             {
-                ticket = Enqueue(runId, _clients.TryGetValue(runId, out var client) ? client : ClientKey(runId, null));
+                joined = _clients.TryGetValue(runId, out var client) ? client : ClientKey(runId, null);
+                ticket = Enqueue(runId, joined);
                 Dispatch();
             }
         }
+        if (joined != null && _shared != null) JoinShared(runId, joined);
 
         using (cancellationToken.Register(() =>
         {
@@ -206,6 +212,7 @@ public partial class RunCoordinator
     // Called under _gate: hands free slots to the first runs in line whose client is below its share.
     private void Dispatch()
     {
+        if (_shared != null) return; // the shared line hands out slots (PumpOnce)
         while (_running < _maxConcurrent)
         {
             var node = _queue.First;
@@ -221,6 +228,7 @@ public partial class RunCoordinator
 
     private void Release(Ticket ticket)
     {
+        ForgetShared(ticket.RunId); // the slot is free for every instance at once
         lock (_gate)
         {
             _recentHolds.Enqueue(DateTime.UtcNow - ticket.GrantedUtc);

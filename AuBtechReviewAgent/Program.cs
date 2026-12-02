@@ -52,8 +52,10 @@ var quotaOptions = builder.Configuration.GetSection("Quota").Get<AuBtechReviewAg
 builder.Services.AddSingleton(quotaOptions); // read by the privacy page
 // Limits:HmacSecret (optional) names the limit counters alike on every instance; a bad value stops the start here.
 var limitSecret = AuBtechReviewAgent.LimitSecret.FromConfiguration(builder.Configuration);
-builder.Services.AddSingleton(new AuBtechReviewAgent.RunQuotaService(
-    quotaOptions, builder.Environment.IsDevelopment(), builder.Environment.ContentRootPath, hmacSecret: limitSecret));
+// ConnectionStrings:Runs (optional) makes the counters shared by every instance (Web/SharedLimits.cs); unset, they stay in this instance.
+AuBtechReviewAgent.SharedLimits.Add(builder.Services, builder.Configuration);
+builder.Services.AddSingleton(sp => new AuBtechReviewAgent.RunQuotaService(
+    quotaOptions, builder.Environment.IsDevelopment(), builder.Environment.ContentRootPath, hmacSecret: limitSecret, shared: sp.GetService<AuBtechReviewAgent.ILimitStore>()));
 // The shared key ring, when DataProtection:KeyDirectory or ConnectionStrings:Runs is set (Web/KeyRing.cs).
 AuBtechReviewAgent.KeyRing.Add(builder.Services, builder.Configuration);
 builder.Services.AddHttpContextAccessor();
@@ -174,6 +176,7 @@ reviewEngine.AddCanceller(multivocalRunner.Cancel); // so CancelRun reaches grey
 builder.Services.AddSingleton(AuBtechReviewAgent.ReviewModulesOptions.From(builder.Configuration, builder.Environment.IsDevelopment()));
 
 builder.Services.AddHostedService<AuBtechReviewAgent.SessionCleanupWorker>();
+AuBtechReviewAgent.SharedRuns.Add(builder.Services, builder.Configuration); // the shared line, index and heartbeat when ConnectionStrings:Runs is set
 AuBtechReviewAgent.LoadBalancerHealth.Add(builder.Services, builder.Configuration); // /health/live, /health/ready and the wait for runs on shutdown
 // The REST API and the MCP server: off in production until Api:Enabled is set (Api/README.md).
 bool apiEnabled = builder.Configuration.GetValue("Api:Enabled", builder.Environment.IsDevelopment());
@@ -193,6 +196,7 @@ if (string.IsNullOrWhiteSpace(openSources.ContactEmail))
 
 // Runs do not survive a restart (IIS recycles the app pool when idle and on a schedule). Mark any run that
 // was cut off as "Interrupted" so its link shows what happened instead of a spinner that never stops.
+AuBtechReviewAgent.SharedRuns.Attach(app.Services, reviewEngine, app.Configuration);
 int interrupted = reviewEngine.MarkInterruptedRuns();
 if (interrupted > 0) startupLog.LogInformation("Marked {Count} unfinished run(s) as interrupted.", interrupted);
 
