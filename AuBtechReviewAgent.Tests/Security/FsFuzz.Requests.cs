@@ -95,7 +95,7 @@ public static partial class FsFuzz
         int roll = random.Next(12);
         if (roll == 0) return new[] { "", "null", "[]", "\"text\"", "{", "{\"searchWords\":", "\uFEFF{}", "\0", new string('[', 3000), "{\"a\":" + new string('[', 500), "<xml/>", "searchWords=a&inclusion=b" }[random.Next(12)];
         var body = ValidBody();
-        string raw = "";
+        var raw = new System.Text.StringBuilder();
         for (int i = random.Next(5); i > 0; i--)
         {
             string field = Fields[random.Next(Fields.Length)];
@@ -107,13 +107,13 @@ public static partial class FsFuzz
                 case 4: body[field] = new string('x', random.Next(1, 3) == 1 ? 70_000 : 5000); break;
                 case 5: body[field] = new JsonArray(Enumerable.Range(0, random.Next(0, 40)).Select(n => (JsonNode?)JsonValue.Create("a" + n)).ToArray()); break;
                 case 6: body["unknown" + random.Next(3)] = JsonNode.Parse(RawJson[random.Next(RawJson.Length)]); break;
-                default: raw += ",\"" + field + "\":" + (random.Next(5) == 0 ? "\"\\ud800\"" : RawJson[random.Next(RawJson.Length)]); break; // a repeated name, maybe with a lone surrogate
+                default: raw.Append(",\"").Append(field).Append("\":").Append(random.Next(5) == 0 ? "\"\\ud800\"" : RawJson[random.Next(RawJson.Length)]); break; // a repeated name, maybe with a lone surrogate
             }
         }
         string text;
         try { text = body.ToJsonString(); }
         catch (InvalidOperationException) { text = ValidBody().ToJsonString(); } // a lone surrogate cannot be written as JSON text
-        if (raw.Length > 0) text = text[..^1] + raw + "}";
+        if (raw.Length > 0) text = text[..^1] + raw.ToString() + "}";
         return random.Next(10) == 0 ? text[..random.Next(text.Length + 1)] : text;
     }
 
@@ -151,7 +151,8 @@ public static partial class FsFuzz
             bool mcp = family == "mcp" || family == "mixed" && random.Next(6) == 0;
             string method = family == "start" ? "POST" : family == "cancel" ? "DELETE" : mcp ? (random.Next(5) == 0 ? Pick(new[] { "GET", "DELETE", "PUT" }) : "POST") : Pick(new[] { "GET", "GET", "GET", "POST", "POST", "POST", "DELETE", "DELETE", "DELETE", "PUT", "PATCH", "HEAD", "OPTIONS", "TRACE" });
             string path = mcp ? Pick(new[] { "/mcp", "/mcp", "/mcp", "/mcp/", "/MCP", "/mcp/x" }) : family == "start" ? "/api/v1/reviews" : family == "cancel" ? "/api/v1/reviews/" + Pick(new[] { "{A}", "{B}", "{A}", "{B}", "{RANDOM}" }) : Pick(Prefixes);
-            if (!mcp && family == "mixed") for (int n = random.Next(4); n > 0; n--) path += "/" + (random.Next(40) == 0 ? new string('a', random.Next(1000, 20000)) : Pick(Segments));
+            if (!mcp && family == "mixed")
+                path += string.Concat(Enumerable.Range(0, random.Next(4)).Select(_ => "/" + (random.Next(40) == 0 ? new string('a', random.Next(1000, 20000)) : Pick(Segments))));
             var headers = new List<(string, string)>();
             for (int n = random.Next(5); n > 0; n--)
                 headers.Add((Pick(HeaderNames), random.Next(30) == 0 ? new string('k', random.Next(5000, 40000)) : Pick(HeaderValues)));

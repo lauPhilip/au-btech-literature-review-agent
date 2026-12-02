@@ -67,8 +67,8 @@ public class ApiFuzzTests
             if (!Canonical.IsMatch(path)) return;
             string template = Regex.Replace(path, "/[0-9a-f-]{36}", "/{id}");
             if (!operations.TryGetValue(request.Method + " " + template, out var declared)) return;
-            Assert.True(declared.ContainsKey(a.Status), $"answered {a.Status}, the description lists {string.Join(", ", declared.Keys)}");
-            if (declared[a.Status].Length > 0) Assert.Contains(a.ContentType, declared[a.Status]);
+            Assert.True(declared.TryGetValue(a.Status, out var types), $"answered {a.Status}, the description lists {string.Join(", ", declared.Keys)}");
+            if (types!.Length > 0) Assert.Contains(a.ContentType, types);
             Assert.Contains("no-store", a.Headers);
             if (path.Count(c => c == '/') >= 4 && Guid.Parse(path.Split('/')[4]) == target.NoRun) Assert.Equal(404, a.Status);
         }, Cases, r => r.ToString());
