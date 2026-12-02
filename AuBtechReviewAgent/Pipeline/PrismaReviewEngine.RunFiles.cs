@@ -81,26 +81,38 @@ public partial class PrismaReviewEngine
         foreach (var dir in Directory.GetDirectories(store))
         {
             if (!Guid.TryParseExact(Path.GetFileName(dir), "N", out var runId) || IsRunActive(runId)) continue;
-            var state = LoadState(runId);
-            if (state == null || IsFinishedStage(state.Stats.ProcessingStage) || state.Stats.ProcessingStage == "Idle") continue;
-            state.Stats.ProcessingStage = StageInterrupted;
-            state.Stats.QueuePosition = 0;
-            state.FailureMessage = "The server restarted while this run was in progress, so it could not finish. Please start it again.";
-            state.CompletedUtc = DateTime.UtcNow;
-            try
-            {
-                File.WriteAllText(GetStateFilePath(runId), JsonSerializer.Serialize(state, new JsonSerializerOptions { WriteIndented = true }));
-                string headerPath = Path.Join(dir, RunHeader.FileName);
-                if (File.Exists(headerPath) && RunHeader.Read(dir, runId) is { } header)
-                    File.WriteAllText(headerPath, (header with { Stage = StageInterrupted, CompletedUtc = state.CompletedUtc }).ToJson());
-                marked++;
-            }
-            catch (Exception ex)
-            {
-                _log.LogWarning("Could not mark an interrupted run: {Message}", SanitizeLogMessage(ex.Message));
-            }
+            if (MarkInterrupted(runId, "The server restarted while this run was in progress, so it could not finish. Please start it again.")) marked++;
         }
         return marked;
+    }
+
+    /// <summary>
+    /// Ends one run that is still in a working stage with the stage "Interrupted" and the given message, in its ledger and in run.json.
+    /// False when the run has no ledger, is finished already, or the files could not be written. The restart check and the takeover of a
+    /// run whose instance stopped answering (issue #851) both use it; neither can resume the run, because its model key was never stored.
+    /// </summary>
+    public bool MarkInterrupted(Guid runId, string message)
+    {
+        var state = LoadState(runId);
+        if (state == null || IsFinishedStage(state.Stats.ProcessingStage) || state.Stats.ProcessingStage == "Idle") return false;
+        state.Stats.ProcessingStage = StageInterrupted;
+        state.Stats.QueuePosition = 0;
+        state.FailureMessage = message;
+        state.CompletedUtc = DateTime.UtcNow;
+        try
+        {
+            File.WriteAllText(GetStateFilePath(runId), JsonSerializer.Serialize(state, new JsonSerializerOptions { WriteIndented = true }));
+            string dir = Path.Join(WorkspaceRoot, runId.ToString("N"));
+            string headerPath = Path.Join(dir, RunHeader.FileName);
+            if (File.Exists(headerPath) && RunHeader.Read(dir, runId) is { } header)
+                File.WriteAllText(headerPath, (header with { Stage = StageInterrupted, CompletedUtc = state.CompletedUtc }).ToJson());
+            return true;
+        }
+        catch (Exception ex)
+        {
+            _log.LogWarning("Could not mark an interrupted run: {Message}", SanitizeLogMessage(ex.Message));
+            return false;
+        }
     }
 
     /// <summary>The run's header (run.json): its module, card and stage; null when the run does not exist.</summary>
