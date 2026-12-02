@@ -21,7 +21,7 @@ public sealed class ShutdownState
 
 /// <summary>
 /// /health/live and /health/ready for a load balancer (issue #851). Live says the process answers. Ready says this
-/// instance may be given traffic: it is not stopping and the run folder can be written to. /health keeps its own
+/// instance may be given traffic: it is not stopping, the run folder can be written to and, when a shared database is set, it answers and is MySQL 8.0 or newer. /health keeps its own
 /// meaning for uptime monitoring and the deploy. No keys, paths or visitor data are in the answers.
 /// </summary>
 public static class LoadBalancerHealth
@@ -35,6 +35,7 @@ public static class LoadBalancerHealth
         int? minutes = configuration.GetValue<int?>("Host:ShutdownTimeoutMinutes");
         services.AddSingleton<ShutdownState>();
         services.AddSingleton<StorageProbe>();
+        SharedDatabaseProbe.Add(services, configuration);
         services.AddSingleton(new ShutdownWait(minutes is > 0));
         services.AddHostedService<ShutdownDrain>();
         if (minutes is int wait && wait > 0)
@@ -50,7 +51,10 @@ public static class LoadBalancerHealth
             var services = context.RequestServices;
             if (services.GetRequiredService<ShutdownState>().Stopping) return Answer(context, "stopping", StatusCodes.Status503ServiceUnavailable);
             bool usable = services.GetRequiredService<StorageProbe>().Usable(services.GetRequiredService<PrismaReviewEngine>().WorkspaceRoot);
-            return !usable ? Answer(context, "storage-unusable", StatusCodes.Status503ServiceUnavailable)
+            if (!usable) return Answer(context, "storage-unusable", StatusCodes.Status503ServiceUnavailable);
+            // With ConnectionStrings:Runs set, the shared database must answer and be new enough (MySQL 8.0 or newer).
+            return services.GetService<SharedDatabaseProbe>()?.Problem() is { } database
+                ? Answer(context, database, StatusCodes.Status503ServiceUnavailable)
                 : Answer(context, "ready", StatusCodes.Status200OK);
         });
     }
