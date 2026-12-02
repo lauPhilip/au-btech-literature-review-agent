@@ -133,6 +133,75 @@ public static class ApiDocExamples
         }
         """;
 
+    public static string EvidenceCurl(string baseUrl) => $"curl {baseUrl}/api/v1/reviews/{RunId}/evidence";
+
+    /// <summary>The evidence of a finished review, cut to one study and one item in each list.</summary>
+    public const string Evidence = $$"""
+        {
+          "id": "{{RunId}}",
+          "studies": [
+            {
+              "reference": 3,
+              "title": "Self-checking agents",
+              "citation": "Doe, J. (2025). Self-checking agents. Future Internet.",
+              "doi": "10.1234/agents.2025.017",
+              "sourceLink": "https://doi.org/10.1234/agents.2025.017",
+              "evidenceBasis": "full text",
+              "studyType": "controlled experiment",
+              "method": {
+                "value": "Agents checked each step before acting.",
+                "quote": "each step was checked before the agent acted",
+                "quoteVerified": true,
+                "question": null
+              },
+              "sample": { "value": "40 agent tasks", "quote": "we ran 40 tasks", "quoteVerified": true, "question": null },
+              "keyFindings": [
+                {
+                  "value": "Self-checking agents recovered in 71% of the runs.",
+                  "quote": "self-checking agents recovered in 71% of the runs",
+                  "quoteVerified": true,
+                  "question": "RQ1"
+                }
+              ],
+              "limitations": { "value": "Small sample.", "quote": null, "quoteVerified": false, "question": null },
+              "appraisalCategory": "quantitative_nonrandomized",
+              "appraisal": [
+                {
+                  "id": "3.1",
+                  "criterion": "Are the participants representative?",
+                  "answer": "yes",
+                  "quote": "we ran 40 tasks",
+                  "quoteVerified": true
+                }
+              ]
+            }
+          ]
+        }
+        """;
+
+    public static string CitationsCurl(string baseUrl) => $"curl {baseUrl}/api/v1/reviews/{RunId}/citations";
+
+    /// <summary>Every cited sentence of a finished review, cut to one item.</summary>
+    public const string Citations = $$"""
+        {
+          "id": "{{RunId}}",
+          "citations": [
+            {
+              "reference": 3,
+              "section": "s4",
+              "sentenceIndex": 0,
+              "sentence": "Agents that check their own steps recover more often [3].",
+              "verdict": "supported",
+              "quote": "self-checking agents recovered in 71% of the runs",
+              "quoteVerified": true,
+              "evidenceBasis": "full text",
+              "reason": "The paper reports the recovery rate for self-checking agents.",
+              "sourceLink": "https://doi.org/10.1234/agents.2025.017"
+            }
+          ]
+        }
+        """;
+
     public static string CancelCurl(string baseUrl) => $"""
         curl -X DELETE "{baseUrl}/api/v1/reviews/{RunId}?reason=Wrong%20search%20words" \
           -H "X-Edit-Key: {EditKey}"
