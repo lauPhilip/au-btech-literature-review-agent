@@ -79,7 +79,7 @@ public partial class ApiDocsPageTests(ITestOutputHelper output)
         string page = WebUtility.HtmlDecode(await host.CreateClient().GetStringAsync(ApiSwitch.DocsPath));
         foreach (string example in new[]
         {
-            ApiDocExamples.StartCurl("http://localhost"), ApiDocExamples.Started("http://localhost"), ApiDocExamples.Status("http://localhost"),
+            ApiDocExamples.StartCurl("http://localhost"), ApiDocExamples.PlanCurl("http://localhost"), ApiDocExamples.Plan, ApiDocExamples.Started("http://localhost"), ApiDocExamples.Status("http://localhost"),
             ApiDocExamples.Report, ApiDocExamples.Evidence, ApiDocExamples.Citations, ApiDocExamples.Cancelled("http://localhost"), ApiDocExamples.Problem(), ApiDocExamples.McpConfig("http://localhost"),
         })
         {
@@ -105,6 +105,11 @@ public partial class ApiDocsPageTests(ITestOutputHelper output)
         Assert.Equal(HttpStatusCode.Accepted, started.StatusCode);
         var startAnswer = await started.Content.ReadFromJsonAsync<JsonElement>();
         AssertSameShape(ApiDocExamples.Started("http://localhost"), startAnswer);
+
+        using var planned = await PostStartBodyAsync(client, Key, "/api/v1/reviews/plan");
+        Assert.Equal(HttpStatusCode.OK, planned.StatusCode);
+        AssertSameShape(ApiDocExamples.Plan, await planned.Content.ReadFromJsonAsync<JsonElement>());
+        Assert.Contains($"-H \"{ApiEndpoints.MistralKeyHeader}: $MISTRAL_API_KEY\"", ApiDocExamples.PlanCurl(""));
 
         var id = startAnswer.GetProperty("id").GetGuid();
         await host.WaitForFinishedStatusAsync(client, id);
@@ -153,10 +158,10 @@ public partial class ApiDocsPageTests(ITestOutputHelper output)
     }
 
     /// <summary>Sends the start exactly as the page's curl example does: its body, with the key in X-Mistral-Key.</summary>
-    private static async Task<HttpResponseMessage> PostStartBodyAsync(HttpClient client, string? key)
+    private static async Task<HttpResponseMessage> PostStartBodyAsync(HttpClient client, string? key, string path = "/api/v1/reviews")
     {
         Assert.Contains($"-H \"{ApiEndpoints.MistralKeyHeader}: $MISTRAL_API_KEY\"", ApiDocExamples.StartCurl(""));
-        using var message = new HttpRequestMessage(HttpMethod.Post, "/api/v1/reviews")
+        using var message = new HttpRequestMessage(HttpMethod.Post, path)
         {
             Content = new StringContent(ApiDocExamples.StartBody, System.Text.Encoding.UTF8, "application/json"),
         };
