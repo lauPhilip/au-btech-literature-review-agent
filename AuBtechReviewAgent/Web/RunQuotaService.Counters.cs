@@ -10,7 +10,7 @@ namespace AuBtechReviewAgent;
 
 // Where the counters live: this instance's JSON file, or, with ConnectionStrings:Runs set (issue #851), the shared limit store, so
 // every instance counts the same events. Every method is called under _gate, which orders the calls of this instance only; across instances
-// a count and an add are two steps, so a start that races another instance's can overshoot a limit by the few that raced.
+// a start takes its place with TryAddEvent, which checks the limit and adds in one step, so racing starts cannot overshoot a limit.
 public partial class RunQuotaService
 {
     private readonly ILimitStore? _shared;
@@ -29,6 +29,15 @@ public partial class RunQuotaService
         if (_shared != null) { _shared.Add(bucket, at); return; }
         if (!_data.Events.TryGetValue(bucket, out var list)) _data.Events[bucket] = list = new List<DateTime>();
         list.Add(at);
+    }
+
+    /// <summary>Adds the event only while the bucket has fewer than <paramref name="limit"/> after <paramref name="since"/>. False when it is full.</summary>
+    private bool TryAddEvent(string bucket, DateTime at, DateTime since, int limit)
+    {
+        if (_shared != null) return _shared.TryAdd(bucket, at, since, limit);
+        if (Count(bucket, since) >= limit) return false;
+        Add(bucket, at);
+        return true;
     }
 
     private void Remove(string bucket, DateTime at)
