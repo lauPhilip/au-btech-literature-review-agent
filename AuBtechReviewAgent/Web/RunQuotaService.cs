@@ -57,7 +57,7 @@ public record QuotaLease(string Bucket, DateTime ReservedAtUtc, bool CountsTowar
 /// SignalR circuit, not as an HTTP request the middleware sees).
 ///
 /// Counters are written to a small JSON file so a restart or redeploy does not reset everyone's quota.
-/// Client addresses are never stored: each is replaced by an HMAC with a random per-install secret, which
+/// Client addresses are never stored: each is replaced by an HMAC with Limits:HmacSecret or else a random per-install secret, which
 /// is enough to count runs but cannot be turned back into an IP address.
 /// </summary>
 public partial class RunQuotaService
@@ -70,14 +70,17 @@ public partial class RunQuotaService
     private readonly string _storagePath;
     private readonly object _gate = new();
     private readonly QuotaFile _data;
+    private readonly byte[] _hmacKey;
 
-    public RunQuotaService(QuotaOptions options, bool isDevelopment, string contentRoot, Func<DateTime>? utcNow = null)
+    public RunQuotaService(QuotaOptions options, bool isDevelopment, string contentRoot, Func<DateTime>? utcNow = null, byte[]? hmacSecret = null)
     {
         _options = options;
         _isDevelopment = isDevelopment;
         _utcNow = utcNow ?? (() => DateTime.UtcNow);
         _storagePath = Path.IsPathRooted(options.StoragePath) ? options.StoragePath : Path.Join(contentRoot, options.StoragePath);
         _data = Load();
+        // Limits:HmacSecret (LimitSecret) when set, so every instance names an address's counter alike; else the install's own secret.
+        _hmacKey = hmacSecret ?? Convert.FromBase64String(_data.Secret);
     }
 
     public QuotaOptions Options => _options;
@@ -207,7 +210,7 @@ public partial class RunQuotaService
 
     private string BucketFor(string clientAddress, QuotaTier tier)
     {
-        using var hmac = new HMACSHA256(Convert.FromBase64String(_data.Secret));
+        using var hmac = new HMACSHA256(_hmacKey);
         string digest = Convert.ToHexString(hmac.ComputeHash(Encoding.UTF8.GetBytes(clientAddress ?? "unknown")))[..24];
         return $"{(tier == QuotaTier.OwnKey ? "own" : "free")}:{digest}";
     }
