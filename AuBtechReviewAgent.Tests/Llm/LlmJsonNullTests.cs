@@ -122,7 +122,7 @@ public class LlmJsonNullTests
         var answer = await LlmJson.GetAsync<Answer>(chat, "Answer.", null, _ => null);
 
         Assert.StartsWith("a\uFFFDb", answer.Items[0].Name);
-        Assert.Equal(1, chat.Prompts.Count);
+        Assert.Single(chat.Prompts);
     }
 
     [Fact]
