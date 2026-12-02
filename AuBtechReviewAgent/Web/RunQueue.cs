@@ -40,6 +40,9 @@ public interface IRunQueue
     int Waiting();
     int Claimed();
 
+    /// <summary>The runs whose row was put in the line at or before <paramref name="enqueuedBefore"/>, waiting or holding a slot. Used by the sweep for rows that have no run record.</summary>
+    IReadOnlyList<Guid> EnqueuedBefore(DateTime enqueuedBefore);
+
     /// <summary>Takes the run out of the line, or gives its slot back. False when it was not there; safe to call twice.</summary>
     bool Remove(Guid runId);
 }
@@ -99,6 +102,11 @@ public sealed class MemoryRunQueue : IRunQueue
     public int Claimed()
     {
         lock (_gate) return _rows.Count(r => r.ClaimedBy != null);
+    }
+
+    public IReadOnlyList<Guid> EnqueuedBefore(DateTime enqueuedBefore)
+    {
+        lock (_gate) return _rows.Where(r => r.Enqueued <= enqueuedBefore).OrderBy(r => r.Order).Select(r => r.RunId).ToList();
     }
 
     public bool Remove(Guid runId)
