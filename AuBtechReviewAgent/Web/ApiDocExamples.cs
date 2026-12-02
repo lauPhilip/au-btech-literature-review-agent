@@ -126,7 +126,8 @@ public static class ApiDocExamples
               "quoteVerified": true,
               "evidenceBasis": "full text",
               "reason": "The paper reports the recovery rate for self-checking agents.",
-              "sourceLink": "https://doi.org/10.1234/agents.2025.017"
+              "sourceLink": "https://doi.org/10.1234/agents.2025.017",
+              "flags": []
             }
           ],
           "references": [
@@ -157,6 +158,7 @@ public static class ApiDocExamples
           "protocolFingerprint": "7ab158ac",
           "protocolSha256": "dbdaaefd98dd06ecc028ea6042b0a7c5e4b78b61e22884525110269505c12f8c",
           "completedUtc": "2026-11-22T09:31:47Z",
+          "flags": [],
           "futureResearchPoints": [
             {
               "point": "A trial in small software teams should measure recovery time after a failed agent step.",
@@ -234,7 +236,8 @@ public static class ApiDocExamples
               "quoteVerified": true,
               "evidenceBasis": "full text",
               "reason": "The paper reports the recovery rate for self-checking agents.",
-              "sourceLink": "https://doi.org/10.1234/agents.2025.017"
+              "sourceLink": "https://doi.org/10.1234/agents.2025.017",
+              "flags": []
             }
           ]
         }

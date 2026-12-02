@@ -39,17 +39,26 @@ public sealed partial class ReviewApi
         return ApiResult<ApiReviewReport>.Ok(new ApiReviewReport(runId, SpecMatrix.ScrubAnchors(report.TitleItem),
             SpecMatrix.ScrubAnchors(report.AbstractItem), sections, citations, references, PrismaOf(state),
             state.RunSettings?.AppVersion ?? "", string.IsNullOrEmpty(report.ProtocolHash) ? state.ProtocolHash : report.ProtocolHash,
-            state.ProtocolSha256, state.CompletedUtc, report.FutureResearchPoints));
+            state.ProtocolSha256, state.CompletedUtc, report.FutureResearchPoints, FlagsOf(report, sections)));
     }
+
+    /// <summary>The instruction-like phrases in the title, the abstract and every section, by where they sit.</summary>
+    private static IReadOnlyList<ApiTextFlag> FlagsOf(PrismaReport report, IEnumerable<ApiReportSection> sections) => ApiTextFlags.Of(
+        new[] { ("title", (string?)SpecMatrix.ScrubAnchors(report.TitleItem)), ("abstract", SpecMatrix.ScrubAnchors(report.AbstractItem)) }
+            .Concat(sections.Select(s => ($"sections.{s.Id}", (string?)s.Text))).ToArray());
 
     /// <summary>Every checked citation as the report lists it, with the reviewer's checked edits applied; the source link only for a web address.</summary>
     private static List<ApiReportCitation> CitationsOf(string folder, ReportEditLog edits, IReadOnlyList<ApiReportReference> references)
     {
         var links = references.GroupBy(r => r.Number).ToDictionary(g => g.Key, g => g.First().Link);
         return ReportEdits.Checks(ChecksOf(folder), edits)
-            .Select(c => new ApiReportCitation(c.Reference, c.Field, c.SentenceIndex, c.Sentence, c.Verdict,
-                c.QuoteVerified && !string.IsNullOrWhiteSpace(c.Quote) ? c.Quote : null, c.QuoteVerified,
-                c.EvidenceBasis, c.Reason, links.GetValueOrDefault(c.Reference)))
+            .Select(c =>
+            {
+                string? quote = c.QuoteVerified && !string.IsNullOrWhiteSpace(c.Quote) ? c.Quote : null;
+                return new ApiReportCitation(c.Reference, c.Field, c.SentenceIndex, c.Sentence, c.Verdict, quote, c.QuoteVerified,
+                    c.EvidenceBasis, c.Reason, links.GetValueOrDefault(c.Reference),
+                    ApiTextFlags.Of(("sentence", c.Sentence), ("quote", quote), ("reason", c.Reason)));
+            })
             .ToList();
     }
 
