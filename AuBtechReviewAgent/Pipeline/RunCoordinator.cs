@@ -25,6 +25,12 @@ public class RunsOptions
     /// <summary>How long a run holds a slot, for the wait shown in line until a few runs have been timed.</summary>
     public int TypicalRunMinutes { get; set; } = 12;
 
+    /// <summary>
+    /// The folder with one sub-folder per run. Empty: WorkspaceStore under the working folder, as always. With several instances (issue #851)
+    /// every one names the same shared folder here, so a run started on one is read, cancelled and downloaded on another.
+    /// </summary>
+    public string Root { get; set; } = "";
+
     /// <summary>How long a finished run's folder (and its link) is kept before the cleanup job deletes it.</summary>
     public int RetentionDays { get; set; } = 7;
 
@@ -45,6 +51,7 @@ public record ScreeningOverride(string PaperId, string Decision, string? Note);
 /// Keeps track of the runs that are alive in this process and hands out a limited number of "slots" for
 /// the model-heavy phases, through one fair line (RunCoordinator.Queue.cs). Everything here is in memory: after an
 /// app restart no run is active, and PrismaReviewEngine.MarkInterruptedRuns tidies up the ledgers that were cut off.
+/// With a shared database (RunCoordinator.Shared.cs) the line and the count of slots are shared by every instance.
 /// </summary>
 public partial class RunCoordinator
 {
@@ -118,7 +125,7 @@ public partial class RunCoordinator
     /// True while the run is queued, running or waiting for a screening review in this process, or while another
     /// module's runner holds it (<see cref="Hold"/>). A run that is active cannot be deleted, noted or cleaned up.
     /// </summary>
-    public bool IsActive(Guid runId) => _active.ContainsKey(runId) || _held.ContainsKey(runId);
+    public bool IsActive(Guid runId) => _active.ContainsKey(runId) || _held.ContainsKey(runId) || ActiveElsewhere(runId);
 
     /// <summary>
     /// Marks a run of another module (the multivocal runner) as active while its steps run, so the run store treats
@@ -127,7 +134,11 @@ public partial class RunCoordinator
     public void Hold(Guid runId) => _held[runId] = DateTime.UtcNow;
 
     /// <summary>Ends a <see cref="Hold"/>.</summary>
-    public void Release(Guid runId) => _held.TryRemove(runId, out _);
+    public void Release(Guid runId)
+    {
+        _held.TryRemove(runId, out _);
+        ForgetShared(runId);
+    }
 
     public IReadOnlyCollection<Guid> ActiveRunIds => _active.Keys.ToList();
 
