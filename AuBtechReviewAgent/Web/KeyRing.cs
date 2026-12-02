@@ -5,7 +5,6 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
-using Npgsql;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -31,49 +30,10 @@ public sealed class KeyRingXmlRepository(IKeyRingStore store) : IXmlRepository
         store.Add(string.IsNullOrWhiteSpace(friendlyName) ? Guid.NewGuid().ToString("N") : friendlyName, element.ToString(SaveOptions.DisableFormatting));
 }
 
-/// <summary>PostgreSQL table data_protection_keys(id, xml, created), created when it is missing. Connects when first used.</summary>
-public sealed class NpgsqlKeyRingStore(string connectionString) : IKeyRingStore
-{
-    private readonly Lazy<NpgsqlDataSource> _source = new(() => NpgsqlDataSource.Create(connectionString));
-    private readonly object _gate = new();
-    private bool _ready;
-
-    public IReadOnlyList<(string Id, string Xml)> GetAll()
-    {
-        using var command = Open().CreateCommand("SELECT id, xml FROM data_protection_keys ORDER BY created, id");
-        using var reader = command.ExecuteReader();
-        var rows = new List<(string, string)>();
-        while (reader.Read()) rows.Add((reader.GetString(0), reader.GetString(1)));
-        return rows;
-    }
-
-    public void Add(string id, string xml)
-    {
-        using var command = Open().CreateCommand("INSERT INTO data_protection_keys (id, xml, created) VALUES ($1, $2, now()) ON CONFLICT (id) DO NOTHING");
-        command.Parameters.AddWithValue(id);
-        command.Parameters.AddWithValue(xml);
-        command.ExecuteNonQuery();
-    }
-
-    private NpgsqlDataSource Open()
-    {
-        var source = _source.Value;
-        lock (_gate)
-        {
-            if (_ready) return source;
-            using var create = source.CreateCommand(
-                "CREATE TABLE IF NOT EXISTS data_protection_keys (id text PRIMARY KEY, xml text NOT NULL, created timestamptz NOT NULL DEFAULT now())");
-            create.ExecuteNonQuery();
-            _ready = true;
-        }
-        return source;
-    }
-}
-
 /// <summary>
 /// The key ring that signs the anti-forgery tokens and protects the circuit state, chosen by configuration (issue #851):
 /// nothing set, the framework's own per-machine keys as before; DataProtection:KeyDirectory, files in a shared folder;
-/// ConnectionStrings:Runs, the PostgreSQL table. The folder wins when both are set. Without DataProtection:CertificatePath
+/// ConnectionStrings:Runs, the MySQL table data_protection_keys. The folder wins when both are set. Without DataProtection:CertificatePath
 /// the keys are stored unencrypted, so the folder or the database must be private to the app.
 /// </summary>
 public static class KeyRing
@@ -83,7 +43,7 @@ public static class KeyRing
     public static IServiceCollection Add(IServiceCollection services, IConfiguration configuration)
     {
         string? directory = configuration["DataProtection:KeyDirectory"];
-        string? connection = configuration.GetConnectionString("Runs");
+        string? connection = SharedDatabase.FromConfiguration(configuration);
         bool folder = !string.IsNullOrWhiteSpace(directory), database = !folder && !string.IsNullOrWhiteSpace(connection);
         if (!folder && !database) return services;
 
@@ -91,7 +51,8 @@ public static class KeyRing
         if (folder) builder.PersistKeysToFileSystem(Directory.CreateDirectory(directory!));
         else
         {
-            services.TryAddSingleton<IKeyRingStore>(_ => new NpgsqlKeyRingStore(connection!));
+            services.TryAddSingleton<IKeyRingStore>(sp => new MySqlKeyRingStore(sp.GetRequiredService<SharedDatabase>()));
+            SharedDatabase.Register(services, configuration);
             services.AddOptions<KeyManagementOptions>().Configure<IKeyRingStore>((options, store) => options.XmlRepository = new KeyRingXmlRepository(store));
         }
 

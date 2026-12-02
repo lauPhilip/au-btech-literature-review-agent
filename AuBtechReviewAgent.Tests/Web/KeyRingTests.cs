@@ -27,7 +27,7 @@ public sealed class KeyRingTests : IDisposable
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(settings).Build();
         var services = new ServiceCollection().AddLogging();
         KeyRing.Add(services, configuration);
-        if (store != null) services.AddSingleton(store); // replaces the PostgreSQL store, which is never reached
+        if (store != null) services.AddSingleton(store); // replaces the MySQL store, which is then never reached
         return services.BuildServiceProvider();
     }
 
@@ -37,18 +37,31 @@ public sealed class KeyRingTests : IDisposable
     private static string Unprotect(ServiceProvider instance, string token) =>
         instance.GetRequiredService<IDataProtectionProvider>().CreateProtector("test").Unprotect(token);
 
-    [Fact]
-    public void ATokenFromOneInstanceIsReadByAnotherThatSharesTheDatabaseStore()
+    [Theory, MemberData(nameof(LimitStoreTests.Stores), MemberType = typeof(LimitStoreTests))]
+    public void ATokenFromOneInstanceIsReadByAnotherThatSharesTheDatabaseStore(string kind)
     {
-        var store = new MemoryKeyRingStore();
-        var settings = new Dictionary<string, string?> { ["ConnectionStrings:Runs"] = "Host=never-connected;Database=none" };
+        // "memory": a fake store stands in and the string is never used. "mysql": the real table, where CI gives a database.
+        bool real = kind == "mysql";
+        var store = real ? null : new MemoryKeyRingStore();
+        var settings = new Dictionary<string, string?> { ["ConnectionStrings:Runs"] = real ? TestDatabase.ConnectionString : "Server=never-connected;Database=none" };
         using var first = Instance(settings, store);
         using var second = Instance(settings, store);
 
         string token = Protect(first, "state of a circuit");
 
         Assert.Equal("state of a circuit", Unprotect(second, token));
-        Assert.True(store.Count >= 1);
+        Assert.True(real || store!.Count >= 1);
+    }
+
+    [Fact]
+    public void ADatabaseStringAloneAddsTheSharedDatabaseToTheApp()
+    {
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> { ["ConnectionStrings:Runs"] = "Server=never-connected;Database=none" }).Build();
+        var services = new ServiceCollection().AddLogging();
+        KeyRing.Add(services, configuration);
+        using var provider = services.BuildServiceProvider();
+        Assert.NotNull(provider.GetService<SharedDatabase>());
+        Assert.IsType<MySqlKeyRingStore>(provider.GetRequiredService<IKeyRingStore>());
     }
 
     [Fact]
@@ -86,7 +99,7 @@ public sealed class KeyRingTests : IDisposable
         var store = new MemoryKeyRingStore();
         var settings = new Dictionary<string, string?>
         {
-            ["ConnectionStrings:Runs"] = "Host=never-connected;Database=none",
+            ["ConnectionStrings:Runs"] = "Server=never-connected;Database=none",
             ["DataProtection:CertificatePath"] = path,
             ["DataProtection:CertificatePassword"] = "pw-for-the-test",
         };
