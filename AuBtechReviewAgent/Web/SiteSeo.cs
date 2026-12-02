@@ -131,17 +131,19 @@ public static class SiteSeo
         sb.Append("# AI crawlers are welcome on the public pages: being cited correctly by answer engines is part of what\n");
         sb.Append("# TraceableAI is for. See also /llms.txt. The downloads and the API under /api/ are for programs that\n");
         sb.Append("# call them on purpose, not for crawling. A named crawler ignores the group for all crawlers below, so\n");
-        sb.Append("# the /api/ rule is repeated here.\n");
+        sb.Append("# the /api/ and /embed/ rules are repeated here. /embed/ is the widget other sites put in a frame.\n");
         sb.Append("# A run's own pages (/review/{id}) are not blocked on purpose: they carry a visitor's research question,\n");
         sb.Append("# but they are marked noindex, and a crawler that may not fetch a page never sees its noindex.\n");
         foreach (string crawler in AiCrawlers) sb.Append("User-agent: ").Append(crawler).Append('\n');
         sb.Append("Allow: /\n");
         sb.Append("Disallow: /api/\n");
+        sb.Append("Disallow: /embed/\n");
         sb.Append('\n');
         sb.Append("# Every other crawler\n");
         sb.Append("User-agent: *\n");
         sb.Append("Allow: /\n");
         sb.Append("Disallow: /api/\n");
+        sb.Append("Disallow: /embed/\n");
         sb.Append('\n');
         sb.Append("Sitemap: ").Append(Absolute(baseUrl, "sitemap.xml")).Append('\n');
         return sb.ToString();
@@ -178,7 +180,7 @@ public static class SiteSeo
     {
         if (string.IsNullOrEmpty(path)) return false;
         string p = path.TrimEnd('/').ToLowerInvariant();
-        return p.StartsWith("/api/", StringComparison.Ordinal)
+        return p.StartsWith("/api/", StringComparison.Ordinal) || p == "/embed" || p.StartsWith("/embed/", StringComparison.Ordinal)
             || p.StartsWith("/review/", StringComparison.Ordinal)
             || p == "/spec-matrix" || p.StartsWith("/spec-matrix/", StringComparison.Ordinal)
             || p == "/not-found" || p == "/error" || p.StartsWith("/error/", StringComparison.Ordinal) || p == "/health"
