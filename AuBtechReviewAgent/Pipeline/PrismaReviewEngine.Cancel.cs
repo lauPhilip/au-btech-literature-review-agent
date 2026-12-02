@@ -44,6 +44,12 @@ public partial class PrismaReviewEngine
             _log.LogInformation("Run {RunId}: its owner asked to cancel it.", runId);
             return true;
         }
+        // A run another instance holds (issue #851): the request is left in the shared index and reaches it at its next beat.
+        if (Coordinator.RequestCancelElsewhere(runId, clean))
+        {
+            _log.LogInformation("Run {RunId}: its owner asked to cancel it; another instance holds it.", runId);
+            return true;
+        }
         List<Func<Guid, string?, string, bool>> others;
         lock (_otherCancellers) others = _otherCancellers.ToList();
         return others.Any(cancel => cancel(runId, editKey, clean));
