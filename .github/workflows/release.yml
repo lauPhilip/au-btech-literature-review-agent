@@ -14,6 +14,9 @@
 # and, for the newest stable version, `latest` (#776). The server itself is still deployed as a .NET app, not as
 # this image. When the repository is linked to Zenodo (zenodo.org -> GitHub -> switch the repository on), every GitHub release is archived there with its
 # own DOI, using the metadata in .zenodo.json.
+# Both artefacts are signed without keys (#872): the published app (a zip) gets SLSA level 3 provenance, attached to
+# the release as a .intoto.jsonl file, and the Docker image gets a build attestation. Only the jobs that sign hold
+# `id-token: write`; see "Checking a download" in CONTRIBUTING.md.
 name: Release
 
 on:
@@ -153,7 +156,9 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      packages: write   # push the image to ghcr.io
+      packages: write       # push the image to ghcr.io
+      id-token: write       # sign the build attestation (keyless, Sigstore)
+      attestations: write   # store the build attestation
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -182,7 +187,8 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+      - id: build
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
           push: true
@@ -192,3 +198,73 @@ jobs:
             org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
             org.opencontainers.image.version=${{ github.ref_name }}
             org.opencontainers.image.revision=${{ github.sha }}
+
+      # The proof that this workflow built this image, stored next to it in ghcr.io. Check it with
+      # `gh attestation verify oci://<image>:<version> --repo <owner>/<repo>`.
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-name: ${{ steps.image.outputs.name }}
+          subject-digest: ${{ steps.build.outputs.digest }}
+          push-to-registry: true
+          create-storage-record: false   # needs one more permission; the attestation itself is enough
+
+  # The app as a zip (dotnet publish), attached to the release with its SHA-256. The release exists by now, since
+  # github-release comes first. The hashes go to the next job in the form the SLSA generator wants: the output of
+  # sha256sum, base64 encoded (#872).
+  app-zip:
+    name: Publish the app as a zip
+    needs: github-release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write   # attach the files to the release
+    outputs:
+      hashes: ${{ steps.hash.outputs.hashes }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0   # the whole history, so MinVer finds the version tag
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Publish and zip the app
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          dotnet publish AuBtechReviewAgent/AuBtechReviewAgent.csproj -c Release -o publish \
+            -p:InformationalVersion="${TAG#v}"
+          mkdir dist
+          (cd publish && zip -q -r -X "../dist/traceableai-${TAG}.zip" .)
+
+      # Run inside dist/, so the checksum file names the zip without a folder, as `sha256sum --check` and the
+      # SLSA verifier expect.
+      - name: Hash the zip
+        id: hash
+        run: |
+          cd dist
+          sha256sum ./*.zip | sed 's#  \./#  #' > "traceableai-${GITHUB_REF_NAME}.zip.sha256"
+          echo "hashes=$(base64 -w0 < "traceableai-${GITHUB_REF_NAME}.zip.sha256")" >> "$GITHUB_OUTPUT"
+
+      - name: Attach the zip and its checksum to the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+        run: gh release upload "$TAG" dist/*.zip dist/*.sha256
+
+  # SLSA level 3 provenance for the zip. The generator is a reusable workflow, so it is called at job level and
+  # reads the hashes from the job before. It signs with this workflow's own identity (keyless, Sigstore) and
+  # uploads traceableai-<tag>.zip.intoto.jsonl to the release. Check it with `slsa-verifier verify-artifact`.
+  # It is pinned by version tag, not by hash, on purpose: the generator and slsa-verifier read the tag from the
+  # reference and refuse a hash (slsa-verifier issue #12). The tag is v2.1.0, commit f7dd8c54c2067bafc12ca7a55595d5ee9b75204a.
+  provenance:
+    name: SLSA provenance for the zip
+    needs: app-zip
+    permissions:
+      actions: read      # the generator reads this workflow's path
+      id-token: write    # sign the provenance
+      contents: write    # attach it to the release
+    uses: slsa-framework/slsa-github-generator/.github/workflows/generator_generic_slsa3.yml@v2.1.0
+    with:
+      base64-subjects: ${{ needs.app-zip.outputs.hashes }}
+      upload-assets: true
+      upload-tag-name: ${{ github.ref_name }}
