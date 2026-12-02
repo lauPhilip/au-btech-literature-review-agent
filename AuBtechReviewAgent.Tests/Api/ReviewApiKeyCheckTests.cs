@@ -1,0 +1,117 @@
+using System.Net;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
+using Xunit;
+
+namespace AuBtechReviewAgent.Tests;
+
+/// <summary>
+/// A start asks Mistral about the caller's key before it takes a place in the line (issue #856), and counts against the key and the
+/// address together. Mistral is a fake handler or a fake check: no test here calls the network.
+/// </summary>
+[Collection(ApiCollection.Name)]
+public class ReviewApiKeyCheckTests
+{
+    private const string GoodKey = "good-KEY-3c1d-key-check-test-do-not-store";
+    private const string BadKey = "made-up-KEY-9e2f-key-check-test-do-not-store";
+
+    [Fact]
+    public async Task A_refused_key_gets_401_and_takes_no_place_in_the_line()
+    {
+        using var host = new ApiTestHost();
+        host.KeyCheck.Refuse(BadKey);
+
+        var response = await ReviewApiTests.PostAsync(host.CreateClient(), ReviewApiTests.GoodBody(), BadKey);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+        var problem = await ReviewApiTests.ProblemOf(response);
+        Assert.Equal("The Mistral key was refused", problem.GetProperty("title").GetString());
+        Assert.Equal(0, host.Engine.Coordinator.Running);
+        Assert.Equal(0, host.Engine.Coordinator.Queued);
+        Assert.Empty(host.KeysSeenByModel);
+        Assert.DoesNotContain(BadKey, host.Logs.All);
+    }
+
+    [Fact]
+    public async Task A_working_key_starts_as_before()
+    {
+        using var host = new ApiTestHost();
+
+        var response = await ReviewApiTests.PostAsync(host.CreateClient(), ReviewApiTests.GoodBody(), GoodKey);
+
+        Assert.Equal(HttpStatusCode.Accepted, response.StatusCode);
+        Assert.Contains(GoodKey, host.KeyCheck.Asked);
+    }
+
+    [Fact]
+    public async Task A_bad_body_never_asks_Mistral()
+    {
+        using var host = new ApiTestHost();
+
+        var response = await ReviewApiTests.PostAsync(host.CreateClient(), new { objective = "" }, GoodKey);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Empty(host.KeyCheck.Asked);
+    }
+
+    [Fact]
+    public async Task A_Mistral_that_does_not_answer_does_not_stop_the_start()
+    {
+        using var host = new ApiTestHost();
+        var hung = new MistralKeyCheck(new HandlerFactory(new StubHandler(async (_, token) =>
+        {
+            await Task.Delay(Timeout.Infinite, token);
+            return new HttpResponseMessage(HttpStatusCode.OK);
+        })), TimeSpan.FromMilliseconds(100));
+        using var slow = host.WithWebHostBuilder(b => b.ConfigureTestServices(s => s.AddSingleton<IMistralKeyCheck>(hung)));
+
+        var response = await ReviewApiTests.PostAsync(slow.CreateClient(), ReviewApiTests.GoodBody(), GoodKey);
+
+        Assert.Equal(HttpStatusCode.Accepted, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Only_a_401_or_403_from_Mistral_refuses_the_key()
+    {
+        foreach (var (status, refused) in new[] { (HttpStatusCode.OK, false), (HttpStatusCode.Unauthorized, true), (HttpStatusCode.Forbidden, true),
+                     (HttpStatusCode.TooManyRequests, false), (HttpStatusCode.InternalServerError, false), (HttpStatusCode.BadGateway, false) })
+        {
+            var check = new MistralKeyCheck(new HandlerFactory(new StubHandler((_, _) => Task.FromResult(new HttpResponseMessage(status)))));
+            Assert.Equal(refused, await check.IsRefusedAsync("https://mistral.test/v1", GoodKey));
+        }
+        var broken = new MistralKeyCheck(new HandlerFactory(new StubHandler((_, _) => throw new HttpRequestException("no route"))));
+        Assert.False(await broken.IsRefusedAsync("https://mistral.test/v1", GoodKey));
+    }
+
+    [Fact]
+    public async Task The_check_lists_models_with_the_key_and_asks_again_every_time()
+    {
+        var seen = new List<HttpRequestMessage>();
+        var check = new MistralKeyCheck(new HandlerFactory(new StubHandler((request, _) =>
+        {
+            seen.Add(request);
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK));
+        })));
+
+        await check.IsRefusedAsync("https://mistral.test/v1/", GoodKey);
+        await check.IsRefusedAsync("https://mistral.test/v1/", GoodKey);
+
+        Assert.Equal(2, seen.Count);
+        Assert.All(seen, r =>
+        {
+            Assert.Equal(HttpMethod.Get, r.Method);
+            Assert.Equal("https://mistral.test/v1/models", r.RequestUri!.ToString());
+            Assert.Equal(GoodKey, r.Headers.Authorization!.Parameter);
+        });
+    }
+
+    private sealed class StubHandler(Func<HttpRequestMessage, CancellationToken, Task<HttpResponseMessage>> answer) : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) => answer(request, cancellationToken);
+    }
+
+    private sealed class HandlerFactory(HttpMessageHandler handler) : IHttpClientFactory
+    {
+        public HttpClient CreateClient(string name) => new(handler, disposeHandler: false);
+    }
+}
