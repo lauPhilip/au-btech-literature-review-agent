@@ -128,6 +128,14 @@ public static class ApiEndpoints
             .WithName("GetReviewReport").WithSummary("The finished report as data: sections, every citation with its verdict and quote, references and PRISMA counts.")
             .Produces<ApiReviewReport>().ProducesProblem(StatusCodes.Status404NotFound).ProducesProblem(StatusCodes.Status409Conflict);
 
+        api.MapGet("/reviews/{id:guid}/evidence", (Guid id, ReviewApi reviews) => ToResult(reviews.Evidence(id)))
+            .WithName("GetReviewEvidence").WithSummary("The included studies with their extracted values and the verbatim quotes behind them.")
+            .Produces<ApiReviewEvidence>().ProducesProblem(StatusCodes.Status404NotFound).ProducesProblem(StatusCodes.Status409Conflict);
+
+        api.MapGet("/reviews/{id:guid}/citations", (Guid id, ReviewApi reviews) => ToResult(reviews.Citations(id)))
+            .WithName("GetReviewCitations").WithSummary("Every cited sentence of the report with its verdict, reason and quote.")
+            .Produces<ApiReviewCitations>().ProducesProblem(StatusCodes.Status404NotFound).ProducesProblem(StatusCodes.Status409Conflict);
+
         api.MapDelete("/reviews/{id:guid}", (Guid id, string? reason, HttpContext context, ReviewApi reviews) =>
         {
             var result = reviews.Cancel(id, EditKeyFrom(context.Request), reason,

@@ -31,7 +31,7 @@ public static partial class FsFuzz
 
     private static readonly string[] Segments =
     {
-        "{A}", "{A}", "{A}", "{B}", "{B}", "{AU}", "{AB}", "{AN}", "%20{A}", "{A}%20", "{A}%2Freport", "{A}/report", "report", "report", "Report", "report/", "file", "files", "cancel",
+        "{A}", "{A}", "{A}", "{B}", "{B}", "{AU}", "{AB}", "{AN}", "%20{A}", "{A}%20", "{A}%2Freport", "{A}/report", "report", "report", "Report", "report/", "{A}/evidence", "{A}/citations", "{B}/evidence", "{B}/citations", "evidence", "citations", "file", "files", "cancel",
         "not-a-guid", "123", "", ".", "..", "%2e%2e", "%2E", "%2F", "%5C", "%252F", "%ZZ", "%C3%28", "\u00E9", "{id}", "null", "00000000-0000-0000-0000-000000000000",
         "ffffffff-ffff-ffff-ffff-ffffffffffff", "{A};x=1", "{A}.json", "..;/{A}",
     };
@@ -118,7 +118,7 @@ public static partial class FsFuzz
     }
 
     private static readonly string[] McpMethods = { "initialize", "tools/list", "tools/call", "tools/call", "tools/call", "ping", "resources/list", "prompts/list", "notifications/initialized", "nonsense", "" };
-    private static readonly string[] McpTools = { "start_literature_review", "get_review_status", "get_review_report", "get_review_file", "cancel_review", "nonsense" };
+    private static readonly string[] McpTools = { "start_literature_review", "get_review_status", "get_review_report", "get_review_file", "get_review_evidence", "explain_sentence", "cancel_review", "nonsense" };
 
     /// <summary>A JSON-RPC message for the MCP address: a call of one of the tools with arguments that are right or wrong.</summary>
     public static string McpText(Random random)
@@ -126,12 +126,13 @@ public static partial class FsFuzz
         string Id() => new[] { "{A}", "{B}", "{A}", "not-a-guid", "", "..", "{AU}" }[random.Next(7)];
         string Key() => new[] { "{keyA}", "{keyB}", "", "x", "{keyA}{keyB}" }[random.Next(5)];
         var args = new JsonObject();
-        switch (random.Next(5))
+        switch (random.Next(6))
         {
             case 0: args["searchWords"] = "agent loops"; args["inclusion"] = "x"; break;
             case 1: args["id"] = Id(); break;
             case 2: args["id"] = Id(); args["file"] = new[] { "bibtex", "ris", "main.tex", "archive", "../x", "" }[random.Next(6)]; break;
             case 3: args["id"] = Id(); args["editKey"] = Key(); args["reason"] = Whole(Fuzz.Piece(random, plain: random.Next(2) == 0)); break;
+            case 4: args["id"] = Id(); args["sentence"] = random.Next(3) == 0 ? Whole(Fuzz.Piece(random, plain: random.Next(2) == 0)) : new[] { "Agent loops recover from faults through supervisor checks.", "", "  ", new string('x', 3000) }[random.Next(4)]; break;
             default: args["id"] = JsonNode.Parse(RawJson[random.Next(RawJson.Length)]); args["editKey"] = JsonNode.Parse(RawJson[random.Next(RawJson.Length)]); break;
         }
         var message = new JsonObject

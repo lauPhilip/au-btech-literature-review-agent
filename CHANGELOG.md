@@ -173,6 +173,14 @@ The Decision log on a systematic paper now downloads the run's full ledger as JS
 
 ### 🌐 Site
 
+#### API and MCP
+
+> An assistant that calls TraceableAI should be able to check a claim, not only read the report.
+
+- **New API calls**: none ⇒ `/evidence` (each study's values with their quotes) and `/citations` (each cited sentence with its verdict and quote)
+- **New MCP tools**: five ⇒ seven, with `get_review_evidence` and `explain_sentence`, which takes one sentence of the report and gives its citations
+- Every MCP tool now has an output schema and gives structured results, so an assistant can rely on the field names.
+
 #### Developer wiki
 
 > The wiki lived only in GitHub's Wiki tab, which search engines and AI tools rank poorly.

@@ -30,12 +30,7 @@ public sealed partial class ReviewApi
         report = ReportEdits.Apply(report, edits);
 
         var references = ReferencesOf(state);
-        var links = references.GroupBy(r => r.Number).ToDictionary(g => g.Key, g => g.First().Link);
-        var citations = ReportEdits.Checks(ChecksOf(folder), edits)
-            .Select(c => new ApiReportCitation(c.Reference, c.Field, c.SentenceIndex, c.Sentence, c.Verdict,
-                c.QuoteVerified && !string.IsNullOrWhiteSpace(c.Quote) ? c.Quote : null, c.QuoteVerified,
-                c.EvidenceBasis, c.Reason, links.GetValueOrDefault(c.Reference)))
-            .ToList();
+        var citations = CitationsOf(folder, edits, references);
 
         var sections = ReportOutline.Systematic(report)
             .Select(entry => new ApiReportSection(entry.Id, entry.Label, entry.Level, SectionText(entry.Id, report, state, references)))
@@ -45,6 +40,17 @@ public sealed partial class ReviewApi
             SpecMatrix.ScrubAnchors(report.AbstractItem), sections, citations, references, PrismaOf(state),
             state.RunSettings?.AppVersion ?? "", string.IsNullOrEmpty(report.ProtocolHash) ? state.ProtocolHash : report.ProtocolHash,
             state.ProtocolSha256, state.CompletedUtc));
+    }
+
+    /// <summary>Every checked citation as the report lists it, with the reviewer's checked edits applied; the source link only for a web address.</summary>
+    private static List<ApiReportCitation> CitationsOf(string folder, ReportEditLog edits, IReadOnlyList<ApiReportReference> references)
+    {
+        var links = references.GroupBy(r => r.Number).ToDictionary(g => g.Key, g => g.First().Link);
+        return ReportEdits.Checks(ChecksOf(folder), edits)
+            .Select(c => new ApiReportCitation(c.Reference, c.Field, c.SentenceIndex, c.Sentence, c.Verdict,
+                c.QuoteVerified && !string.IsNullOrWhiteSpace(c.Quote) ? c.Quote : null, c.QuoteVerified,
+                c.EvidenceBasis, c.Reason, links.GetValueOrDefault(c.Reference)))
+            .ToList();
     }
 
     /// <summary>The text of one section, from the fields the page shows in it, in the page's order.</summary>

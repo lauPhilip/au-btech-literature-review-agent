@@ -80,7 +80,7 @@ public partial class ApiDocsPageTests(ITestOutputHelper output)
         foreach (string example in new[]
         {
             ApiDocExamples.StartCurl("http://localhost"), ApiDocExamples.Started("http://localhost"), ApiDocExamples.Status("http://localhost"),
-            ApiDocExamples.Report, ApiDocExamples.Cancelled("http://localhost"), ApiDocExamples.Problem(), ApiDocExamples.McpConfig("http://localhost"),
+            ApiDocExamples.Report, ApiDocExamples.Evidence, ApiDocExamples.Citations, ApiDocExamples.Cancelled("http://localhost"), ApiDocExamples.Problem(), ApiDocExamples.McpConfig("http://localhost"),
         })
         {
             Assert.Contains(example, page);
@@ -112,6 +112,8 @@ public partial class ApiDocsPageTests(ITestOutputHelper output)
         Assert.Equal(PrismaReviewEngine.StageComplete, status.GetProperty("stage").GetString());
         AssertSameShape(ApiDocExamples.Status("http://localhost"), status);
         AssertSameShape(ApiDocExamples.Report, await client.GetFromJsonAsync<JsonElement>($"/api/v1/reviews/{id}/report"));
+        AssertSameShape(ApiDocExamples.Evidence, await client.GetFromJsonAsync<JsonElement>($"/api/v1/reviews/{id}/evidence"));
+        AssertSameShape(ApiDocExamples.Citations, await client.GetFromJsonAsync<JsonElement>($"/api/v1/reviews/{id}/citations"));
 
         using var noKey = await PostStartBodyAsync(client, null);
         Assert.Equal(HttpStatusCode.Unauthorized, noKey.StatusCode);

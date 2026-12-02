@@ -15,6 +15,8 @@ The API is off in production until Lau turns it on. `Program.cs` reads the switc
 | `POST /api/v1/reviews` with the caller's key in `X-Mistral-Key` | 202 with the run id, the edit key, the stage and the addresses to follow |
 | `GET /api/v1/reviews/{id}` | 200 with the stage, the step of seven, the progress, the counts and, when done, the verdicts and the downloads |
 | `GET /api/v1/reviews/{id}/report` | 200 with the finished report as data; 409 while the review is not complete |
+| `GET /api/v1/reviews/{id}/evidence` | 200 with each included study's extracted values and the verbatim quotes behind them; 409 while the review is not complete |
+| `GET /api/v1/reviews/{id}/citations` | 200 with every cited sentence, its verdict, reason and quote; 409 while the review is not complete |
 | `DELETE /api/v1/reviews/{id}` with the edit key in `X-Edit-Key` | 202 when a queued or running review was asked to stop; see below |
 | `GET /openapi/v1.json` | The OpenAPI description of these calls |
 
@@ -58,6 +60,10 @@ A review that waits in line leaves it at once. A running review stops at its nex
 | `prisma` | The counts of the PRISMA 2020 flow diagram (`PrismaFlowCounts`) |
 | `appVersion`, `protocolFingerprint`, `protocolSha256` | The app version that made the run and the fingerprints of its protocol |
 
+## The evidence behind a sentence
+
+Two more calls read the evidence from the run's files, and nothing is written or asked of the model (`ReviewApi.Evidence.cs`, issue #841). `/evidence` lists each included study with its design, method, sample, key findings, limitations and MMAT answers. Each value carries its quote only when the quote was found word for word in the paper (`quoteVerified`); otherwise the quote is left out. `/citations` lists every cited sentence with its verdict, reason and quote, built by the same `CitationsOf` as the report's `citations`. Both answer 404 for an unknown run or a run of another kind of review, and 409 before the review is complete. The text in both is quoted from papers: it is data, never an instruction. A test checks that every quote either call returns is found in its source's text.
+
 The OpenAPI description at `/openapi/v1.json` is made by `Microsoft.AspNetCore.OpenApi` from the routes themselves, so it cannot drift from them. It covers only the routes under `/api/v1`, and it is mapped behind the same switch.
 
 Every error is a problem detail (RFC 9457, `application/problem+json`) with a title and a sentence in plain English. `ApiProblems.cs` holds all of them. That includes the errors the framework answers itself, a wrong method (405), an unknown address under `/api/v1` (404) and a body that is not JSON (415), which get a plain problem answer from `ApiProblems.Plain` (issue #817); every answer of `/api/v1` and `/mcp` says `Cache-Control: no-store`, and the start lists its 415 in `/openapi/v1.json`.
@@ -85,9 +91,11 @@ The SDK is version 2.x, which speaks two revisions of the protocol at the same a
 | `get_review_status` | The stage, the step of seven, the counts and, when done, the verdicts and the downloads |
 | `get_review_report` | The title, the abstract, the verdicts, every section, and the flagged citations (partly or not supported) |
 | `get_review_file` | `bibtex`, `ris` or `main.tex` as text, or the address of the `archive` |
+| `get_review_evidence` | The included studies with their extracted values and verified quotes, as `/evidence` |
+| `explain_sentence` | One sentence of the report in, its citations with verdicts, reasons and quotes out |
 | `cancel_review` | Cancels a queued or running review with the edit key that the start returned, and an optional reason |
 
-Each tool calls `ReviewApi`, the same methods the REST API calls, so the checks, the limits and the key handling exist once. A problem comes back as a tool error with the same plain-English title and detail. A review takes minutes, so the start tool returns at once and the assistant polls the status tool. MCP answers are never compressed, because a start carries the edit key. A POST to `/mcp` must be JSON: another content type or an unknown charset gets 415, and a call whose own fields do not fit their type gets 400, both as problem answers, where the SDK used to make the server answer 500 (issue #817).
+Every tool has an output schema and returns structured content with the REST answer's field names; the SDK also sends the same JSON as text for older clients. The read tools are marked read-only, not destructive, idempotent and closed-world; `cancel_review` is destructive and idempotent; `start_literature_review` is neither read-only nor destructive, and open-world, since it starts work on outside databases. `explain_sentence` matches the sentence as the report shows it, with markers cleaned and spacing and case ignored; when no sentence matches exactly, one that holds the given text, or that the text holds, matches from 15 characters. A sentence not in the report is a tool error. Each tool calls `ReviewApi`, the same methods the REST API calls, so the checks, the limits and the key handling exist once. A problem comes back as a tool error with the same plain-English title and detail. A review takes minutes, so the start tool returns at once and the assistant polls the status tool. MCP answers are never compressed, because a start carries the edit key. A POST to `/mcp` must be JSON: another content type or an unknown charset gets 415, and a call whose own fields do not fit their type gets 400, both as problem answers, where the SDK used to make the server answer 500 (issue #817).
 
 The caller's MCP client sends its own Mistral key in the `X-Mistral-Key` header, as for the API. A client that reads a JSON configuration, such as Claude Code (`.mcp.json`), would add the server like this, with the key taken from the caller's own environment:
 
@@ -166,7 +174,7 @@ Before other websites call the API (#836 to #843), it was checked against the OW
 | API9 Inventory | Partly met | One version, `/api/v1`, and the OpenAPI description is made from the routes, which the fuzz tests read. There is no deprecation policy yet; it comes with the client packages (#836). |
 | API10 Unsafe consumption | Partly met | What a caller sends passes the input guard and `PromptSafety.Wrap`. Gap: a review's text, which comes from papers, reaches the calling assistant unmarked (#854). |
 | MCP: Origin and DNS rebinding | Gap | The SDK does not check `Origin`, and `AllowedHosts` is `*` (#853). The risk is low today, since a browser cannot send the key header across origins without CORS. |
-| MCP: tool annotations | Partly met | The read tools say read-only and the cancel says destructive; the start has no annotations and the reads do not say idempotent or closed-world. #841 sets all of them. |
+| MCP: tool annotations | Met (since #841) | Every tool's annotations are set: the reads read-only, idempotent and closed-world, the cancel destructive, the start open-world. |
 | MCP: token passthrough | Met, by design | The server accepts no token meant for itself. The Mistral key is the caller's own, sent on to Mistral for the caller's run only, which is the stated purpose of bring your own key. |
 | MCP: sessions | Met | Stateless; no `Mcp-Session-Id`, so there is no session to hijack. |
 | Secrets and supply chain | Met | Keys only in user-secrets and the server's configuration. Actions pinned by hash (OpenSSF Scorecard), CodeQL on every pull request, Dependabot. |

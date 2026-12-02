@@ -20,6 +20,17 @@ public sealed record ApiReviewReport(
     string? ProtocolSha256,
     DateTime? CompletedUtc);
 
+/// <summary>What the MCP tool get_review_report returns: the report without its references and counts, and only the flagged citations.</summary>
+public sealed record ApiMcpReport(
+    Guid Id,
+    string Title,
+    string Abstract,
+    ReviewVerdicts? Verdicts,
+    IReadOnlyList<ApiReportSection> Sections,
+    IReadOnlyList<ApiReportCitation> FlaggedCitations,
+    string AppVersion,
+    string ProtocolFingerprint);
+
 /// <summary>One section of the report, in the order of <see cref="ReportOutline.Systematic"/>; Level 2 is a theme under section 4.</summary>
 public sealed record ApiReportSection(string Id, string Heading, int Level, string Text);
 
