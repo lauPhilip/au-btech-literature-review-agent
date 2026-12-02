@@ -52,6 +52,21 @@ jobs:
     needs: changes
     if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
+    # Issue #851: the shared-database tests (limit counters, key ring, later the run index and queue) run against a real
+    # MySQL 8.4 server (the line the host runs), a throwaway one with no password that exists only for this job. The queue's SKIP LOCKED needs 8.0 or newer.
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ALLOW_EMPTY_PASSWORD: "yes"
+          MYSQL_DATABASE: traceable_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd "mysqladmin ping --silent"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -95,6 +110,7 @@ jobs:
       - name: Test
         env:
           FILTER: ${{ steps.tests.outputs.filter }}
+          TRACEABLE_TEST_MYSQL: Server=127.0.0.1;Port=3306;User ID=root;Database=traceable_test;SslMode=None;AllowPublicKeyRetrieval=true
         run: |
           if [ "$FILTER" = ALL ]; then
             dotnet test AuBtechReviewAgent.sln --configuration Release --no-build --verbosity normal
