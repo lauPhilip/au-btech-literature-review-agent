@@ -40,8 +40,8 @@ public static class ApiEndpoints
 
     public static IServiceCollection AddReviewApi(this IServiceCollection services)
     {
-        var fingerprint = new ApiKeyFingerprint();
-        services.AddSingleton(fingerprint);
+        // Limits:HmacSecret when set, so every instance names a key's or an address's counter alike (Web/LimitSecret.cs).
+        services.AddSingleton(sp => new ApiKeyFingerprint(LimitSecret.FromConfiguration(sp.GetRequiredService<IConfiguration>())));
         services.AddSingleton<ReviewApi>();
         services.AddReviewMcp();
         // The description covers the API's own routes only, not the site's downloads or health check.
@@ -49,11 +49,11 @@ public static class ApiEndpoints
             description.RelativePath?.StartsWith("api/v1/", StringComparison.OrdinalIgnoreCase) == true);
         // Every call counts once per client address and once per key (an HMAC, never the key itself). The
         // limiter only looks at the API's own addresses; the site and its downloads keep their own limits.
-        services.Configure<RateLimiterOptions>(options =>
+        services.AddOptions<RateLimiterOptions>().Configure<ApiKeyFingerprint>((options, fingerprint) =>
         {
             var apiLimiter = PartitionedRateLimiter.CreateChained(
                 PartitionedRateLimiter.Create<HttpContext, string>(context => IsApiPath(context.Request.Path)
-                    ? PerMinute("address:" + RunQuotaService.NormalizeClientAddress(context.Connection.RemoteIpAddress))
+                    ? PerMinute(AddressPartition(fingerprint, context.Connection.RemoteIpAddress))
                     : RateLimitPartition.GetNoLimiter("site")),
                 PartitionedRateLimiter.Create<HttpContext, string>(context =>
                 {
@@ -74,6 +74,10 @@ public static class ApiEndpoints
         });
         return services;
     }
+
+    /// <summary>The counter name for a client address: an HMAC, so the plain address is not held in the limiter's memory.</summary>
+    public static string AddressPartition(ApiKeyFingerprint fingerprint, System.Net.IPAddress? address) =>
+        "address:" + fingerprint.OfAddress(RunQuotaService.NormalizeClientAddress(address));
 
     private static RateLimitPartition<string> PerMinute(string partition) =>
         RateLimitPartition.GetFixedWindowLimiter(partition,

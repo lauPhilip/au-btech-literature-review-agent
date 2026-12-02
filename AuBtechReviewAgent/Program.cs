@@ -50,8 +50,12 @@ AuBtechReviewAgent.SiteRateLimits.LimitRequestBodies(builder, siteLimits);
 
 var quotaOptions = builder.Configuration.GetSection("Quota").Get<AuBtechReviewAgent.QuotaOptions>() ?? new AuBtechReviewAgent.QuotaOptions();
 builder.Services.AddSingleton(quotaOptions); // read by the privacy page
+// Limits:HmacSecret (optional) names the limit counters alike on every instance; a bad value stops the start here.
+var limitSecret = AuBtechReviewAgent.LimitSecret.FromConfiguration(builder.Configuration);
 builder.Services.AddSingleton(new AuBtechReviewAgent.RunQuotaService(
-    quotaOptions, builder.Environment.IsDevelopment(), builder.Environment.ContentRootPath));
+    quotaOptions, builder.Environment.IsDevelopment(), builder.Environment.ContentRootPath, hmacSecret: limitSecret));
+// The shared key ring, when DataProtection:KeyDirectory or ConnectionStrings:Runs is set (Web/KeyRing.cs).
+AuBtechReviewAgent.KeyRing.Add(builder.Services, builder.Configuration);
 builder.Services.AddHttpContextAccessor();
 
 builder.Services.AddRazorComponents()
@@ -170,6 +174,7 @@ reviewEngine.AddCanceller(multivocalRunner.Cancel); // so CancelRun reaches grey
 builder.Services.AddSingleton(AuBtechReviewAgent.ReviewModulesOptions.From(builder.Configuration, builder.Environment.IsDevelopment()));
 
 builder.Services.AddHostedService<AuBtechReviewAgent.SessionCleanupWorker>();
+AuBtechReviewAgent.LoadBalancerHealth.Add(builder.Services, builder.Configuration); // /health/live, /health/ready and the wait for runs on shutdown
 // The REST API and the MCP server: off in production until Api:Enabled is set (Api/README.md).
 bool apiEnabled = builder.Configuration.GetValue("Api:Enabled", builder.Environment.IsDevelopment());
 if (apiEnabled) AuBtechReviewAgent.ApiEndpoints.AddReviewApi(builder.Services);
@@ -253,6 +258,8 @@ app.MapGet("/health", () =>
     var report = AuBtechReviewAgent.SiteHealth.Build(reviewEngine, serverModelKey, DateTime.UtcNow, multivocalRunner.ActiveRunCount);
     return Results.Json(report, statusCode: report.Status == "unhealthy" ? StatusCodes.Status503ServiceUnavailable : StatusCodes.Status200OK);
 });
+
+AuBtechReviewAgent.LoadBalancerHealth.Map(app);
 
 // Where to report a vulnerability (RFC 9116); see SECURITY.md.
 app.MapGet("/.well-known/security.txt", (HttpRequest request) =>

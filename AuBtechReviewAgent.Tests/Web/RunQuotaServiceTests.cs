@@ -18,6 +18,34 @@ public class RunQuotaServiceTests : IDisposable
     }
 
     [Fact]
+    public void ASharedSecretMakesTwoInstancesCountOneAddressTogetherAndKeepsTheNamesAcrossARestart()
+    {
+        byte[] secret = System.Security.Cryptography.RandomNumberGenerator.GetBytes(32);
+        var options = new QuotaOptions { FreeRunsPerDay = 3, GlobalFreeRunsPerDay = 0 };
+        var first = new RunQuotaService(options, false, Path.Join(_dir, "a"), () => _now, secret);
+        first.TryReserve("1.2.3.4", QuotaTier.Free, out _, out var lease);
+
+        // Another instance has its own file but the same secret: it names the address's counter the same way.
+        var second = new RunQuotaService(options, false, Path.Join(_dir, "b"), () => _now, secret);
+        Assert.Equal("free:" + new ApiKeyFingerprint(secret).OfAddress("1.2.3.4"), lease!.Bucket);
+        second.TryReserve("1.2.3.4", QuotaTier.Free, out _, out var other);
+        Assert.Equal(lease.Bucket, other!.Bucket);
+
+        // A restart reads its own file again; the secret still comes from configuration, so the counter is found.
+        var restarted = new RunQuotaService(options, false, Path.Join(_dir, "a"), () => _now, secret);
+        Assert.Equal(1, restarted.GetStatus("1.2.3.4", QuotaTier.Free).Used);
+    }
+
+    [Fact]
+    public void WithoutASharedSecretTwoInstancesNameTheSameAddressDifferently()
+    {
+        var options = new QuotaOptions { FreeRunsPerDay = 3, GlobalFreeRunsPerDay = 0 };
+        new RunQuotaService(options, false, Path.Join(_dir, "a"), () => _now).TryReserve("1.2.3.4", QuotaTier.Free, out _, out var one);
+        new RunQuotaService(options, false, Path.Join(_dir, "b"), () => _now).TryReserve("1.2.3.4", QuotaTier.Free, out _, out var two);
+        Assert.NotEqual(one!.Bucket, two!.Bucket);
+    }
+
+    [Fact]
     public void FreeTierAllowsThreeRunsPerDayThenBlocks()
     {
         var quota = Create();
