@@ -94,9 +94,12 @@ public static partial class PaperLatex
     private static string AddressTag(string text)
     {
         if (!WebAddress.IsMatch(text)) return "";
-        string tag = "@url", mapped = LatexText.Map(text);
-        while (text.Contains(tag, StringComparison.Ordinal) || mapped.Contains(tag, StringComparison.Ordinal)) tag += "x";
-        return tag;
+        string mapped = LatexText.Map(text);
+        for (int extra = 0; ; extra++)
+        {
+            string tag = "@url" + new string('x', extra);
+            if (!text.Contains(tag, StringComparison.Ordinal) && !mapped.Contains(tag, StringComparison.Ordinal)) return tag;
+        }
     }
 
     private static string HideAddresses(string text, List<string> addresses, string tag) => WebAddress.Replace(text, m =>
