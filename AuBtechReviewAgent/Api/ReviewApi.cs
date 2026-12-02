@@ -25,14 +25,16 @@ public sealed partial class ReviewApi
     private readonly RunQuotaService _quota;
     private readonly ApiKeyFingerprint _fingerprint;
     private readonly StartLimits _starts;
+    private readonly IMistralKeyCheck _keyCheck;
 
     private static ILogger Log => AppLog.For<ReviewApi>();
 
-    public ReviewApi(PrismaReviewEngine engine, RunQuotaService quota, ApiKeyFingerprint fingerprint, ILimitStore? limits = null)
+    public ReviewApi(PrismaReviewEngine engine, RunQuotaService quota, ApiKeyFingerprint fingerprint, IMistralKeyCheck keyCheck, ILimitStore? limits = null)
     {
         _engine = engine;
         _quota = quota;
         _fingerprint = fingerprint;
+        _keyCheck = keyCheck;
         // Starting a review is what costs: per key and per address, as many runs an hour as the form allows
         // with an own key (Quota:OwnKeyRunsPerHour; 0 means no limit there, and none here). Shared across
         // instances when ConnectionStrings:Runs is set (issue #851).
@@ -40,7 +42,7 @@ public sealed partial class ReviewApi
     }
 
     /// <summary>Checks the request as the form does, then starts the run and answers at once.</summary>
-    public ApiResult<ReviewStarted> Start(StartReviewBody? body, ApiCallerKeys? keys, string clientAddress, string baseUrl)
+    public async Task<ApiResult<ReviewStarted>> StartAsync(StartReviewBody? body, ApiCallerKeys? keys, string clientAddress, string baseUrl)
     {
         if (keys == null || keys.Mistral.Length == 0) return ApiProblems.MissingKey();
         if (_engine.Llm.IsOpenAICompatible) return ApiProblems.NoMistral();
@@ -50,6 +52,9 @@ public sealed partial class ReviewApi
         var (request, check, problems) = Prepare(body, userKeys);
         if (problems.Count > 0) return ApiProblems.Invalid("Some fields need a change before the review can start.", problems);
         if (check.Flags.Count > 0 && !body.AcceptFlaggedInput) return ApiProblems.Flagged(check.Flags.Select(f => f.ToString()).ToList());
+
+        // A key Mistral refuses never takes a place in the line (issue #856). Mistral not answering is not a refusal: the run starts as before.
+        if (await _keyCheck.IsRefusedAsync(LlmFactory.MistralEndpoint(_engine.Llm), keys.Mistral)) return ApiProblems.KeyRefused();
 
         // The same line as the form: a full line, or a client with its share, is refused before a start is counted.
         var runId = Guid.NewGuid();

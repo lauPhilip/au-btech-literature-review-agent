@@ -24,7 +24,7 @@ public sealed class ReviewMcpTools(ReviewApi reviews, IHttpContextAccessor http,
     [McpServerTool(Name = "start_literature_review", UseStructuredContent = true, ReadOnly = false, Destructive = false, Idempotent = false, OpenWorld = true), Description(
         "Starts a systematic review (PRISMA 2020) with the caller's own Mistral key, sent in the X-Mistral-Key header. " +
         "Returns at once with the run id and its edit key; a review takes minutes, so poll get_review_status until the stage is Complete.")]
-    public ReviewStarted StartLiteratureReview(
+    public async System.Threading.Tasks.Task<ReviewStarted> StartLiteratureReview(
         [Description("The search words, the primary query.")] string searchWords,
         [Description("What a study must be about to be included.")] string inclusion,
         [Description("What the review should find out.")] string? objective = null,
@@ -47,7 +47,7 @@ public sealed class ReviewMcpTools(ReviewApi reviews, IHttpContextAccessor http,
             ArxivCategories = arxivCategories?.ToList(),
             ResearchQuestions = researchQuestions?.ToList(), VisualSummary = visualSummary, AcceptFlaggedInput = acceptFlaggedInput,
         };
-        return Answer(reviews.Start(body, ApiEndpoints.KeysFrom(context.Request),
+        return Answer(await reviews.StartAsync(body, ApiEndpoints.KeysFrom(context.Request),
             RunQuotaService.NormalizeClientAddress(context.Connection.RemoteIpAddress), BaseUrl));
     }
 

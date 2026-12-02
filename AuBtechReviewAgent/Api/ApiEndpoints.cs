@@ -42,6 +42,8 @@ public static class ApiEndpoints
     {
         // Limits:HmacSecret when set, so every instance names a key's or an address's counter alike (Web/LimitSecret.cs).
         services.AddSingleton(sp => new ApiKeyFingerprint(LimitSecret.FromConfiguration(sp.GetRequiredService<IConfiguration>())));
+        services.AddHttpClient(nameof(MistralKeyCheck));
+        services.AddSingleton<IMistralKeyCheck, MistralKeyCheck>();
         services.AddSingleton<ReviewApi>();
         services.AddReviewMcp();
         // The description covers the API's own routes only, not the site's downloads or health check.
@@ -111,7 +113,7 @@ public static class ApiEndpoints
             ResponseCompressionSetup.DoNotCompress(context);
             var (body, problem) = await ReadBodyAsync(context.Request);
             if (problem != null) return Problem(problem);
-            var result = reviews.Start(body, KeysFrom(context.Request),
+            var result = await reviews.StartAsync(body, KeysFrom(context.Request),
                 RunQuotaService.NormalizeClientAddress(context.Connection.RemoteIpAddress), SiteSeo.BaseUrl(configuration, context.Request));
             if (result.Problem != null)
             {
