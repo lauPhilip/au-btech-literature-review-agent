@@ -23,7 +23,10 @@ internal static class ApiErrorHandler
     public static async Task InvokeAsync(HttpContext context, RequestDelegate next)
     {
         try { await next(context); }
-        catch (OperationCanceledException) when (context.RequestAborted.IsCancellationRequested) { } // the caller left; nothing to answer
+        catch (OperationCanceledException) when (context.RequestAborted.IsCancellationRequested)
+        {
+            return; // the caller left: nothing to answer and nothing worth a log line
+        }
         catch (Exception exception)
         {
             var match = RunAddress.Match(context.Request.Path.Value ?? "");
