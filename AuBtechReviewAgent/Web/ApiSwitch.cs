@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Net.Http;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.OpenApi;
@@ -35,7 +37,32 @@ public sealed record ApiSwitch(bool Enabled)
                 Description = "How to use the API and the MCP server",
                 Url = new Uri(baseUrl + DocsPath, baseUrl.Length > 0 ? UriKind.Absolute : UriKind.Relative),
             };
+            AddMcpPath(document);
             return Task.CompletedTask;
         }));
+    }
+
+    /// <summary>
+    /// Lists the MCP address with the two answers a client of it must expect that the MCP protocol does not describe: a 403
+    /// problem for a foreign Origin header (issue #853) and a 500 problem for an unexpected exception (issue #855).
+    /// </summary>
+    private static void AddMcpPath(OpenApiDocument document)
+    {
+        OpenApiResponse Problem(string description) => new()
+        {
+            Description = description,
+            Content = new Dictionary<string, OpenApiMediaType> { ["application/problem+json"] = new() },
+        };
+        var operation = new OpenApiOperation
+        {
+            Summary = "The MCP server (Model Context Protocol over Streamable HTTP); see the documentation page for its tools.",
+            Responses = new OpenApiResponses
+            {
+                ["403"] = Problem("The request carries an Origin header that is not the site's own or listed in Mcp:AllowedOrigins."),
+                ["500"] = Problem("An unexpected error. The answer holds no details."),
+            },
+        };
+        document.Paths ??= new OpenApiPaths();
+        document.Paths[McpSetup.Path] = new OpenApiPathItem { Operations = new Dictionary<HttpMethod, OpenApiOperation> { [HttpMethod.Post] = operation } };
     }
 }

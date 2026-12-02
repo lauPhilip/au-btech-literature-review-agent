@@ -96,6 +96,8 @@ public static class ApiEndpoints
                 .Use(ApiErrorHandler.InvokeAsync) // an exception is a 500 problem, not the HTML page (#855)
                 .UseStatusCodePages(context => Problem(ApiProblems.Plain(context.HttpContext.Response.StatusCode)).ExecuteAsync(context.HttpContext)));
         var api = app.MapGroup("/api/v1");
+        // An unexpected exception is a 500 problem on every address (ApiErrorHandler), so the description says so once, here.
+        api.WithMetadata(new Microsoft.AspNetCore.Http.ProducesResponseTypeMetadata(StatusCodes.Status500InternalServerError, typeof(Microsoft.AspNetCore.Mvc.ProblemDetails), new[] { "application/problem+json" }));
         // Answers carry an edit key or a run's live state: no cache may keep them.
         api.AddEndpointFilter(async (context, next) =>
         {

@@ -87,7 +87,7 @@ public class ReviewApiReportTests
         Assert.Contains("/api/v1/reviews/{id}", paths);
         Assert.Contains("/api/v1/reviews/{id}/report", paths);
         Assert.DoesNotContain("/health", paths);
-        Assert.All(paths, p => Assert.StartsWith("/api/v1/", p));
+        Assert.All(paths.Where(p => p != McpSetup.Path), p => Assert.StartsWith("/api/v1/", p)); // the MCP address is listed for its 403 and 500 only
 
         using var off = new ApiTestHost(enabled: false);
         using var response = await off.CreateClient().GetAsync(ApiEndpoints.OpenApiPath);

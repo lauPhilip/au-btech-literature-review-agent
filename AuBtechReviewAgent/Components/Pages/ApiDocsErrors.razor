@@ -104,6 +104,11 @@
             ("409", Title(AuBtechReviewAgent.ApiProblems.NotReady("Searching")) + ", or " + Title(AuBtechReviewAgent.ApiProblems.NotCancellable("Complete")).ToLowerInvariant(),
                 "Ask for the status. Wait for Complete before you ask for the report. A review that has ended cannot be cancelled."),
         }),
+        ("On any call", new[]
+        {
+            ("403", Title(AuBtechReviewAgent.ApiProblems.ForeignOrigin()), "Call the MCP address from a server, not from a web page. A server sends no `Origin` header."),
+            ("500", "The server hit a fault it did not expect", "This is a fault on the server, not in your call. Try again in a minute. If it stays, tell the operator."),
+        }),
     };
 
     private static string Title(AuBtechReviewAgent.ApiProblem problem) => problem.Title;
