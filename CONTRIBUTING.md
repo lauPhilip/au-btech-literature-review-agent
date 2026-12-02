@@ -108,6 +108,19 @@ For an urgent fix that cannot wait for a release, run *Deploy master* under Acti
 
 The workflow publishes nothing, and says why, if the tag is not a version, if it is a lightweight tag without a message, if `CHANGELOG.md` has no section for the version, if `CITATION.cff` names another version or day, or if the notes score below 60 or break the patch-notes shape (versions up to 0.6.0 keep the old rule of exactly one emoji). To try again, fix the files on master, delete the tag (`git tag -d v0.1.0` and `git push origin :refs/tags/v0.1.0`) and tag again. You can run the same check yourself before pushing: `python3 tools/ReleaseCheck/release_check.py v0.1.0`.
 
+## Checking a download
+
+Each release carries three files besides GitHub's source archives: the app as a zip, `traceableai-v0.1.0.zip`, its checksum, `traceableai-v0.1.0.zip.sha256`, and SLSA level 3 provenance, `traceableai-v0.1.0.zip.intoto.jsonl`. The provenance is signed without keys by the release workflow's own identity and says which commit and which workflow built the zip. Download the three files into one folder, then check the checksum with `sha256sum --check traceableai-v0.1.0.zip.sha256`. To prove where the zip came from, install [slsa-verifier](https://github.com/slsa-framework/slsa-verifier) and run the command below. It prints `PASSED` when the zip matches the provenance, was built from the tag by this repository's workflow, and the signature is on record in Sigstore's public log.
+
+```
+slsa-verifier verify-artifact traceableai-v0.1.0.zip \
+  --provenance-path traceableai-v0.1.0.zip.intoto.jsonl \
+  --source-uri github.com/lauPhilip/au-btech-literature-review-agent \
+  --source-tag v0.1.0
+```
+
+The Docker image on ghcr.io has a build attestation instead, stored next to it in the registry. With the [GitHub CLI](https://cli.github.com/) installed, `gh attestation verify oci://ghcr.io/lauphilip/au-btech-literature-review-agent:0.1.0 --repo lauPhilip/au-btech-literature-review-agent` checks it. The image tag has no leading `v`. Both checks need no key and no account.
+
 ## Reporting a bug
 
 Open an issue using the bug report template and include:
