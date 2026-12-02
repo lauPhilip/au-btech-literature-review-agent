@@ -16,6 +16,16 @@ public class SwimChecklistTests
     private static ChecklistRow Row(SwimFacts f, string item) => SwimChecklist.Rows(f).Single(r => r.Item == item);
 
     [Fact]
+    public void NoReasonOffersTwoCausesJoinedByOrWhateverTheRun()
+    {
+        var runs = new[] { Full, Full with { Themes = 0 }, Full with { HasSynthesisMethods = false, HasEvidenceMap = false, HasCertainty = false },
+            Full with { HasEvidenceLimitations = false, HasReviewLimitations = false } };
+        foreach (var facts in runs)
+            foreach (var row in SwimChecklist.Rows(facts))
+                Assert.DoesNotMatch(@"(?:^|, | )or no ", row.Reason);
+    }
+
+    [Fact]
     public void ThereAreNineItemsInTheOrderOfSwim()
     {
         var rows = SwimChecklist.Rows(Full);
