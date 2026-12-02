@@ -30,6 +30,8 @@ Version 0.8.0 is in [docs/changelog-0.8.md](docs/changelog-0.8.md), version 0.7.
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-02
+
 > **Dev note:** This patch is about a paper that judges itself the way a journal reviewer would. It now checks itself against AMSTAR 2 and ROBIS, says how it made its synthesis, and sets its findings against earlier reviews. Behind the scenes, two copies of the site can share one waiting line, and other sites and assistants can use the API and MCP more safely.
 > — The TraceableAI team
 
@@ -121,7 +123,8 @@ The paper now ends with a table that rates the review against AMSTAR 2's 16 item
 - Fixed a bug where the wiki pages at /docs had two footers for a screen reader (#911).
 - Fixed a bug where the footer broke onto two lines on a 320 px screen (#911).
 
-[Unreleased]: https://github.com/lauPhilip/au-btech-literature-review-agent/compare/v0.8.0...HEAD
+[Unreleased]: https://github.com/lauPhilip/au-btech-literature-review-agent/compare/v0.9.0...HEAD
+[0.9.0]: https://github.com/lauPhilip/au-btech-literature-review-agent/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/lauPhilip/au-btech-literature-review-agent/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/lauPhilip/au-btech-literature-review-agent/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/lauPhilip/au-btech-literature-review-agent/compare/v0.5.0...v0.6.0
