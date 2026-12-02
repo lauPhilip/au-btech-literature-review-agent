@@ -130,7 +130,7 @@ public static class ApiEndpoints
 
         api.MapDelete("/reviews/{id:guid}", (Guid id, string? reason, HttpContext context, ReviewApi reviews) =>
         {
-            var result = reviews.Cancel(id, context.Request.Headers[EditKeyHeader].ToString(), reason,
+            var result = reviews.Cancel(id, EditKeyFrom(context.Request), reason,
                 SiteSeo.BaseUrl(configuration, context.Request));
             return result.Problem != null ? Problem(result.Problem) : Results.Accepted(result.Value!.Links.Status, result.Value);
         })
@@ -166,6 +166,13 @@ public static class ApiEndpoints
         string mistral = Read(MistralKeyHeader);
         return mistral.Length == 0 ? null : new ApiCallerKeys(mistral, Read(ElsevierKeyHeader), Read(IeeeKeyHeader), Read(ScholarKeyHeader));
     }
+
+    /// <summary>
+    /// The edit key from its header. A blank copy of the header is left out, so the answer does not depend on whether a
+    /// client or proxy drops an empty header line: " " and "" together count as no key (401), not as a wrong one (403).
+    /// </summary>
+    public static string EditKeyFrom(HttpRequest request) =>
+        string.Join(",", request.Headers[EditKeyHeader].Select(v => v?.Trim() ?? "").Where(v => v.Length > 0));
 
     internal static IResult ToResult<T>(ApiResult<T> result) => result.Problem != null ? Problem(result.Problem) : Results.Ok(result.Value);
 

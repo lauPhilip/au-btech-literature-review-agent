@@ -43,7 +43,7 @@ The status counts the seven steps the run view shows (`ReviewSteps`): `step` is 
 
 `DELETE /api/v1/reviews/{id}` cancels a review the same way the Cancel button on its page does. `ReviewApi.Cancel` calls `PrismaReviewEngine.CancelRun`, the one way to cancel a run, which checks the edit key again. The key goes in the `X-Edit-Key` header; it is the one that came back with the start. A reason is optional, as `?reason=` in the address. It is cleaned to one line of at most 300 characters and written to the ledger, and without one the ledger says "No reason was given."
 
-A review that waits in line leaves it at once. A running review stops at its next safe point, before its next model call or step, so the answer is 202 and not 200: the run has been asked to stop, and its status shows the stage `Cancelled` when it has. Without an edit key the answer is 401, with the wrong one 403, and for a review that has ended, or is not running on this server, 409 with its stage.
+A review that waits in line leaves it at once. A running review stops at its next safe point, before its next model call or step, so the answer is 202 and not 200: the run has been asked to stop, and its status shows the stage `Cancelled` when it has. Blank copies of the `X-Edit-Key` header are left out (`ApiEndpoints.EditKeyFrom`), so a header sent twice, both times blank, counts as no key. Without an edit key the answer is 401, with the wrong one 403, and for a review that has ended, or is not running on this server, 409 with its stage.
 
 ## The report as data
 

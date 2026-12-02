@@ -203,6 +203,7 @@ The Decision log on a systematic paper now downloads the run's full ledger as JS
 
 ### 🐛 Bug fixes
 
+- Fixed a bug where an API cancel that sent the edit key header twice, both times blank, could be told the key was wrong instead of missing.
 - Fixed a bug where a deleted run's download, a mistyped address or another error showed a blank page in the browser. Every error now has its own page that says what happened and where to go next.
 - Fixed a bug where hidden characters could stay in text sent to the model: a zero-width joiner next to a plain letter, or a tag character that formed again once the characters around it were removed.
 - Fixed a bug where a paper or topic holding U+FFFE or half of a character pair made the quote check, the quote locator or the gallery fingerprint fail.
