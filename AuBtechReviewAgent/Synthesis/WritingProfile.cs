@@ -10,7 +10,7 @@ namespace AuBtechReviewAgent;
 public sealed record WritingProfile
 {
     /// <summary>The systematic review's words.</summary>
-    public static readonly WritingProfile Systematic = new();
+    public static readonly WritingProfile Systematic = new() { EpicotPoints = true };
 
     /// <summary>The review, with its article, e.g. "a systematic literature review".</summary>
     public string Review { get; init; } = "a systematic literature review";
@@ -58,4 +58,10 @@ public sealed record WritingProfile
     public string LimitationsPart { get; init; } = "the limitations of the evidence base (PRISMA 2020 item 23b)";
     public string ImplicationsPart { get; init; } = "the implications for practice and policy (item 23d)";
     public string FutureResearchPart { get; init; } = "the directions for future research (item 23d)";
+
+    /// <summary>
+    /// Whether the closing step writes the future research as EPICOT points (issue #850), each checked in code. Off by default,
+    /// so the multivocal review's closing is as before; the systematic review turns it on.
+    /// </summary>
+    public bool EpicotPoints { get; init; }
 }

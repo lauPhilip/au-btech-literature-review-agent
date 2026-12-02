@@ -90,7 +90,7 @@ public class ReadingBasisTests
     public async Task OneReadingBasisSentenceInTheLimitationsNoLongerCostsTheWholeClosing()
     {
         // Run eff15419: the model wrote this sentence on every try, and the paper lost all four closing parts.
-        const string reply = """{"limitations":"The evidence rests on small trials [1]. Full text was read for 9 of these and only the abstract for 8.","implications":"Teams should try chatbots [1].","futureResearch":"Longer trials are needed [2].","conclusion":"Chatbots help."}""";
+        const string reply = """{"limitations":"The evidence rests on small trials [1]. Full text was read for 9 of these and only the abstract for 8.","implications":"Teams should try chatbots [1].","futureResearchPoints":[{"point":"Longer trials are needed [2].","population":"longer","outcome":"needed"}],"conclusion":"Chatbots help."}""";
         var chat = new FakeChatService().Returns(reply).Returns(reply).Returns(reply);
         var evidence = new ReviewEvidence
         {

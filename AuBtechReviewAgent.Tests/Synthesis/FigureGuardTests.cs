@@ -125,7 +125,7 @@ public class FigureGuardTests
     {
         limitations = "The evidence rests on two studies.",
         implications = "Teams should test agents before release.",
-        futureResearch = "Field trials of testing agents are missing.",
+        futureResearchPoints = new[] { new { point = "Field trials of testing agents are missing.", population = "field", outcome = "missing" } },
         conclusion,
     });
 

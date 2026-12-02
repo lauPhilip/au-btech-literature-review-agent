@@ -105,11 +105,11 @@ public class EvidenceThenReadingTests
     [Fact]
     public async Task TheClosingPromptCarriesTheRuleAndLetsProposalsGoUncited()
     {
-        var model = new FakeChatService().Returns(System.Text.Json.JsonSerializer.Serialize(new Dictionary<string, string>
+        var model = new FakeChatService().Returns(System.Text.Json.JsonSerializer.Serialize(new Dictionary<string, object>
         {
             ["limitations"] = "The evidence rests on 2 case studies.",
             ["implications"] = "Supervisors restart failed workers [1]. Teams should plan for supervision from the start.",
-            ["futureResearch"] = "Field studies of supervised loops in production are missing.",
+            ["futureResearchPoints"] = new[] { new { point = "Field studies of supervised loops in production are missing.", population = "supervised loops", outcome = "missing" } },
             ["conclusion"] = "Safe agent loops need both recovery and oversight.",
         }));
 
