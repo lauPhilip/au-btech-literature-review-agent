@@ -100,6 +100,9 @@ public static class ApiEndpoints
         var api = app.MapGroup("/api/v1");
         // An unexpected exception is a 500 problem on every address (ApiErrorHandler), so the description says so once, here.
         api.WithMetadata(new Microsoft.AspNetCore.Http.ProducesResponseTypeMetadata(StatusCodes.Status500InternalServerError, typeof(Microsoft.AspNetCore.Mvc.ProblemDetails), new[] { "application/problem+json" }));
+        // The call limit of an address and of a key (AddReviewApi) answers every address of the API alike, so every operation
+        // may answer 429 as a problem; a long run of calls with one key reaches it (#862).
+        api.WithMetadata(new Microsoft.AspNetCore.Http.ProducesResponseTypeMetadata(StatusCodes.Status429TooManyRequests, typeof(Microsoft.AspNetCore.Mvc.ProblemDetails), new[] { "application/problem+json" }));
         // Answers carry an edit key or a run's live state: no cache may keep them.
         api.AddEndpointFilter(async (context, next) =>
         {
