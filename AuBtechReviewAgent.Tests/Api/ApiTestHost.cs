@@ -54,8 +54,9 @@ internal sealed class ApiTestHost : WebApplicationFactory<Program>
     /// <param name="environment">The hosting environment, Development unless a test needs Production.</param>
     /// <param name="gate">When given, the model waits at its first call until the gate opens.</param>
     /// <param name="throwingRoutes">Adds the addresses /api/v1/reviews/{id}/boom, /mcp/boom and /boom, which throw as the last step of the pipeline.</param>
+    /// <param name="rewriteAnswer">Changes the fake model's answer to a prompt (prompt, answer), such as to make it quote a paper's injected instruction.</param>
     /// <param name="papers">Papers the fake sources return besides their usual ones, such as an attack paper.</param>
-    public ApiTestHost(bool? enabled = true, string environment = "Development", ManualResetEventSlim? gate = null, AcademicPaper[]? papers = null, bool throwingRoutes = false)
+    public ApiTestHost(bool? enabled = true, string environment = "Development", ManualResetEventSlim? gate = null, AcademicPaper[]? papers = null, bool throwingRoutes = false, Func<string, string, string>? rewriteAnswer = null)
     {
         _throwingRoutes = throwingRoutes;
         _enabled = enabled;
@@ -70,7 +71,8 @@ internal sealed class ApiTestHost : WebApplicationFactory<Program>
                 {
                     ModelEntered.Set();
                     gate?.Wait(TimeSpan.FromSeconds(30));
-                    return PipelineTests.Respond(prompt);
+                    string answer = PipelineTests.Respond(prompt);
+                    return rewriteAnswer == null ? answer : rewriteAnswer(prompt, answer);
                 });
             },
             SourceFactory = _ => new PipelineTests.FakeSource(papers ?? Array.Empty<AcademicPaper>()),
