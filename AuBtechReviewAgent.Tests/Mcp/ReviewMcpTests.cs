@@ -4,6 +4,7 @@ using System.Text.Json;
 using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
 namespace AuBtechReviewAgent.Tests;
@@ -30,6 +31,9 @@ public class ReviewMcpTests
         return await McpClient.CreateAsync(new HttpClientTransport(options, host.CreateClient()), clientOptions);
     }
 
+    private static string GetCitedSentence(ApiTestHost host, Guid id) =>
+        host.Services.GetRequiredService<ReviewApi>().Citations(id).Value!.Citations[0].Sentence;
+
     private static async Task<(bool Error, string Text)> CallAsync(McpClient client, string tool, Dictionary<string, object?> arguments)
     {
         var result = await client.CallToolAsync(tool, arguments);
@@ -38,12 +42,12 @@ public class ReviewMcpTests
     }
 
     [Fact]
-    public async Task The_server_offers_the_five_tools()
+    public async Task The_server_offers_the_seven_tools()
     {
         using var host = new ApiTestHost();
         await using var client = await ConnectAsync(host);
         var names = (await client.ListToolsAsync()).Select(t => t.Name).OrderBy(n => n, StringComparer.Ordinal).ToList();
-        Assert.Equal(new[] { "cancel_review", "get_review_file", "get_review_report", "get_review_status", "start_literature_review" }, names);
+        Assert.Equal(new[] { "cancel_review", "explain_sentence", "get_review_evidence", "get_review_file", "get_review_report", "get_review_status", "start_literature_review" }, names);
     }
 
     [Fact]
@@ -57,8 +61,8 @@ public class ReviewMcpTests
             Assert.NotNull(t.ProtocolTool.OutputSchema);
             Assert.Equal("object", t.ProtocolTool.OutputSchema!.Value.GetProperty("type").GetString());
         });
-        var read = tools.Where(t => t.Name.StartsWith("get_", StringComparison.Ordinal)).ToList();
-        Assert.Equal(3, read.Count);
+        var read = tools.Where(t => t.Name.StartsWith("get_", StringComparison.Ordinal) || t.Name == "explain_sentence").ToList();
+        Assert.Equal(5, read.Count);
         Assert.All(read, t =>
         {
             var a = t.ProtocolTool.Annotations!;
@@ -98,7 +102,7 @@ public class ReviewMcpTests
         using var host = new ApiTestHost();
         await using var client = await ConnectAsync(host, protocolVersion: version);
         Assert.Equal(version, client.NegotiatedProtocolVersion);
-        Assert.Equal(5, (await client.ListToolsAsync()).Count);
+        Assert.Equal(7, (await client.ListToolsAsync()).Count);
         var (error, text) = await CallAsync(client, "get_review_status", new() { ["id"] = "not-a-run" });
         Assert.True(error);
         Assert.Contains("run id is not valid", text);
@@ -137,6 +141,20 @@ public class ReviewMcpTests
         Assert.NotEmpty(report.GetProperty("sections").EnumerateArray());
         Assert.Equal(JsonValueKind.Array, report.GetProperty("flaggedCitations").ValueKind);
         Assert.True(report.GetProperty("verdicts").GetProperty("checked").GetInt32() > 0);
+
+        (error, text) = await CallAsync(client, "get_review_evidence", new() { ["id"] = id.ToString() });
+        Assert.False(error, text);
+        var studies = JsonDocument.Parse(text).RootElement.GetProperty("studies").EnumerateArray().ToList();
+        Assert.NotEmpty(studies);
+        Assert.Contains(studies, s => s.GetProperty("keyFindings").EnumerateArray().Any(f => f.GetProperty("quote").ValueKind == JsonValueKind.String));
+
+        string sentence = GetCitedSentence(host, id);
+        (error, text) = await CallAsync(client, "explain_sentence", new() { ["id"] = id.ToString(), ["sentence"] = sentence.ToUpperInvariant() });
+        Assert.False(error, text);
+        Assert.NotEmpty(JsonDocument.Parse(text).RootElement.GetProperty("citations").EnumerateArray());
+        (error, text) = await CallAsync(client, "explain_sentence", new() { ["id"] = id.ToString(), ["sentence"] = "This sentence is not in the report at all." });
+        Assert.True(error);
+        Assert.Contains("not in the report", text);
 
         foreach (var (kind, expected) in new[] { ("bibtex", "@"), ("ris", "TY"), ("main.tex", "\\documentclass") })
         {
