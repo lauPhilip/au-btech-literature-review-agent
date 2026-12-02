@@ -17,7 +17,7 @@ namespace AuBtechReviewAgent.Tests;
 public class ApiFuzzTests
 {
     private const int Cases = 200;
-    private static readonly Regex Canonical = new(@"^/api/v1/reviews(/[0-9a-f-]{36}(/(report|evidence|citations))?)?$", RegexOptions.Compiled);
+    private static readonly Regex Canonical = new(@"^/api/v1/reviews(/[0-9a-f-]{36}(/(report|evidence|citations))?|/plan)?$", RegexOptions.Compiled);
 
     private static void AssertProblem(ApiAnswer a)
     {
@@ -43,6 +43,8 @@ public class ApiFuzzTests
         Assert.Contains(requests, r => r.Method == "GET" && r.Path.EndsWith("/{A}/evidence"));
         Assert.Contains(requests, r => r.Method == "GET" && r.Path.EndsWith("/{B}/citations"));
         Assert.Contains(requests, r => r.Path == "/mcp" && r.Body != null && r.Body.Contains("explain_sentence"));
+        Assert.Contains(requests, r => r.Method == "POST" && r.Path == "/api/v1/reviews/plan" && r.Body != null);
+        Assert.Contains(requests, r => r.Path == "/mcp" && r.Body != null && r.Body.Contains("plan_literature_review"));
         Assert.Contains(requests, r => r.Method == "DELETE" && r.Headers.Any(h => h.Name == "X-Edit-Key" && h.Value == "{keyB}"));
         Assert.Contains(requests, r => r.Method == "POST" && r.Body is { Length: > 60_000 });
         Assert.Contains(requests, r => r.Path.Contains("%2F") || r.Path.Contains("%2e%2e"));
@@ -73,7 +75,7 @@ public class ApiFuzzTests
             Assert.True(declared.TryGetValue(a.Status, out var types), $"answered {a.Status}, the description lists {string.Join(", ", declared.Keys)}");
             if (types!.Length > 0) Assert.Contains(a.ContentType, types);
             Assert.Contains("no-store", a.Headers);
-            if (path.Count(c => c == '/') >= 4 && Guid.Parse(path.Split('/')[4]) == target.NoRun) Assert.Equal(404, a.Status);
+            if (path.Count(c => c == '/') >= 4 && Guid.TryParse(path.Split('/')[4], out var routeId) && routeId == target.NoRun) Assert.Equal(404, a.Status);
         }, Cases, r => r.ToString());
     }
 
@@ -94,6 +96,31 @@ public class ApiFuzzTests
         }, Cases, r => Keyless(r).ToString());
         Assert.Equal(runs, Directory.GetDirectories(target.Host.Root).Length);
         Assert.Equal(2, target.Host.KeysSeenByModel.Count);
+    }
+
+    [Fact]
+    public void A_plan_never_starts_writes_or_asks_the_model_whatever_the_body()
+    {
+        using var target = new ApiFuzzTarget();
+        int runs = Directory.GetDirectories(target.Host.Root).Length;
+        int asked = target.Host.KeysSeenByModel.Count;
+        FsFuzz.Check("api plan", FsFuzz.PlanRequests, request =>
+        {
+            var a = target.Send(request);
+            if (a == null) return;
+            AssertSafe(target, a);
+            Assert.True(a.Status is 200 or 400 or 401 or 415 or 429, $"answered {a.Status}: {a.Body}");
+            Assert.Contains("no-store", a.Headers);
+            if (a.Status == 200)
+            {
+                Assert.Equal("application/json", a.ContentType);
+                Assert.True(JsonDocument.Parse(a.Body).RootElement.TryGetProperty("canStart", out _));
+            }
+            else AssertProblem(a);
+        }, Cases, r => r.ToString());
+        Assert.Equal(runs, Directory.GetDirectories(target.Host.Root).Length);
+        Assert.Equal(asked, target.Host.KeysSeenByModel.Count);
+        Assert.Equal(0, target.Host.Engine.Coordinator.Queued);
     }
 
     [Fact]
