@@ -77,6 +77,9 @@ public sealed class PaperCheckInput
     /// </summary>
     public IReadOnlyList<SourceCountRow>? SourceCounts { get; init; }
 
+    /// <summary>The included sources that are reviews of other studies, by reference number with their kind (<see cref="SecondaryStudy"/>); empty for a review that finds none.</summary>
+    public IReadOnlyDictionary<int, string> SecondaryStudies { get; init; } = new Dictionary<int, string>();
+
     /// <summary>The included sources, by reference number.</summary>
     public List<int> Included { get; init; } = new();
 
