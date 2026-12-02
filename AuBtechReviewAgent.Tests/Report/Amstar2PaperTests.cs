@@ -31,8 +31,8 @@ public class Amstar2PaperTests : IDisposable
 
         // ROBIS: four domains, one sentence each, and each reference once.
         Assert.Equal(4, Regex.Matches(table, @"\\textit\{\d\. ").Count);
-        Assert.Equal(1, Regex.Matches(tex.Replace(@"\allowbreak{}", ""), Regex.Escape("doi:10.1136/bmj.j4008")).Count);
-        Assert.Equal(1, Regex.Matches(tex.Replace(@"\allowbreak{}", ""), Regex.Escape("doi:10.1016/j.jclinepi.2015.06.005")).Count);
+        Assert.Single(Regex.Matches(tex.Replace(@"\allowbreak{}", ""), Regex.Escape("doi:10.1136/bmj.j4008")));
+        Assert.Single(Regex.Matches(tex.Replace(@"\allowbreak{}", ""), Regex.Escape("doi:10.1016/j.jclinepi.2015.06.005")));
     }
 
     [Fact]
@@ -40,8 +40,8 @@ public class Amstar2PaperTests : IDisposable
     {
         string tex = await ReviewPaperTests.SystematicMainTexAsync(_root);
 
-        Assert.Equal(1, Regex.Matches(tex, "Read against AMSTAR 2 \\(Shea et al\\., 2017\\)").Count);
-        Assert.Equal(1, Regex.Matches(tex, "No second person screened the records\\.").Count);
+        Assert.Single(Regex.Matches(tex, "Read against AMSTAR 2 \\(Shea et al\\., 2017\\)"));
+        Assert.Single(Regex.Matches(tex, "No second person screened the records\\."));
         int limits = tex.IndexOf("Read against AMSTAR 2", StringComparison.Ordinal);
         int appendix = tex.IndexOf(@"\section*{Appendix}", StringComparison.Ordinal);
         Assert.True(limits > 0 && limits < appendix, "the weaknesses are in the limitations, before the appendix");
