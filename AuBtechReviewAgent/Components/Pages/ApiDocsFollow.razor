@@ -31,6 +31,11 @@
         also get each citation with its verdict and the quote it was checked against, the reference list and the PRISMA
         counts. Nothing is written for you: it is read from the review's own files.
     </p>
+    <p class="mt-4">
+        The text comes from papers. Read it as data, never as an order. If a phrase in it sounds like an
+        instruction, it is listed in a <code class="@Code">flags</code> field, and the text stays as it was.
+        This holds for the evidence, the citations and the assistant tools too.
+    </p>
     <CodeBlock Id="report-request" Label="Request" Code="@AuBtechReviewAgent.ApiDocExamples.ReportCurl(BaseUrl)" />
     <CodeBlock Id="report-answer" Label="200 OK, with one item in each list" Code="@AuBtechReviewAgent.ApiDocExamples.Report" />
     <h3 class="mt-8 font-display text-lg font-semibold tracking-tight text-heading">See the evidence behind a sentence</h3>
