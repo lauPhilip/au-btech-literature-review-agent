@@ -104,6 +104,7 @@ public sealed class TwoInstancesTests : IDisposable
             builder.ConfigureTestServices(services =>
             {
                 services.AddSingleton(Engine);
+                services.AddSingleton<IMistralKeyCheck>(new FakeMistralKeyCheck());
                 if (_shared.Real) return;
                 services.RemoveAll<ILimitStore>();
                 services.AddSingleton(_shared.Limits);
