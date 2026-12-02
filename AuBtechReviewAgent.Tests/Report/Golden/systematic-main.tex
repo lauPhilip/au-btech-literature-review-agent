@@ -354,9 +354,19 @@ The review protocol (question, eligibility criteria and sources) was written by 
 The model was used for generating additional search phrasings, screening titles and abstracts against the eligibility criteria, extracting study data and appraising quality with the Mixed Methods Appraisal Tool, coding findings into themes and drafting the synthesis and checking each citation against the cited paper.
 The abstract and introduction were then given a language edit by the model into plain technical English (based on ASD-STE100).
 Code kept an edit only when it changed no number, citation, quotation or technical name and left no sentence of more than 30 words; the text before and after each edit is on file.
-Every record was screened twice by independent prompts; disagreements were kept and flagged (Cohen's kappa = 1.00).
-Screening decisions were not checked by a human reviewer within the tool.
+Every record was screened twice by independent prompts; disagreements were kept and flagged.
 Of 5 citations in the generated text, 5 were judged supported by the cited paper, 0 partly supported and 0 not supported; a supporting verdict counted only when its quote was found verbatim in the paper.
+The call log of the run records which model took each step. mistral-large-latest (answered as fake-model) was used on DAY for search strings (1 call), screening (6 calls), data extraction and quality appraisal (6 calls), synthesis (5 calls), writing (12 calls) and citation check (2 calls).
+The human check of screening decisions is optional, and it was not used for this run, so nobody confirmed a screening decision inside the tool.
+The tool records no check by a person of the extracted values, the quality appraisal, the themes or the written text; only the checks in code described here were made.
+Screening was validated by agreement between the two prompts (Cohen's kappa = 1.00 over 3 records), which shows how stable the decisions are and not how right they are.
+Extraction and appraisal were validated by the quote rule: a value or answer counts only when its quote is found word for word in the paper's text, and the table marks a value whose quote was not found.
+The themes were coded twice by prompts of the same model (kappa = 1.00), which measures robustness to the prompt and not agreement between people.
+The known limits are these.
+A model can misread a paper, and the quote rule catches a quote that is not in the text but not a true quote read the wrong way.
+The screening uses titles and abstracts only.
+The tool was not compared with a review made by people in this run, so its errors are not measured against a human standard.
+A model can also repeat the bias of its training data, for example towards papers in English or on well-known topics, and nothing in the run measures that bias.
 The complete record of the run (protocol, search responses, every screening decision and model call, and the citation audit) is available as a fingerprinted archive.
 The person who ran this review is responsible for checking this output and for how it is used.
 
@@ -460,9 +470,35 @@ Publishers ask for the use of AI to be disclosed in different places. Each state
 \paragraph{Acknowledgments}
 \textit{IEEE and ACM ask for the disclosure in the acknowledgements.} The literature search, screening, data extraction, a first draft of the synthesis and a language edit of the abstract and introduction were carried out with TraceableAI using mistral-large-latest; every citation was automatically checked against the cited paper. The person who ran this review is responsible for checking this output and for how it is used.\par
 \paragraph{Methods}
-\textit{Springer Nature and Wiley ask for the disclosure in the methods section.} This review was conducted with TraceableAI (version VERSION), an open-source tool that runs PRISMA 2020 systematic reviews with the large language model mistral-large-latest, on DAY (run RUNID). The review protocol (question, eligibility criteria and sources) was written by the authors and fingerprinted before the search. The model was used for generating additional search phrasings, screening titles and abstracts against the eligibility criteria, extracting study data and appraising quality with the Mixed Methods Appraisal Tool, coding findings into themes and drafting the synthesis and checking each citation against the cited paper. The abstract and introduction were then given a language edit by the model into plain technical English (based on ASD-STE100). Code kept an edit only when it changed no number, citation, quotation or technical name and left no sentence of more than 30 words; the text before and after each edit is on file. Every record was screened twice by independent prompts; disagreements were kept and flagged (Cohen's kappa = 1.00). Screening decisions were not checked by a human reviewer within the tool. Of 5 citations in the generated text, 5 were judged supported by the cited paper, 0 partly supported and 0 not supported; a supporting verdict counted only when its quote was found verbatim in the paper. The complete record of the run (protocol, search responses, every screening decision and model call, and the citation audit) is available as a fingerprinted archive. The person who ran this review is responsible for checking this output and for how it is used.\par
+\textit{Springer Nature and Wiley ask for the disclosure in the methods section.} This review was conducted with TraceableAI (version VERSION), an open-source tool that runs PRISMA 2020 systematic reviews with the large language model mistral-large-latest, on DAY (run RUNID). The review protocol (question, eligibility criteria and sources) was written by the authors and fingerprinted before the search. The model was used for generating additional search phrasings, screening titles and abstracts against the eligibility criteria, extracting study data and appraising quality with the Mixed Methods Appraisal Tool, coding findings into themes and drafting the synthesis and checking each citation against the cited paper. The abstract and introduction were then given a language edit by the model into plain technical English (based on ASD-STE100). Code kept an edit only when it changed no number, citation, quotation or technical name and left no sentence of more than 30 words; the text before and after each edit is on file. Every record was screened twice by independent prompts; disagreements were kept and flagged (Cohen's kappa = 1.00). Screening decisions were not checked by a human reviewer within the tool. Of 5 citations in the generated text, 5 were judged supported by the cited paper, 0 partly supported and 0 not supported; a supporting verdict counted only when its quote was found verbatim in the paper. The complete record of the run (protocol, search responses, every screening decision and model call, and the citation audit) is available as a fingerprinted archive. The person who ran this review is responsible for checking this output and for how it is used. The steps, models, checks and limits are set out in the statement on the use of artificial intelligence in the declarations.\par
 \begin{tabularx}{\textwidth}{l >{\hsize=0.9\hsize}Y >{\hsize=1.0\hsize}Y >{\hsize=1.1\hsize}Y}
-\caption{PRISMA 2020 checklist}\label{tab:A.5}\\
+\caption{RAISE points for evidence synthesists}\label{tab:A.5}\\
+\toprule
+\textbf{Point} & \textbf{What RAISE expects} & \textbf{Where reported} & \textbf{Status} \\
+\midrule
+\endfirsthead%
+\toprule
+\textbf{Point} & \textbf{What RAISE expects} & \textbf{Where reported} & \textbf{Status} \\
+\midrule
+\endhead%
+1 & Authors remain responsible for the synthesis & Use of Artificial Intelligence (Declarations) & For the authors: the paper says who is responsible; only the authors can accept it\\ \addlinespace
+2 & Assess the tool's own evaluations & -- & For the authors: the paper reports what this run measured; the authors judge whether the tool performs as claimed\\ \addlinespace
+3 & Justify the use of AI for this review & Use of Artificial Intelligence (Declarations); Automated Citation Check (Methodology) & In part: the checks of this run are reported; whether AI use suits this review is for the authors to argue\\ \addlinespace
+4 & Keep human oversight & Use of Artificial Intelligence (Declarations) & Not done by the tool: no person checked any step inside the tool; the human screening check is optional and an API run never has it\\ \addlinespace
+5 & Declare AI use that makes or suggests judgments & Use of Artificial Intelligence (Declarations); Selection Automation (Methodology) & Reported\\ \addlinespace
+6 & Name the tools, models, versions and dates & Use of Artificial Intelligence (Declarations) & Reported\\ \addlinespace
+7 & State the purpose, the steps affected and how AI was used & Use of Artificial Intelligence (Declarations); Data Collection and Quality Appraisal (Methodology) & Reported\\ \addlinespace
+8 & Validate and verify the AI output & Use of Artificial Intelligence (Declarations); Automated Citation Check (Methodology) & Reported\\ \addlinespace
+9 & Share prompts, outputs, data and code & Availability of Data and Code (Declarations) & In part: the archive holds every model answer and a fingerprint of each prompt, and the code is open; the prompts themselves are in the code, not in the archive\\ \addlinespace
+10 & Declare interests in the tool and its funding & Competing Interests (Declarations) & For the authors: only the authors can declare them\\ \addlinespace
+11 & Report the limits and biases of AI and their likely effect & Use of Artificial Intelligence (Declarations); Limitations of the Review Process (Discussion) & Reported\\ \addlinespace
+12 & Follow ethical, legal and regulatory standards & Use of Artificial Intelligence (Declarations) & In part: text from sources is treated as data, and a shared deposit keeps only papers with an open licence; copyright, privacy and journal rules are for the authors\\ \addlinespace
+13 & Decide on AI use at the protocol stage & Registration and Protocol (Declarations) & Reported\\ \addlinespace
+\bottomrule
+\end{tabularx}
+\vspace{2pt}\noindent{\scriptsize The points are written in code from what this paper holds, in the order of the position statement (Flemyng, Noel-Storr, Macura, Gartlehner, Thomas, Meerpohl, Jordan, Minx, Eisele-Metzger, Hamel, Jemioło, Porritt \& Grainger (2025), Position statement on artificial intelligence (AI) use in evidence synthesis across Cochrane, the Campbell Collaboration, JBI, and the Collaboration for Environmental Evidence 2025, JBI Evidence Synthesis 23(11), 2162–2166, doi:\allowbreak{}10.\allowbreak{}11124/\allowbreak{}JBIES-25-00480) and of RAISE (RAISE working group, Responsible use of AI in evidence SynthEsis (RAISE) 1: recommendations for practice, Open Science Framework, 2025, doi:\allowbreak{}10.\allowbreak{}17605/\allowbreak{}OSF.\allowbreak{}IO/\allowbreak{}FWAUD). A point the tool does not meet is marked as not done with the reason; a point only the authors can meet is left to them. The reporting guideline PRISMA-trAIce (JMIR AI, 2025) asks for similar details of AI use, but the PRISMA Executive does not endorse it, so this table follows RAISE.\par}
+\begin{tabularx}{\textwidth}{l >{\hsize=0.9\hsize}Y >{\hsize=1.0\hsize}Y >{\hsize=1.1\hsize}Y}
+\caption{PRISMA 2020 checklist}\label{tab:A.6}\\
 \toprule
 \textbf{Item} & \textbf{Topic} & \textbf{Where reported} & \textbf{Status} \\
 \midrule

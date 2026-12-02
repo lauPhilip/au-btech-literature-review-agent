@@ -16,9 +16,9 @@ public static class AiUseStatement
     /// <summary>
     /// The statement for the methods section (several sentences). With the reviewer's edits of the report, it says how
     /// many sentences were edited and how their citations were checked again; without, it reads as before. With the
-    /// run's artifact, it says that the model chose its content and code drew it.
+    /// run's artifact, it says that the model chose its content and code drew it. With the call log, it adds the RAISE parts.
     /// </summary>
-    public static string Methods(ReviewState state, Guid runId, ReportEditLog? edits = null, ReviewArtifact? artifact = null)
+    public static string Methods(ReviewState state, Guid runId, ReportEditLog? edits = null, ReviewArtifact? artifact = null, IReadOnlyList<LlmCallRecord>? calls = null)
     {
         var s = state.Stats;
         var inv = CultureInfo.InvariantCulture;
@@ -49,11 +49,12 @@ public static class AiUseStatement
         if (state.DualScreeningRequested && s.DualScreened > 0)
         {
             text.Append(inv, $"Every record was screened twice by independent prompts; disagreements were kept and flagged");
-            text.Append(s.ScreeningKappa is double k ? string.Create(inv, $" (Cohen's kappa = {k:0.00}). ") : ". ");
+            // With the call log, the validation sentence gives the kappa, so it is stated once.
+            text.Append(s.ScreeningKappa is double k && calls == null ? string.Create(inv, $" (Cohen's kappa = {k:0.00}). ") : ". ");
         }
         if (state.HumanScreeningReviewRequested && s.HumanReviewed > 0)
             text.Append(inv, $"A human reviewer checked {s.HumanReviewed} screening decisions and changed {s.HumanOverrides} of them. ");
-        else
+        else if (calls == null) // the oversight sentences say it when the call log is there
             text.Append("Screening decisions were not checked by a human reviewer within the tool. ");
 
         if (s.CitationsChecked > 0)
@@ -72,10 +73,18 @@ public static class AiUseStatement
         int mentioned = withHits.Select(f => f.PaperId).Distinct().Count() - flagged;
         text.Append(FlaggedSources(flagged, s.FullTextRetrieved, "full text", "included study", "included studies", mentioned));
         if (edits?.Sentence() is { Length: > 0 } edited) text.Append(edited).Append(' ');
+        // With the run's call log, the statement follows RAISE (RAISE working group; Flemyng et al., 2025): each step with its model and days,
+        // who checked what, how each step was validated and the known limits. Without it, the statement reads as before.
+        if (calls != null)
+            text.Append(AiUseSteps.StepSentences(AiUseSteps.From(calls))).Append(AiUseOversight.Humans(state))
+                .Append(AiUseOversight.Validation(state)).Append(AiUseOversight.Limits());
         text.Append("The complete record of the run (protocol, search responses, every screening decision and model call, and the citation audit) is available as a fingerprinted archive. ");
         text.Append(PaperDeclarations.Responsibility);
         return text.ToString();
     }
+
+    /// <summary>The sentence that sends a reader of a publisher's copy to the full statement for the steps, models and checks.</summary>
+    public const string StepsPointer = " The steps, models, checks and limits are set out in the statement on the use of artificial intelligence in the declarations.";
 
     /// <summary>A short version for acknowledgements or a declaration of AI use. It does not claim that anyone checked the output.</summary>
     public static string Short(ReviewState state) =>
