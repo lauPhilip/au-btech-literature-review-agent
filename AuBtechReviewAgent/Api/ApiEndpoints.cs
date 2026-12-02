@@ -49,17 +49,18 @@ public static class ApiEndpoints
             description.RelativePath?.StartsWith("api/v1/", StringComparison.OrdinalIgnoreCase) == true);
         // Every call counts once per client address and once per key (an HMAC, never the key itself). The
         // limiter only looks at the API's own addresses; the site and its downloads keep their own limits.
-        services.AddOptions<RateLimiterOptions>().Configure<ApiKeyFingerprint>((options, fingerprint) =>
+        services.AddOptions<RateLimiterOptions>().Configure<ApiKeyFingerprint, IServiceProvider>((options, fingerprint, services) =>
         {
+            var store = services.GetService<ILimitStore>(); // shared across instances when ConnectionStrings:Runs is set
             var apiLimiter = PartitionedRateLimiter.CreateChained(
                 PartitionedRateLimiter.Create<HttpContext, string>(context => IsApiPath(context.Request.Path)
-                    ? PerMinute(AddressPartition(fingerprint, context.Connection.RemoteIpAddress))
+                    ? PerMinute(store, AddressPartition(fingerprint, context.Connection.RemoteIpAddress))
                     : RateLimitPartition.GetNoLimiter("site")),
                 PartitionedRateLimiter.Create<HttpContext, string>(context =>
                 {
                     string key = SecurityUtility.SanitizeApiKey(context.Request.Headers[MistralKeyHeader].ToString());
                     return IsApiPath(context.Request.Path) && key.Length > 0
-                        ? PerMinute("key:" + fingerprint.Of(key))
+                        ? PerMinute(store, "key:" + fingerprint.Of(key))
                         : RateLimitPartition.GetNoLimiter("site");
                 }));
             // The site's own limiter (SiteRateLimits) comes first; it lets the API's addresses through to this one.
@@ -81,9 +82,8 @@ public static class ApiEndpoints
     public static string AddressPartition(ApiKeyFingerprint fingerprint, System.Net.IPAddress? address) =>
         "address:" + fingerprint.OfAddress(RunQuotaService.NormalizeClientAddress(address));
 
-    private static RateLimitPartition<string> PerMinute(string partition) =>
-        RateLimitPartition.GetFixedWindowLimiter(partition,
-            _ => new FixedWindowRateLimiterOptions { PermitLimit = CallsPerMinute, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 });
+    private static RateLimitPartition<string> PerMinute(ILimitStore? store, string partition) =>
+        SharedLimits.FixedWindow(store, partition, CallsPerMinute, TimeSpan.FromMinutes(1));
 
     public static WebApplication MapReviewApi(this WebApplication app)
     {
