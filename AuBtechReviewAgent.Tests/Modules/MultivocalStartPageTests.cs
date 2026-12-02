@@ -24,11 +24,31 @@ public class MultivocalStartPageTests
     }
 
     [Fact]
-    public void TheProtocolPreviewNamesTheScreeningModelsTheStoredProtocolNames()
+    public void TheProtocolPreviewIsWrittenAsTheStoredProtocolIs()
     {
         string? source = StartSource();
         if (source == null) return;
-        Assert.Contains("screeningModel: Planner.ScreeningModel, secondScreenerModel: Planner.SecondScreenerModel", source);
+        // The planner writes both, so the preview has the seed step and the screening models the stored protocol has.
+        Assert.Contains("Planner.Protocol(plan, Guid.Empty, DateTime.UtcNow)", source);
+    }
+
+    [Fact]
+    public async Task ThePlannersProtocolIsTheStoredProtocol()
+    {
+        string root = Path.Join(Path.GetTempPath(), "mlr-protocol-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            var store = new RunStore(root);
+            var planner = new MultivocalPlanner(store) { SeedStudies = 3, SeedChainingPerDirection = 2, ScreeningModel = "fast", SecondScreenerModel = "other" };
+            var plan = MultivocalPlan.Example();
+            var (runId, _) = await planner.CreateAsync(plan);
+            string stored = await File.ReadAllTextAsync(Path.Join(store.FolderOf(runId), RunStore.ProtocolFile));
+            // The protocol gives the minute it was written, so the same minute writes the same text.
+            var created = DateTime.ParseExact(System.Text.RegularExpressions.Regex.Match(stored, @"Written: (\d{4}-\d{2}-\d{2} \d{2}:\d{2}) UTC").Groups[1].Value,
+                "yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.AssumeUniversal | System.Globalization.DateTimeStyles.AdjustToUniversal);
+            Assert.Equal(stored, planner.Protocol(plan, runId, created));
+        }
+        finally { TestFolders.TryDelete(root); }
     }
 
     [Fact]

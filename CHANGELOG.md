@@ -217,6 +217,7 @@ The Decision log on a systematic paper now downloads the run's full ledger as JS
 - Fixed a bug where a number with a thousands separator, such as "1,234 records", did not match the run's count of 1234. The self-check called it a fault, and a writing step could send a right abstract back.
 - Fixed a bug where a call to the MCP address with no content type, an unknown charset or wrong parameters made the server answer with an error 500. It now answers 415 or 400 with a plain problem answer.
 - Fixed a bug where the API answered a wrong method, an unknown address or a body that was not JSON with an empty body. Every such error now has a problem answer like the others.
+- Fixed a bug where the protocol preview on the multivocal planning page left out the seed step that the stored protocol describes.
 - Fixed a bug where a source's answer could put a link that is not a web address, such as "javascript:", into a paper's record. Only http and https links are kept.
 - Fixed a bug where one field of the wrong type in an answer from OpenAlex, Crossref, Semantic Scholar, IEEE Xplore or Scopus lost every record of that answer. The field is now read as missing.
 - Fixed a bug where an arXiv answer with a document type declaration was read with its entities. Such an answer is now refused.
