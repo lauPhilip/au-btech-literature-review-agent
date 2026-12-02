@@ -154,7 +154,7 @@ public static partial class ReviewWriter
             {{PromptSafety.Wrap(themeEvidence, $"the evidence of the {ss} in this theme: codes, verified findings and excerpts")}}{{EarlierThemesBlock(evidence, theme, profile)}}
 
             REQUIREMENTS:
-            1. Write about {{paragraphs}} paragraph{{(paragraphs == 1 ? "" : "s")}} of synthesis, not a list of summaries: group {{ss}} that report the same thing, compare and contrast them, and name agreements, tensions and gaps within the theme. Separate paragraphs with a blank line.
+            1. Write about {{paragraphs}} paragraph{{(paragraphs == 1 ? "" : "s")}} of synthesis, not a list of summaries: group {{ss}} that report the same thing, compare and contrast them, and name agreements, tensions and gaps within the theme. Separate paragraphs with a blank line. {{AcrossStudiesRule(profile)}}
             2. {{WhichSourcesRule(profile, theme.Sources)}}
             3. Every sentence that states a finding, comparison or claim from the literature ends with an inline marker like [3] or [2, 5]. Attribute to a {{s}} only what its findings or excerpts above actually say; prefer the verified findings. Do not invent numbers, statistics or venue names. {{VerifiedFigureRule(profile)}}
             4. "heading" is a short subsection title for the theme (at most 10 words, no numbering).
@@ -169,6 +169,7 @@ public static partial class ReviewWriter
 
         string text;
         string heading;
+        var walksThrough = SendBackOnce(t => AcrossStudiesProblem(t, profile));
         try
         {
             using (LlmStage.Begin("theme-sections"))
@@ -187,9 +188,13 @@ public static partial class ReviewWriter
                     // Issue #746: soft, sharing the budget above, so a subsection is never lost to wording.
                     (a => NumeralOpeningProblem(a.Text, "the subsection") ?? EmptyReportedProblem(a.Text, "the subsection"), "a sentence that opens on a numeral or only says something is reported"),
                     (a => OtherThemeCaseProblem(a.Text, evidence.Themes.Where(t => t.Id != theme.Id).Select(t => t.Name)), "another theme named with its capitals"),
-                    (a => OwnReadingCitedProblem(a.Text, "the subsection"), "the review's own reading cited to one study")),
+                    (a => OwnReadingCitedProblem(a.Text, "the subsection"), "the review's own reading cited to one study"),
+                    // Issue #846: sent back once; a theme that still lists is kept, and the note below says so.
+                    (a => walksThrough(a.Text), "a walk through the studies one at a time")),
                     repairAttempts: 3);
                 text = MethodsSectionWriter.StripMarkdownEmphasis(answer.Text!.Trim());
+                if (AcrossStudiesProblem(text, profile) is { } stillLists)
+                    Note($"The subsection was kept although it still walks through the {ss} one at a time: {stillLists}");
                 // A source left out of the theme is on file with its reason, and no fill pass puts it back (issue #675).
                 if (answer.LeftOut is { Count: > 0 } left)
                     coverage.LeftOut = left.Select(l => new UncodedStudy(l.Ref, l.Reason!.Trim())).ToList();
