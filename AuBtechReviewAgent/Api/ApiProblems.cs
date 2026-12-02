@@ -9,6 +9,9 @@ public static class ApiProblems
     public static ApiProblem MissingKey() => new(401, "Your own Mistral key is missing",
         "Send your own Mistral API key in the X-Mistral-Key header. The API never uses the server's key, and it does not keep yours.");
 
+    public static ApiProblem KeyRefused() => new(401, "The Mistral key was refused",
+        "Mistral did not accept the key in X-Mistral-Key. Check the key in your Mistral account. No review was started, and no place in the line was taken.");
+
     public static ApiProblem NoMistral() => new(503, "The API needs Mistral",
         "This server runs its own model, so a review through the API could not use your key. Start the review on the website instead.");
 
