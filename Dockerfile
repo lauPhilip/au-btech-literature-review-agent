@@ -8,7 +8,7 @@
 
 # Base images are pinned by digest (OpenSSF Scorecard); Dependabot proposes new digests weekly. The digests are the
 # multi-architecture 10.0 manifests from Microsoft's image-info in github.com/dotnet/versions (build-info/docker).
-FROM mcr.microsoft.com/dotnet/sdk:10.0@sha256:046c6df62a10abcd536338aeefa0aba0faa63d028f35250e50ef62feb2a034db AS build
+FROM mcr.microsoft.com/dotnet/sdk:11.0@sha256:df45bb838cf806ad4436aac1bf2246187824dd6b87c7c6d08b35238a33a57112 AS build
 ARG APP_VERSION=0.0.0-local
 WORKDIR /src
 # The lock file names the exact package versions; --locked-mode fails the build if the project and the file disagree.
