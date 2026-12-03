@@ -1,0 +1,51 @@
+{
+  "name": "@traceableai/client",
+  "version": "0.0.0-local",
+  "description": "A server-side client for the TraceableAI API (/api/v1): start a systematic literature review with your own Mistral key, follow it, and read the report, the evidence and the citation checks. Never use it in a browser.",
+  "license": "Apache-2.0",
+  "author": "Philip Lau",
+  "homepage": "https://au-btech-literature-review-agent.dk/docs/api",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/lauPhilip/au-btech-literature-review-agent.git",
+    "directory": "clients/typescript"
+  },
+  "keywords": [
+    "traceableai",
+    "literature-review",
+    "prisma",
+    "api-client"
+  ],
+  "type": "module",
+  "main": "./bin/index.js",
+  "types": "./bin/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./bin/index.d.ts",
+      "default": "./bin/index.js"
+    }
+  },
+  "files": [
+    "bin/index.js",
+    "bin/index.d.ts",
+    "bin/schema.d.ts"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "scripts": {
+    "generate": "openapi-typescript ../openapi/v1.json -o src/schema.d.ts",
+    "typecheck": "tsc src/index.ts --noEmit --strict --target es2022 --module nodenext --moduleResolution nodenext --skipLibCheck",
+    "build": "tsc src/index.ts --outDir bin --declaration --strict --target es2022 --module nodenext --moduleResolution nodenext --skipLibCheck && node -e \"import('node:fs').then(fs => fs.copyFileSync('src/schema.d.ts', 'bin/schema.d.ts'))\"",
+    "test": "npm run build && node --test test/client.test.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "20.19.43",
+    "openapi-typescript": "7.13.0",
+    "typescript": "5.9.3"
+  }
+}
