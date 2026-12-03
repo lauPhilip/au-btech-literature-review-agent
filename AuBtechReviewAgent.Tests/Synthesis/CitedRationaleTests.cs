@@ -47,6 +47,24 @@ public class CitedRationaleTests : IDisposable
     }
 
     [Fact]
+    public void AnUncitedSentenceThatTheNextCitedSentencePointsBackToIsKeptWithIt()
+    {
+        // Issue #961 (run b0ead76c): the rationale opened "They solve this problem ... [1]." once the sentences before it were left out.
+        const string lead = "Damaged robots must diagnose their own faults while they act.";
+        const string pointing = "They solve this problem with Monte Carlo tree search [1].";
+        string rationale = $"{General} {lead} {pointing} Agents keep a running summary [2].";
+
+        string kept = ReviewWriter.CitedSentencesOnly(rationale, out var log);
+
+        Assert.Equal($"{lead} {pointing} Agents keep a running summary [2].", kept);
+        Assert.Null(ReviewWriter.RationaleOpeningProblem(kept));
+        Assert.Contains($"Left out in code, because it carries no citation: \"{General}\"", log!.Note);
+        Assert.Contains($"Kept without a citation, because the cited sentence after it points back to it: \"{lead}\"", log.Note);
+        Assert.NotNull(ReviewWriter.RationaleOpeningProblem(pointing));
+        Assert.NotNull(ReviewWriter.RationaleOpeningProblem("This problem is hard [1]."));
+    }
+
+    [Fact]
     public void ARationaleThatIsCitedThroughoutIsLeftAlone()
     {
         const string rationale = "Agents keep a running summary [1]. Retrieval brings in only what is needed [2].";

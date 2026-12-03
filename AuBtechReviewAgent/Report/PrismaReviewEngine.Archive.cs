@@ -217,13 +217,14 @@ public partial class PrismaReviewEngine
     }
 
     /// <summary>
-    /// The Conclusion: the answer to each research question ("RQ1. question" then its answer), then the conclusion text.
-    /// Null when the run wrote no conclusion.
+    /// The Conclusion: the conclusion text, which answers the research questions in turn as prose (issue #968). A run made
+    /// before #968, or whose closing could not be written, prints the answer to each research question first ("RQ1.
+    /// question" then its answer). Null when the run wrote no conclusion.
     /// </summary>
     private PaperSection? ConclusionSection(PrismaReport report, CertaintyFile? certainty = null)
     {
         if (string.IsNullOrWhiteSpace(report.ConclusionItem)) return null;
-        if (report.ResearchAnswers is not { Count: > 0 } answers) return new PaperSection("Conclusion", report.ConclusionItem);
+        if (report.ConclusionAnswersQuestions || report.ResearchAnswers is not { Count: > 0 } answers) return new PaperSection("Conclusion", report.ConclusionItem);
         var latex = new StringBuilder();
         foreach (var a in answers)
         {

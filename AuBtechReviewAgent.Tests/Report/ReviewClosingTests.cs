@@ -204,16 +204,19 @@ public class ReviewClosingTests : IDisposable
         Assert.Contains("\"researchAnswer1\"", audit);
         Assert.Contains("\"researchAnswer2\"", audit);
 
-        // main.tex lists the questions in the method and answers them at the start of the Conclusion.
+        // main.tex lists the questions in the method, and the Conclusion answers them as prose (issue #968): no list of
+        // the questions with their answers comes before it; the answers stay in the report as its material.
+        Assert.True(report.ConclusionAnswersQuestions);
         using var archive = new ZipArchive(new MemoryStream(engine.GenerateWorkspaceArchiveFromDisk(runId)));
         using var reader = new StreamReader(archive.GetEntry("main.tex")!.Open());
         string tex = reader.ReadToEnd();
         Assert.Contains(@"\subsection{Research Questions}", tex);
         Assert.Contains(@"\textbf{RQ2.} How are agent actions audited?", tex);
         int conclusion = tex.IndexOf(@"\section{Conclusion}", StringComparison.Ordinal);
-        int firstAnswer = tex.IndexOf(@"\textbf{RQ1. How do agent loops recover from faults?}", StringComparison.Ordinal);
         int conclusionText = tex.IndexOf("Together, the themes suggest that safe agent loops need both recovery and oversight", StringComparison.Ordinal);
-        Assert.True(conclusion >= 0 && conclusion < firstAnswer && firstAnswer < conclusionText);
+        Assert.True(conclusion >= 0 && conclusion < conclusionText);
+        Assert.DoesNotContain(@"\textbf{RQ1. How do agent loops recover from faults?}", tex);
+        Assert.DoesNotContain("Supervisor checks let agent loops recover from faults", tex[conclusion..]);
     }
 
     [Fact]

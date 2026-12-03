@@ -36,6 +36,9 @@ public class PrismaReport
     // paragraph above still holds. Empty for runs made before #850 and for a review that writes one paragraph.
     public List<ReviewWriter.FuturePoint> FutureResearchPoints { get; set; } = new();
     public string ConclusionItem { get; set; } = "";
+    // Issue #968: the conclusion answers the research questions in turn as prose, so the paper prints no list of the
+    // answers before it. False for runs made before #968 and when the closing could not be written: those print the list.
+    public bool ConclusionAnswersQuestions { get; set; }
 
     // The reviewer's research questions with the answer to each, in order (empty when the run had none); every answer
     // is checked against its sources like the conclusion.
