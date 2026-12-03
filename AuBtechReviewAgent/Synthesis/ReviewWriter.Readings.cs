@@ -17,7 +17,10 @@ public static partial class ReviewWriter
 {
     /// <summary>The prompt rule that a result is reported with its verified figures.</summary>
     public static string VerifiedFigureRule(WritingProfile profile) =>
-        $"When a {profile.Source}'s verified finding gives figures (a percentage, an effect size, a fold change), report the result with those figures, as the finding states them; never write \"measurable gains\", \"significant improvements\" or the like in their place.";
+        $"When a {profile.Source}'s verified finding gives figures (a percentage, an effect size, a fold change), report the result with those figures, as the finding states them; never write \"measurable gains\", \"significant improvements\" or the like in their place. " +
+        // Issue #946: "high unsafe behavior rates [5]" carried the paper's main contrast with no figure behind it.
+        $"A comparative such as \"high\", \"higher\" or \"lower\" (\"high error rates\") needs that figure too; when no verified finding gives one, say what the {profile.Source} measured instead of calling it high or low. " +
+        "Never write a sentence that only says who reported what (\"X is reported by [5], and Y by [3]\"): say what was found.";
 
     /// <summary>The discussion prompt's rule against retelling the results and reading agreement into them.</summary>
     public static string ReadingNotRetellingRule(WritingProfile profile) =>
