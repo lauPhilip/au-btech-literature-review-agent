@@ -45,9 +45,9 @@ public static partial class LlmJson
     private static string JsonProblem(Exception ex) => $"The answer was not valid JSON ({ex.Message.Split('.')[0]}).";
 
     /// <summary>The validator's problem ("" when there is none); a validator that throws on the answer is a send-back, logged.</summary>
-    private static string Check<T>(Func<T, string?> validate, T value)
+    private static string Check<T>(TryValidator<T> validate, T value, bool lastTry)
     {
-        try { return validate(value) ?? ""; }
+        try { return validate(value, lastTry) ?? ""; }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             AppLog.For(typeof(LlmJson).FullName!).LogWarning(ex, "The validator for {Type} failed on the model's answer; sent back to the model.", typeof(T).Name);

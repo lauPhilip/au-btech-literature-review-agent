@@ -111,6 +111,6 @@ public static partial class ReviewWriter
     /// figure problem does so at most <see cref="FigureSendBacks"/> times, each written to <paramref name="note"/>, and an
     /// answer whose figure problem is left after that is kept, with a note that says so.
     /// </summary>
-    public static Func<T, string?> WithFigureGuard<T>(Func<T, string?> hard, Func<T, string?> figures, string step, Action<string>? note) =>
+    public static TryValidator<T> WithFigureGuard<T>(Func<T, string?> hard, Func<T, string?> figures, string step, Action<string>? note) =>
         WithSoftGuard(hard, figures, step, "a repeated result figure", note, FigureSendBacks);
 }

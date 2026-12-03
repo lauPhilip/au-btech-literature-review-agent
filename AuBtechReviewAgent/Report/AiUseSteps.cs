@@ -90,8 +90,9 @@ public static class AiUseSteps
             string models = group.Key.Models.Length == 0 ? "A model that was not named" : group.Key.Models;
             string when = group.Key.First == default ? "" : group.Key.First == group.Key.Last ? $" on {group.Key.First.ToString("d MMMM yyyy", inv)}"
                 : $" from {group.Key.First.ToString("d MMMM yyyy", inv)} to {group.Key.Last.ToString("d MMMM yyyy", inv)}";
+            string verb = group.First().Models.Count > 1 ? "were" : "was";
             var parts = group.Select(st => $"{st.Name} ({st.Calls} {(st.Calls == 1 ? "call" : "calls")})");
-            sb.Append(inv, $"{models} was used{when} for {JoinList(parts.ToList())}. ");
+            sb.Append(inv, $"{models} {verb} used{when} for {JoinList(parts.ToList())}. ");
         }
         return sb.ToString();
     }

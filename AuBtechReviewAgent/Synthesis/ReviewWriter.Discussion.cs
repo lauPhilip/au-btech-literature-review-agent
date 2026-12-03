@@ -54,7 +54,7 @@ public static partial class ReviewWriter
             return problem;
         }
         var causeFromSurveys = SendBackOnce(t => DesignClaimProblem(t, evidence.CannotShowCause, "the discussion"));
-        var uncitedFinding = SendBackOnce(t => UncitedAttribution(t, evidence.BaseFacts));
+        var uncitedFinding = SendBackOnce(t => UncitedAttribution(t ?? "", evidence.BaseFacts));
         string prompt = $$"""
             You are writing {{profile.DiscussionSection}} of {{profile.Review}} whose results are reported theme by theme below.
 
