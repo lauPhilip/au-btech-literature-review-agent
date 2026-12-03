@@ -28,7 +28,7 @@ Version 0.8.0 is in [docs/changelog-0.8.md](docs/changelog-0.8.md), version 0.7.
 
 ### 🌟 Patch highlights
 
-The conclusion of a systematic review is now one or two paragraphs of prose. It answers the questions in turn, with no headings, and says nothing the results and discussion did not already say. The language edit can no longer leave the rationale opening on "They" after it splits a cited sentence. Small wording slips in the methods and the certainty text are fixed. The paper page shows each download once, and it now has the section on what the review did not assess and the AMSTAR 2 table. A new run can word its conclusion, rationale and abstract differently from 0.9.1. The Docker image moves to a new name at the next release.
+The conclusion of a systematic review is now one or two paragraphs of prose. It answers the questions in turn, with no headings, and says nothing the results and discussion did not already say. The language edit can no longer leave the rationale opening on "They" after it splits a cited sentence. Small wording slips in the methods and the certainty text are fixed. The paper page shows each download once, and it now has the section on what the review did not assess and the AMSTAR 2 table. Screening now asks first whether a record is about the subject of the research questions, so a paper that only shares a word with the criteria is left out. A synthesis that rests on one study now says so, keeps to one theme, and no longer calls that study's result essential or true of the field. A new run can screen, theme and word its text differently from 0.9.1. The Docker image moves to a new name at the next release.
 
 ### 🔬 Systematic review
 
@@ -38,6 +38,23 @@ The conclusion of a systematic review is now one or two paragraphs of prose. It 
 
 - **Conclusion shape**: list of questions and answers, then prose ⇒ one or two paragraphs of prose
 - A conclusion is sent back when it has a question label, a list, a heading, a new reference or a new idea.
+
+#### Screening
+
+> A review of agentic AI frameworks let in a paper on testing computer chips, because both used the word "framework".
+
+- **Screening prompt**: screening-v8 ⇒ screening-v9
+- The screener first says what a record is about and whether that is the subject of the questions. A record off the subject is left out as off-topic, in code, and both answers are kept in the ledger (#962).
+
+#### One-study syntheses
+
+> In a pilot run, the whole synthesis rested on one simulation study, and the text claimed more than that study could carry.
+
+- **Themes from one coded study**: two or more ⇒ exactly one (codebook prompt thematic-codebook-v2)
+- An answer or conclusion that rests on one study names it and its setting, and is sent back when it speaks for the whole field (#962).
+- With one study, the discussion is sent back for words like "essential", "demonstrates" or an untested "significantly"; an uncited sentence that keeps them is dropped (#967).
+- **Concept-map boxes**: any length ⇒ at most eight words, with no claim words (#967)
+- A theme sentence that repeats another theme's sentence nearly word for word, and cites nothing new, is left out with a note (#967).
 
 #### Language edit
 
