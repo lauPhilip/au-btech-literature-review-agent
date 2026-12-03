@@ -23,39 +23,14 @@ Version 0.8.0 is in [docs/changelog-0.8.md](docs/changelog-0.8.md), version 0.7.
 
 ## [Unreleased]
 
-> **Dev note:** This patch opens TraceableAI to other websites. A site can now show a review form in a frame, or call the API from its own server with a ready-made package. Every review still runs on the visitor's own Mistral key, so nothing here costs the university a thing.
+## [0.9.0] - 2026-12-03
+
+> **Dev note:** This patch is about a paper that judges itself the way a journal reviewer would. It now checks itself against AMSTAR 2 and ROBIS, says how it made its synthesis, and sets its findings against earlier reviews. Behind the scenes, two copies of the site can share one waiting line, and other sites and assistants can use the API and MCP more safely. Other sites can also frame a small review form, or call the API from their own server with a ready-made package.
 > — The TraceableAI team
 
 ### 🌟 Patch highlights
 
-Other sites can now show a small review form at `/embed/review` in a frame. It stays hidden until the site's owner lists the sites that may frame it. A site's server can also call the API through a package for Node or for .NET, with a sample backend for each. Reviews run as before, so a new run gives the same result as 0.9.0.
-
-### 🌐 Site
-
-#### Review widget
-
-> A site that wants to offer reviews should not have to build its own form, and must never see its visitor's key.
-
-- **Widget for other sites**: none ⇒ a form, the step of seven and a link to the finished review at `/embed/review`, on the visitor's own key (#843, #928).
-- **Who may frame it**: no site ⇒ only the sites listed in `Embed:AllowedOrigins`. With the list empty the widget answers 404, and every other page still refuses any frame.
-- The widget sets no cookie and keeps the key out of the address and out of browser storage.
-
-#### Client packages
-
-> A site's backend should call the API in a few lines, and a browser should never hold a key.
-
-- **Client packages**: none ⇒ `@traceableai/client` for Node and `TraceableAI.Client` for .NET, with start, poll, report, evidence, citations, plan, files and cancel (#836, #924).
-- Both refuse to run in a browser and say why. A test fails when the API's description changes and the clients do not.
-- Publishing them on a release is off until the owner sets up npm and NuGet (#920).
-
-## [0.9.0] - 2026-12-02
-
-> **Dev note:** This patch is about a paper that judges itself the way a journal reviewer would. It now checks itself against AMSTAR 2 and ROBIS, says how it made its synthesis, and sets its findings against earlier reviews. Behind the scenes, two copies of the site can share one waiting line, and other sites and assistants can use the API and MCP more safely.
-> — The TraceableAI team
-
-### 🌟 Patch highlights
-
-The paper now ends with a table that rates the review against AMSTAR 2's 16 items, with a short reason for each, and sums up the four ROBIS domains. The limitations now name the review's weak points plainly. The methods name the nine SWiM items and what the synthesis did for each. When a run includes reviews of other studies, the discussion says where the findings agree or differ with them. Future research is now one to four points, each naming who or where and what should be measured. The self-check has one new check, so it has thirteen. A new run can differ from 0.8.0: the discussion, the limitations and future research can read differently, and main.tex has two more tables in its appendix. The report page now shows the SWiM text too, and an assistant on MCP can read a finished review as resources.
+The paper now ends with a table that rates the review against AMSTAR 2's 16 items, with a short reason for each, and sums up the four ROBIS domains. The limitations now name the review's weak points plainly. The methods name the nine SWiM items and what the synthesis did for each. When a run includes reviews of other studies, the discussion says where the findings agree or differ with them. Future research is now one to four points, each naming who or where and what should be measured. The self-check has one new check, so it has thirteen. A new run can differ from 0.8.0: the discussion, the limitations and future research can read differently, and main.tex has two more tables in its appendix. The report page now shows the SWiM text too, and an assistant on MCP can read a finished review as resources. Other sites can show a review form at `/embed/review` in a frame, once the site's owner lists them, and their servers can call the API through a package for Node or for .NET.
 
 ### 🔬 Systematic review
 
@@ -102,6 +77,22 @@ The paper now ends with a table that rates the review against AMSTAR 2's 16 item
 - **Self-check**: twelve checks ⇒ thirteen. The new note, "Earlier reviews", appears when the run found reviews among its studies and the discussion cites none of them (#850).
 
 ### 🌐 Site
+
+#### Review widget
+
+> A site that wants to offer reviews should not have to build its own form, and must never see its visitor's key.
+
+- **Widget for other sites**: none ⇒ a form, the step of seven and a link to the finished review at `/embed/review`, on the visitor's own key (#843, #928).
+- **Who may frame it**: no site ⇒ only the sites listed in `Embed:AllowedOrigins`. With the list empty the widget answers 404, and every other page still refuses any frame.
+- The widget sets no cookie and keeps the key out of the address and out of browser storage.
+
+#### Client packages
+
+> A site's backend should call the API in a few lines, and a browser should never hold a key.
+
+- **Client packages**: none ⇒ `@traceableai/client` for Node and `TraceableAI.Client` for .NET, with start, poll, report, evidence, citations, plan, files and cancel (#836, #924).
+- Both refuse to run in a browser and say why. A test fails when the API's description changes and the clients do not.
+- Publishing them on a release is off until the owner sets up npm and NuGet (#920).
 
 #### API and MCP
 
