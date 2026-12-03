@@ -28,10 +28,20 @@ Version 0.8.0 is in [docs/changelog-0.8.md](docs/changelog-0.8.md), version 0.7.
 
 ### 🌟 Patch highlights
 
-Nothing changes for a review. The Docker image builds again, and a pull request now builds it too, so a broken image shows up before a release.
+Nothing changes for a review. The Docker image builds again, and a pull request now builds it too, so a broken image shows up before a release. A review started in the review widget can now be stopped from the widget, and the link to it lets the visitor change it on the site.
+
+### 🌐 Site
+
+#### Review widget
+
+> A visitor who started a review in the widget could read it on the site but not stop it, delete it or edit its text.
+
+- **Link to the review**: the run's address only ⇒ the address with the edit key after `#`, which the browser never sends to the server and the site moves into its own storage at once (#925)
+- **Stop button**: none ⇒ the run page's cancel card, shown while the review waits or runs (#925)
 
 ### 🐛 Bug fixes
 
+- Fixed a bug where a visitor who started a review in the widget could not stop, delete or edit it on the website, because the key was kept only in the frame (#925).
 - Fixed a bug where the Docker image for v0.8.0 and v0.9.0 was never published, because the image restored its packages before the rest of the app was copied in.
 
 ## [0.9.0] - 2026-12-03

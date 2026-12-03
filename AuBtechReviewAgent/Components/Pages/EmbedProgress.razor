@@ -40,11 +40,11 @@
 
 @if (done)
 {
-    <p class="mt-4"><a id="e-open" href="/review/@RunId" target="_blank" rel="noopener" class="ui-btn-primary min-h-[44px]">Open the finished review<span class="sr-only"> (opens in a new tab)</span></a></p>
+    <p class="mt-4"><a id="e-open" href="@ReviewLink" target="_blank" rel="noopener" class="ui-btn-primary min-h-[44px]">Open the finished review<span class="sr-only"> (opens in a new tab)</span></a></p>
 }
 else if (stopped)
 {
-    <p class="mt-4 text-sm text-not-supported">The review stopped before it was finished. <a href="/review/@RunId" target="_blank" rel="noopener" class="font-semibold underline">See what happened<span class="sr-only"> (opens in a new tab)</span></a></p>
+    <p class="mt-4 text-sm text-not-supported">The review stopped before it was finished. <a id="e-stopped" href="@ReviewLink" target="_blank" rel="noopener" class="font-semibold underline">See what happened<span class="sr-only"> (opens in a new tab)</span></a></p>
 }
 
 @if (!string.IsNullOrEmpty(EditKey))
@@ -52,7 +52,7 @@ else if (stopped)
     <div class="mt-4 border border-line-field bg-active p-3 text-sm text-ink">
         <p class="font-semibold">Your edit key</p>
         <p class="mt-1"><code id="e-editkey" class="break-all font-mono text-xs">@EditKey</code></p>
-        <p class="mt-1 text-xs text-muted">Keep it somewhere safe. It is shown only now, and it is the only way to stop or change this review later.</p>
+        <p class="mt-1 text-xs text-muted">Keep it somewhere safe. It is shown only now, and it is the only way to stop or change this review later. The link to the review takes it along, so the tab it opens can change the review too.</p>
     </div>
 }
 
@@ -62,4 +62,8 @@ else if (stopped)
     [Parameter] public Guid RunId { get; set; }
     [Parameter] public string? EditKey { get; set; }
     [Parameter] public string? Objective { get; set; }
+
+    // The edit key rides after # (issue #925): a browser never sends that part to a server, and review-output.js moves it
+    // into the new tab's storage and out of the address before the live connection starts.
+    private string ReviewLink => string.IsNullOrEmpty(EditKey) ? $"/review/{RunId}" : $"/review/{RunId}#edit-key={Uri.EscapeDataString(EditKey)}";
 }

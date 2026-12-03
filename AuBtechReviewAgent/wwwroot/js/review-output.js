@@ -69,13 +69,16 @@ window.traceableReview = {
     // Edit keys: the browser that started a run keeps its key here, and only that browser can change the run
     // (delete it, submit its screening review, check a citation again). The key is never shown on the page.
     // Keys older than 30 days are dropped; runs are deleted long before that.
+    // A run id can come from the address (the widget's link, #925), so it must be a GUID and is kept through a Map, never as a
+    // property name of a plain object.
     saveEditKey: function (runId, key) {
+        if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(runId)) return false;
         try {
-            const all = JSON.parse(window.localStorage.getItem('traceable-edit-keys') || '{}');
             const cutoff = Date.now() - 30 * 24 * 3600 * 1000;
-            for (const id of Object.keys(all)) if (!all[id] || all[id].t < cutoff) delete all[id];
-            all[runId] = { k: key, t: Date.now() };
-            window.localStorage.setItem('traceable-edit-keys', JSON.stringify(all));
+            const kept = new Map(Object.entries(JSON.parse(window.localStorage.getItem('traceable-edit-keys') || '{}'))
+                .filter(([, entry]) => entry && entry.t >= cutoff));
+            kept.set(runId, { k: key, t: Date.now() });
+            window.localStorage.setItem('traceable-edit-keys', JSON.stringify(Object.fromEntries(kept)));
             return true;
         } catch { return false; }
     },
@@ -121,6 +124,17 @@ window.traceableReview = {
         return true;
     }
 };
+
+// The review widget's link to a run carries its edit key as /review/{id}#edit-key=... (issue #925). A browser never sends
+// the part after # to a server. This runs before blazor.web.js (App.razor), so the key is kept in this browser's storage
+// and taken out of the address before the live connection starts, and the address in the history no longer holds it.
+(function () {
+    if (window.location.hash.indexOf('#edit-key=') !== 0) return;
+    const match = /^#edit-key=([A-Za-z0-9_-]{20,128})$/.exec(window.location.hash);
+    const page = /^\/review\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/?$/i.exec(window.location.pathname);
+    if (match && page) window.traceableReview.saveEditKey(page[1].toLowerCase(), match[1]);
+    try { history.replaceState(history.state, '', window.location.pathname + window.location.search); } catch { /* the key stays in the address */ }
+})();
 
 // "Skip to content": move focus to the page's main region. Handled here because the page has <base href="/">,
 // so a plain href="#main" would navigate to the home page instead of jumping within this one.
