@@ -10,7 +10,7 @@ namespace AuBtechReviewAgent;
 public sealed record WritingProfile
 {
     /// <summary>The systematic review's words.</summary>
-    public static readonly WritingProfile Systematic = new() { EpicotPoints = true };
+    public static readonly WritingProfile Systematic = new() { EpicotPoints = true, ConclusionAnswersQuestions = true };
 
     /// <summary>The review, with its article, e.g. "a systematic literature review".</summary>
     public string Review { get; init; } = "a systematic literature review";
