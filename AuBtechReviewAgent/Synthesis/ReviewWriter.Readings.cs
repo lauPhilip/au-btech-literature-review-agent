@@ -17,7 +17,10 @@ public static partial class ReviewWriter
 {
     /// <summary>The prompt rule that a result is reported with its verified figures.</summary>
     public static string VerifiedFigureRule(WritingProfile profile) =>
-        $"When a {profile.Source}'s verified finding gives figures (a percentage, an effect size, a fold change), report the result with those figures, as the finding states them; never write \"measurable gains\", \"significant improvements\" or the like in their place.";
+        $"When a {profile.Source}'s verified finding gives figures (a percentage, an effect size, a fold change), report the result with those figures, as the finding states them; never write \"measurable gains\", \"significant improvements\" or the like in their place. " +
+        // Issue #946: "high unsafe behavior rates [5]" carried the paper's main contrast with no figure behind it.
+        $"A comparative such as \"high\", \"higher\" or \"lower\" (\"high error rates\") needs that figure too; when no verified finding gives one, say what the {profile.Source} measured instead of calling it high or low. " +
+        "Never write a sentence that only says who reported what (\"X is reported by [5], and Y by [3]\"): say what was found.";
 
     /// <summary>The discussion prompt's rule against retelling the results and reading agreement into them.</summary>
     public static string ReadingNotRetellingRule(WritingProfile profile) =>
@@ -25,10 +28,15 @@ public static partial class ReviewWriter
         $"Claim that {profile.Sources} agree, converge or are consistent only when they measure the same outcome; results that measure different things in different settings neither agree nor conflict, so say what each measured instead. " +
         ProcessFactsRule(profile);
 
-    // A result word with a vague size and no figure ("measurable gains", "significant improvements").
+    // A result word with a vague size and no figure ("measurable gains", "significant improvements"), or a comparative
+    // on a measure ("high unsafe behavior rates", "lower latency", "coverage was higher"; issue #946).
     private static readonly Regex VagueResult = new(
-        @"\b(?:measurable|significant|substantial|considerable|notable|marked|meaningful|clear|large|strong)\s+(?:gains?|improvements?|reductions?|increases?|benefits?|effects?|savings?|speed-?ups?)\b",
+        @"\b(?:measurable|significant|substantial|considerable|notable|marked|meaningful|clear|large|strong)\s+(?:gains?|improvements?|reductions?|increases?|benefits?|effects?|savings?|speed-?ups?)\b" +
+        @"|\b(?:high|higher|low|lower|greater|better|worse|improved|reduced|increased|decreased)\s+(?:[\p{L}-]+\s+){0,2}?" + Measure +
+        @"|" + Measure + @"\s+(?:is|are|was|were|remains?|remained)\s+(?:\p{L}+\s+)?(?:high|higher|low|lower|better|worse)\b",
         RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+    private const string Measure = @"(?:rates?|accuracy|scores?|coverage|performance|reliability|latency|costs?|precision|recall|throughput|errors?)\b";
 
     // A figure as a result gives it: a number with a percent sign, percentage points, a fold change or a multiplier.
     private static readonly Regex QuotedFigure = new(
@@ -41,14 +49,39 @@ public static partial class ReviewWriter
     /// </summary>
     public static string? UnquantifiedFindingProblem(string text, ReviewEvidence evidence)
     {
+        var givenFor = new HashSet<int>();
         foreach (var sentence in CitationSupportChecker.SplitSentences(text ?? ""))
         {
-            if (!VagueResult.IsMatch(sentence) || QuotedFigure.IsMatch(Regex.Replace(sentence, @"\[[^\]]*\]", ""))) continue;
-            foreach (int reference in ThematicSynthesis.CitedIn(sentence))
+            foreach (var (reference, part) in CitedSegments(sentence))
+            {
+                if (givenFor.Contains(reference) || !VagueResult.IsMatch(part) || QuotedFigure.IsMatch(part)) continue;
                 if (evidence.Source(reference)?.Findings.FirstOrDefault(f => QuotedFigure.IsMatch(f.Quote)) is { } finding)
                     return $"\"{sentence.Trim()}\" reports a result of [{reference}] without its figures, though its verified finding gives them: \"{finding.Value}\" (quote: \"{finding.Quote}\"). Give the figures as the finding states them.";
+            }
+            // A source whose figure the text has already given may be referred to by its size afterwards.
+            if (QuotedFigure.IsMatch(Regex.Replace(sentence, @"\[[^\]]*\]", ""))) givenFor.UnionWith(ThematicSynthesis.CitedIn(sentence));
         }
         return null;
+    }
+
+    /// <summary>
+    /// Each source a sentence cites, with the text its marker is attached to, markers left out (issue #946): the text
+    /// since the previous marker, or, for a marker that opens its clause ("[4] finds X"), the text up to the next one.
+    /// With one marker that is the whole sentence, so "high accuracy [2] with high error rates [5]" judges [5] on its own part.
+    /// </summary>
+    private static IEnumerable<(int Reference, string Part)> CitedSegments(string sentence)
+    {
+        var markers = Regex.Matches(sentence, @"\[[^\]]*\]").Where(m => CitationSupportChecker.ReferencesIn(m.Value).Count > 0).ToList();
+        for (int i = 0; i < markers.Count; i++)
+        {
+            int from = i == 0 ? 0 : markers[i - 1].Index + markers[i - 1].Length;
+            string before = sentence[from..markers[i].Index];
+            int end = markers[i].Index + markers[i].Length;
+            string part = markers.Count == 1 ? sentence
+                : Regex.IsMatch(before, @"\p{L}") ? before : sentence[end..(i + 1 < markers.Count ? markers[i + 1].Index : sentence.Length)];
+            part = Regex.Replace(part, @"\[[^\]]*\]", "");
+            foreach (int r in CitationSupportChecker.ReferencesIn(markers[i].Value)) yield return (r, part);
+        }
     }
 
     // A claim that results agree, converge or are consistent.
