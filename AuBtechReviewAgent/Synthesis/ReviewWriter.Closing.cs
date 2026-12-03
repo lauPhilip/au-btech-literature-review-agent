@@ -115,10 +115,21 @@ public static partial class ReviewWriter
             ClosingAnswer answer;
             // Issue #802: a sentence that only restates what the review read is dropped in code before the checks, not sent back.
             var dropped = new Dictionary<ClosingAnswer, List<string>>();
+            // Issue #947: a drop that leaves the next sentence opening on "These" or "Such" is sent back once, so the model can
+            // name that subject in full; one still left after that is kept, and the notes say so.
+            var orphans = new Dictionary<ClosingAnswer, List<(string Dropped, string Next)>>();
+            bool orphanSent = false;
+            string? OrphanOnce(ClosingAnswer a)
+            {
+                if (orphanSent || orphans.GetValueOrDefault(a) is not [var first, ..]) return null;
+                orphanSent = true;
+                return $"the sentence \"{first.Dropped.Trim()}\" only says what this review read, so code leaves it out, and the next sentence, \"{first.Next.Trim()}\", then points back to nothing. Leave out what the review read, and open the next sentence with its subject named in full.";
+            }
             using (LlmStage.Begin("closing"))
-                answer = await LlmJson.GetAsync<ClosingAnswer>(chat, prompt, LlmJson.JsonMode(0.3), WithSoftGuards<ClosingAnswer>(a => ClosingProblem(DropReadingBasisFrom(ComposeFuture(a), dropped), a.Implications, a.FutureResearch, a.Conclusion, checkedText + "\n" + facts + "\n" + evidence.BaseFacts, referenceCount,
+                answer = await LlmJson.GetAsync<ClosingAnswer>(chat, prompt, LlmJson.JsonMode(0.3), WithSoftGuards<ClosingAnswer>(a => ClosingProblem(DropReadingBasisFrom(ComposeFuture(a), dropped, orphans), a.Implications, a.FutureResearch, a.Conclusion, checkedText + "\n" + facts + "\n" + evidence.BaseFacts, referenceCount,
                     a.Answers, questions.Count, ownFacts: facts + "\n" + evidence.BaseFacts, results: checkedText, evidence: evidence, profile: profile, givenAnswers: given, checkLoad: false, checkRepeat: false),
                     "closing call", warn, FigureSendBacks,
+                    (a => OrphanOnce(a), "a sentence left pointing back to one dropped in code"),
                     (a => RepeatOnce(a), "a conclusion sentence that restates an answer"),
                     (a => ClosingFigureProblem(a, sections, discussion, given, facts + "\n" + evidence.BaseFacts), "a repeated result figure"),
                     (a => OverclaimProblem(a.Conclusion, certainty, "the conclusion"), "a claim stronger than the certainty of the evidence"),
@@ -147,16 +158,18 @@ public static partial class ReviewWriter
         }
     }
 
-    /// <summary>Drops the reading-basis sentences from every part of the answer, once per answer, and returns its limitations.</summary>
-    private static string? DropReadingBasisFrom(ClosingAnswer a, Dictionary<ClosingAnswer, List<string>> dropped)
+    /// <summary>Drops the reading-basis sentences from every part of the answer, once per answer, notes any sentence it leaves pointing back, and returns its limitations.</summary>
+    private static string? DropReadingBasisFrom(ClosingAnswer a, Dictionary<ClosingAnswer, List<string>> dropped,
+        Dictionary<ClosingAnswer, List<(string Dropped, string Next)>> orphans)
     {
         if (dropped.ContainsKey(a)) return a.Limitations;
         var notes = dropped[a] = new List<string>();
-        a.Limitations = DropReadingBasis(a.Limitations, "the limitations", notes);
-        a.Implications = DropReadingBasis(a.Implications, "the implications", notes);
-        a.FutureResearch = DropReadingBasis(a.FutureResearch, "the future research", notes);
-        a.Conclusion = DropReadingBasis(a.Conclusion, "the conclusion", notes);
-        if (a.Answers != null) a.Answers = a.Answers.Select((t, i) => DropReadingBasis(t, $"answer {i + 1}", notes)).ToList();
+        var left = orphans[a] = new List<(string Dropped, string Next)>();
+        a.Limitations = DropReadingBasis(a.Limitations, "the limitations", notes, left);
+        a.Implications = DropReadingBasis(a.Implications, "the implications", notes, left);
+        a.FutureResearch = DropReadingBasis(a.FutureResearch, "the future research", notes, left);
+        a.Conclusion = DropReadingBasis(a.Conclusion, "the conclusion", notes, left);
+        if (a.Answers != null) a.Answers = a.Answers.Select((t, i) => DropReadingBasis(t, $"answer {i + 1}", notes, left)).ToList();
         return a.Limitations;
     }
 
