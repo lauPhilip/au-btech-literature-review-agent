@@ -122,6 +122,17 @@ window.traceableReview = {
     }
 };
 
+// The review widget's link to a run carries its edit key as /review/{id}#edit-key=... (issue #925). A browser never sends
+// the part after # to a server. This runs before blazor.web.js (App.razor), so the key is kept in this browser's storage
+// and taken out of the address before the live connection starts, and the address in the history no longer holds it.
+(function () {
+    if (window.location.hash.indexOf('#edit-key=') !== 0) return;
+    const match = /^#edit-key=([A-Za-z0-9_-]{20,128})$/.exec(window.location.hash);
+    const page = /^\/review\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/?$/i.exec(window.location.pathname);
+    if (match && page) window.traceableReview.saveEditKey(page[1].toLowerCase(), match[1]);
+    try { history.replaceState(history.state, '', window.location.pathname + window.location.search); } catch { /* the key stays in the address */ }
+})();
+
 // "Skip to content": move focus to the page's main region. Handled here because the page has <base href="/">,
 // so a plain href="#main" would navigate to the home page instead of jumping within this one.
 document.addEventListener('click', function (e) {
