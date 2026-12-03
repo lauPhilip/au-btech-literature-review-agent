@@ -240,7 +240,7 @@ public static partial class ReviewWriter
     /// from the model's general knowledge, not from the sources. The last sentence, when uncited, is the rationale's one
     /// statement of what is not yet known, and is kept when it reports no finding (<see cref="UncitedAttribution"/>, with
     /// the review's own counts in <paramref name="facts"/>); every other uncited sentence is left out, and the paragraphs
-    /// are kept. <paramref name="log"/> records what was left out and whether the gap was kept, for the writing ledger,
+    /// are kept, except one that the cited sentence after it points back to (issue #961). <paramref name="log"/> records what was left out and whether the gap was kept, for the writing ledger,
     /// or is null when every sentence is cited. The goal, audience and research questions are in the objectives.
     /// </summary>
     public static string CitedSentencesOnly(string rationale, out StyleDeltaLog? log, string facts = "")
@@ -250,13 +250,22 @@ public static partial class ReviewWriter
         var paragraphs = Regex.Split(rationale.Trim(), @"\n\s*\n").Select(p => CitationSupportChecker.SplitSentences(p).ToList()).Where(p => p.Count > 0).ToList();
         string? gap = paragraphs.LastOrDefault()?.Last() is { } last && ThematicSynthesis.CitedIn(last).Count == 0 ? last : null;
         string? gapProblem = gap == null ? null : UncitedAttribution(gap, facts);
-        bool Keep(string s) => ThematicSynthesis.CitedIn(s).Count > 0 || (ReferenceEquals(s, gap) && gapProblem == null);
+        bool Cited(string s) => ThematicSynthesis.CitedIn(s).Count > 0 || (ReferenceEquals(s, gap) && gapProblem == null);
+        // Issue #961: an uncited sentence that the cited sentence after it points back to ("They solve this problem") is
+        // kept with it, so the rationale never opens on a word with nothing before it to point to.
+        var lead = new HashSet<string>(ReferenceEqualityComparer.Instance);
+        foreach (var p in paragraphs)
+            for (int i = p.Count - 2; i >= 0; i--)
+                if (!Cited(p[i]) && (Cited(p[i + 1]) || lead.Contains(p[i + 1])) && PointerOpening(p[i + 1]) != null) lead.Add(p[i]);
+        bool Keep(string s) => Cited(s) || lead.Contains(s);
         var dropped = paragraphs.SelectMany(p => p).Where(s => !Keep(s)).ToList();
-        if (gap == null && dropped.Count == 0) return rationale;
+        if (gap == null && dropped.Count == 0 && lead.Count == 0) return rationale;
         string result = string.Join("\n\n", paragraphs.Select(p => string.Join(" ", p.Where(Keep))).Where(p => p.Length > 0));
         var notes = new List<string>();
         if (dropped.Count > 0)
             notes.Add($"Left out in code, because {(dropped.Count == 1 ? "it carries" : "they carry")} no citation: " + string.Join(" ", dropped.Select(d => $"\"{d}\"")));
+        if (lead.Count > 0)
+            notes.Add("Kept without a citation, because the cited sentence after it points back to it: " + string.Join(" ", paragraphs.SelectMany(p => p).Where(lead.Contains).Select(l => $"\"{l}\"")));
         if (gap != null)
             notes.Add(gapProblem == null ? $"Kept as the statement of the gap, because it reports no finding: \"{gap}\"" : $"The closing sentence was not kept as the gap: {gapProblem}");
         log = new StyleDeltaLog(RationaleCitedOnlyField, rationale, result, Applied: dropped.Count > 0, Note: string.Join(" ", notes));
