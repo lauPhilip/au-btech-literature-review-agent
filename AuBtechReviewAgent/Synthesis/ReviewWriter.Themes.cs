@@ -189,9 +189,11 @@ public static partial class ReviewWriter
                 }, "subsection", Note, 2, (a => ListingProblem(a.Text!, theme.Sources.Count, profile), "a list of one-source summaries"),
                     (a => UnquantifiedFindingProblem(a.Text!, evidence), "a result without its figures"),
                     // Issue #746: soft, sharing the budget above, so a subsection is never lost to wording.
-                    (a => NumeralOpeningProblem(a.Text, "the subsection") ?? EmptyReportedProblem(a.Text, "the subsection"), "a sentence that opens on a numeral or only says something is reported"),
+                    (a => NumeralOpeningProblem(a.Text, "the subsection") ?? EmptyReportedByProblem(a.Text, "the subsection"), "a sentence that opens on a numeral or only says something is reported"),
                     (a => OtherThemeCaseProblem(a.Text, evidence.Themes.Where(t => t.Id != theme.Id).Select(t => t.Name)), "another theme named with its capitals"),
                     (a => OwnReadingCitedProblem(a.Text, "the subsection"), "the review's own reading cited to one study"),
+                    // Issue #945: soft, sharing the budget above.
+                    (a => RepeatedNeighbourProblem(a.Text, "the subsection"), "a sentence that says the one before it again"),
                     // Issue #846: sent back once; a theme that still lists is kept, and the note below says so.
                     (a => walksThrough(a.Text), "a walk through the studies one at a time"),
                     // Issue #847: sent back once; a sentence that still states cause from surveys is kept, and the note below says so.
