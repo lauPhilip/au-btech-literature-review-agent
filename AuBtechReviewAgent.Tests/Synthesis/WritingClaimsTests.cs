@@ -225,7 +225,7 @@ public class RedThreadTests
 
         Assert.Contains("Under \"Plan reuse\": [5] plan reuse cuts cost by 34%", model.Prompts[0]);
         Assert.Contains("refer to it briefly by that theme's name", model.Prompts[0]);
-        Assert.Contains("never both in one clause", model.Prompts[0]);
+        Assert.Contains("Name a study once per clause", model.Prompts[0]);
         Assert.Contains("8. Never open a sentence with a numeral", model.Prompts[0]);
     }
 
