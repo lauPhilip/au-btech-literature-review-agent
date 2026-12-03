@@ -136,4 +136,58 @@ public class ClosingFallbackTests : IDisposable
         Assert.DoesNotContain("governance agents", answer);
         Assert.DoesNotContain("outside every theme", answer);
     }
+
+    private static StudyExtraction Findings(int reference, params string[] values) => new()
+    {
+        ReferenceNumber = reference,
+        KeyFindings = values.Select(v => new EvidencedValue { Value = v, Quote = v, QuoteVerified = true, Question = "RQ1" }).ToList(),
+    };
+
+    private static readonly ThematicCodebook EffortBook = new() { Themes = { new Theme { Id = "T1", Name = "Test effort", Studies = { 1, 2 }, Questions = new() { "RQ1" } } } };
+
+    [Fact]
+    public void AFigureTheResultsGiveIsNotRepeatedInAnAssembledAnswer()
+    {
+        // Run c65968f9 (issue #939): the results gave "40-90%", and so did the answer assembled in code and the concept map.
+        var results = new List<SynthesisSection> { new() { ThemeId = "T1", Heading = "Test effort", Text = "Generated tests cut test effort by 40-90% [1]." } };
+        var extractions = new[] { Findings(1, "40-90% less test effort"), Findings(2, "tests were generated for open-source projects") };
+        string answer = AnswersFromEvidence.Write(new[] { "How much effort do they save?" }, EffortBook, extractions, results).Single();
+
+        Assert.DoesNotContain("40", answer);
+        Assert.Contains("Study [2] reports: Tests were generated for open-source projects.", answer);
+        Assert.EndsWith(" " + AnswersFromEvidence.FiguresGivenSentence(new[] { "Test effort" }, all: false), answer);
+
+        // With the answer free of the figure, the concept map is its one place after the results, and check 5 passes.
+        var input = new PaperCheckInput
+        {
+            Parts =
+            {
+                new("synthesis-1", "Theme: Test effort", PaperPartKind.Theme, results[0].Text),
+                new("researchAnswer1", "Answer to RQ1", PaperPartKind.Answer, answer),
+                new("artifact", "Concept map", PaperPartKind.ConceptMap, "Generated tests -> 40-90% less test effort"),
+            },
+            Questions = { new("RQ1", "How much effort do they save?", answer) },
+        };
+        Assert.Equal(CheckOutcome.Pass, PaperSelfCheck.Run(input).Checks.Single(c => c.Id == "figures").Outcome);
+    }
+
+    [Fact]
+    public void AnAnswerWhoseFindingsAllGiveResultFiguresPointsToTheTheme()
+    {
+        var results = new List<SynthesisSection> { new() { ThemeId = "T1", Text = "Effort fell by 40-90% [1] and defects by 35% [2]." } };
+        var extractions = new[] { Findings(1, "40-90% less test effort"), Findings(2, "35% fewer defects") };
+        string answer = AnswersFromEvidence.Write(new[] { "How much effort do they save?" }, EffortBook, extractions, results).Single();
+
+        Assert.Equal(AnswersFromEvidence.Lead(EffortBook.Themes) + AnswersFromEvidence.FiguresGivenSentence(new[] { "Test effort" }, all: true), answer);
+        Assert.DoesNotMatch(@"\[\d\]", answer);
+    }
+
+    [Fact]
+    public void AFigureTheResultsDoNotGiveIsStillQuoted()
+    {
+        var results = new List<SynthesisSection> { new() { ThemeId = "T1", Text = "Effort fell in most projects [1]." } };
+        string answer = AnswersFromEvidence.Write(new[] { "How much effort do they save?" }, EffortBook, new[] { Findings(1, "40-90% less test effort") }, results).Single();
+
+        Assert.EndsWith("Study [1] reports: 40-90% less test effort.", answer);
+    }
 }
