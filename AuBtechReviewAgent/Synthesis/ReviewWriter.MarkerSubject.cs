@@ -47,6 +47,12 @@ public static partial class ReviewWriter
         return null;
     }
 
+    /// <summary>The first part of a closing answer, the answers included, whose subject is a bare marker, or null (issue #950).</summary>
+    private static string? ClosingMarkerSubjectProblem(ClosingAnswer a, WritingProfile profile) =>
+        new (string Part, string? Text)[] { ("the limitations", a.Limitations), ("the implications", a.Implications), ("the future research", a.FutureResearch), ("the conclusion", a.Conclusion) }
+            .Concat((a.Answers ?? new()).Select<string, (string Part, string? Text)>((t, i) => ($"answer {i + 1}", t)))
+            .Select(p => MarkerSubjectProblem(p.Text, p.Part, profile)).FirstOrDefault(p => p != null);
+
     /// <summary>
     /// The prompt rule that names an earlier review in the answers as a review and asks for claims, not studies listed by
     /// kind (issue #950); empty when the run included no review, so the prompt is as before.

@@ -60,4 +60,28 @@ public class MarkerSubjectRunTests
         Assert.Contains("[2] shows that oversight needs humans.", result.Text);
         Assert.Equal(Answer, Assert.Single(result.Answers!));
     }
+
+    private static string Closing(string answer) => System.Text.Json.JsonSerializer.Serialize(new
+    {
+        limitations = "The evidence rests on two studies.",
+        implications = "Teams should add supervisors.",
+        futureResearchPoints = new[] { new { point = "Certification needs its own trials.", population = "certification", outcome = "trials" } },
+        conclusion = "Safe agent loops need recovery first.",
+        answers = new[] { answer },
+    });
+
+    [Fact]
+    public async Task TheClosingCallSendsBackItsOwnAnswerWithAMarkerAsItsSubject()
+    {
+        var model = new FakeChatService().Returns(Closing(Fragment)).Returns(Closing(Answer));
+        var notes = new List<string>();
+
+        var closing = await ReviewWriter.WriteClosingAsync(model, WritingProfile.Systematic, "agent loops", "Map agent loops", "Included: 3.", Sections,
+            Discussion, Evidence(), 3, notes.Add, Questions);
+
+        Assert.NotNull(closing);
+        Assert.Contains("In the answers, name [3] (systematic review) as a review", model.Prompts[0]);
+        Assert.Contains("answer 1: \"" + Fragment + "\" makes the marker its subject (\"[2] demonstrates\")", model.Prompts[1]);
+        Assert.Equal(Answer, Assert.Single(closing!.Answers!));
+    }
 }
