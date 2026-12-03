@@ -56,8 +56,13 @@ public static partial class EvidenceCertainty
         int empirical = n - notEmpirical.Count;
         var start = notEmpirical.Count == 0 ? CertaintyLevel.High
             : empirical >= rule.ModerateStartShare * n ? CertaintyLevel.Moderate : CertaintyLevel.Low;
+        // Run b0ead76c: "All one study are empirical." (issue #963). Each count gets its own words.
+        string kinds = notEmpirical.Count == 1 ? "a position paper, system description or review" : "position papers, system descriptions or reviews";
         string startReason = notEmpirical.Count == 0
-            ? $"All {Count(n, words)} are empirical."
+            ? n == 1 ? $"The one {words.Source} is empirical." : n == 2 ? $"Both {words.Sources} are empirical." : $"All {Count(n, words)} are empirical."
+            : empirical == 0
+                ? n == 1 ? $"The one {words.Source}, {Refs(notEmpirical)}, is not empirical ({kinds})."
+                : $"{(n == 2 ? $"Neither {words.Source} is" : $"None of the {Count(n, words)} is")} empirical; {Refs(notEmpirical)} are {kinds}."
             : $"{Cap(Number(empirical))} of the {Count(n, words)} {(empirical == 1 ? "is" : "are")} empirical; {Refs(notEmpirical)} {(notEmpirical.Count == 1 ? "is" : "are")} not (position papers, system descriptions or reviews).";
 
         var domains = new List<CertaintyDomain>
