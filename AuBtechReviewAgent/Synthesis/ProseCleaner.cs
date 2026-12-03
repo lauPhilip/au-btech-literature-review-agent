@@ -147,7 +147,7 @@ public static class ProseCleaner
     /// <summary>
     /// How the citations of a text are written (issue #725): markers side by side become one ("[9][2][11]" -> "[2, 9, 11]"),
     /// a marker gets a space before it, and a sentence or clause that opens with a bare marker names what it is ("[9] describes" ->
-    /// "Study [9] describes"), as the rule "name a study by its marker" asks. Each change is listed.
+    /// "Study [9] describes"), since the rule on citations asks for no bare marker as a subject (issue #950). Each change is listed.
     /// </summary>
     private static string CitationForm(string text, string field, string source, List<FormattingChange> changes)
     {
