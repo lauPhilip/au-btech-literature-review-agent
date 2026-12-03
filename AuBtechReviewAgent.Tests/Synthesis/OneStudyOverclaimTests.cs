@@ -53,6 +53,8 @@ public class OneStudyOverclaimTests
     [InlineData("Figure 2 shows that the policies converge.")]
     [InlineData("The authors call the step \"essential\" for safety [1].")]
     [InlineData("A demonstrator was built for one test rig [1].")]
+    [InlineData("A single study, on semiconductor test planning, found that adaptive policies detected more faults [1].")] // OneSourceRule's answer form (#962)
+    [InlineData("On the evidence of a single study, on semiconductor test planning, adaptive planning may improve fault detection.")] // and its conclusion form
     public void OrdinaryWordingPassesOnOneStudy(string sentence) =>
         Assert.Null(ReviewWriter.ThinOverclaimProblem(sentence, Evidence(1), "the discussion"));
 
