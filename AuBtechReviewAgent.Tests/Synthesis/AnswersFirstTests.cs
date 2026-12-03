@@ -9,6 +9,9 @@ namespace AuBtechReviewAgent.Tests;
 /// </summary>
 public class AnswersFirstTests
 {
+    // The answers printed as a list before the conclusion, as the multivocal review still prints them (issue #968).
+    private static readonly WritingProfile ReviewWriterPrinted = WritingProfile.Systematic with { ConclusionAnswersQuestions = false };
+
     private static ReviewEvidence Evidence(params UncodedStudy[] leftOut) => new()
     {
         Sources = Enumerable.Range(1, 3).Select(r => new EvidenceSource { Reference = r, ReferenceLine = $"Author {r} (2025). Study {r}." }).ToList(),
@@ -93,7 +96,7 @@ public class AnswersFirstTests
             .Returns(Closing("Agent loops recover through supervisors that restart failed steps."))   // restates the answer to RQ1: sent back
             .Returns(Closing("Safe agent loops need recovery first, and certification is still open."));
 
-        var closing = await ReviewWriter.WriteClosingAsync(model, WritingProfile.Systematic, "agent loops", "Map agent loops", "Included: 3.", Sections, Discussion,
+        var closing = await ReviewWriter.WriteClosingAsync(model, ReviewWriterPrinted, "agent loops", "Map agent loops", "Included: 3.", Sections, Discussion,
             Evidence(), 3, null, Questions, new[] { "RQ2" }, given);
 
         string prompt = model.Prompts[0];

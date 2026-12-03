@@ -16,6 +16,9 @@ public class ConclusionRepeatDropTests
     private static readonly string[] Questions = { "How do agent loops recover?", "How are agent loops certified?" };
     private static readonly string[] Given = { Answer, ReviewWriter.UnansweredText(WritingProfile.Systematic) };
 
+    // The answers printed as a list before the conclusion, as the multivocal review still prints them (issue #968).
+    private static readonly WritingProfile PrintedAnswers = WritingProfile.Systematic with { ConclusionAnswersQuestions = false };
+
     private static ReviewEvidence Evidence() => new()
     {
         Sources = Enumerable.Range(1, 3).Select(r => new EvidenceSource { Reference = r, ReferenceLine = $"Author {r} (2025). Study {r}." }).ToList(),
@@ -74,7 +77,7 @@ public class ConclusionRepeatDropTests
         var model = new FakeChatService().RespondsWith(_ => Closing($"{Restated} {Reading}"));
         var notes = new List<string>();
 
-        var closing = await ReviewWriter.WriteClosingAsync(model, WritingProfile.Systematic, "agent loops", "Map agent loops", "Included: 3.", Sections,
+        var closing = await ReviewWriter.WriteClosingAsync(model, PrintedAnswers, "agent loops", "Map agent loops", "Included: 3.", Sections,
             "Recovery and oversight work together [1, 2].", Evidence(), 3, notes.Add, Questions, new[] { "RQ2" }, Given);
 
         Assert.NotNull(closing);
@@ -90,7 +93,7 @@ public class ConclusionRepeatDropTests
     {
         var model = new FakeChatService().RespondsWith(_ => Closing(Restated));
 
-        var closing = await ReviewWriter.WriteClosingAsync(model, WritingProfile.Systematic, "agent loops", "Map agent loops", "Included: 3.", Sections,
+        var closing = await ReviewWriter.WriteClosingAsync(model, PrintedAnswers, "agent loops", "Map agent loops", "Included: 3.", Sections,
             "Recovery and oversight work together [1, 2].", Evidence(), 3, null, Questions, new[] { "RQ2" }, Given);
 
         Assert.NotNull(closing);
