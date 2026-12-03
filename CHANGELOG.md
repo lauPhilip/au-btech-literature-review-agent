@@ -4,14 +4,7 @@ All notable changes to TraceableAI are listed here, newest first. The format fol
 
 Each version's section becomes the notes of its GitHub release, so write it like a game's patch notes, for someone deciding which version to use or cite. Versions after 0.6.0, and [Unreleased], follow the shape below; the release check stops the release when they break it. Versions up to 0.6.0 stay in the older Keep a Changelog form (**Added**, **Changed** and **Fixed**, with exactly one emoji) and are never rewritten. Changes that are merged but not yet released go under [Unreleased]. How to publish a version is in [CONTRIBUTING.md](CONTRIBUTING.md#publishing-a-version).
 
-A section starts with a signed dev note: a blockquote that begins `> **Dev note:**`, two to four casual sentences on what the patch is about and why, and the signature `> — The TraceableAI team`. Then comes `### 🌟 Patch highlights`, one short paragraph with the headline changes for someone running a review and whether a new run can differ from the last version. After it come the areas that have changes, one `###` section each, in the order of the table. Inside an area, a `####` heading names a stage or a feature, such as Screening or Themes. Under it a short "why" quote (`>`) says why it changed, and one bullet follows for each change. A change with a before and after is written as `- **Label**: old ⇒ new`, with one arrow and exact values; a change without a clean before and after is a plain bullet. The last section, `#### Running it yourself
-
-> You could build the app from the Dockerfile, but no ready image was published.
-
-- **Docker image**: none ⇒ one on the GitHub container registry with each release, tagged with its version
-- The setup page in the wiki shows how to pull it and pass your Mistral key when you start it.
-
-### 🐛 Bug fixes`, is a list in which every item starts with "Fixed a bug where".
+A section starts with a signed dev note: a blockquote that begins `> **Dev note:**`, two to four casual sentences on what the patch is about and why, and the signature `> — The TraceableAI team`. Then comes `### 🌟 Patch highlights`, one short paragraph with the headline changes for someone running a review and whether a new run can differ from the last version. After it come the areas that have changes, one `###` section each, in the order of the table. Inside an area, a `####` heading names a stage or a feature, such as Screening or Themes. Under it a short "why" quote (`>`) says why it changed, and one bullet follows for each change. A change with a before and after is written as `- **Label**: old ⇒ new`, with one arrow and exact values; a change without a clean before and after is a plain bullet. The last section, `### 🐛 Bug fixes`, is a list in which every item starts with "Fixed a bug where".
 
 | Area | Emoji |
 |---|---|
@@ -29,6 +22,31 @@ Each `###` heading has exactly one emoji, at its start, and no emoji appears any
 Version 0.8.0 is in [docs/changelog-0.8.md](docs/changelog-0.8.md), version 0.7.0 is in [docs/changelog-0.7.md](docs/changelog-0.7.md), version 0.6.0 is in [docs/changelog-0.6.md](docs/changelog-0.6.md), and versions 0.5.0 and earlier are in [docs/changelog-archive.md](docs/changelog-archive.md), so that this file stays under 300 lines.
 
 ## [Unreleased]
+
+> **Dev note:** This patch opens TraceableAI to other websites. A site can now show a review form in a frame, or call the API from its own server with a ready-made package. Every review still runs on the visitor's own Mistral key, so nothing here costs the university a thing.
+> — The TraceableAI team
+
+### 🌟 Patch highlights
+
+Other sites can now show a small review form at `/embed/review` in a frame. It stays hidden until the site's owner lists the sites that may frame it. A site's server can also call the API through a package for Node or for .NET, with a sample backend for each. Reviews run as before, so a new run gives the same result as 0.9.0.
+
+### 🌐 Site
+
+#### Review widget
+
+> A site that wants to offer reviews should not have to build its own form, and must never see its visitor's key.
+
+- **Widget for other sites**: none ⇒ a form, the step of seven and a link to the finished review at `/embed/review`, on the visitor's own key (#843, #928).
+- **Who may frame it**: no site ⇒ only the sites listed in `Embed:AllowedOrigins`. With the list empty the widget answers 404, and every other page still refuses any frame.
+- The widget sets no cookie and keeps the key out of the address and out of browser storage.
+
+#### Client packages
+
+> A site's backend should call the API in a few lines, and a browser should never hold a key.
+
+- **Client packages**: none ⇒ `@traceableai/client` for Node and `TraceableAI.Client` for .NET, with start, poll, report, evidence, citations, plan, files and cancel (#836, #924).
+- Both refuse to run in a browser and say why. A test fails when the API's description changes and the clients do not.
+- Publishing them on a release is off until the owner sets up npm and NuGet (#920).
 
 ## [0.9.0] - 2026-12-02
 
