@@ -64,4 +64,11 @@ public sealed record WritingProfile
     /// so the multivocal review's closing is as before; the systematic review turns it on.
     /// </summary>
     public bool EpicotPoints { get; init; }
+
+    /// <summary>
+    /// Whether the conclusion is one or two paragraphs of prose that answer the research questions in turn and state only
+    /// what the results and the discussion found (issue #968), with the answers no longer printed as a list before it.
+    /// Off by default, so the multivocal review's closing is as before; the systematic review turns it on.
+    /// </summary>
+    public bool ConclusionAnswersQuestions { get; init; }
 }
