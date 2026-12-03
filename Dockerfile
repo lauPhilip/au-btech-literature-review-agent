@@ -8,21 +8,23 @@
 
 # Base images are pinned by digest (OpenSSF Scorecard); Dependabot proposes new digests weekly. The digests are the
 # multi-architecture 10.0 manifests from Microsoft's image-info in github.com/dotnet/versions (build-info/docker).
-FROM mcr.microsoft.com/dotnet/sdk:10.0@sha256:046c6df62a10abcd536338aeefa0aba0faa63d028f35250e50ef62feb2a034db AS build
+FROM mcr.microsoft.com/dotnet/sdk:10.0@sha256:cf3f65c82e25016f002204a1940137934f5a368b4fa7084b6b744b08a4832eff AS build
 ARG APP_VERSION=0.0.0-local
 WORKDIR /src
 # The lock file names the exact package versions; --locked-mode fails the build if the project and the file disagree.
-COPY AuBtechReviewAgent/AuBtechReviewAgent.csproj AuBtechReviewAgent/packages.lock.json AuBtechReviewAgent/
-RUN dotnet restore AuBtechReviewAgent/AuBtechReviewAgent.csproj --locked-mode
+# Restore with the whole project in place, as CI does: the SDK adds the implicit Microsoft.AspNetCore.App.Internal.Assets
+# package only when it sees the app's Razor components and web assets, so a restore from the project file alone does not
+# match packages.lock.json (NuGet/Home#14710). That broke the image for v0.8.0 and v0.9.0.
 COPY AuBtechReviewAgent/ AuBtechReviewAgent/
 # The developer wiki is built into the app and served under /docs (Web/WikiDocs.cs).
 COPY docs/wiki/ docs/wiki/
+RUN dotnet restore AuBtechReviewAgent/AuBtechReviewAgent.csproj --locked-mode
 # The image is built without the git history, so MinVer cannot read the tag here: pass the version instead,
 #   docker build --build-arg APP_VERSION=$(git describe --tags) -t traceableai .
 RUN dotnet publish AuBtechReviewAgent/AuBtechReviewAgent.csproj -c Release -o /app/publish --no-restore \
       -p:MinVerSkip=true -p:InformationalVersion=${APP_VERSION#v}
 
-FROM mcr.microsoft.com/dotnet/aspnet:10.0@sha256:8f53668f73aeeaa7a97b2306c11c982889bbb9e2f30f2054e791ebc42658aa1c AS final
+FROM mcr.microsoft.com/dotnet/aspnet:10.0@sha256:446dbac5f41166b69462c29c109999b5bfc893993c4fe112cfe4a25e953272c5 AS final
 WORKDIR /app
 COPY --from=build /app/publish .
 # Runs, quota counters and the cache live in these folders; mount volumes to keep them across restarts.
