@@ -95,10 +95,10 @@ public class OneStudyOverclaimTests
             new() { Id = "C3", Reference = 2, Label = "fault recovery" },
             new() { Id = "C4", Reference = 3, Label = "fault recovery" },
         };
-        string? problem = ThematicSynthesis.SameStudyThemesProblem(new[] { ("Planning", (IEnumerable<string>)new[] { "C1" }), ("Policies", new[] { "C2" }), ("Recovery", new[] { "C3", "C4" }) }, codes);
+        string? problem = ThematicSynthesis.SameStudyThemesProblem(new (string Name, IEnumerable<string> Codes)[] { ("Planning", new[] { "C1" }), ("Policies", new[] { "C2" }), ("Recovery", new[] { "C3", "C4" }) }, codes);
         Assert.Equal("the themes \"Planning\" and \"Policies\" all rest on the same one study ([1]). Merge them into one theme: two themes of one study add length and no synthesis.", problem);
-        Assert.Null(ThematicSynthesis.SameStudyThemesProblem(new[] { ("Planning", (IEnumerable<string>)new[] { "C1", "C2" }), ("Recovery", new[] { "C3", "C4" }) }, codes));
-        Assert.Null(ThematicSynthesis.SameStudyThemesProblem(new[] { ("Planning", (IEnumerable<string>)new[] { "C1" }), ("Recovery", new[] { "C1", "C3" }) }, codes));
+        Assert.Null(ThematicSynthesis.SameStudyThemesProblem(new (string Name, IEnumerable<string> Codes)[] { ("Planning", new[] { "C1", "C2" }), ("Recovery", new[] { "C3", "C4" }) }, codes));
+        Assert.Null(ThematicSynthesis.SameStudyThemesProblem(new (string Name, IEnumerable<string> Codes)[] { ("Planning", new[] { "C1" }), ("Recovery", new[] { "C1", "C3" }) }, codes));
     }
 
     [Fact]
