@@ -256,5 +256,29 @@ class SignedReleaseWiringTests(unittest.TestCase):
         self.assertIn("id: build", job)
 
 
+class DockerCheckWiringTests(unittest.TestCase):
+    """Pull requests that touch the image's inputs build it (the v0.8.0 and v0.9.0 image jobs failed after the tag)."""
+
+    def setUp(self):
+        self.check = read("docker-check.yml")
+
+    def test_runs_on_the_files_that_decide_the_restore(self):
+        on = self.check.split("\npermissions:\n", 1)[0]
+        for path in ("'Dockerfile'", "'**/*.csproj'", "'**/packages.lock.json'"):
+            self.assertEqual(2, on.count(path), path)
+
+    def test_builds_without_pushing_or_writing_anything(self):
+        self.assertIn("push: false", self.check)
+        for word in ("packages: write", "id-token", "login-action", "secrets."):
+            self.assertNotIn(word, self.check)
+
+    def test_every_action_is_pinned_by_its_full_hash(self):
+        for line in self.check.splitlines():
+            match = re.search(r"uses: ([^\s@]+)@(\S+)(.*)", line)
+            if match:
+                self.assertRegex(match.group(2), r"^[0-9a-f]{40}$", line)
+                self.assertRegex(match.group(3), r"# v\d", line)
+
+
 if __name__ == "__main__":
     unittest.main()
