@@ -90,21 +90,27 @@ public static partial class ReviewWriter
         var known = NumbersIn(facts ?? "");
         string? Why(string s) => ThematicSynthesis.CitedIn(s).Count > 0 ? null : SentenceAttribution(s, known, designsAllowed);
         return WithoutSentences(text, s => Why(s) != null, s =>
-            notes.Add($"In {part}, an uncited sentence that still read as a finding after the last try was dropped in code, because it {Why(s)}; it carried no citation, so no reference was lost: \"{s.Trim()}\""));
+            notes.Add($"In {part}, an uncited sentence that still read as a finding after the last try was dropped in code, because it {Why(s)}; it carried no citation, so no reference was lost: \"{s.Trim()}\""),
+            (_, next) => notes.Add(OrphanNote(part, next)));
     }
 
     /// <summary>
     /// <paramref name="text"/> without the sentences <paramref name="drop"/> picks, with its paragraphs kept; each dropped
-    /// sentence is passed to <paramref name="dropped"/>. Unchanged when none is picked.
+    /// sentence is passed to <paramref name="dropped"/>. Unchanged when none is picked. When the sentence right after a
+    /// dropped one, in the same paragraph, is kept and opens on a word that points back (<see cref="PointerOpening"/>),
+    /// both are passed to <paramref name="orphaned"/> (issue #947): in run 07eda61c the limitations then opened on
+    /// "These designs", and nothing before them named any designs.
     /// </summary>
-    internal static string WithoutSentences(string? text, Func<string, bool> drop, Action<string> dropped)
+    internal static string WithoutSentences(string? text, Func<string, bool> drop, Action<string> dropped, Action<string, string>? orphaned = null)
     {
         if (string.IsNullOrEmpty(text)) return text ?? "";
         var result = new System.Text.StringBuilder(text.Length);
         int copied = 0;
         bool any = false;
-        foreach (var sentence in CitationSupportChecker.SplitSentences(text))
+        var sentences = CitationSupportChecker.SplitSentences(text);
+        for (int i = 0; i < sentences.Count; i++)
         {
+            string sentence = sentences[i];
             int at = text.IndexOf(sentence, copied, StringComparison.Ordinal);
             if (at < 0 || !drop(sentence)) continue;
             int end = at + sentence.Length;
@@ -113,10 +119,26 @@ public static partial class ReviewWriter
             copied = end;
             any = true;
             dropped(sentence);
+            bool sameParagraph = end < text.Length && text[end] != '\n' && text[end] != '\r';
+            if (orphaned != null && sameParagraph && i + 1 < sentences.Count && !drop(sentences[i + 1]) && PointerOpening(sentences[i + 1]) != null)
+                orphaned(sentence, sentences[i + 1]);
         }
         if (!any) return text;
         return Regex.Replace(result.Append(text, copied, text.Length - copied).ToString(), @"[ \t]*\n\s*\n\s*", "\n\n").Trim();
     }
+
+    private static readonly Regex PointsBack = new(@"^\W*(?<word>These|This|Those|Such|They|Their|Them|It|Its|Both)\b(?!\s+(?:systematic\s+|multivocal\s+)?(?:review|paper|article)\b)", RegexOptions.Compiled);
+
+    /// <summary>
+    /// The word a sentence opens on when it points back to an earlier one ("These", "Such", "They"), or null. "This review"
+    /// names the review itself, so it does not count. Public for unit tests.
+    /// </summary>
+    public static string? PointerOpening(string? sentence) =>
+        PointsBack.Match(sentence ?? "") is { Success: true } m ? m.Groups["word"].Value : null;
+
+    /// <summary>The note on file when a sentence dropped in code leaves the next one pointing back to it (issue #947).</summary>
+    internal static string OrphanNote(string part, string next) =>
+        $"In {part}, the sentence after the dropped one now opens on \"{PointerOpening(next)}\", which pointed back to it, so it may read as pointing to nothing: \"{next.Trim()}\"";
 
     /// <summary>Why one uncited sentence reads as a finding, or null.</summary>
     private static string? SentenceAttribution(string sentence, HashSet<string> knownNumbers, bool designsAllowed)
