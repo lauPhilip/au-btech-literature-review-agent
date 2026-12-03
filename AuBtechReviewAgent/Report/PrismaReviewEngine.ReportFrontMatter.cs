@@ -16,7 +16,7 @@ public partial class PrismaReviewEngine
     {
         var venueBreakdown = finalState.SynthesizedRecords
             .GroupBy(r => r.VenueType)
-            .Select(g => $"{g.Count()} {g.Key.ToLowerInvariant()}")
+            .Select(g => MethodsSectionWriter.VenueNoun(g.Key, g.Count()))
             .ToList();
         return $"{finalState.SynthesizedRecords.Count} included record(s)" +
             (venueBreakdown.Count > 0 ? $" ({string.Join(", ", venueBreakdown)})" : "") +

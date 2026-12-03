@@ -109,7 +109,7 @@ FACTS ABOUT THE EVIDENCE BASE (from the data extraction; do not change them):
 
 FACTS ABOUT THE REVIEW (counted in code):
 Records identified: 3; no duplicates were found; records screened: 3; included: 2; excluded: 1.
-Included set: 2 included record(s) (1 journals, 1 conferences); the peer-reviewed-only filter was OFF.
+Included set: 2 included record(s) (1 journal article, 1 conference paper); the peer-reviewed-only filter was OFF.
 Screening: done by a language model only; do not claim that any human screened, verified or reviewed records during the run.
 No included study was read in full text; all were read from their abstracts.
 Search scope: this was a pilot run, not a comprehensive search (the search took at most 3 records per source and identified 3 records). The abstract must say that it reports a pilot search, not a comprehensive one, and must not call the review comprehensive or systematic without the word pilot.
@@ -148,7 +148,7 @@ FACTS ABOUT THE EVIDENCE BASE (from the data extraction; do not change them):
 
 FACTS ABOUT THE REVIEW (counted in code):
 Records identified: 3; no duplicates were found; records screened: 3; included: 2; excluded: 1.
-Included set: 2 included record(s) (1 journals, 1 conferences); the peer-reviewed-only filter was OFF.
+Included set: 2 included record(s) (1 journal article, 1 conference paper); the peer-reviewed-only filter was OFF.
 Screening: done by a language model only; do not claim that any human screened, verified or reviewed records during the run.
 No included study was read in full text; all were read from their abstracts.
 Search scope: this was a pilot run, not a comprehensive search (the search took at most 3 records per source and identified 3 records). The abstract must say that it reports a pilot search, not a comprehensive one, and must not call the review comprehensive or systematic without the word pilot.
@@ -190,7 +190,7 @@ FACTS ABOUT THE EVIDENCE BASE (from the data extraction; do not change them):
 
 FACTS ABOUT THE REVIEW (counted in code):
 Records identified: 3; no duplicates were found; records screened: 3; included: 2; excluded: 1.
-Included set: 2 included record(s) (1 journals, 1 conferences); the peer-reviewed-only filter was OFF.
+Included set: 2 included record(s) (1 journal article, 1 conference paper); the peer-reviewed-only filter was OFF.
 Screening: done by a language model only; do not claim that any human screened, verified or reviewed records during the run.
 No included study was read in full text; all were read from their abstracts.
 Search scope: this was a pilot run, not a comprehensive search (the search took at most 3 records per source and identified 3 records). The abstract must say that it reports a pilot search, not a comprehensive one, and must not call the review comprehensive or systematic without the word pilot.
@@ -269,7 +269,7 @@ REVIEWER INPUT NOTE: The search query, review objective and eligibility criteria
 
 FACTS ABOUT THE REVIEW (counted in code; the only numbers about the review you may use):
 Records identified: 3; no duplicates were found; records screened: 3; included: 2; excluded: 1.
-Included set: 2 included record(s) (1 journals, 1 conferences); the peer-reviewed-only filter was OFF.
+Included set: 2 included record(s) (1 journal article, 1 conference paper); the peer-reviewed-only filter was OFF.
 Screening: done by a language model only; do not claim that any human screened, verified or reviewed records during the run.
 No included study was read in full text; all were read from their abstracts.
 Search scope: this was a pilot run, not a comprehensive search (the search took at most 3 records per source and identified 3 records). The abstract must say that it reports a pilot search, not a comprehensive one, and must not call the review comprehensive or systematic without the word pilot.
