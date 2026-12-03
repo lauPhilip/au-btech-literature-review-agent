@@ -181,7 +181,8 @@ public class EvidenceCertaintyTests
         var empty = Rate(Q("None.", Array.Empty<int>(), notRated: "No evidence.") with { Number = 3, Id = "RQ3" });
 
         Assert.Equal("Of the three answers to the research questions, two are of high certainty and one is not rated, because no evidence bears on it. " +
-                     "The answer to RQ2 would rest on fewer than two studies without the studies read from the abstract only, or those that fail more than half of their MMAT criteria, so it does not hold without them.",
+                     "The answer to RQ2 would rest on fewer than two studies without the studies read from the abstract only, or those that fail more than half of their MMAT criteria, so it does not hold without them. " +
+                     "The other rated answer does not come to rest on fewer than two studies when the studies read from the abstract only, or those that fail more than half of their MMAT criteria, are left out.",
             EvidenceCertainty.Summary(new[] { held, fragile, empty }));
         Assert.Equal("The answer to the research question is of high certainty. No rated answer comes to rest on fewer than two studies when the studies read from the abstract only, or those that fail more than half of their MMAT criteria, are left out.",
             EvidenceCertainty.Summary(new[] { held }));
@@ -209,5 +210,64 @@ public class EvidenceCertaintyTests
         Assert.Contains("fewer than 2 studies, so a single study is never enough (adequacy of data)", method);
         Assert.Contains("certainty.json", method);
         Assert.Contains("fewer than 3 studies", EvidenceCertainty.Method(new CertaintyRule { FewestSources = 3 }));
+    }
+
+    // Issue #963 (run b0ead76c): both answers rested on one study, yet the summary said none comes to rest on fewer than
+    // two, and the table read "All one study are empirical". The sentences must hold for every count.
+    private static CertaintyAssessment RateN(int number, int[] cited, params CertaintySource[] sources) =>
+        Rate(Q("A [1].", cited) with { Number = number, Id = $"RQ{number}" }, sources);
+
+    [Fact]
+    public void RunB0ead76c_BothAnswersOnOneStudyAreNamedAsResting_OnFewerThanTwo()
+    {
+        var a = RateN(1, new[] { 1 }, S(1));
+        var b = RateN(2, new[] { 2 }, S(2));
+
+        string summary = EvidenceCertainty.Summary(new[] { a, b });
+
+        Assert.DoesNotContain("No rated answer comes to rest", summary);
+        Assert.EndsWith("Both answers already rest on fewer than two studies, before any study is left out.", summary);
+        Assert.Equal("The one study is empirical.", a.StartReason);
+    }
+
+    [Fact]
+    public void OneAnswerOnOneStudyIsTheAnswer()
+    {
+        string summary = EvidenceCertainty.Summary(new[] { RateN(1, new[] { 1 }, S(1)) });
+
+        Assert.EndsWith("The answer already rests on fewer than two studies, before any study is left out.", summary);
+    }
+
+    [Fact]
+    public void AThinAnswerBesideOthersIsNamedAndTheOthersStillHold()
+    {
+        var thin = RateN(1, new[] { 1 }, S(1));
+        var held = RateN(2, new[] { 1, 2, 3 }, S(1), S(2), S(3));
+        var fragile = RateN(3, new[] { 4, 5 }, S(4), S(5, abstractOnly: true));
+
+        string two = EvidenceCertainty.Summary(new[] { thin, held });
+        string three = EvidenceCertainty.Summary(new[] { thin, held, fragile });
+        string twoHeld = EvidenceCertainty.Summary(new[] { thin, held, RateN(3, new[] { 1, 2 }, S(1), S(2)) });
+
+        Assert.Contains(" The answer to RQ1 already rests on fewer than two studies, before any study is left out. The other rated answer does not come to rest on fewer than two studies when", two);
+        Assert.Contains(" The answer to RQ3 would rest on fewer than two studies without", three);
+        Assert.EndsWith("The other rated answer does not come to rest on fewer than two studies when the studies read from the abstract only, or those that fail more than half of their MMAT criteria, are left out.", three);
+        Assert.Contains("The other rated answers do not come to rest", twoHeld);
+    }
+
+    [Theory]
+    [InlineData(1, 0, "The one study is empirical.")]
+    [InlineData(2, 0, "Both studies are empirical.")]
+    [InlineData(3, 0, "All three studies are empirical.")]
+    [InlineData(1, 1, "The one study, [1], is not empirical (a position paper, system description or review).")]
+    [InlineData(2, 2, "Neither study is empirical; [1], [2] are position papers, system descriptions or reviews.")]
+    [InlineData(3, 3, "None of the three studies is empirical; [1], [2], [3] are position papers, system descriptions or reviews.")]
+    [InlineData(3, 1, "Two of the three studies are empirical; [1] is not (position papers, system descriptions or reviews).")]
+    public void TheStartReasonFitsEveryCount(int studies, int notEmpirical, string expected)
+    {
+        var refs = Enumerable.Range(1, studies).ToArray();
+        var sources = refs.Select(r => S(r, empirical: r > notEmpirical)).ToArray();
+
+        Assert.Equal(expected, RateN(1, refs, sources).StartReason);
     }
 }

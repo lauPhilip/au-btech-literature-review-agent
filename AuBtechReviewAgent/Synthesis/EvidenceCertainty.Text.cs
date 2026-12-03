@@ -87,15 +87,32 @@ public static partial class EvidenceCertainty
             : shared != null
                 ? $"{(answers.Count == 2 ? "Both answers" : $"All {Number(answers.Count)} answers")} to the research questions are of {shared} certainty."
                 : $"Of the {Number(answers.Count)} answers to the research questions, {Join(levels)}.";
-        var fragile = answers.Where(a => a.Overall != null && a.Sensitivity.Any(c => c.Removed.Count > 0 && c.Remaining.Count < rule.FewestSources))
-            .Select(a => $"RQ{a.Number}").ToList();
         var rated = answers.Where(a => a.Overall != null).ToList();
-        string tail = rated.Count == 0 ? ""
-            : fragile.Count == 0
-                ? $" No rated answer comes to rest on fewer than {Count(rule.FewestSources, words)} when the {words.Sources} read from the abstract only, or those that fail more than half of their {words.Appraisal} criteria, are left out."
-                : $" The {(fragile.Count == 1 ? "answer" : "answers")} to {Join(fragile)} would rest on fewer than {Count(rule.FewestSources, words)} without the {words.Sources} read from the abstract only, or those that fail more than half of their {words.Appraisal} criteria, so {(fragile.Count == 1 ? "it does" : "they do")} not hold without them.";
+        // Run b0ead76c: both answers rested on one study, yet the summary said no answer comes to rest on fewer than two
+        // when weak studies are left out (issue #963). An answer that is short of studies from the start is named as such.
+        var thin = rated.Where(a => a.Sources.Count < rule.FewestSources).Select(a => $"RQ{a.Number}").ToList();
+        var fragile = rated.Where(a => a.Sources.Count >= rule.FewestSources
+                && a.Sensitivity.Any(c => c.Removed.Count > 0 && c.Remaining.Count < rule.FewestSources))
+            .Select(a => $"RQ{a.Number}").ToList();
+        int held = rated.Count - thin.Count - fragile.Count;
+        string leftOut = $"the {words.Sources} read from the abstract only, or those that fail more than half of their {words.Appraisal} criteria";
+        string tail = "";
+        if (thin.Count > 0)
+            tail += $" {AnswersTo(thin, answers.Count)} already {(thin.Count == 1 ? "rests" : "rest")} on fewer than {Count(rule.FewestSources, words)}, before any {words.Source} is left out.";
+        if (fragile.Count > 0)
+            tail += $" {AnswersTo(fragile, answers.Count)} would rest on fewer than {Count(rule.FewestSources, words)} without {leftOut}, so {(fragile.Count == 1 ? "it does" : "they do")} not hold without them.";
+        if (held > 0)
+            tail += thin.Count + fragile.Count == 0
+                ? $" No rated answer comes to rest on fewer than {Count(rule.FewestSources, words)} when {leftOut}, are left out."
+                : $" {(held == 1 ? "The other rated answer does" : "The other rated answers do")} not come to rest on fewer than {Count(rule.FewestSources, words)} when {leftOut}, are left out.";
         return head + tail;
     }
+
+    // "The answer to RQ1", "Both answers" when they are all the answers there are, or "The answers to RQ1 and RQ3".
+    private static string AnswersTo(List<string> ids, int answers) =>
+        ids.Count == 1 ? (answers == 1 ? "The answer" : $"The answer to {ids[0]}")
+        : ids.Count == answers ? (ids.Count == 2 ? "Both answers" : $"All {Number(ids.Count)} answers")
+        : $"The answers to {Join(ids)}";
 
     private static string Join(IReadOnlyList<string> parts) =>
         parts.Count <= 1 ? string.Concat(parts) : string.Join(", ", parts.Take(parts.Count - 1)) + " and " + parts[^1];

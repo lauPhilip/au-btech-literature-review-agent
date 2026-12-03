@@ -146,8 +146,8 @@ jobs:
       SIMPLY_FTP_USER: ${{ secrets.SIMPLY_FTP_USER }}
       SIMPLY_FTP_PASSWORD: ${{ secrets.SIMPLY_FTP_PASSWORD }}
 
-  # The Docker image is built from the Dockerfile and pushed to ghcr.io/lauphilip/au-btech-literature-review-agent
-  # (#776). It carries no secret: the registry login uses the workflow's own token, and the app's keys are passed to
+  # The Docker image is built from the Dockerfile and pushed to ghcr.io/lauphilip/traceableai
+  # (#776, #970). It carries no secret: the registry login uses the workflow's own token, and the app's keys are passed to
   # the container when it starts. Only this job may write packages; the workflow itself stays read-only. The version
   # tag is always pushed. `latest` moves only for a stable version that is the newest, so an older tag or a
   # pre-release (v0.2.0-rc.1) never takes it over.
@@ -166,11 +166,10 @@ jobs:
       - name: Name the image and its tags
         id: image
         env:
-          REPO: ${{ github.repository }}
           TAG: ${{ github.ref_name }}
           NEWEST: ${{ needs.is-newest.outputs.deploy }}
         run: |
-          image="ghcr.io/${REPO,,}"
+          image="ghcr.io/lauphilip/traceableai"
           tags="${image}:${TAG#v}"
           if [ "$NEWEST" = "true" ] && [[ "$TAG" != *-* ]]; then tags+=$'\n'"${image}:latest"; fi
           echo "name=${image}" >> "$GITHUB_OUTPUT"

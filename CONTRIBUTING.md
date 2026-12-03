@@ -119,7 +119,7 @@ gh attestation verify traceableai-v0.1.0.zip \
   --signer-workflow lauPhilip/au-btech-literature-review-agent/.github/workflows/release.yml
 ```
 
-GitHub also keeps the same provenance itself, so the command works without `--bundle` too. The Docker image on ghcr.io has the same kind of attestation, stored next to it in the registry: `gh attestation verify oci://ghcr.io/lauphilip/au-btech-literature-review-agent:0.1.0 --repo lauPhilip/au-btech-literature-review-agent` checks it. The image tag has no leading `v`. Both checks need no key.
+GitHub also keeps the same provenance itself, so the command works without `--bundle` too. The Docker image on ghcr.io has the same kind of attestation, stored next to it in the registry: `gh attestation verify oci://ghcr.io/lauphilip/traceableai:0.1.0 --repo lauPhilip/au-btech-literature-review-agent` checks it. The image tag has no leading `v`. Both checks need no key.
 
 ## Reporting a bug
 

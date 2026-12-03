@@ -187,7 +187,7 @@ class DockerImageWiringTests(unittest.TestCase):
 
     def test_pushes_to_the_github_registry_with_the_workflow_token(self):
         self.assertIn("registry: ghcr.io", self.job)
-        self.assertIn('image="ghcr.io/${REPO,,}"', self.job)
+        self.assertIn('image="ghcr.io/lauphilip/traceableai"', self.job)
         self.assertIn("password: ${{ secrets.GITHUB_TOKEN }}", self.job)
         self.assertIn("push: true", self.job)
 

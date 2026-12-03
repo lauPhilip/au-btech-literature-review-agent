@@ -96,7 +96,7 @@ public static partial class MethodsSectionWriter
         int noYear = records.Count - years.Count;
         string span = years.Count == 0 ? "None of the included papers has a publication year in its metadata."
             : years.Min() == years.Max() ? $"All dated papers were published in {years.Min()}."
-            : $"The {records.Count} included papers were published between {years.Min()} and {years.Max()}, most of them in {years.GroupBy(y => y).OrderByDescending(g => g.Count()).ThenByDescending(g => g.Key).First().Key}.";
+            : $"The {records.Count} included papers were published between {years.Min()} and {years.Max()}{MostIn(years)}.";
         if (noYear > 0) span += $" {noYear} ha{(noYear == 1 ? "s" : "ve")} no year in the source metadata.";
         string sources = string.Join(", ", records
             .GroupBy(r => string.IsNullOrWhiteSpace(r.Category) ? "Other" : r.Category)
@@ -110,12 +110,38 @@ public static partial class MethodsSectionWriter
         return $"{span} By the source that first returned them: {sources}. By venue type: {VenueTypes(journals, transactions, conferences, books, other)}.";
     }
 
+    // ", most of them in 2026" only when more than half of the dated papers share that year; run b0ead76c said it of
+    // one paper from 2024 and one from 2026 (issue #965).
+    private static string MostIn(List<int> years)
+    {
+        var top = years.GroupBy(y => y).OrderByDescending(g => g.Count()).First();
+        return top.Count() * 2 > years.Count ? $", most of them in {top.Key}" : "";
+    }
+
+    /// <summary>
+    /// How many records of one venue type, as a noun phrase the abstract can take over: "1 article in a transactions
+    /// journal", not "1 transactions", which the model wrote as "one transactions article" in run b0ead76c (issue #965).
+    /// </summary>
+    public static string VenueNoun(string? venueType, int n)
+    {
+        string Of(string one, string many) => $"{n} {(n == 1 ? one : many)}";
+        return (venueType ?? "") switch
+        {
+            "Journals" => Of("journal article", "journal articles"),
+            "Transactions" => Of("article in a transactions journal", "articles in transactions journals"),
+            "Conferences" or "Proceedings" => Of("conference paper", "conference papers"),
+            ApaCitationBuilder.BookChapters => Of("book chapter", "book chapters"),
+            "Preprints" => Of("preprint", "preprints"),
+            _ => Of("record of another or unknown venue type", "records of another or unknown venue type"),
+        };
+    }
+
     /// <summary>The venue-type counts, leaving out a group with no paper: one group alone, "A and B" for two, "A, B and C" for more.</summary>
     private static string VenueTypes(int journals, int transactions, int conferences, int books, int other)
     {
         var groups = new List<string>();
         if (journals > 0) groups.Add($"{journals} journal");
-        if (transactions > 0) groups.Add($"{transactions} transactions");
+        if (transactions > 0) groups.Add($"{transactions} transactions journal");
         if (conferences > 0) groups.Add($"{conferences} conference");
         if (books > 0) groups.Add($"{books} book chapter");
         if (other > 0) groups.Add($"{other} preprint or unknown");

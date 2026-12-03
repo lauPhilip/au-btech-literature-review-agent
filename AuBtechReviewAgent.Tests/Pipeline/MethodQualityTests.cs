@@ -127,6 +127,22 @@ public class MethodQualityTests : IDisposable
         Assert.Contains("the search strings added 10, 0 records not found by an earlier string, so the search was close to saturation", text);
     }
 
+    [Fact]
+    public void RunB0ead76c_StringsThatOnlyFoundNewRecordsAreNotCalledSaturated()
+    {
+        // Issue #964: three strings, one source, a cap of three records; each string found one record, and it was new.
+        var yields = new[] { new SearchStringYield("q1", 1, 1, 1), new SearchStringYield("q2", 1, 1, 1), new SearchStringYield("q3", 1, 1, 1) };
+        string text = MethodsSectionWriter.SearchStrategy("q1", new[] { "q1", "q2", "q3" }, 3, 0, 0, reviewedByReviewer: true, yields: yields);
+
+        Assert.DoesNotContain("close to saturation", SearchSaturation.Hint(yields));
+        Assert.Contains("too small to tell", SearchSaturation.Hint(yields));
+        Assert.Contains("the search strings added 1, 1, 1 records not found by an earlier string, too few records to tell whether the search had settled", text);
+        Assert.Contains("were run against the one source", text);
+        Assert.DoesNotContain("all 1 source", text);
+        Assert.Contains("close to saturation", SearchSaturation.Hint(new[] { new SearchStringYield("q1", 1, 3, 3), new SearchStringYield("q2", 1, 3, 0) }));
+        Assert.Contains("has not settled", SearchSaturation.Hint(new[] { new SearchStringYield("q1", 1, 20, 20), new SearchStringYield("q2", 1, 20, 20) }));
+    }
+
     // ── Exclusion reasons ────────────────────────────────────────────────────────────────────────
 
     [Fact]

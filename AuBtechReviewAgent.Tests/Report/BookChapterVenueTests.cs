@@ -38,7 +38,20 @@ public class BookChapterVenueTests
         Assert.Contains("By venue type: 3 journal.", MethodsSectionWriter.IncludedSet(new[] { Row(1, "Journals"), Row(2, "Journals"), Row(3, "Journals") }));
         Assert.Contains("By venue type: 1 journal and 1 conference.", MethodsSectionWriter.IncludedSet(new[] { Row(1, "Journals"), Row(2, "Conferences") }));
         string text = MethodsSectionWriter.IncludedSet(new[] { Row(1, "Journals"), Row(2, "Transactions"), Row(3, "Conferences"), Row(4, "Preprints") });
-        Assert.Contains("By venue type: 1 journal, 1 transactions, 1 conference and 1 preprint or unknown.", text);
+        Assert.Contains("By venue type: 1 journal, 1 transactions journal, 1 conference and 1 preprint or unknown.", text);
         Assert.DoesNotContain(" 0 ", text.Substring(text.IndexOf("By venue type", StringComparison.Ordinal)));
+    }
+
+    [Fact]
+    public void RunB0ead76c_TheAbstractFactsNameATransactionsArticleInTheSingular()
+    {
+        // Issue #965: the facts for the abstract said "1 transactions", and the abstract read "one transactions article".
+        Assert.Equal("1 article in a transactions journal", MethodsSectionWriter.VenueNoun("Transactions", 1));
+        Assert.Equal("2 articles in transactions journals", MethodsSectionWriter.VenueNoun("Transactions", 2));
+        Assert.Equal("1 journal article", MethodsSectionWriter.VenueNoun("Journals", 1));
+        Assert.Equal("3 conference papers", MethodsSectionWriter.VenueNoun("Proceedings", 3));
+        Assert.Equal("1 book chapter", MethodsSectionWriter.VenueNoun(ApaCitationBuilder.BookChapters, 1));
+        Assert.Equal("0 preprints", MethodsSectionWriter.VenueNoun("Preprints", 0));
+        Assert.Equal("1 record of another or unknown venue type", MethodsSectionWriter.VenueNoun("Other", 1));
     }
 }

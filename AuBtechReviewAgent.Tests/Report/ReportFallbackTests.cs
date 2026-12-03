@@ -60,7 +60,7 @@ public class ReportFallbackTests : IDisposable
         Assert.Contains($"these supplementary phrasings: {supplementary}\n", draft);
         Assert.Contains("- The screening inclusion thresholds were exactly: \"Agent architecture\"\n", draft);
         Assert.Contains("- The screening exclusion thresholds were exactly: \"Agronomy\"\n", draft);
-        var venues = state.SynthesizedRecords.GroupBy(r => r.VenueType).Select(g => $"{g.Count()} {g.Key.ToLowerInvariant()}").ToList();
+        var venues = state.SynthesizedRecords.GroupBy(r => r.VenueType).Select(g => MethodsSectionWriter.VenueNoun(g.Key, g.Count())).ToList();
         Assert.Contains($"- Included set: {state.SynthesizedRecords.Count} included record(s) ({string.Join(", ", venues)}); the peer-reviewed-only filter was OFF. Do not describe", draft);
         Assert.Contains("- Screening: done by a language model only; do not claim that any human screened, verified or reviewed records during the run.\n", draft);
         Assert.Contains("ground synthesisResultsItem and discussionItem on these claims):\n" + outline + "\n", draft);
