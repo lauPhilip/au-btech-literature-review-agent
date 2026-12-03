@@ -117,6 +117,7 @@ public static partial class ReviewWriter
         // The themes are written at the same time, so none sees the others; a claim another theme already reports is
         // pointed out afterwards, in theme order (issue #464).
         await RevisitRepeatsAsync(chat, profile, evidence, sections, coverage, referenceCount);
+        DropNearVerbatimRepeats(sections, coverage); // issue #967
         return (sections, coverage);
     }
 
