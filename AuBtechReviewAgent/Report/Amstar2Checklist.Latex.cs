@@ -70,13 +70,11 @@ public static partial class Amstar2Checklist
         }
         sb.AppendLine(@"\bottomrule");
         sb.AppendLine(@"\end{tabularx}");
-        sb.AppendLine(@"\vspace{6pt}\noindent\textbf{The four ROBIS domains.} " + escape("Each domain of ROBIS (Whiting et al., 2016) is answered in one sentence as this run stands; the tool does not rate its own concern."));
+        sb.AppendLine(@"\vspace{6pt}\noindent\textbf{The four ROBIS domains.} " + escape(RobisIntro));
         foreach (var (domain, sentence) in RobisDomains(facts))
             sb.AppendLine($"\\par\\smallskip\\noindent\\textit{{{escape(domain)}.}} {escape(sentence)}");
         sb.AppendLine(@"\par");
-        string note = "An asterisk marks a critical domain of AMSTAR 2. The table is written in code from the run's ledger, and a status is Yes only when the ledger shows the thing was done as AMSTAR 2 asks. "
-            + "The tool gives no overall confidence rating: AMSTAR 2's authors advise against a score, and the tool does not judge its own review. Items follow " + Amstar + ", and the domains follow " + Robis + ".";
-        sb.AppendLine(@"\vspace{4pt}\noindent{\scriptsize " + escape(note) + @"\par}");
+        sb.AppendLine(@"\vspace{4pt}\noindent{\scriptsize " + escape(Note) + @"\par}");
         return sb.ToString();
     }
 }

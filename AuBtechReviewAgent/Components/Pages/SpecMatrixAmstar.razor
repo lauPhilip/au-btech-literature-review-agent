@@ -22,7 +22,7 @@
                         <tr>
                             <td class="p-2 font-mono font-bold text-heading border-r border-line align-top">@row.Item@(row.Critical ? "*" : "")</td>
                             <td class="p-2 border-r border-line align-top break-words">@row.Question</td>
-                            <td class="p-2 border-r border-line align-top break-words">@(row.Where.Length == 0 ? "–" : row.Where)</td>
+                            <td class="p-2 border-r border-line align-top break-words">@(row.Where.Length == 0 ? "–" : AuBtechReviewAgent.Amstar2Checklist.WhereOnPage(row.Where, extractionTable, appraisalTable))</td>
                             <td class="p-2 align-top break-words">@AuBtechReviewAgent.Amstar2Checklist.StatusText(row)</td>
                         </tr>
                     }
@@ -30,13 +30,13 @@
             </table>
         </div>
         <p class="pt-2 text-sm font-semibold text-ink">The four ROBIS domains</p>
-        <p class="text-ink">Each domain of ROBIS (Whiting et al., 2016) is answered in one sentence as this run stands; the tool does not rate its own concern.</p>
+        <p class="text-ink">@AuBtechReviewAgent.Amstar2Checklist.RobisIntro</p>
         @foreach (var (domain, sentence) in AuBtechReviewAgent.Amstar2Checklist.RobisDomains(facts))
         {
             <p class="text-ink"><span class="italic">@domain.</span> @sentence</p>
         }
-        <p class="text-xs text-muted">An asterisk marks a critical domain of AMSTAR 2. The table is written in code from the run's ledger, and a status is Yes only when the ledger shows the thing was done as AMSTAR 2 asks. The tool gives no overall confidence rating: AMSTAR 2's authors advise against a score, and the tool does not judge its own review. Items follow @AuBtechReviewAgent.Amstar2Checklist.Amstar, and the domains follow @AuBtechReviewAgent.Amstar2Checklist.Robis.</p>
-        <p class="text-xs text-muted">The Where column names tables as main.tex numbers them, and this page does not show all of them: the search strategy, the seed studies and the checklists are in the downloadable paper, where this table is Table A.@(tableNumber).</p>
+        <p class="text-xs text-muted">@AuBtechReviewAgent.Amstar2Checklist.Note</p>
+        <p class="text-xs text-muted">A part marked "in the downloadable paper" is in main.tex only, such as the search strategy per source, where this table is Table A.@(tableNumber).</p>
     </div>
 }
 
@@ -46,6 +46,7 @@
     private IReadOnlyList<AuBtechReviewAgent.AmstarRow>? rows;
     private AuBtechReviewAgent.AmstarFacts? facts;
     private int tableNumber;
+    private string? extractionTable, appraisalTable;
 
     protected override void OnInitialized()
     {
@@ -56,6 +57,8 @@
             AuBtechReviewAgent.PaperDeclarations.Funding(Page.report.SupportItem) != AuBtechReviewAgent.PaperDeclarations.ToComplete,
             names.Search, names.Extraction, names.Appraisal);
         rows = AuBtechReviewAgent.Amstar2Checklist.Rows(facts);
+        // The page shows Tables A.2 and A.3 when the run extracted data, as main.tex does; the rest of main.tex's appendix it does not.
+        (extractionTable, appraisalTable) = (names.Extraction, names.Appraisal);
         // RAISE, PRISMA-S and SWiM take the three numbers before it.
         tableNumber = int.Parse(names.Next[2..]) + 3;
     }
