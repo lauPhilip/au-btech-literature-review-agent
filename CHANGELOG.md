@@ -23,6 +23,17 @@ Version 0.8.0 is in [docs/changelog-0.8.md](docs/changelog-0.8.md), version 0.7.
 
 ## [Unreleased]
 
+> **Dev note:** A small repair patch. The ready-made Docker image was not built for the last two versions, and now it is again.
+> — The TraceableAI team
+
+### 🌟 Patch highlights
+
+Nothing changes for a review. The Docker image builds again, and a pull request now builds it too, so a broken image shows up before a release.
+
+### 🐛 Bug fixes
+
+- Fixed a bug where the Docker image for v0.8.0 and v0.9.0 was never published, because the image restored its packages before the rest of the app was copied in.
+
 ## [0.9.0] - 2026-12-03
 
 > **Dev note:** This patch is about a paper that judges itself the way a journal reviewer would. It now checks itself against AMSTAR 2 and ROBIS, says how it made its synthesis, and sets its findings against earlier reviews. Behind the scenes, two copies of the site can share one waiting line, and other sites and assistants can use the API and MCP more safely. Other sites can also frame a small review form, or call the API from their own server with a ready-made package.
