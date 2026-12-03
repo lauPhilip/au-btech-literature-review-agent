@@ -42,6 +42,14 @@ A review no longer loses its discussion, or its limitations, implications, futur
 - **A soft check on the last try**: the whole discussion lost when two hard checks used the first tries ⇒ the text is kept, with a note (#942)
 - **A sentence left pointing back after a drop**: "These designs" with no designs named ⇒ the closing is sent back once, and every drop notes it (#947)
 
+#### Theme subsections
+
+> In the same run, one theme said the same gap twice, and another wrote "high unsafe behavior rates" with no figure.
+
+- **A sentence that repeats the one before it, with the same citations**: kept ⇒ sent back, as a soft check (#945)
+- **"X is reported by [5]"**: kept ⇒ sent back, as a soft check (#946)
+- **A comparative such as "high rates" with no figure**: kept ⇒ sent back for the figure the finding gives (#946)
+
 #### Front matter and methods
 
 > In a small test run, the paper's first sentence spoke of "The protocols" before it named any, and the abstract counted one item twice.
