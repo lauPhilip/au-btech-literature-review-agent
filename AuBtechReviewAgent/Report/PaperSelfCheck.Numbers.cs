@@ -75,7 +75,12 @@ public static partial class PaperSelfCheck
         var stop = ClauseStop.Match(after);
         after = stop.Success ? after[..stop.Index] : after;
         var named = Named(string.Join(' ', after.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(5)), facts);
-        if (named.Count > 0) return named;
+        return named.Count > 0 ? named : NamedBefore(sentence, index, facts);
+    }
+
+    /// <summary>The facts the words before a number name, in its clause: "full text was read for" in "Full text was read for five included studies".</summary>
+    private static List<PaperFact> NamedBefore(string sentence, int index, IReadOnlyList<PaperFact> facts)
+    {
         string before = sentence[..index];
         int cut = Math.Max(before.LastIndexOfAny(",;:—–()".ToCharArray()), Regex.Match(before, @"\d(?=\D*$)").Index);
         before = cut > 0 ? before[(cut + 1)..] : before;
@@ -115,6 +120,9 @@ public static partial class PaperSelfCheck
                     if (figure || Partitive.IsMatch(sentence[..index])) continue;
                     var named = NamedFacts(sentence, index, length, input.Facts);
                     if (named.Count == 0 || named.Any(f => f.Value.ToString() == value)) continue;
+                    // "Full text was read for five included studies": the words before the number name what it counts, and the
+                    // words after it only which studies (issue #938). The number is right when it is the count named first.
+                    if (NamedBefore(sentence, index, input.Facts).Any(f => f.Value.ToString() == value)) continue;
                     var actual = input.Facts.Where(f => f.Value.ToString() == value).Select(f => f.Label).ToList();
                     check.Evidence.Add(new(part.Name, part.Field, Short(sentence),
                         $"{value} is given as {named[0].Label}, but the run counts {named[0].Value} {named[0].Label}" +

@@ -190,6 +190,26 @@ public class PaperSelfCheckNumbersTests
         Assert.Equal(CheckOutcome.Pass, check.Outcome);
     }
 
+    [Theory]
+    // Run c65968f9: five of the ten included studies were read in full text, and the sentence says so (issue #938).
+    [InlineData("Full text was read for five included studies.", CheckOutcome.Pass)]
+    [InlineData("Full text was read for 5 included studies.", CheckOutcome.Pass)]
+    // The words before the number name a count it is not, and so do the words after it: still a fault.
+    [InlineData("Full text was read for 34 included studies.", CheckOutcome.Fault)]
+    public void ACountNamedBeforeItsNumberIsReadAsThatCount(string sentence, string outcome)
+    {
+        var facts = new List<PaperFact>(SelfCheckPaper.Facts)
+        {
+            new("full texts read", 5, "full[- ]?texts?"),
+            new("studies read from the abstract", 5, "abstracts?"),
+        };
+        facts[facts.FindIndex(f => f.Label == "studies included")] = new("studies included", 10, "includ", "retain");
+        var input = SelfCheckPaper.Input(sentence);
+        var check = SelfCheckPaper.Check(new PaperCheckInput { Parts = input.Parts, Facts = facts, Questions = input.Questions }, "numbers");
+
+        Assert.Equal(outcome, check.Outcome);
+    }
+
     [Fact]
     public void TheSummaryLineCountsEachOutcome()
     {
