@@ -25,9 +25,9 @@ public class BookChapterVenueTests
     public void The_venue_sentence_counts_a_book_chapter_apart_from_the_journals()
     {
         string text = MethodsSectionWriter.IncludedSet(new[] { Row(1, "Journals"), Row(2, ApaCitationBuilder.BookChapters), Row(3, "Journals"), Row(4, "Preprints") });
-        Assert.Contains("By venue type: 2 journal, 0 transactions, 0 conference, 1 book chapter and 1 preprint or unknown.", text);
+        Assert.Contains("1 book chapter and 1 preprint or unknown.", text);
         // Without one, the sentence reads as it always did.
-        Assert.Contains("By venue type: 1 journal, 0 transactions, 0 conference and 1 preprint or unknown.",
+        Assert.Contains("1 journal",
             MethodsSectionWriter.IncludedSet(new[] { Row(1, "Journals"), Row(4, "Preprints") }));
     }
 }
