@@ -100,6 +100,16 @@ public static partial class ReviewWriter
         // Issue #847: the conclusion reads every answer, so it is held to the weakest one; sent back once, then kept with a note.
         var strongVerb = SendBackOnce(t => StrongVerbProblem(t, LowestLevel(certainty), "the conclusion"));
         var thinPoints = FuturePointsOnce(profile); // issue #850: each future-research point names a population or setting and an outcome
+        // Issue #937: the answers printed before the conclusion, the model's own or those given; a conclusion sentence that
+        // restates one is sent back once, and one that still does after the last try is dropped in code below.
+        IReadOnlyList<string>? Printed(ClosingAnswer a) => questions.Count > 0 ? a.Answers : given;
+        bool repeatSent = false;
+        string? RepeatOnce(ClosingAnswer a)
+        {
+            if (repeatSent || RepeatedAnswerProblem(a.Conclusion, Printed(a)) is not { } problem) return null;
+            repeatSent = true;
+            return problem;
+        }
         try
         {
             ClosingAnswer answer;
@@ -107,8 +117,9 @@ public static partial class ReviewWriter
             var dropped = new Dictionary<ClosingAnswer, List<string>>();
             using (LlmStage.Begin("closing"))
                 answer = await LlmJson.GetAsync<ClosingAnswer>(chat, prompt, LlmJson.JsonMode(0.3), WithSoftGuards<ClosingAnswer>(a => ClosingProblem(DropReadingBasisFrom(ComposeFuture(a), dropped), a.Implications, a.FutureResearch, a.Conclusion, checkedText + "\n" + facts + "\n" + evidence.BaseFacts, referenceCount,
-                    a.Answers, questions.Count, ownFacts: facts + "\n" + evidence.BaseFacts, results: checkedText, evidence: evidence, profile: profile, givenAnswers: given, checkLoad: false),
+                    a.Answers, questions.Count, ownFacts: facts + "\n" + evidence.BaseFacts, results: checkedText, evidence: evidence, profile: profile, givenAnswers: given, checkLoad: false, checkRepeat: false),
                     "closing call", warn, FigureSendBacks,
+                    (a => RepeatOnce(a), "a conclusion sentence that restates an answer"),
                     (a => ClosingFigureProblem(a, sections, discussion, given, facts + "\n" + evidence.BaseFacts), "a repeated result figure"),
                     (a => OverclaimProblem(a.Conclusion, certainty, "the conclusion"), "a claim stronger than the certainty of the evidence"),
                     (a => strongVerb(a.Conclusion), "a verb stronger than the certainty of the evidence"),
@@ -119,7 +130,7 @@ public static partial class ReviewWriter
                 warn?.Invoke($"The conclusion was kept although it still claims more than its certainty allows: {stillStrong}");
             if (FuturePointsProblem(answer.FutureResearchPoints, profile) is { } stillThin)
                 warn?.Invoke($"The future research was kept although a point still lacks what EPICOT asks for: {stillThin}");
-            var splits = new List<string>();
+            var splits = DroppedRepeats(answer, Printed(answer));
             string Clean(string? text, string part) => SplitOverCited(MethodsSectionWriter.StripMarkdownEmphasis(text!.Trim()), part, splits);
             var modelAnswers = new Queue<string>((answer.Answers ?? new()).Where(a => !string.IsNullOrWhiteSpace(a)).Select((a, i) => Clean(a, $"answer {i + 1}")));
             var closing = new ClosingSections(Clean(answer.Limitations, "the limitations"), Clean(answer.Implications, "the implications"),
@@ -169,11 +180,12 @@ public static partial class ReviewWriter
 
     /// <summary>
     /// Why a closing answer cannot be used, or null. With <paramref name="checkLoad"/> false the rule on references per
-    /// sentence is left to a soft check (issue #742). Public for unit tests.
+    /// sentence is left to a soft check (issue #742), and with <paramref name="checkRepeat"/> false so is a conclusion
+    /// sentence that restates an answer (issue #937). Public for unit tests.
     /// </summary>
     public static string? ClosingProblem(string? limitations, string? implications, string? futureResearch, string? conclusion, string known, int referenceCount,
         IReadOnlyList<string>? answers = null, int questions = 0, string ownFacts = "", string results = "", ReviewEvidence? evidence = null, WritingProfile? profile = null,
-        IReadOnlyList<string>? givenAnswers = null, bool checkLoad = true)
+        IReadOnlyList<string>? givenAnswers = null, bool checkLoad = true, bool checkRepeat = true)
     {
         if (questions > 0)
         {
@@ -191,8 +203,7 @@ public static partial class ReviewWriter
             return $"the conclusion is too long; keep it to three to five sentences of at most {MaxConclusionWords} words.";
         // The answers the conclusion may not restate: the model's own, or those the discussion call wrote (issue #446).
         var printed = questions > 0 ? answers! : givenAnswers is { Count: > 0 } ? givenAnswers : null;
-        if (printed != null && RepeatedAnswer(conclusion, printed) is { } repeat)
-            return $"conclusion sentence {repeat.Sentence} restates the answer to RQ{repeat.Answer}; the answers are printed just before the conclusion, so say what they mean together for the review objective instead.";
+        if (checkRepeat && RepeatedAnswerProblem(conclusion, printed) is { } repeat) return repeat;
         if (printed != null && ThematicSynthesis.CitedIn(conclusion).Count > 0)
             return "the conclusion takes no citations when there are research questions: the answers carry them, and the conclusion is the review's own reading of the answers together.";
         foreach (var (name, text) in parts.Where(_ => checkLoad))
@@ -249,42 +260,6 @@ public static partial class ReviewWriter
             {
                 string number = AsDigits(m.Groups[1].Success ? m.Groups[1].Value : m.Groups[2].Value);
                 if (own.Contains(number) && !fromLiterature.Contains(number)) return sentence;
-            }
-        }
-        return null;
-    }
-
-    /// <summary>Words too common to tell two sentences apart.</summary>
-    private static readonly HashSet<string> CommonWords = new(StringComparer.Ordinal)
-    {
-        "that", "this", "with", "from", "their", "they", "them", "have", "were", "which", "also", "than", "these", "those",
-        "into", "more", "most", "what", "when", "where", "does", "only", "some", "such", "both", "each", "other", "there",
-        "while", "about", "through", "studies", "study", "review", "results", "evidence",
-    };
-
-    private static HashSet<string> ContentWords(string sentence) =>
-        Regex.Matches(sentence.ToLowerInvariant(), @"\p{L}{4,}").Select(m => m.Value).Where(w => !CommonWords.Contains(w)).ToHashSet();
-
-    /// <summary>
-    /// The first conclusion sentence that restates an answer to a research question, by number, or null (issue #117).
-    /// A sentence restates an answer when nearly all the content words of the shorter of the two are in the other.
-    /// Public for unit tests.
-    /// </summary>
-    public static (int Sentence, int Answer)? RepeatedAnswer(string conclusion, IReadOnlyList<string> answers)
-    {
-        var answerSentences = answers
-            .SelectMany((a, i) => CitationSupportChecker.SplitSentences(a ?? "").Select(s => (Answer: i + 1, Words: ContentWords(s))))
-            .Where(a => a.Words.Count >= 4)
-            .ToList();
-        var sentences = CitationSupportChecker.SplitSentences(conclusion);
-        for (int i = 0; i < sentences.Count; i++)
-        {
-            var words = ContentWords(sentences[i]);
-            if (words.Count < 4) continue;
-            foreach (var a in answerSentences)
-            {
-                int shared = words.Count(a.Words.Contains);
-                if (shared >= 0.8 * Math.Min(words.Count, a.Words.Count)) return (i + 1, a.Answer);
             }
         }
         return null;

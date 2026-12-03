@@ -79,6 +79,45 @@ public static partial class ReviewWriter
         return null;
     }
 
+    /// <summary>
+    /// <paramref name="text"/> without the uncited sentences that still read as a finding after the last try (issue #936).
+    /// In run c65968f9 one such sentence, the review's own reading with the word "quantitative" in it, cost the paper its
+    /// whole discussion. A dropped sentence carries no citation, so no reference is lost; each is written to
+    /// <paramref name="notes"/>. Public for unit tests.
+    /// </summary>
+    public static string DropUncitedAttribution(string? text, string facts, string part, List<string> notes, bool designsAllowed = false)
+    {
+        var known = NumbersIn(facts ?? "");
+        string? Why(string s) => ThematicSynthesis.CitedIn(s).Count > 0 ? null : SentenceAttribution(s, known, designsAllowed);
+        return WithoutSentences(text, s => Why(s) != null, s =>
+            notes.Add($"In {part}, an uncited sentence that still read as a finding after the last try was dropped in code, because it {Why(s)}; it carried no citation, so no reference was lost: \"{s.Trim()}\""));
+    }
+
+    /// <summary>
+    /// <paramref name="text"/> without the sentences <paramref name="drop"/> picks, with its paragraphs kept; each dropped
+    /// sentence is passed to <paramref name="dropped"/>. Unchanged when none is picked.
+    /// </summary>
+    internal static string WithoutSentences(string? text, Func<string, bool> drop, Action<string> dropped)
+    {
+        if (string.IsNullOrEmpty(text)) return text ?? "";
+        var result = new System.Text.StringBuilder(text.Length);
+        int copied = 0;
+        bool any = false;
+        foreach (var sentence in CitationSupportChecker.SplitSentences(text))
+        {
+            int at = text.IndexOf(sentence, copied, StringComparison.Ordinal);
+            if (at < 0 || !drop(sentence)) continue;
+            int end = at + sentence.Length;
+            while (end < text.Length && text[end] == ' ') end++;
+            result.Append(text, copied, at - copied);
+            copied = end;
+            any = true;
+            dropped(sentence);
+        }
+        if (!any) return text;
+        return Regex.Replace(result.Append(text, copied, text.Length - copied).ToString(), @"[ \t]*\n\s*\n\s*", "\n\n").Trim();
+    }
+
     /// <summary>Why one uncited sentence reads as a finding, or null.</summary>
     private static string? SentenceAttribution(string sentence, HashSet<string> knownNumbers, bool designsAllowed)
     {

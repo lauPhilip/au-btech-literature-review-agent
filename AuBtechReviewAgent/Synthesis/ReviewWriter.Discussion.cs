@@ -13,7 +13,8 @@ public static partial class ReviewWriter
     /// <summary>
     /// The discussion, written from the theme subsections, with the research questions when there are any; empty when it
     /// cannot be written. A finding ends with its citation, and an uncited sentence, the review's own reading, is sent
-    /// back when it reports a finding (<see cref="UncitedAttribution"/>).
+    /// back once when it reports a finding (<see cref="UncitedAttribution"/>); one that still does after the last try is
+    /// dropped in code (issue #936).
     /// </summary>
     public static async Task<string> WriteDiscussionAsync(IChatCompletionService chat, WritingProfile profile, string topic, string goal,
         IReadOnlyList<SynthesisSection> sections, ReviewEvidence evidence, int referenceCount, Action<string>? warn = null,
@@ -53,6 +54,7 @@ public static partial class ReviewWriter
             return problem;
         }
         var causeFromSurveys = SendBackOnce(t => DesignClaimProblem(t, evidence.CannotShowCause, "the discussion"));
+        var uncitedFinding = SendBackOnce(t => UncitedAttribution(t, evidence.BaseFacts));
         string prompt = $$"""
             You are writing {{profile.DiscussionSection}} of {{profile.Review}} whose results are reported theme by theme below.
 
@@ -87,11 +89,13 @@ public static partial class ReviewWriter
                 if (outside.Count > 0) return $"citation numbers {string.Join(", ", outside)} are not in the reference list.";
                 if (LeftOutCited(a.Text, evidence) is { } leftOut) return leftOut;
                 if (ReadingBasisSentence(a.Text) is { } basis) return ReadingBasisProblem(basis, profile);
-                if (UncitedAttribution(a.Text, evidence.BaseFacts) is { } reported) return reported;
                 if (OwnCountCited(a.Text, evidence.BaseFacts, synthesis) is { } own)
                     return $"\"{own}\" states this review's own count and carries a citation; the review's own counts take no citation.";
                 return asked.Count == 0 ? null : AnswersProblem(a.Answers, asked.Count, evidence, synthesis, referenceCount, profile);
             }, "discussion call", warn, FigureSendBacks,
+                // Issue #936: soft and first, so it is still sent back before the others; a sentence that still reads as a
+                // finding is dropped in code below, and the discussion is never lost to one uncited sentence.
+                (a => uncitedFinding(a.Text), "an uncited sentence that reads as a finding"),
                 (a => FigurePlacementProblem(synthesis, evidence.BaseFacts,
                     (a.Answers ?? new()).Select((t, i) => ($"answer {i + 1}", t ?? "")).Append(("the discussion", a.Text!)).ToList()), "a repeated result figure"),
                 // Issue #572: soft, sharing the figure guard's budget, so a discussion is never lost to it; an uncited claim
@@ -121,6 +125,9 @@ public static partial class ReviewWriter
             foreach (var split in splits) warn?.Invoke(split);
             text = WithoutUncitedAgreement(text, out string? agreement);
             if (agreement != null) warn?.Invoke(agreement);
+            var uncited = new List<string>();
+            text = DropUncitedAttribution(text, evidence.BaseFacts, "the discussion", uncited);
+            foreach (var note in uncited) warn?.Invoke(note);
             return new DiscussionWithAnswers(text, answer && all.Count > 0 ? AllAnswers(all, asked, reply.Answers ?? new(), profile) : null);
         }
         catch (Exception ex)

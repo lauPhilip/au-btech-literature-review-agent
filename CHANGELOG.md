@@ -28,7 +28,17 @@ Version 0.8.0 is in [docs/changelog-0.8.md](docs/changelog-0.8.md), version 0.7.
 
 ### 🌟 Patch highlights
 
-Nothing changes for a review. The Docker image builds again, and a pull request now builds it too, so a broken image shows up before a release. A review started in the review widget can now be stopped from the widget, and the link to it lets the visitor change it on the site.
+A review no longer loses its discussion, or its limitations, implications, future research and conclusion, to one sentence the checks keep rejecting; that sentence is dropped instead, with a note. A new run differs from 0.9.0 only where 0.9.0 would have lost one of those sections. The Docker image builds again, and a pull request now builds it too, so a broken image shows up before a release. A review started in the review widget can now be stopped from the widget, and the link to it lets the visitor change it on the site.
+
+### 🔬 Systematic review
+
+#### Discussion and closing sections
+
+> In the gallery's pilot run, one uncited sentence cost the paper its discussion, and one conclusion sentence that repeated an answer cost it four closing parts.
+
+- **An uncited sentence that reads as a finding**: the whole discussion lost ⇒ sent back once, then the sentence is dropped with a note (#936)
+- **A conclusion sentence that repeats an answer**: four closing parts lost ⇒ sent back once, then the sentence is dropped with a note (#937)
+- If nothing of the conclusion is left, the paper says so in its place and keeps the limitations, implications and future research (#937)
 
 ### 🌐 Site
 
@@ -42,6 +52,8 @@ Nothing changes for a review. The Docker image builds again, and a pull request 
 ### 🐛 Bug fixes
 
 - Fixed a bug where a visitor who started a review in the widget could not stop, delete or edit it on the website, because the key was kept only in the frame (#925).
+- Fixed a bug where a paper had no discussion because one uncited sentence of the review's own reading used a design word such as "quantitative" (#936).
+- Fixed a bug where a paper had no limitations, implications, future research or conclusion because one conclusion sentence repeated an answer (#937).
 - Fixed a bug where the Docker image for v0.8.0 and v0.9.0 was never published, because the image restored its packages before the rest of the app was copied in.
 
 ## [0.9.0] - 2026-12-03
