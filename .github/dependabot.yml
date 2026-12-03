@@ -18,11 +18,16 @@ updates:
       - dependency-name: "tailwindcss"
         update-types: ["version-update:semver-major"]
 
-  # The base images in the Dockerfile (dotnet sdk and aspnet).
+  # The base images in the Dockerfile (dotnet sdk and aspnet), pinned by digest next to the 10.0 tag. Without the
+  # ignore, Dependabot offers only the jump to the next major version and never a new 10.0 digest, so the SDK falls
+  # behind the one CI uses and the image's locked restore fails (v0.8.0, v0.9.0). A new major .NET is a migration.
   - package-ecosystem: "docker"
     directory: "/"
     schedule:
       interval: "weekly"
+    ignore:
+      - dependency-name: "dotnet/*"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: "github-actions"
     directory: "/"
