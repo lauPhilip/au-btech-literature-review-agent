@@ -127,4 +127,15 @@ public class CitationLoadTests
         Assert.Equal(new[] { "The step was sent back for the first (1 of 2): first problem", "The step was sent back for the first (2 of 2): first problem",
             "The step was kept after 2 send-backs with the first: first problem", "The step was kept after 2 send-backs with the second: second problem" }, notes);
     }
+
+    [Fact]
+    public void ASoftProblemOnTheLastTryIsKeptWithANoteWhileTheBudgetIsLeft()
+    {
+        // Issue #942: with budget left, a soft send-back on the last try would fail the call, as no try is left to repair it.
+        var notes = new List<string>();
+        var guard = ReviewWriter.WithSoftGuards<string>(a => a == "hard" ? "hard problem" : null, "step", notes.Add, 2, (a => "soft problem", "the soft"));
+        Assert.Null(guard("x", lastTry: true));
+        Assert.Equal("hard problem", guard("hard", lastTry: true));
+        Assert.Equal(new[] { "The step was kept on its last try with the soft: soft problem" }, notes);
+    }
 }
