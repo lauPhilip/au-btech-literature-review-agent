@@ -30,6 +30,31 @@ Version 0.8.0 is in [docs/changelog-0.8.md](docs/changelog-0.8.md), version 0.7.
 
 ## [Unreleased]
 
+> **Dev note:** This patch opens TraceableAI to other websites. A site can now show a review form in a frame, or call the API from its own server with a ready-made package. Every review still runs on the visitor's own Mistral key, so nothing here costs the university a thing.
+> — The TraceableAI team
+
+### 🌟 Patch highlights
+
+Other sites can now show a small review form at `/embed/review` in a frame. It stays hidden until the site's owner lists the sites that may frame it. A site's server can also call the API through a package for Node or for .NET, with a sample backend for each. Reviews run as before, so a new run gives the same result as 0.9.0.
+
+### 🌐 Site
+
+#### Review widget
+
+> A site that wants to offer reviews should not have to build its own form, and must never see its visitor's key.
+
+- **Widget for other sites**: none ⇒ a form, the step of seven and a link to the finished review at `/embed/review`, on the visitor's own key (#843, #928).
+- **Who may frame it**: no site ⇒ only the sites listed in `Embed:AllowedOrigins`. With the list empty the widget answers 404, and every other page still refuses any frame.
+- The widget sets no cookie and keeps the key out of the address and out of browser storage.
+
+#### Client packages
+
+> A site's backend should call the API in a few lines, and a browser should never hold a key.
+
+- **Client packages**: none ⇒ `@traceableai/client` for Node and `TraceableAI.Client` for .NET, with start, poll, report, evidence, citations, plan, files and cancel (#836, #924).
+- Both refuse to run in a browser and say why. A test fails when the API's description changes and the clients do not.
+- Publishing them on a release is off until the owner sets up npm and NuGet (#920).
+
 ## [0.9.0] - 2026-12-02
 
 > **Dev note:** This patch is about a paper that judges itself the way a journal reviewer would. It now checks itself against AMSTAR 2 and ROBIS, says how it made its synthesis, and sets its findings against earlier reviews. Behind the scenes, two copies of the site can share one waiting line, and other sites and assistants can use the API and MCP more safely.
