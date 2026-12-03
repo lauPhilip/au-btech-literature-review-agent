@@ -99,6 +99,9 @@ public class SystematicCertaintyTests : IDisposable
         var runId = Guid.NewGuid();
         await engine.RunReviewAsync(runId, new ReviewRequest("agent loops", "Map agent loop safety", "Agent architecture", "Agronomy", 3,
             SelectedSources: new[] { "arxiv" }, ResearchQuestions: ResearchQuestionWritingTests.Questions));
+        // The phrase follows each answer where a run prints the answers before its conclusion, as one made before issue #968 does.
+        string path = Path.Join(_root, runId.ToString("N"), "prisma-report.json");
+        File.WriteAllText(path, System.Text.RegularExpressions.Regex.Replace(File.ReadAllText(path), "\"ConclusionAnswersQuestions\":\\s*true", "\"ConclusionAnswersQuestions\": false"));
 
         using var archive = new ZipArchive(new MemoryStream(engine.GenerateWorkspaceArchiveFromDisk(runId)));
         string Entry(string name) { using var r = new StreamReader(archive.GetEntry(name)!.Open()); return r.ReadToEnd().Replace("\r\n", "\n"); }
