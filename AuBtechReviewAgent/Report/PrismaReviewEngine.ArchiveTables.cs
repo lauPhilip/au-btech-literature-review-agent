@@ -44,37 +44,20 @@ public partial class PrismaReviewEngine
         ab.AppendLine(@"\end{tabularx}");
         ab.AppendLine(@"\vspace{4pt}\noindent Table~\ref{tab:A.1} lists each included study with a short summary, the reason it was included, the database it came from with its venue's rank, and its reference.\par");
         ab.AppendLine(@"\noindent{\small " + EscapeLatexText(VenueRankNote) + @"\par}");
-        int nextTable = 2;
-        string? extraction = null, appraisal = null, search = null, counts = null, seed = null;
+        // The numbers come from NamesFor, so the report page names the same tables as main.tex does.
+        names = NamesFor(state);
         if (state?.Extractions is { Count: > 0 } extractions)
         {
             ab.AppendLine(@"\vspace{10pt}");
             ab.Append(ExtractionTables(extractions));
-            extraction = "Table A.2";
-            if (extractions.Any(MethodsSectionWriter.ShowInAppraisalTable)) appraisal = "Table A.3";
-            nextTable += appraisal != null ? 2 : 1;
         }
-        if (nextTable == 2) ab.AppendLine(@"\vspace{10pt}"); // the extraction tables end with this space already
-        if (state?.SeedChaining is { Seeds.Count: > 0 } seeds)
-        {
-            seed = $"Table A.{nextTable}";
-            ab.Append(SeedStudiesTable.Latex(seeds, $"tab:A.{nextTable++}", EscapeLatexText));
-        }
+        else ab.AppendLine(@"\vspace{10pt}"); // the extraction tables end with this space already
+        if (names.Seed != null)
+            ab.Append(SeedStudiesTable.Latex(state!.SeedChaining, LabelOf(names.Seed), EscapeLatexText));
         // The full search strategy per source (PRISMA 2020 item 7), written from the search log.
-        if (state != null && SearchStrategyTable.Latex(state.SearchLogs, $"tab:A.{nextTable}", EscapeLatexText, state.MaxResultsPerSource,
-                Math.Max(1, state.SearchPerspectives.Count), state.YearFrom, state.YearTo, state.PeerReviewOnlyToggle,
-                state.ArxivCategories) is { Length: > 0 } strategy)
-        {
-            ab.Append(strategy);
-            search = $"Table A.{nextTable++}";
-        }
+        if (names.Search != null) ab.Append(SearchStrategy(state!, LabelOf(names.Search)));
         // The records per source (PRISMA-S items 15 and 16), counted from the search log and the records removed before screening.
-        if (state != null && SourceCounts.Latex(SourceCounts.From(state), $"tab:A.{nextTable}", EscapeLatexText) is { Length: > 0 } perSource)
-        {
-            ab.Append(perSource);
-            counts = $"Table A.{nextTable++}";
-        }
-        names = new AppendixTableNames(extraction, appraisal, search, $"A.{nextTable}", counts, seed);
+        if (names.Counts != null) ab.Append(SourceCounts.Latex(SourceCounts.From(state!), LabelOf(names.Counts), EscapeLatexText));
         return ab.ToString();
     }
 
@@ -216,6 +199,33 @@ public partial class PrismaReviewEngine
         return sb.ToString();
     }
 
+    private static string LabelOf(string table) => "tab:" + table["Table ".Length..];
+
+    private static string SearchStrategy(ReviewState state, string label) =>
+        SearchStrategyTable.Latex(state.SearchLogs, label, EscapeLatexText, state.MaxResultsPerSource,
+            Math.Max(1, state.SearchPerspectives.Count), state.YearFrom, state.YearTo, state.PeerReviewOnlyToggle, state.ArxivCategories);
+
+    /// <summary>
+    /// Which appendix tables a run's main.tex has, in order: A.1 the included studies, then the extraction and appraisal tables,
+    /// the seed studies, the search strategy and the records per source. The report page calls this too, so a pointer to a
+    /// table names the same one on the page and in the paper.
+    /// </summary>
+    internal static AppendixTableNames NamesFor(ReviewState? state)
+    {
+        int next = 2;
+        string? extraction = null, appraisal = null, search = null, counts = null, seed = null;
+        if (state?.Extractions is { Count: > 0 } extractions)
+        {
+            extraction = "Table A.2";
+            if (extractions.Any(MethodsSectionWriter.ShowInAppraisalTable)) appraisal = "Table A.3";
+            next += appraisal != null ? 2 : 1;
+        }
+        if (state?.SeedChaining is { Seeds.Count: > 0 }) seed = $"Table A.{next++}";
+        if (state != null && SearchStrategy(state, "tab:A.0") is { Length: > 0 }) search = $"Table A.{next++}";
+        if (state != null && SourceCounts.Latex(SourceCounts.From(state), "tab:A.0", EscapeLatexText) is { Length: > 0 }) counts = $"Table A.{next++}";
+        return new AppendixTableNames(extraction, appraisal, search, $"A.{next}", counts, seed);
+    }
+
     /// <summary>The names of the appendix tables a paper has ("Table A.2"), null for one it has not, and the next free number.</summary>
-    private sealed record AppendixTableNames(string? Extraction, string? Appraisal, string? Search, string Next, string? Counts = null, string? Seed = null);
+    internal sealed record AppendixTableNames(string? Extraction, string? Appraisal, string? Search, string Next, string? Counts = null, string? Seed = null);
 }
