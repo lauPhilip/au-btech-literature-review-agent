@@ -94,14 +94,16 @@ public partial class PrismaReviewEngine
     private async Task<(ScreeningAnswer Answer, bool FromCache)> ScreenWithCacheAsync(RunContext ctx, AcademicPaper paper, bool secondScreener)
     {
         var r = ctx.Request;
+        // Issue #962: the screener first checks that the record is about the subject of the research questions.
+        string subject = SubjectCheck.ReviewSubject(r.ResearchQuestions, r.Query);
         // The model that makes this screening, so a decision is never reused under another model, and the fingerprint of
         // the prompt's fixed text, so it is never reused under an edited prompt either.
         string key = ReviewCache.Key(ScreeningPromptVersion, ScreeningTemplateSha256(secondScreener), secondScreener ? "second" : "first",
-            Llm.ModelFor(secondScreener ? "screening-second" : "screening"), r.Inclusion, r.Exclusion, paper.Title, paper.Abstract, paper.JournalSource, paper.PublishedDate, string.Join(";", paper.Authors ?? new()));
+            Llm.ModelFor(secondScreener ? "screening-second" : "screening"), r.Inclusion, r.Exclusion, subject, paper.Title, paper.Abstract, paper.JournalSource, paper.PublishedDate, string.Join(";", paper.Authors ?? new()));
         if (Cache.TryGet<ScreeningAnswer>("screening", key, out var cached) && cached != null && ScreeningAnswer.Validate(cached) == null)
             return (cached.Normalized(), true);
 
-        var answer = await ScreenPaperAsync(ctx.Chat, paper, r.Inclusion, r.Exclusion, secondScreener);
+        var answer = await ScreenPaperAsync(ctx.Chat, paper, r.Inclusion, r.Exclusion, secondScreener, subject);
         Cache.Set("screening", key, answer);
         return (answer, false);
     }
@@ -182,6 +184,10 @@ public partial class PrismaReviewEngine
             ExclusionReason = decision == "Excluded" ? first.ExclusionReason ?? second?.ExclusionReason ?? ExclusionReasons.Unspecified : null,
             CriteriaParts = first.CriteriaParts,
             SecondCriteriaParts = second?.CriteriaParts,
+            RecordSubject = first.RecordSubject,
+            OnSubject = first.OnSubject,
+            SecondRecordSubject = second?.RecordSubject,
+            SecondOnSubject = second?.OnSubject,
         });
     }
 

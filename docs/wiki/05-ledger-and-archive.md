@@ -127,6 +127,8 @@ classDiagram
     class ScreeningLog {
         PaperId, Title, Decision, Reasoning
         SecondDecision, SecondReasoning
+        RecordSubject, OnSubject
+        SecondRecordSubject, SecondOnSubject
         Confidence, Uncertain, InjectionFlags
         Origin, FromCache, HumanReviewed
         ApaCitation, VenueType, Year, Doi, Abstract
