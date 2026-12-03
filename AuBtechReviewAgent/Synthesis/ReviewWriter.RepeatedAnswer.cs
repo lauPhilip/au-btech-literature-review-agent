@@ -39,7 +39,8 @@ public static partial class ReviewWriter
             string sentence = CitationSupportChecker.SplitSentences(text)[repeat.Sentence - 1];
             string before = text;
             text = WithoutSentences(text, s => s == sentence, s =>
-                notes.Add($"In the conclusion, a sentence that still restated the answer to RQ{repeat.Answer} after the last try was dropped in code, because the answers are printed just before the conclusion: \"{s.Trim()}\""));
+                notes.Add($"In the conclusion, a sentence that still restated the answer to RQ{repeat.Answer} after the last try was dropped in code, because the answers are printed just before the conclusion: \"{s.Trim()}\""),
+                (_, next) => notes.Add(OrphanNote("the conclusion", next)));
             if (text == before) break;
         }
         if (text.Trim().Length > 0) return text;
