@@ -17,12 +17,14 @@ namespace AuBtechReviewAgent;
 /// "our" or "us" where the text before the edit did not is put back as it was (<see cref="WithoutAddedFirstPerson"/>).
 /// A rewrite that separates a count in words ("three patterns") from the items it counts, where the text before the edit
 /// kept them together, is refused, and the text before the edit is kept (issue #949, <see cref="AnnouncedCount"/>).
+/// A rewrite that leaves part of a cited sentence without its citation is refused too (issue #961): the rationale keeps
+/// only its cited sentences, so the uncited parts were left out and the rationale opened on "They solve this problem".
 /// The statement on AI use names it.
 /// </summary>
 public static class StylisticRefinerUtility
 {
     /// <summary>Raised whenever the prompt changes; every entry of the ledger records the version that wrote it.</summary>
-    public const string PromptVersion = "language-edit-v5";
+    public const string PromptVersion = "language-edit-v6";
 
     private static readonly Lazy<string> Template = new(() => PromptTemplate.Hash(
         Prompt(PromptTemplate.Slot("text")) + "\n" + RetryBlock(new[] { (PromptTemplate.Slot("sentence"), 0) })));
@@ -34,7 +36,7 @@ public static class StylisticRefinerUtility
         You are a rigorous academic copyeditor doing a language edit of a draft manuscript. Edit it into plain technical English, based on ASD-STE100 Simplified Technical English, that still reads as natural, good academic English.
 
         PLAIN TECHNICAL ENGLISH RULES:
-        1. Sentence length: keep a descriptive sentence to 25 words or fewer where you can. A sentence of more than 30 words is a fault: split it into shorter sentences. Never split a sentence that announces a count, such as "three patterns: A, B and C", from the items it counts: keep the count and its items in one sentence, and shorten the items instead.
+        1. Sentence length: keep a descriptive sentence to 25 words or fewer where you can. A sentence of more than 30 words is a fault: split it into shorter sentences. Never split a sentence that announces a count, such as "three patterns: A, B and C", from the items it counts: keep the count and its items in one sentence, and shorten the items instead. When you split a sentence that has a citation marker, end every new sentence with that marker, because code leaves out a sentence without one.
         2. Paragraphs: one topic per paragraph, and at most 6 sentences in a paragraph.
         3. Voice: use the active voice when the text names who acts ("two studies report", "the model screened the records"). Never use the first person ("we", "our", "us"): the author of this text is software, not a person. Where the actor would be "we", keep the conventional passive of a methods description ("records were screened").
         4. Tenses: use simple tenses (the simple present and the simple past).
@@ -165,6 +167,23 @@ public static class StylisticRefinerUtility
         PlainEnglish.Flags(kept).Concat(PlainEnglish.LongSentences(kept)
             .Select(l => $"Sentence of {l.Words} words (more than {PlainEnglish.MaxSentenceWords}), as before the edit: \"{l.Sentence}\"")).ToList();
 
+    /// <summary>
+    /// Why <paramref name="rewrite"/> left part of a cited sentence without its citation, or null (issue #961): in a text
+    /// with citations, the edit has more sentences without a citation than the text before it. The rationale keeps only
+    /// its cited sentences, so such a part would be left out and the sentence after it could open on "They" with nothing
+    /// before it. A text without citations (the abstract, the objectives) is never refused for this. Public for unit tests.
+    /// </summary>
+    public static string? UncitedSplitProblem(string original, string rewrite)
+    {
+        if (!Citation.IsMatch(original)) return null;
+        static List<string> Uncited(string text) => CitationSupportChecker.SplitSentences(text).Select(s => s.Trim()).Where(s => !Citation.IsMatch(s)).ToList();
+        var before = Uncited(original);
+        var after = Uncited(rewrite);
+        if (after.Count <= before.Count) return null;
+        string first = after.FirstOrDefault(s => !before.Contains(s, StringComparer.Ordinal)) ?? after[0];
+        return $"Rewrite left part of a cited sentence without its citation: \"{first}\" has none, where the text before the edit had {(before.Count == 1 ? "1 uncited sentence" : $"{before.Count} uncited sentences")}.";
+    }
+
     private static readonly Regex Citation = new(@"\[\d+(?:\s*[,–-]\s*\d+)*\]", RegexOptions.Compiled);
     private static readonly Regex Quotation = new(@"""([^""]{3,})""|“([^”]{3,})”", RegexOptions.Compiled);
 
@@ -202,6 +221,7 @@ public static class StylisticRefinerUtility
         }
 
         if (AnnouncedCount.SplitListProblem(original, rewrite) is { } list) return list;
+        if (UncitedSplitProblem(original, rewrite) is { } uncited) return uncited;
 
         var namesAfter = TechnicalName.Matches(rewrite).Select(m => m.Value).ToHashSet(StringComparer.Ordinal);
         var lost = TechnicalName.Matches(original).Select(m => m.Value).Where(n => !namesAfter.Contains(n)).Distinct().ToList();

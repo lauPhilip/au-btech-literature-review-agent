@@ -45,7 +45,7 @@ public class StylisticRefinerTests
         Assert.Equal(Split, text);
         Assert.True(delta.Applied);
         Assert.Single(chat.Prompts);
-        Assert.Equal("language-edit-v5", delta.PromptVersion);
+        Assert.Equal("language-edit-v6", delta.PromptVersion);
         Assert.Equal(new PlainEnglishMeasures(1, 34, 1, 1, 34), delta.Before);
         Assert.Equal(2, delta.After!.Sentences);
         Assert.Equal(0, delta.After.ShareOver25Words);
@@ -171,6 +171,35 @@ public class StylisticRefinerTests
         var (edited, applied) = await StylisticRefinerUtility.RefineAcademicProseAsync(new FakeChatService().Returns(kept), "Abstract", Listed);
         Assert.Equal(kept, edited);
         Assert.True(applied.Applied);
+    }
+
+    // Issue #961 (run b0ead76c): the edit split one cited sentence into three and kept the citation on the last only; the
+    // rationale's cited-only pass then dropped the first two, and the paper's first text opened "They solve this problem".
+    private const string OneCited = "Belief-state planners for damaged robots treat fault diagnosis as a sequential decision problem and solve it with Monte Carlo tree search and an extended Kalman filter for belief-state estimation [1].";
+    private const string CitedLast = "Belief-state planners for damaged robots treat fault diagnosis as a sequential decision. This is a hard problem. They solve this problem with Monte Carlo tree search and an extended Kalman filter for belief-state estimation [1].";
+
+    [Fact]
+    public async Task AnEditThatLeavesPartOfACitedSentenceWithoutItsCitationIsRefused()
+    {
+        var chat = new FakeChatService().Returns(CitedLast);
+        var (text, delta) = await StylisticRefinerUtility.RefineAcademicProseAsync(chat, "Rationale", OneCited);
+
+        Assert.Contains("When you split a sentence that has a citation marker, end every new sentence with that marker", chat.Prompts[0]);
+        Assert.Equal(OneCited, text);
+        Assert.False(delta.Applied);
+        Assert.StartsWith("Rewrite left part of a cited sentence without its citation: \"Belief-state planners for damaged robots treat fault diagnosis as a sequential decision.\"", delta.Note);
+        Assert.DoesNotContain("They solve", ReviewWriter.CitedSentencesOnly(text, out _));
+    }
+
+    [Fact]
+    public void AnEditThatKeepsTheCitationOnEveryPartAndATextWithoutCitationsPass()
+    {
+        string everyPart = "Belief-state planners treat fault diagnosis as a sequential decision [1]. They solve it with Monte Carlo tree search and an extended Kalman filter for belief-state estimation [1].";
+        Assert.Null(StylisticRefinerUtility.UncitedSplitProblem(OneCited, everyPart));
+        Assert.Null(StylisticRefinerUtility.UncitedSplitProblem("Planners treat diagnosis as one long decision problem.", "Planners treat diagnosis as a decision. It is a long problem."));
+        // An uncited gap that was already there may stay, and may stay uncited after the edit.
+        string withGap = OneCited + " How such planners behave on real robots is not yet known.";
+        Assert.Null(StylisticRefinerUtility.UncitedSplitProblem(withGap, everyPart + " How such planners behave on real robots is not yet known."));
     }
 
     [Fact]
