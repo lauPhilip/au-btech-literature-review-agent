@@ -37,9 +37,15 @@ public class MethodsGrammarTests
         for (int i = 0; i < 2; i++)
             audit.References.Add(new ReferenceEnrichmentEntry { PaperId = "a" + i, Skipped = ReferenceEnrichmentText.ArxivNoVenue });
         string text = ReferenceEnrichmentText.Sentence(audit, "included study", "included studies");
-        Assert.Contains("The other 2 were not looked up: 2 because they came from arXiv, which gives the full author list, and their arXiv entries name no journal or proceedings to complete them from.", text);
+        Assert.Contains("The other 2 were not looked up, because they came from arXiv, which gives the full author list, and their arXiv entries name no journal or proceedings to complete them from.", text);
 
         audit.References.RemoveAt(2);
-        Assert.Contains("The other one was not looked up: 1 because it came from arXiv", ReferenceEnrichmentText.Sentence(audit, "included study", "included studies"));
+        // Run b0ead76c (issue #965): with one reason for all of them, no count stands after the colon.
+        string one = ReferenceEnrichmentText.Sentence(audit, "included study", "included studies");
+        Assert.Contains("The other one was not looked up, because it came from arXiv", one);
+        Assert.DoesNotContain(": 1 because", one);
+
+        audit.References.Add(new ReferenceEnrichmentEntry { PaperId = "b", Skipped = "it has no DOI" });
+        Assert.Contains("were not looked up: 1 because it came from arXiv", ReferenceEnrichmentText.Sentence(audit, "included study", "included studies"));
     }
 }

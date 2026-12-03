@@ -53,7 +53,7 @@ public static class ReferenceEnrichmentText
         if (total == 0) return "";
         string Works(int n) => n == 1 ? one : many;
         if (looked.Count == 0)
-            return $"None of the {(total == 1 ? $"one {one}" : $"{total} {many}")} with a DOI or arXiv number was looked up for its reference: {SkippedReasons(skipped)}.";
+            return $"None of the {(total == 1 ? $"one {one}" : $"{total} {many}")} with a DOI or arXiv number was looked up for its reference{Why(skipped)}.";
 
         var asked = Services.Where(s => looked.Any(r => r.Lookups.Any(l => l.Service == s))).ToList();
         int gained = looked.Count(r => r.Filled.Count > 0);
@@ -74,7 +74,7 @@ public static class ReferenceEnrichmentText
         string byTitle = searched == 0 ? "" :
             $"; Crossref was also searched by title for the published version of {searched} {Works(searched)} from arXiv whose arXiv entry names a journal or proceedings, " +
             (published == 0 ? "and none was found" : $"and {published} {(published == 1 ? "is" : "are")} cited as that published version, with its DOI, year and venue");
-        string notLooked = skipped.Count == 0 ? "" : $" The other {(skipped.Count == 1 ? "one was" : $"{skipped.Count} were")} not looked up: {SkippedReasons(skipped)}.";
+        string notLooked = skipped.Count == 0 ? "" : $" The other {(skipped.Count == 1 ? "one was" : $"{skipped.Count} were")} not looked up{Why(skipped)}.";
         return $"Before the references were numbered, {works} with a DOI or arXiv number {(looked.Count == 1 ? "was" : "were")} " +
             $"looked up in code at {Join(asked)} by that identifier{byTitle}, and {result}.{notLooked} " +
             "No language model was involved: an answer was used only when its title named the same work, it filled gaps without " +
@@ -87,6 +87,13 @@ public static class ReferenceEnrichmentText
     public const string ArxivNoVenue = "it came from arXiv, which gives the full author list, and its arXiv entry names no journal or proceedings to complete it from";
 
     private const string ArxivNoVenuePlural = "they came from arXiv, which gives the full author list, and their arXiv entries name no journal or proceedings to complete them from";
+
+    // One reason for all of them needs no count: run b0ead76c read "The other one was not looked up: 1 because it came
+    // from arXiv", where the "1" looks like a stray number (issue #965).
+    private static string Why(IReadOnlyCollection<ReferenceEnrichmentEntry> skipped) =>
+        skipped.Select(r => r.Skipped).Distinct().Count() == 1
+            ? $", because {(skipped.Count == 1 ? skipped.First().Skipped : Plural(skipped.First().Skipped!))}"
+            : $": {SkippedReasons(skipped)}";
 
     private static string SkippedReasons(IEnumerable<ReferenceEnrichmentEntry> skipped) =>
         string.Join("; ", skipped.GroupBy(r => r.Skipped!).Select(g => $"{g.Count()} because {(g.Count() == 1 ? g.Key : Plural(g.Key))}"));

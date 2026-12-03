@@ -130,7 +130,7 @@ public class ReferenceEnricherTests : IDisposable
 
         Assert.Equal(
             "Before the references were numbered, the reference of 1 of the 2 included studies with a DOI or arXiv number was looked up " +
-            "in code at Crossref and OpenAlex by that identifier, and it gained no field. The other one was not looked up: 1 because it came " +
+            "in code at Crossref and OpenAlex by that identifier, and it gained no field. The other one was not looked up, because it came " +
             "from arXiv, which gives the full author list, and its arXiv entry names no journal or proceedings to complete it from. No language model " +
             "was involved: an answer was used only when its title named the same work, it filled gaps without changing the year, title or venue the " +
             "source gave, and every lookup and filled field is listed in reference-enrichment.json.",
