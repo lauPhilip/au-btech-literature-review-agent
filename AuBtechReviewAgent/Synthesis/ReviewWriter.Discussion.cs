@@ -74,7 +74,7 @@ public static partial class ReviewWriter
 
             REQUIREMENTS:
             1. Write about {{paragraphs}} paragraphs, separated by a blank line: {{profile.DiscussionParts}} {{EachPartOnceRule}}
-            2. Interpret, do not repeat the results. {{ReadingNotRetellingRule(profile)}} Ground every claim in the results above. {{VerifiedFigureRule(profile)}} {{EvidenceThenReadingRule(profile)}} {{ClaimPerCitationRule(profile)}} {{OwnCountRule}}{{designRule}}{{EarlierReviewsRule(evidence)}}
+            2. Interpret, do not repeat the results. {{ReadingNotRetellingRule(profile)}} Ground every claim in the results above. {{VerifiedFigureRule(profile)}} {{EvidenceThenReadingRule(profile)}} {{ClaimPerCitationRule(profile)}} {{OwnCountRule}}{{designRule}}{{EarlierReviewsRule(evidence)}}{{ThinEvidenceRule(evidence, profile)}}
             3. Do not invent numbers, statistics or {{profile.Sources}}.
             4. {{ReadingBasisRule(profile)}}{{AnswersRule(all, asked, profile)}}{{reviewsRule}}{{strengthRule}}
             {{ProseCleaner.PlainProseRule}}
@@ -97,6 +97,8 @@ public static partial class ReviewWriter
                 // Issue #936: soft and first, so it is still sent back before the others; a sentence that still reads as a
                 // finding is dropped in code below, and the discussion is never lost to one uncited sentence.
                 (a => uncitedFinding(a.Text), "an uncited sentence that reads as a finding"),
+                // Issue #967: only when the themes rest on one study; an uncited sentence that still overclaims is dropped below.
+                (a => ThinOverclaimProblem(a.Text, evidence, "the discussion"), "a claim stronger than one study carries"),
                 (a => FigurePlacementProblem(synthesis, evidence.BaseFacts,
                     (a.Answers ?? new()).Select((t, i) => ($"answer {i + 1}", t ?? "")).Append(("the discussion", a.Text!)).ToList()), "a repeated result figure"),
                 // Issue #572: soft, sharing the figure guard's budget, so a discussion is never lost to it; an uncited claim
@@ -131,6 +133,7 @@ public static partial class ReviewWriter
             if (agreement != null) warn?.Invoke(agreement);
             var uncited = new List<string>();
             text = DropUncitedAttribution(text, evidence.BaseFacts, "the discussion", uncited);
+            text = DropThinOverclaims(text, evidence, "the discussion", uncited);
             foreach (var note in uncited) warn?.Invoke(note);
             return new DiscussionWithAnswers(text, answer && all.Count > 0 ? AllAnswers(all, asked, reply.Answers ?? new(), profile) : null);
         }
