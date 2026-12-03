@@ -23,7 +23,7 @@ public partial class PrismaReviewEngine
         if (questions.Count == 0) return (null, false);
         if (closing?.Answers is { } written && written.Count == questions.Count) return (written, false);
         if (thematic?.Answers is { } given && given.Count == questions.Count) return (given, false);
-        return (AnswersFromEvidence.Write(questions, thematic?.Codebook, state.Extractions ?? new List<StudyExtraction>()), true);
+        return (AnswersFromEvidence.Write(questions, thematic?.Codebook, state.Extractions ?? new List<StudyExtraction>(), thematic?.Sections), true);
     }
 
     /// <summary>
