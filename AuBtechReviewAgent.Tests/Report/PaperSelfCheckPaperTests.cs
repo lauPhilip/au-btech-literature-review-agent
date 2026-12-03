@@ -88,6 +88,24 @@ public class PaperSelfCheckPaperTests
     }
 
     [Fact]
+    public void TheDiscussionsOwnNoticeCountsAsAMissingDiscussionAndIsANote()
+    {
+        // Issue #943: in run 07eda61c the discussion was only this notice, and the check said all five parts were there.
+        var check = SelfCheckPaper.Check(SelfCheckPaper.Input(discussion: PrismaReviewEngine.DiscussionUnwrittenText,
+            limitations: Long, implications: Long, future: Long, conclusion: Long), "parts");
+
+        Assert.Equal(CheckOutcome.Note, check.Outcome);
+        Assert.Equal("1 part is missing.", check.Summary);
+        var missing = Assert.Single(check.Evidence, e => e.Detail.Contains("is missing"));
+        Assert.Equal("The discussion is missing, and the paper says a part could not be written.", missing.Detail);
+        Assert.Equal(CheckOutcome.Pass, PaperSelfCheck.EarlierReviewsCheck(new PaperCheckInput
+        {
+            Parts = new() { new("discussionItem", "Discussion", PaperPartKind.Discussion, PrismaReviewEngine.DiscussionUnwrittenText) },
+            SecondaryStudies = new Dictionary<int, string> { [3] = "systematic review" },
+        }).Outcome);
+    }
+
+    [Fact]
     public void AConclusionThatSaysSomethingIsMissingFromTheEvidenceIsStillAConclusion()
     {
         var check = SelfCheckPaper.Check(SelfCheckPaper.Input(discussion: Long, conclusion: "Long-term evidence is missing, so the review can only say that supervision seems to help agents recover."), "parts");
