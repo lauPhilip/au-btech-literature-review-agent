@@ -56,7 +56,7 @@ public static partial class ReviewWriter
             """;
         string answerRule = questions.Count == 0 ? "" : $$"""
 
-            6. "answers": exactly {{questions.Count}} answer(s), one per research question in the order given, each one to three sentences that answer the question from the results, with inline [n] markers. Do not repeat the question. Where the results do not answer a question, say so plainly. {{(prose ? "The answers are not printed as a list: the conclusion answers the questions in turn from them." : "The answers are printed just before the conclusion, so the conclusion must not restate them: it says what the answers mean together for the review objective.")}}{{AnswerReviewsRule(evidence, profile)}}
+            6. "answers": exactly {{questions.Count}} answer(s), one per research question in the order given, each one to three sentences that answer the question from the results, with inline [n] markers. Do not repeat the question. Where the results do not answer a question, say so plainly. {{(prose ? "The answers are not printed as a list: the conclusion answers the questions in turn from them." : "The answers are printed just before the conclusion, so the conclusion must not restate them: it says what the answers mean together for the review objective.")}}{{AnswerReviewsRule(evidence, profile)}}{{OneSourceRule(evidence, profile)}}
             """;
         string answerField = questions.Count == 0 ? "" : $",\"answers\":[\"answer to {questions[0].Id}\"]";
         // With answers, the cited evidence is in the answers; the conclusion is the review's own reading of them (issue #124).
@@ -94,7 +94,7 @@ public static partial class ReviewWriter
             1. "limitations": one paragraph on {{profile.LimitationsPart}}: what kinds of {{profile.Sources}} it rests on, what they leave unmeasured, and how far the findings generalise. Use the facts above. Do not describe how this review was done; that is written separately.
             2. "implications": one paragraph on {{profile.ImplicationsPart}}: what someone acting on these findings should do or watch for, and how firm each point is. A recommendation is the review's own reading and takes no citation; the finding behind it may come first, in its own cited sentence.
             3. {{FutureRequirement(profile)}}
-            4. {{conclusionRequirement}}{{conclusionRule}}{{HedgeRule(certainty, "the conclusion")}}{{ClaimStrengthRule(certainty, "the conclusion")}}
+            4. {{conclusionRequirement}}{{conclusionRule}}{{HedgeRule(certainty, "the conclusion")}}{{ClaimStrengthRule(certainty, "the conclusion")}}{{(questions.Count == 0 ? OneSourceRule(evidence, profile) : "")}}
             {{FigureRule}}
             5. {{EvidenceThenReadingRule(profile)}} In the limitations, the directions for future research and the conclusion, an uncited sentence may name kinds of {{profile.Sources}} (what the evidence rests on, how it was studied, what study is missing). {{ClaimPerCitationRule(profile)}} {{OwnCountRule}} Do not invent numbers, statistics or {{profile.Sources}}.{{leftOutRule}} {{ReadingBasisRule(profile)}} This holds for the limitations too: how this review was done, including what it read, is written separately.{{answerRule}}
             {{ProseCleaner.PlainProseRule}}
@@ -141,6 +141,7 @@ public static partial class ReviewWriter
                     (a => strongVerb(a.Conclusion), "a verb stronger than the certainty of the evidence"),
                     (a => thinPoints(a.FutureResearchPoints), "a future-research point without its population or outcome"),
                     (a => ClosingMarkerSubjectProblem(a, profile), "a citation used as a sentence's subject"), // issue #950
+                    (a => OneSourceAnswerProblem(a.Answers, evidence, profile) ?? OneSourceConclusionProblem(a.Conclusion, evidence, profile), "a result of one source stated as true of the field"), // issue #962
                     // Issue #742: soft and last; a sentence still over the rule is split in code below, so the closing is never lost to it.
                     (a => ClosingLoadProblem(a), LoadSendBack)), repairAttempts: 2);
             if (StrongVerbProblem(answer.Conclusion, LowestLevel(certainty), "the conclusion") is { } stillStrong)
@@ -275,10 +276,12 @@ public static partial class ReviewWriter
         foreach (var sentence in CitationSupportChecker.SplitSentences(text))
         {
             if (ThematicSynthesis.CitedIn(sentence).Count == 0) continue;
+            // Issue #962: "one study, on X, found ... [n]" with one marker names that study, not the review's own count.
+            bool oneCited = ThematicSynthesis.CitedIn(sentence).Distinct().Count() == 1;
             foreach (Match m in OwnCount.Matches(Regex.Replace(sentence, @"\[[^\]]*\]", "")))
             {
                 string number = AsDigits(m.Groups[1].Success ? m.Groups[1].Value : m.Groups[2].Value);
-                if (own.Contains(number) && !fromLiterature.Contains(number)) return sentence;
+                if (own.Contains(number) && !fromLiterature.Contains(number) && !(number == "1" && oneCited)) return sentence;
             }
         }
         return null;

@@ -12,32 +12,36 @@ public partial class PrismaReviewEngine
     /// Part of the screening cache key: change it whenever a screening prompt changes, so decisions made
     /// with an older prompt are never reused. It sits beside the prompt it versions, so both change in one commit.
     /// </summary>
-    public const string ScreeningPromptVersion = "screening-v8";
+    public const string ScreeningPromptVersion = "screening-v9";
 
     /// <summary>
     /// The screening prompt for one record, used by the review run and by the screening evaluation tool so
     /// both measure exactly the same thing. Temperature 0 so repeated runs give the same decisions. The
     /// second screener works through the criteria in a different order (exclusion first, then positive
-    /// evidence for inclusion), so the two screenings are not simply the same prompt twice.
+    /// evidence for inclusion), so the two screenings are not simply the same prompt twice. With
+    /// <paramref name="reviewSubject"/> (<see cref="SubjectCheck.ReviewSubject"/>) the screener first checks that the record is
+    /// about the subject of the research questions (issue #962); without it, as the screening evaluation tool calls it, the
+    /// prompt has no subject check.
     /// </summary>
-    public static async Task<ScreeningAnswer> ScreenPaperAsync(IChatCompletionService chatService, AcademicPaper paper, string inclusionCriteria, string exclusionCriteria, bool secondScreener = false)
+    public static async Task<ScreeningAnswer> ScreenPaperAsync(IChatCompletionService chatService, AcademicPaper paper, string inclusionCriteria, string exclusionCriteria, bool secondScreener = false,
+        string? reviewSubject = null)
     {
         bool noAbstract = string.IsNullOrWhiteSpace(paper.Abstract);
-        string prompt = ScreeningPrompt(paper, inclusionCriteria, exclusionCriteria, secondScreener);
-        string? Parts(ScreeningAnswer a) => CriterionParts.Problem(a, inclusionCriteria);
+        string prompt = ScreeningPrompt(paper, inclusionCriteria, exclusionCriteria, secondScreener, reviewSubject);
+        string? Parts(ScreeningAnswer a) => CriterionParts.Problem(a, inclusionCriteria) ?? SubjectCheck.Problem(a);
 
         if (!noAbstract)
-            return CriterionParts.Apply((await LlmJson.GetAsync<ScreeningAnswer>(chatService, prompt, JsonMode(0.0), a => ScreeningAnswer.Validate(a) ?? Parts(a))).Normalized(), paper, inclusionCriteria);
+            return SubjectCheck.Apply(CriterionParts.Apply((await LlmJson.GetAsync<ScreeningAnswer>(chatService, prompt, JsonMode(0.0), a => ScreeningAnswer.Validate(a) ?? Parts(a))).Normalized(), paper, inclusionCriteria));
 
         // A record without an abstract: an answer that still describes one is sent back. If the model keeps doing
         // it, the decision is kept but its reason is flagged, so a reader knows not to trust that part (issue #132).
         try
         {
-            return CriterionParts.Apply((await LlmJson.GetAsync<ScreeningAnswer>(chatService, prompt, JsonMode(0.0), a => ScreeningAnswer.ValidateWithoutAbstract(a) ?? Parts(a))).Normalized(), paper, inclusionCriteria);
+            return SubjectCheck.Apply(CriterionParts.Apply((await LlmJson.GetAsync<ScreeningAnswer>(chatService, prompt, JsonMode(0.0), a => ScreeningAnswer.ValidateWithoutAbstract(a) ?? Parts(a))).Normalized(), paper, inclusionCriteria));
         }
         catch (LlmOutputException)
         {
-            var answer = CriterionParts.Apply((await LlmJson.GetAsync<ScreeningAnswer>(chatService, prompt, JsonMode(0.0), a => ScreeningAnswer.Validate(a) ?? Parts(a))).Normalized(), paper, inclusionCriteria);
+            var answer = SubjectCheck.Apply(CriterionParts.Apply((await LlmJson.GetAsync<ScreeningAnswer>(chatService, prompt, JsonMode(0.0), a => ScreeningAnswer.Validate(a) ?? Parts(a))).Normalized(), paper, inclusionCriteria));
             if (ScreeningAnswer.ClaimsAnAbstract(answer.Reasoning) || ScreeningAnswer.ClaimsAnAbstract(answer.BriefSummary))
                 answer.Reasoning = AbstractClaimWarning + " " + answer.Reasoning;
             return answer;
@@ -45,8 +49,9 @@ public partial class PrismaReviewEngine
     }
 
     /// <summary>The screening prompt for one record, as sent to the model.</summary>
-    public static string ScreeningPrompt(AcademicPaper paper, string inclusionCriteria, string exclusionCriteria, bool secondScreener)
+    public static string ScreeningPrompt(AcademicPaper paper, string inclusionCriteria, string exclusionCriteria, bool secondScreener, string? reviewSubject = null)
     {
+        bool subject = !string.IsNullOrWhiteSpace(reviewSubject);
         string authorList = string.Join(", ", paper.Authors ?? new List<string>());
         bool noAbstract = string.IsNullOrWhiteSpace(paper.Abstract);
         string record = $"""
@@ -76,6 +81,7 @@ public partial class PrismaReviewEngine
             PAPER TARGET DATA:
             {{PromptSafety.Wrap(record, "paper metadata and abstract")}}
             {{noAbstractNotice}}
+            {{(subject ? SubjectCheck.Procedure(reviewSubject!.Trim()) : "")}}
             {{procedure}}
             {{CriterionParts.Procedure}}
             {{CriterionParts.AlternativesRule}}
@@ -83,6 +89,7 @@ public partial class PrismaReviewEngine
 
             {{ScreeningAnswerFormat}}
             {{CriterionParts.AnswerField}}
+            {{(subject ? SubjectCheck.AnswerField : "")}}
             """;
     }
 
@@ -99,9 +106,9 @@ public partial class PrismaReviewEngine
     {
         AcademicPaper Paper(string abstractText) => new(PromptTemplate.Slot("id"), PromptTemplate.Slot("title"), abstractText,
             PromptTemplate.Slot("date"), new List<string> { PromptTemplate.Slot("authors") }, PromptTemplate.Slot("venue"));
-        string inclusion = PromptTemplate.Slot("inclusion"), exclusion = PromptTemplate.Slot("exclusion");
-        yield return ScreeningPrompt(Paper(PromptTemplate.Slot("abstract")), inclusion, exclusion, secondScreener);
-        yield return ScreeningPrompt(Paper(""), inclusion, exclusion, secondScreener);
+        string inclusion = PromptTemplate.Slot("inclusion"), exclusion = PromptTemplate.Slot("exclusion"), subject = PromptTemplate.Slot("subject");
+        yield return ScreeningPrompt(Paper(PromptTemplate.Slot("abstract")), inclusion, exclusion, secondScreener, subject);
+        yield return ScreeningPrompt(Paper(""), inclusion, exclusion, secondScreener, subject);
     }
 
     private static string TemplateOf(bool secondScreener) => PromptTemplate.Hash(ScreeningTemplate(secondScreener));

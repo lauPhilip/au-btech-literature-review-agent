@@ -46,7 +46,7 @@ public static partial class ReviewWriter
         string certaintyBlock = asked.Count == 0 ? "" : CertaintyBlock(evidence.AnswerCertainty);
         string strengthRule = asked.Count == 0 ? "" : ClaimStrengthRule(evidence.AnswerCertainty, "the text");
         string designRule = DesignClaimRule(evidence.DesignsKnown, profile) is { Length: > 0 } onDesign ? " " + onDesign : "";
-        string reviewsRule = asked.Count == 0 ? "" : AnswerReviewsRule(evidence, profile); // issue #950
+        string reviewsRule = asked.Count == 0 ? "" : AnswerReviewsRule(evidence, profile) + OneSourceRule(evidence, profile); // issues #950 and #962
         bool answersSent = false;
         string? AnswersOnce(IReadOnlyList<string>? given)
         {
@@ -111,6 +111,7 @@ public static partial class ReviewWriter
                 // Issue #950: soft; a marker still left as a subject is named in code by the prose clean-up ("Study [7] shows").
                 (a => (a.Answers ?? new()).Select((t, i) => MarkerSubjectProblem(t, $"answer {i + 1}", profile)).FirstOrDefault(p => p != null)
                     ?? MarkerSubjectProblem(a.Text, "the discussion", profile), "a citation used as a sentence's subject"),
+                (a => OneSourceAnswerProblem(a.Answers, evidence, profile), "an answer that states one source's result as true of the field"), // issue #962
                 // Issue #742: soft and last, so the other checks get the budget first; a sentence still over the rule is
                 // split in code below, and the discussion is never lost to a citation count.
                 (a => CitationLoadProblem(string.Join("\n", (a.Answers ?? new()).Append(a.Text))), LoadSendBack),
