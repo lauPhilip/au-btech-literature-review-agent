@@ -39,7 +39,7 @@ public class RobotsPolicyTests
         foreach (string crawler in SiteSeo.AiCrawlers)
         {
             var group = Assert.Single(groups, g => g.Agents.Contains(crawler));
-            Assert.Equal(new[] { "Allow: /", "Disallow: /api/" }, group.Rules);
+            Assert.Equal(new[] { "Allow: /", "Disallow: /api/", "Disallow: /embed/" }, group.Rules);
         }
         foreach (string expected in new[] { "GPTBot", "ClaudeBot", "PerplexityBot", "Google-Extended", "CCBot", "anthropic-ai", "OAI-SearchBot" })
             Assert.Contains(expected, SiteSeo.AiCrawlers);
@@ -53,11 +53,18 @@ public class RobotsPolicyTests
     }
 
     [Fact]
+    public void EveryGroupKeepsCrawlersOutOfTheEmbeddedWidget()
+    {
+        foreach (var group in Groups(SiteSeo.RobotsTxt(Base)))
+            Assert.Single(group.Rules, r => r == "Disallow: /embed/");
+    }
+
+    [Fact]
     public void TheGroupForAllCrawlersIsUnchanged()
     {
         var all = Assert.Single(Groups(SiteSeo.RobotsTxt(Base)), g => g.Agents.Contains("*"));
         Assert.Equal(new[] { "*" }, all.Agents);
-        Assert.Equal(new[] { "Allow: /", "Disallow: /api/" }, all.Rules);
+        Assert.Equal(new[] { "Allow: /", "Disallow: /api/", "Disallow: /embed/" }, all.Rules);
     }
 
     [Fact]

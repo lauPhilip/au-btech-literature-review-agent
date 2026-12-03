@@ -246,7 +246,9 @@ public class FrameTests
 
         foreach (var (name, text) in pages)
         {
-            string layout = name == "Landing.razor" || name == "LandingFramePreview.razor" ? "@layout LandingLayout" : "@layout AppLayout";
+            // The review widget is shown in another site's iframe, so it has its own frame without header or footer (EmbedLayout).
+            string layout = name == "Landing.razor" || name == "LandingFramePreview.razor" ? "@layout LandingLayout"
+                : name == "EmbedReview.razor" ? "@layout EmbedLayout" : "@layout AppLayout";
             Assert.True(text.Contains(layout, StringComparison.Ordinal), $"{name} should declare {layout}");
             // The layout renders the header, the footer and the one <main id="main">.
             Assert.False(text.Contains("<SiteHeader", StringComparison.Ordinal), $"{name} renders its own header");

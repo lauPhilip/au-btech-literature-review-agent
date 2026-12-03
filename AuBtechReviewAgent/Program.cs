@@ -181,6 +181,7 @@ AuBtechReviewAgent.LoadBalancerHealth.Add(builder.Services, builder.Configuratio
 // The REST API and the MCP server: off in production until Api:Enabled is set (Api/README.md).
 bool apiEnabled = builder.Configuration.GetValue("Api:Enabled", builder.Environment.IsDevelopment());
 if (apiEnabled) AuBtechReviewAgent.ApiEndpoints.AddReviewApi(builder.Services);
+AuBtechReviewAgent.EmbedSetup.AddEmbed(builder.Services, builder.Configuration, apiEnabled); // the review widget other sites may frame (off until Embed:AllowedOrigins lists a site)
 AuBtechReviewAgent.ApiSwitch.Register(builder.Services, apiEnabled); // the page at /docs/api follows the switch
 
 AuBtechReviewAgent.ResponseCompressionSetup.AddTextCompression(builder.Services);
@@ -205,11 +206,12 @@ app.UseForwardedHeaders();
 
 // Content-Security-Policy and other security headers on every response (see SecurityHeaders).
 bool isDevelopment = app.Environment.IsDevelopment();
+var embedOptions = app.Services.GetRequiredService<AuBtechReviewAgent.EmbedOptions>(); // read here, so a bad entry is logged at startup
 app.Use(async (context, next) =>
 {
     context.Response.OnStarting(() =>
     {
-        AuBtechReviewAgent.SecurityHeaders.Apply(context.Response.Headers, isDevelopment);
+        AuBtechReviewAgent.SecurityHeaders.Apply(context.Response.Headers, isDevelopment, context.Request.Path, embedOptions);
         // A run's own pages and downloads stay out of search results (see SiteSeo).
         if (AuBtechReviewAgent.SiteSeo.IsNoIndexPath(context.Request.Path.Value))
             context.Response.Headers["X-Robots-Tag"] = "noindex, nofollow";
@@ -227,6 +229,7 @@ if (!app.Environment.IsDevelopment())
 AuBtechReviewAgent.ErrorPages.Use(app);
 
 app.UseHttpsRedirection();
+AuBtechReviewAgent.EmbedSetup.UseEmbed(app);
 // Text data is compressed as it is sent; static files come pre-compressed from MapStaticAssets, which serves all of
 // wwwroot (UseStaticFiles before it answered first, without the compressed copies). See ResponseCompressionSetup.
 AuBtechReviewAgent.ResponseCompressionSetup.UseTextCompression(app);
