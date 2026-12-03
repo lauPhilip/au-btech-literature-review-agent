@@ -113,7 +113,7 @@ public static partial class ReviewWriter
     /// <summary>The front-matter prompt's rule on the rationale (issue #675): an argument with the sources as its evidence.</summary>
     public static string RationaleRule(WritingProfile profile) =>
         $"\"rationale\": one or two paragraphs on why the review is needed, written as one argument, not as a list of {profile.Sources}: what is known, what is missing, and why that matters, in that order. " +
-        "It is the paper's first text, so it opens with its subject named in full, never with a word that points back, such as \"They\" or \"This\". " +
+        "It is the paper's first text, so it opens with its subject named in full, never with a word that points back, such as \"They\" or \"This\", and never with \"The\" and a noun the reader has not met yet, such as \"The protocols\". " +
         $"Use the {profile.Sources} as evidence for each step of the argument: group {profile.Sources} that support the same point in one sentence, and never write one sentence per {profile.Source}. " +
         $"Every sentence but the last states a point of the argument from what the {profile.Sources} say and ends with an inline [n] marker, using the {profile.Sources} the results cite for it; these sentences use no result figure (no number, percentage or effect size from the results) and cite at most {MaxReferencesPerSentence} {profile.Sources} each, ideally one or two. " +
         $"The last sentence has no citation and states what is not yet known, the gap this review addresses; it names no {profile.Source}, number or {profile.Source} design and uses none of these words: report, found, show, demonstrate, observe, \"studies\", \"the literature\". " +
@@ -128,11 +128,29 @@ public static partial class ReviewWriter
     // The rationale is the paper's first text, so a word that points back has nothing to point to (run 34d1af9a: "They use ...").
     private static readonly Regex PointingBack = new(@"^\W*(?<word>they|them|their|these|those|this|it|its|such|both|he|she)\b", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
-    /// <summary>Why the rationale opens on a word that points back to nothing, or null (issue #724). Public for unit tests.</summary>
-    public static string? RationaleOpeningProblem(string? rationale) =>
-        PointingBack.Match(rationale ?? "") is { Success: true } m
-            ? $"The rationale opens with \"{m.Groups["word"].Value}\", but it is the paper's first text, so nothing comes before it to point back to. Open with the subject itself, named in full."
-            : null;
+    // "The protocols integrate ..." (run 07eda61c, issue #944): "The" and a plural noun, with at most two modifiers, that
+    // names nothing yet. A noun defined in its own sentence ("The risks of autonomous agents ...") is not matched.
+    private static readonly Regex DefinitePlural = new(
+        @"^\W*The\s+(?:(?!(?:of|in|for|on|to|from|with|and|or|between|among|across|about)\b)[a-z][a-z-]*\s+){0,2}?" +
+        @"(?<noun>[a-z][a-z-]*[a-z-[isu]]s)\b(?!['’])" +
+        @"(?!\s+(?:of|in|for|on|to|from|with|between|among|across|about|that|which|who|whose|where|used|proposed|described|studied|known|called|named)\b)",
+        RegexOptions.Compiled);
+
+    /// <summary>
+    /// Why the rationale opens on a word that points back to nothing (issue #724), or on "The" and a plural noun that
+    /// neither the <paramref name="objective"/> nor the <paramref name="topic"/> names (issue #944), or null. Public for unit tests.
+    /// </summary>
+    public static string? RationaleOpeningProblem(string? rationale, string? objective = null, string? topic = null)
+    {
+        if (PointingBack.Match(rationale ?? "") is { Success: true } m)
+            return $"The rationale opens with \"{m.Groups["word"].Value}\", but it is the paper's first text, so nothing comes before it to point back to. Open with the subject itself, named in full.";
+        if (DefinitePlural.Match(rationale ?? "") is not { Success: true } plural) return null;
+        string noun = plural.Groups["noun"].Value;
+        string stem = noun.EndsWith("ies", StringComparison.Ordinal) ? noun[..^3]
+            : Regex.IsMatch(noun, "(?:s|x|z|ch|sh)es$") ? noun[..^2] : noun[..^1];
+        if (Regex.IsMatch($"{objective}\n{topic}", $@"\b{Regex.Escape(stem)}", RegexOptions.IgnoreCase)) return null;
+        return $"The rationale opens with \"{plural.Value.Trim()}\", but it is the paper's first text and no {noun} have been named before it. Open with the subject itself, named in full.";
+    }
 
     /// <summary>
     /// Why the rationale reads as a list of one-source summaries, or null (issue #675): among at least
