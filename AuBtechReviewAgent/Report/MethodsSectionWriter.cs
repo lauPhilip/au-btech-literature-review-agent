@@ -192,7 +192,7 @@ public static partial class MethodsSectionWriter
         var groups = new List<string>();
         var everywhere = extra.Where(y => y.Searches == sources).ToList();
         if (everywhere.Count > 0)
-            groups.Add($"{JoinNatural(everywhere.Select(Quoted).ToList())} {(everywhere.Count == 1 ? "was" : "were")} run against {(sources == 2 ? "both sources" : $"all {Sources(sources)}")}");
+            groups.Add($"{JoinNatural(everywhere.Select(Quoted).ToList())} {(everywhere.Count == 1 ? "was" : "were")} run against {(sources == 1 ? "the one source" : sources == 2 ? "both sources" : $"all {Sources(sources)}")}");
         foreach (var y in extra.Where(y => y.Searches > 0 && y.Searches < sources))
             groups.Add($"{Quoted(y)} was run against {y.Searches} of the {Sources(sources)}, as the others had already filled their cap");
         var skipped = extra.Where(y => y.Searches == 0).ToList();
@@ -207,7 +207,9 @@ public static partial class MethodsSectionWriter
             sb.Append("Taken in the order they were run, the search strings added " + string.Join(", ", ran.Select(y => y.New)) +
                       " records not found by an earlier string" + (hint.Contains("close to saturation", StringComparison.Ordinal)
                           ? ", so the search was close to saturation for these phrasings. "
-                          : ", so the last string that was run still added new records. "));
+                          : hint.Contains(SearchSaturation.TooSmall, StringComparison.Ordinal)
+                              ? ", too few records to tell whether the search had settled for these phrasings. "
+                              : ", so the last string that was run still added new records. "));
         return sb.ToString();
     }
 

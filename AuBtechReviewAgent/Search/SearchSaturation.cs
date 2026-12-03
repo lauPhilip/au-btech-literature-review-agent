@@ -62,6 +62,9 @@ public static class SearchSaturation
         if (title.Length > 0) yield return "title:" + title;
     }
 
+    /// <summary>The words of the hint when the last string found too few records to judge saturation by.</summary>
+    public const string TooSmall = "The search is too small to tell whether it has settled";
+
     /// <summary>One plain sentence about the last search string, or null when there was only one string or nothing was found.</summary>
     public static string? Hint(IReadOnlyList<SearchStringYield> yields)
     {
@@ -75,7 +78,13 @@ public static class SearchSaturation
         string skipped = ran.Count < yields.Count ? $" {yields.Count - ran.Count} further string(s) were not needed because every source had already filled its cap." : "";
         string head = $"The last search string added {records(last.New)} (of {last.Retrieved} retrieved); the earlier ones added {earlier}.";
         if (last.Retrieved == 0) return $"The last search string retrieved nothing; the earlier ones added {earlier} new records.{skipped}";
-        return last.New <= Math.Max(1, (int)Math.Floor(last.Retrieved * LowShare))
+        // Run b0ead76c: the last string retrieved one record and it was new, and the floor of one let that count as close
+        // to saturation (issue #964). A string whose every record is new never counts as saturated, and one record is too
+        // few to tell either way; a larger all-new string is above the floor and reads as not settled.
+        int little = Math.Max(1, (int)Math.Floor(last.Retrieved * LowShare));
+        if (last.Retrieved == 1 && last.New == 1)
+            return head + $" {TooSmall}: the last string retrieved only one record, and it was new." + skipped;
+        return last.New <= little
             ? head + " The search is close to saturation: more phrasings of the same question are unlikely to find much more." + skipped
             : head + " The search has not settled yet: another phrasing or citation chaining may find further studies." + skipped;
     }
