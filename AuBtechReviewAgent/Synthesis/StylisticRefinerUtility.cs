@@ -15,12 +15,14 @@ namespace AuBtechReviewAgent;
 /// words is sent back once; if it still has one, the text before the edit is kept. The edit may not bring in the first
 /// person (issue #676: "We removed 0 duplicates" in an abstract whose author is software): a sentence that says "we",
 /// "our" or "us" where the text before the edit did not is put back as it was (<see cref="WithoutAddedFirstPerson"/>).
+/// A rewrite that separates a count in words ("three patterns") from the items it counts, where the text before the edit
+/// kept them together, is refused, and the text before the edit is kept (issue #949, <see cref="AnnouncedCount"/>).
 /// The statement on AI use names it.
 /// </summary>
 public static class StylisticRefinerUtility
 {
     /// <summary>Raised whenever the prompt changes; every entry of the ledger records the version that wrote it.</summary>
-    public const string PromptVersion = "language-edit-v4";
+    public const string PromptVersion = "language-edit-v5";
 
     private static readonly Lazy<string> Template = new(() => PromptTemplate.Hash(
         Prompt(PromptTemplate.Slot("text")) + "\n" + RetryBlock(new[] { (PromptTemplate.Slot("sentence"), 0) })));
@@ -32,7 +34,7 @@ public static class StylisticRefinerUtility
         You are a rigorous academic copyeditor doing a language edit of a draft manuscript. Edit it into plain technical English, based on ASD-STE100 Simplified Technical English, that still reads as natural, good academic English.
 
         PLAIN TECHNICAL ENGLISH RULES:
-        1. Sentence length: keep a descriptive sentence to 25 words or fewer where you can. A sentence of more than 30 words is a fault: split it into shorter sentences.
+        1. Sentence length: keep a descriptive sentence to 25 words or fewer where you can. A sentence of more than 30 words is a fault: split it into shorter sentences. Never split a sentence that announces a count, such as "three patterns: A, B and C", from the items it counts: keep the count and its items in one sentence, and shorten the items instead.
         2. Paragraphs: one topic per paragraph, and at most 6 sentences in a paragraph.
         3. Voice: use the active voice when the text names who acts ("two studies report", "the model screened the records"). Never use the first person ("we", "our", "us"): the author of this text is software, not a person. Where the actor would be "we", keep the conventional passive of a methods description ("records were screened").
         4. Tenses: use simple tenses (the simple present and the simple past).
@@ -58,7 +60,7 @@ public static class StylisticRefinerUtility
 
     // Sent with the prompt when the first edit kept a sentence over the limit; the sentences are the model's own edit.
     private static string RetryBlock(IEnumerable<(string Sentence, int Words)> longSentences) =>
-        $"\nYOUR FIRST EDIT HAD SENTENCES OF MORE THAN {PlainEnglish.MaxSentenceWords} WORDS. Edit the draft again, and split each of these into shorter sentences, keeping every citation marker with the claim it supports:\n" +
+        $"\nYOUR FIRST EDIT HAD SENTENCES OF MORE THAN {PlainEnglish.MaxSentenceWords} WORDS. Edit the draft again, and split each of these into shorter sentences, keeping every citation marker with the claim it supports and every count with the items it counts:\n" +
         string.Join("\n", longSentences.Select(l => $"- \"{l.Sentence}\" ({l.Words} words)"));
 
     public static async Task<(string RefinedText, StyleDeltaLog Delta)> RefineAcademicProseAsync(
@@ -171,7 +173,8 @@ public static class StylisticRefinerUtility
 
     /// <summary>
     /// A copy-edit should not change what the text says. Reject rewrites that are far longer or shorter than the
-    /// original, or that drop or add a number or an inline [n] citation, or drop a quotation or a technical name.
+    /// original, or that drop or add a number or an inline [n] citation, or drop a quotation or a technical name, or
+    /// separate a count in words from the items it counts where the original kept them together (issue #949).
     /// Returns null when the rewrite is acceptable, otherwise the reason it was rejected.
     /// </summary>
     public static string? CheckRewrite(string original, string rewrite)
@@ -197,6 +200,8 @@ public static class StylisticRefinerUtility
             string quoted = q.Groups[1].Success ? q.Groups[1].Value : q.Groups[2].Value;
             if (!plainRewrite.Contains(quoted, StringComparison.Ordinal)) return "Rewrite changed a quotation.";
         }
+
+        if (AnnouncedCount.SplitListProblem(original, rewrite) is { } list) return list;
 
         var namesAfter = TechnicalName.Matches(rewrite).Select(m => m.Value).ToHashSet(StringComparer.Ordinal);
         var lost = TechnicalName.Matches(original).Select(m => m.Value).Where(n => !namesAfter.Contains(n)).Distinct().ToList();
