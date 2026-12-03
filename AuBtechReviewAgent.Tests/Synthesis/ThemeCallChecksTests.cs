@@ -66,4 +66,52 @@ public class ThemeCallChecksTests
     [InlineData("Coverage gains reported by [3] depend on the size of the codebase.")]
     public void ASentenceThatSaysWhatWasFoundPasses(string sentence) =>
         Assert.Null(ReviewWriter.EmptyReportedByProblem(sentence, "the subsection"));
+    internal const string HighRates = "The evaluation evidence contrasts high consensus accuracy in controlled settings [2] with high unsafe behavior rates in real-tool settings [5].";
+
+    /// <summary>
+    /// The evidence of the run's theme as the issue gives it: [2] reaches 100 % with up to 33 % Byzantine nodes and [3]
+    /// raises coverage by 40 to 90 %. The run's extraction of [5] is not on file here; <paramref name="figureFor5"/> gives it
+    /// a figure (made up for the test) to show what the check does when the extraction has one.
+    /// </summary>
+    internal static ReviewEvidence RunEvidence(bool figureFor5) => new()
+    {
+        Sources = new[]
+        {
+            Source(2, "100% consensus accuracy with up to 33% Byzantine nodes", "The protocol reached 100% consensus accuracy with up to 33% Byzantine nodes."),
+            Source(3, "40 to 90 % coverage", "Generated tests raised coverage by 40 to 90 % across the projects."),
+            Source(4, "a design gap in local-first deployment with enterprise-grade security", "No framework combines local-first deployment with enterprise-grade security."),
+            figureFor5 ? Source(5, "unsafe behavior in 38% of real-tool episodes", "Agents behaved unsafely in 38% of the real-tool episodes.")
+                       : Source(5, "unsafe behavior in real-tool settings", "Agents behaved unsafely in real-tool settings."),
+            Source(7, "safety enforced at the protocol level", "Safety is enforced at the protocol level."),
+        },
+        Themes = new[] { new EvidenceTheme { Id = "T1", Name = "Evaluation Methods and Evidence", Description = "How the mechanisms are evaluated.", Sources = new List<int> { 2, 3, 4, 5, 7 } } },
+        BaseFacts = "7 studies.",
+    };
+
+    private static EvidenceSource Source(int reference, string value, string quote) =>
+        new() { Reference = reference, ReferenceLine = $"Author {reference} (2025). Study {reference}.", Findings = new[] { new EvidenceFinding($"F{reference}.1", value, quote) } };
+
+    [Fact]
+    public void AComparativeWithoutTheFigureItsFindingGivesIsSentBack()
+    {
+        string? problem = ReviewWriter.UnquantifiedFindingProblem(HighRates, RunEvidence(figureFor5: true));
+        Assert.NotNull(problem);
+        Assert.Contains("reports a result of [2] without its figures", problem);
+        // With [2]'s figure in the sentence, [5] is still judged on its own part.
+        string withFigure = "The evaluation evidence contrasts 100% consensus accuracy in controlled settings [2] with high unsafe behavior rates in real-tool settings [5].";
+        Assert.Contains("reports a result of [5] without its figures", ReviewWriter.UnquantifiedFindingProblem(withFigure, RunEvidence(figureFor5: true)));
+        Assert.Contains("reports a result of [3]", ReviewWriter.UnquantifiedFindingProblem("Coverage was higher with generated tests [3].", RunEvidence(false)));
+    }
+
+    [Theory]
+    // [5] has no figure on file: the prompt rule asks for what was measured, and the check has nothing to give.
+    [InlineData("Unsafe behavior rates were high in real-tool settings [5].", false)]
+    // The figure is given.
+    [InlineData("The protocol reached 100% consensus accuracy with up to 33% Byzantine nodes [2], while agents behaved unsafely in 38% of real-tool episodes [5].", true)]
+    // The figure was given earlier, so a later sentence may refer to its size.
+    [InlineData("Generated tests raised coverage by 40 to 90 % [3]. This higher coverage came from tests the model wrote for drivers [3].", true)]
+    // No result word: a level of autonomy or a high-level design is not a result.
+    [InlineData("Agents with a high degree of autonomy need a supervisor [2]. A high-level design separates planning from execution [3].", true)]
+    public void OrdinaryResultSentencesPass(string text, bool figureFor5) =>
+        Assert.Null(ReviewWriter.UnquantifiedFindingProblem(text, RunEvidence(figureFor5)));
 }
