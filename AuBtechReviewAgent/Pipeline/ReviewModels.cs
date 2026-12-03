@@ -94,7 +94,12 @@ public record ScreeningLog(
     ReferenceDetails? Details = null,
     // Each part of the inclusion criterion and whether the record shows it, from each screener (issue #564).
     List<CriterionCheck>? CriteriaParts = null,
-    List<CriterionCheck>? SecondCriteriaParts = null
+    List<CriterionCheck>? SecondCriteriaParts = null,
+    // What each screener found the record to be about, and whether that is the subject of the research questions (issue #962).
+    string? RecordSubject = null,
+    string? OnSubject = null,
+    string? SecondRecordSubject = null,
+    string? SecondOnSubject = null
 );
 
 public class PlatformSearchLog

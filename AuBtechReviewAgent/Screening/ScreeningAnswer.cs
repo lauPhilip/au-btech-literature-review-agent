@@ -17,6 +17,10 @@ public class ScreeningAnswer
     public string? ExclusionReason { get; set; }
     /// <summary>Each part of the inclusion criterion and whether the record shows it (systematic screening, issue #564).</summary>
     public List<CriterionCheck>? CriteriaParts { get; set; }
+    /// <summary>What the record itself is about, in a few words (systematic screening, issue #962).</summary>
+    public string? RecordSubject { get; set; }
+    /// <summary>yes, no or unclear: whether the record is about the subject of the research questions (issue #962).</summary>
+    public string? OnSubject { get; set; }
 
     public bool IsIncluded => Decision.Equals("Included", StringComparison.OrdinalIgnoreCase);
 
@@ -60,5 +64,7 @@ public class ScreeningAnswer
         Confidence = string.IsNullOrWhiteSpace(Confidence) ? null : Confidence.Trim().ToLowerInvariant(),
         ExclusionReason = IsIncluded || string.IsNullOrWhiteSpace(ExclusionReason) ? null : ExclusionReason.Trim().ToLowerInvariant(),
         CriteriaParts = CriteriaParts is { Count: > 0 } ? CriteriaParts : null,
+        RecordSubject = string.IsNullOrWhiteSpace(RecordSubject) ? null : RecordSubject.Trim(),
+        OnSubject = string.IsNullOrWhiteSpace(OnSubject) ? null : OnSubject.Trim().ToLowerInvariant(),
     };
 }
