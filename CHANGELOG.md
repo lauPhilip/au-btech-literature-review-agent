@@ -49,6 +49,7 @@ A review no longer loses its discussion, or its limitations, implications, futur
 - **A sentence that repeats the one before it, with the same citations**: kept ⇒ sent back, as a soft check (#945)
 - **"X is reported by [5]"**: kept ⇒ sent back, as a soft check (#946)
 - **A comparative such as "high rates" with no figure**: kept ⇒ sent back for the figure the finding gives (#946)
+- **The peer review asking for a citation on the review's own reading**: the revision added it ⇒ sent back once, then the revision is not applied (#957)
 
 #### Front matter and methods
 
