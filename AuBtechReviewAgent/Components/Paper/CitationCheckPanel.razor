@@ -1,7 +1,6 @@
 @* The citation-check panel beside a report (redesign step 8), shown from 1500 px and sticky while the report
    scrolls. It shows the verdict bar, three filters (All, Flagged, Abstract only) and one button that opens the next
-   citation of the chosen kind in reading order; the page owns which citation is open. Under it are the run's
-   downloads. Below 1500 px the attention bar above the report steps through the flagged citations instead. *@
+   citation of the chosen kind in reading order; the page owns which citation is open. Under it is the Download card (DownloadCard). Below 1500 px the attention bar above the report steps through the flagged citations instead. *@
 
 @{
     int count = Checks.Count(c => AuBtechReviewAgent.ReportOutline.Matches(c, Filter));
@@ -45,30 +44,7 @@
 
     @if (ShowDownloads)
     {
-    <section class="ui-card p-5" aria-labelledby="download-panel-title">
-        <h2 id="download-panel-title" class="font-display text-base font-semibold text-heading">Download</h2>
-        @{ string api = $"/api/workspace/{RunId}"; }
-        <ul class="mt-2 divide-y divide-line">
-            @(Row("Run archive", "Every file fingerprinted, with the LaTeX manuscript", ($"{api}/archive", "Download", "the run archive")))
-            @(Row("Archive to share", "For Zenodo or OSF, without the papers and records that may not be shared", ($"{api}/deposit", "Download", "the archive to share")))
-            @if (Multivocal)
-            {
-                @(Row("Manuscript", "The paper as LaTeX", ($"{api}/main.tex", "main.tex", "the manuscript")))
-                @(Row("References", "The sources the paper cites", ($"{api}/references.bib", "BibTeX", "the references"), ($"{api}/references.ris", "RIS", "the references")))
-                @(Row("Screened sources", "Every source with its decision", ($"{api}/screened.ris", "RIS", "the screened sources")))
-                @(Row("Data appendix", "Guidelines table, quotations and sources", ($"/mlr-report/{RunId}", "Open", "the data appendix")))
-            }
-            else
-            {
-                @(Row("References", "The included studies", ($"{api}/references.bib", "BibTeX", "the references"), ($"{api}/references.ris", "RIS", "the references")))
-                @(Row("Screened records", "Every record with its decision", ($"{api}/screened.ris", "RIS", "the screened records")))
-            }
-            @if (HasProtocol)
-            {
-                @(Row("Protocol", "Written before the search", ($"{api}/protocol.md", "Open", "the protocol")))
-            }
-        </ul>
-    </section>
+        <DownloadCard RunId="RunId" HasProtocol="HasProtocol" Multivocal="Multivocal" OnPrint="OnPrint" />
     }
 </aside>
 
@@ -93,20 +69,6 @@
     /// <summary>A grey literature review's paper: its downloads are the manuscript, references, screened sources and data appendix.</summary>
     [Parameter] public bool Multivocal { get; set; }
 
-    private static RenderFragment Row(string name, string about, params (string Href, string Action, string What)[] links) => __builder =>
-    {
-        <li class="flex items-center justify-between gap-3 py-2.5">
-            <span class="min-w-0">
-                <span class="block text-sm font-semibold text-ink">@name</span>
-                <span class="block text-xs leading-snug text-muted">@about</span>
-            </span>
-            <span class="flex shrink-0 gap-1.5">
-                @foreach (var link in links)
-                {
-                    var l = link;
-                    <a href="@l.Href" target="_blank" class="ui-btn-secondary ui-btn-sm min-h-[44px] min-w-[44px]">@l.Action<span class="sr-only">@($" {l.What}")</span></a>
-                }
-            </span>
-        </li>
-    };
+    /// <summary>Gives the Download card its Print row; unset for a paper that prints from its own header.</summary>
+    [Parameter] public EventCallback OnPrint { get; set; }
 }

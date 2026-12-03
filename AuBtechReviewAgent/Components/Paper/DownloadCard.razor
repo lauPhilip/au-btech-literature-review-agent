@@ -1,0 +1,72 @@
+@* The one place a paper page offers its downloads (issue #969): the run archive, the archive to share, the references, the
+   screened records, the protocol and, when the page gives a print action, Print or save as PDF. The citation-check panel
+   shows it from 1500 px; narrower pages show the same card in the page's flow. *@
+
+@{ string api = $"/api/workspace/{RunId}"; }
+<section class="@Class" aria-labelledby="@TitleId">
+    <h2 id="@TitleId" class="font-display text-base font-semibold text-heading">Download</h2>
+    <ul class="mt-2 divide-y divide-line">
+        @if (OnPrint.HasDelegate)
+        {
+            <li class="flex items-center justify-between gap-3 py-2.5 max-sm:hidden" data-download-print>
+                <span class="min-w-0">
+                    <span class="block text-sm font-semibold text-ink">Print</span>
+                    <span class="block text-xs leading-snug text-muted">The paper as it prints, or save it as PDF</span>
+                </span>
+                <button type="button" @onclick="OnPrint" class="ui-btn-secondary ui-btn-sm min-h-[44px] min-w-[44px] shrink-0" title="Print the report, or choose Save as PDF in the print window">Print<span class="sr-only"> or save as PDF</span></button>
+            </li>
+        }
+        @(Row("Run archive", "Every file fingerprinted, with the LaTeX manuscript", ($"{api}/archive", "Download", "the run archive")))
+        @(Row("Archive to share", "For Zenodo or OSF, without the papers and records that may not be shared", ($"{api}/deposit", "Download", "the archive to share")))
+        @if (Multivocal)
+        {
+            @(Row("Manuscript", "The paper as LaTeX", ($"{api}/main.tex", "main.tex", "the manuscript")))
+            @(Row("References", "The sources the paper cites", ($"{api}/references.bib", "BibTeX", "the references"), ($"{api}/references.ris", "RIS", "the references")))
+            @(Row("Screened sources", "Every source with its decision", ($"{api}/screened.ris", "RIS", "the screened sources")))
+            @(Row("Data appendix", "Guidelines table, quotations and sources", ($"/mlr-report/{RunId}", "Open", "the data appendix")))
+        }
+        else
+        {
+            @(Row("References", "The included studies", ($"{api}/references.bib", "BibTeX", "the references"), ($"{api}/references.ris", "RIS", "the references")))
+            @(Row("Screened records", "Every record with its decision", ($"{api}/screened.ris", "RIS", "the screened records")))
+        }
+        @if (HasProtocol)
+        {
+            @(Row("Protocol", "Written before the search", ($"{api}/protocol.md", "Open", "the protocol")))
+        }
+    </ul>
+</section>
+
+@code {
+    [Parameter, EditorRequired] public Guid RunId { get; set; }
+    [Parameter] public bool HasProtocol { get; set; }
+
+    /// <summary>A grey literature review's paper: its downloads are the manuscript, references, screened sources and data appendix.</summary>
+    [Parameter] public bool Multivocal { get; set; }
+
+    /// <summary>When set, the card gives a Print row (hidden on phones, where the browser's own print is used).</summary>
+    [Parameter] public EventCallback OnPrint { get; set; }
+
+    /// <summary>The card's classes; the narrow-screen copy sits inside a disclosure and drops the frame.</summary>
+    [Parameter] public string Class { get; set; } = "ui-card p-5";
+
+    /// <summary>Unique when the page holds the card twice (the panel at 1500 px and the narrow copy).</summary>
+    [Parameter] public string TitleId { get; set; } = "download-panel-title";
+
+    private static RenderFragment Row(string name, string about, params (string Href, string Action, string What)[] links) => __builder =>
+    {
+        <li class="flex items-center justify-between gap-3 py-2.5">
+            <span class="min-w-0">
+                <span class="block text-sm font-semibold text-ink">@name</span>
+                <span class="block text-xs leading-snug text-muted">@about</span>
+            </span>
+            <span class="flex shrink-0 gap-1.5">
+                @foreach (var link in links)
+                {
+                    var l = link;
+                    <a href="@l.Href" target="_blank" class="ui-btn-secondary ui-btn-sm min-h-[44px] min-w-[44px]">@l.Action<span class="sr-only">@($" {l.What}")</span></a>
+                }
+            </span>
+        </li>
+    };
+}
