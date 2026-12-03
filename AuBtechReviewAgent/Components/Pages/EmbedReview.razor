@@ -73,6 +73,14 @@
         else
         {
             <EmbedProgress Stats="stats" Stage="@stage" RunId="runId" EditKey="@editKey" Objective="@(string.IsNullOrWhiteSpace(Objective) ? Query : Objective)" />
+            @if (CanStop)
+            {
+                <div class="mt-4">
+                    <AuBtechReviewAgent.Components.Dashboard.CancelRunCard Queued="@(stage == PrismaReviewEngine.StageQueued)" FreeRun="false"
+                                   Asking="confirmStop" Requested="stopRequested" Problem="@stopProblem" Reason="@stopReason"
+                                   OnAsk="AskToStop" OnKeep="KeepRunning" OnConfirm="Stop" OnReason="@(EventCallback.Factory.Create<string>(this, SetStopReason))" />
+                </div>
+            }
         }
     </div>
 }

@@ -36,5 +36,15 @@ public sealed class EmbedStarter(IServiceProvider services, ActionLimiter action
         return Refused(problem.Title, problem.Detail);
     }
 
+    /// <summary>
+    /// Stops the widget's run (#925) through <see cref="ReviewApi.Cancel"/>, the API's cancel, which checks the edit key
+    /// again in <see cref="PrismaReviewEngine.CancelRun"/> and writes the reason to the ledger. False when it could not.
+    /// </summary>
+    public bool Cancel(Guid runId, string? editKey, string? reason, string baseUrl)
+    {
+        var reviews = services.GetService<ReviewApi>();
+        return reviews != null && reviews.Cancel(runId, editKey, reason, baseUrl).Problem == null;
+    }
+
     private static EmbedStart Refused(string title, params string[] reasons) => new(null, title, reasons);
 }
