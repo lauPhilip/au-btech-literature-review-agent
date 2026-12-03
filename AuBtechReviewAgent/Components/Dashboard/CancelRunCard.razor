@@ -20,7 +20,7 @@
     }
     else
     {
-        <p class="mt-1 text-sm leading-relaxed text-ink">Cancel this review? It stops before its next step. What it did so far stays on file until the run is deleted. Your free review for today comes back, once a day.</p>
+        <p class="mt-1 text-sm leading-relaxed text-ink">Cancel this review? It stops before its next step. What it did so far stays on file until the run is deleted.@(FreeRun ? " Your free review for today comes back, once a day." : "")</p>
         <label for="cancel-reason" class="ui-label mt-3">Why are you cancelling? (optional)</label>
         <input id="cancel-reason" type="text" maxlength="300" value="@Reason" @oninput="ReasonChanged" class="ui-input" />
         <div class="mt-3 flex flex-col gap-2">
@@ -44,6 +44,9 @@
     [Parameter] public string? Problem { get; set; }
 
     [Parameter] public string Reason { get; set; } = "";
+
+    /// <summary>False where a run never uses a free review, as in the widget, which is bring-your-own-key (#925).</summary>
+    [Parameter] public bool FreeRun { get; set; } = true;
 
     [Parameter] public EventCallback OnAsk { get; set; }
     [Parameter] public EventCallback OnKeep { get; set; }
