@@ -37,6 +37,45 @@ public static partial class ReviewWriter
         return null;
     }
 
+    /// <summary>
+    /// The critique's rule on the review's own reading (issue #957): in run 07eda61c the peer review asked for citations
+    /// on two uncited sentences that read across studies, and its revision added them.
+    /// </summary>
+    public static string CritiqueOwnReadingRule(WritingProfile profile) =>
+        $"A sentence without a citation that reads across the {profile.Sources}, such as a gap that remains, what the {profile.Sources} show together or a claim about a theme as a whole, is this review's own reading and is correct without a citation: it is not a fault to report, so do not ask for a citation on it.";
+
+    /// <summary>
+    /// The first sentence of a revision that gives the review's own reading across studies and carries a citation the
+    /// text before did not give it, as a message, or null (issue #957). A sentence is matched to the most alike sentence of
+    /// <paramref name="before"/> (four in five of the words of the shorter one): if that one was uncited, the revision added the citation; if
+    /// it was cited, it is not held against the revision. A sentence with no match is new, and it is held to the writing
+    /// step's rule (<see cref="OwnReadingCitedProblem"/>): a single citation. Public for unit tests.
+    /// </summary>
+    public static string? OwnReadingCitationAddedProblem(string? before, string? after, string part)
+    {
+        var earlier = CitationSupportChecker.SplitSentences(before ?? "")
+            .Select(s => (Words: SentenceWords(s), Cited: CitationSupportChecker.ReferencesIn(s).Count > 0)).ToList();
+        foreach (var sentence in CitationSupportChecker.SplitSentences(after ?? ""))
+        {
+            int cited = CitationSupportChecker.ReferencesIn(sentence).Distinct().Count();
+            if (cited == 0 || !OwnReading.IsMatch(sentence)) continue;
+            var words = SentenceWords(sentence);
+            var match = earlier.Select(e => (e.Cited, Alike: Alike(words, e.Words))).Where(e => e.Alike >= 0.8)
+                .OrderByDescending(e => e.Alike).Select(e => (bool?)e.Cited).FirstOrDefault();
+            if (match == true || (match == null && cited > 1)) continue;
+            return $"{part}: \"{sentence.Trim()}\" gives this review's own reading across studies (a gap, a summary or a claim about a theme), " +
+                   (match == false ? "which the text before gave without a citation" : "and cites one study, so it reads as that study's finding") +
+                   ". Keep the sentence without a citation: the review's own reading takes none.";
+        }
+        return null;
+    }
+
+    private static HashSet<string> SentenceWords(string sentence) =>
+        new(Regex.Matches(Regex.Replace(sentence, @"\[[^\]]*\]", " ").ToLowerInvariant(), @"[\p{L}\p{N}]+").Select(m => m.Value));
+
+    private static double Alike(HashSet<string> a, HashSet<string> b) =>
+        a.Count == 0 || b.Count == 0 ? 0 : (double)a.Intersect(b).Count() / Math.Min(a.Count, b.Count);
+
     private static readonly Regex NamedTheme = new(
         @"\bthe\s+(?<x>[\p{L}-]+(?:\s+(?:and\s+|of\s+)?[\p{L}-]+){0,3}?)\s+themes?\b", RegexOptions.IgnoreCase | RegexOptions.Compiled);
     private static readonly HashSet<string> NotAName = new(StringComparer.OrdinalIgnoreCase)

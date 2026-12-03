@@ -19,7 +19,9 @@ public static partial class ReviewWriter
     /// questions, and judges whether each section serves its question. The critique gets the facts about the evidence base,
     /// the sources left out of the themes and the sources of each theme (issue #447): in run cce1c6e4 it saw none of
     /// them, asserted a false fact about the study designs, and the revision applied it. A theme revision that cites a
-    /// source outside its theme is rejected in code.
+    /// source outside its theme is rejected in code. A revision that adds a citation to a sentence that gives the review's own
+    /// reading across studies is sent back once and then rejected (issue #957), and the critique is told such a sentence
+    /// is correct without one.
     /// </summary>
     public static async Task<(PeerReviewLog Log, string Discussion)> PeerReviewAsync(IChatCompletionService chat, WritingProfile profile,
         List<SynthesisSection> sections, string discussion, ReviewEvidence evidence, int referenceCount, int parallelism, Action<string>? warn = null,
@@ -48,7 +50,7 @@ public static partial class ReviewWriter
         string critiquePrompt = $$"""
             You are a strict but constructive peer reviewer for {{profile.Review}}. Review each section below (theme subsections of the results, and the discussion) for: (a) depth: does it synthesise and compare rather than list ({{OneSourceThemeRule(profile)}}), (b) whether each specific claim carries an inline [n] citation, (c) over-claiming beyond what a {{profile.Source}} could show, (d) coherence and overlap between sections, (e) whether the discussion interprets rather than repeats.{{critiqueAim}}
 
-            {{CritiqueFactsRule(profile)}}
+            {{CritiqueFactsRule(profile)}} {{CritiqueOwnReadingRule(profile)}}
 
             REFERENCE LIST (valid citation numbers):
             {{evidence.ReferenceLines()}}
@@ -98,7 +100,7 @@ public static partial class ReviewWriter
                 string themeRule = allowed == null ? "" : $"\n\nThis section reports one theme: cite only its {profile.Sources}, {Markers(allowed)}, even where the feedback asks for others.";
                 string feedback = Named(string.Join("\n", group.Select(c => $"- [{c.Severity}] {c.Issue} -> {c.Suggestion}")));
                 string revisePrompt = $$"""
-                    You are the author revising one section of {{profile.ReviewShort}} in response to peer-review feedback. Apply the feedback. Keep every existing inline [n] citation, cite ONLY numbers from the reference list, and do not invent claims, numbers or {{profile.Sources}}. {{CitationLoadRule(profile)}}
+                    You are the author revising one section of {{profile.ReviewShort}} in response to peer-review feedback. Apply the feedback. Keep every existing inline [n] citation, cite ONLY numbers from the reference list, and do not invent claims, numbers or {{profile.Sources}}. {{CitationLoadRule(profile)}} {{OwnReadingRule(profile)}} Where the feedback asks for a citation on such a sentence, leave it without one.
 
                     REFERENCE LIST (valid citation numbers):
                     {{evidence.ReferenceLines()}}
@@ -119,10 +121,14 @@ public static partial class ReviewWriter
                     """;
                 try
                 {
-                    var answer = await LlmJson.GetAsync<TextAnswer>(chat, revisePrompt, LlmJson.JsonMode(0.3), a =>
-                        string.IsNullOrWhiteSpace(a.Text) ? "text must not be empty." : CitationLoadSendBack(a.Text, "peer-review revision", warn, before));
+                    // Issue #957: a citation added to the review's own reading is sent back once; one left on the last try
+                    // rejects the revision below, and the original is kept.
+                    var answer = await LlmJson.GetAsync<TextAnswer>(chat, revisePrompt, LlmJson.JsonMode(0.3), WithSoftGuard<TextAnswer>(a =>
+                        string.IsNullOrWhiteSpace(a.Text) ? "text must not be empty." : CitationLoadSendBack(a.Text, "peer-review revision", warn, before),
+                        a => OwnReadingCitationAddedProblem(before, a.Text, "the revision"), "peer-review revision", "a citation added to the review's own reading", warn, 1));
                     string after = Named(MethodsSectionWriter.StripMarkdownEmphasis(answer.Text!.Trim()));
                     string? problem = ThematicSynthesis.RevisionProblem(before, after, referenceCount)
+                        ?? OwnReadingCitationAddedProblem(before, after, "the revision")
                         ?? (allowed == null ? null : OutsideTheme(before, after, allowed, profile))
                         ?? (section == null ? LeftOutCited(after, evidence) : null)
                         ?? (section == null && ReadingBasisSentence(after) is { } basis ? ReadingBasisProblem(basis, profile) : null)
