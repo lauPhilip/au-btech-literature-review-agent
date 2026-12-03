@@ -23,12 +23,28 @@ Version 0.8.0 is in [docs/changelog-0.8.md](docs/changelog-0.8.md), version 0.7.
 
 ## [Unreleased]
 
-> **Dev note:** A tidy-up patch for the paper page. The downloads now live in one place, and the page shows two parts that its own text already pointed to.
+> **Dev note:** A clean-up patch for the words in the paper and the page around it. The conclusion now reads as prose, small counting slips are gone, and the downloads live in one place.
 > — The TraceableAI team
 
 ### 🌟 Patch highlights
 
-The paper page shows each download once, in the Download card, and no longer also in the header bar. On a narrow screen the card sits under a Download button above the paper. The page now has the section on what the review did not assess and the AMSTAR 2 table, written by the same code as the downloadable paper. A new run writes the same paper as 0.9.1.
+The conclusion of a systematic review is now one or two paragraphs of prose. It answers the questions in turn, with no headings, and says nothing the results and discussion did not already say. The language edit can no longer leave the rationale opening on "They" after it splits a cited sentence. Small wording slips in the methods and the certainty text are fixed. The paper page shows each download once, and it now has the section on what the review did not assess and the AMSTAR 2 table. A new run can word its conclusion, rationale and abstract differently from 0.9.1. The Docker image moves to a new name at the next release.
+
+### 🔬 Systematic review
+
+#### Conclusion
+
+> Lau wanted the conclusion to read like a paper's conclusion, not like a list of questions and answers.
+
+- **Conclusion shape**: list of questions and answers, then prose ⇒ one or two paragraphs of prose
+- A conclusion is sent back when it has a question label, a list, a heading, a new reference or a new idea.
+
+#### Language edit
+
+> In a pilot run, the edit split a cited sentence, and the rationale lost its first two parts.
+
+- **Language edit prompt**: language-edit-v6
+- The edit is refused when it leaves more sentences without a citation than before.
 
 ### 📄 Report page
 
@@ -37,13 +53,29 @@ The paper page shows each download once, in the Download card, and no longer als
 > The same downloads sat in two places, and Lau wanted one.
 
 - **Where the downloads are**: header bar and Download card ⇒ Download card only
-- The Download card has a Print row on wide screens.
+- On a narrow screen the card sits under a Download button above the paper.
 
 #### Parts the text points to
 
 > The page pointed to a section and a table that only the downloadable paper had.
 
-- The page shows "What This Review Did Not Assess" and the AMSTAR 2 table, with the page's own section names in its Where column.
+- The page shows "What This Review Did Not Assess" and the AMSTAR 2 table, with the page's own section names.
+
+### 🌐 Site
+
+#### Docker image
+
+> The image carried the repository's name, not the tool's.
+
+- **Image name**: ghcr.io/lauphilip/au-btech-literature-review-agent ⇒ ghcr.io/lauphilip/traceableai
+
+### 🐛 Bug fixes
+
+- Fixed a bug where the certainty text said no answer rested on fewer than two studies when both did.
+- Fixed a bug where the certainty text said "All one study are empirical".
+- Fixed a bug where a search was called close to saturation when every string found a new record.
+- Fixed a bug where the methods said "most of them in 2026" when two years were tied.
+- Fixed a bug where the methods said "all 1 source", "one transactions article" or showed a stray "1".
 
 ## [0.9.1] - 2026-12-03
 
