@@ -49,7 +49,8 @@
 {
     <section id="@AuBtechReviewAgent.ReportOutline.ConclusionId" data-report-section class="scroll-mt-20 space-y-5">
         <h2 class="font-display text-xl font-semibold tracking-tight text-heading">6. Conclusion</h2>
-        @foreach (var answer in Page.report.ResearchAnswers ?? new List<ResearchAnswer>())
+        @* Issue #968: a conclusion that answers the questions in turn as prose has no list of the answers before it. *@
+        @foreach (var answer in Page.report.ConclusionAnswersQuestions ? new List<ResearchAnswer>() : Page.report.ResearchAnswers ?? new List<ResearchAnswer>())
         {
             <div class="space-y-2">
                 <h3 class="font-display text-base font-semibold text-heading">RQ@(answer.Number). @answer.Question</h3>
