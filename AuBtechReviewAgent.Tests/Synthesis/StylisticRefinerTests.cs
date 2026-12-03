@@ -45,7 +45,7 @@ public class StylisticRefinerTests
         Assert.Equal(Split, text);
         Assert.True(delta.Applied);
         Assert.Single(chat.Prompts);
-        Assert.Equal("language-edit-v4", delta.PromptVersion);
+        Assert.Equal("language-edit-v5", delta.PromptVersion);
         Assert.Equal(new PlainEnglishMeasures(1, 34, 1, 1, 34), delta.Before);
         Assert.Equal(2, delta.After!.Sentences);
         Assert.Equal(0, delta.After.ShareOver25Words);
@@ -138,6 +138,39 @@ public class StylisticRefinerTests
         Assert.Equal(Flow, text);
         Assert.False(delta.Applied);
         Assert.EndsWith("the text before the edit was kept.", delta.Note);
+    }
+
+    // Issue #949 (run 07eda61c): the edit split a list sentence, and the abstract counted its third pattern twice.
+    private const string Listed = "The first theme suggests that three patterns may be dominant: layered governance with validation agents, gossip protocols with Byzantine fault tolerance, and formal resource preallocation.";
+    private const string Separated = "The first theme suggests that three patterns may be dominant. Layered governance uses validation agents. Gossip protocols use Byzantine fault tolerance. Formal resource preallocation may also be dominant.";
+
+    [Fact]
+    public async Task AnEditThatSeparatesACountFromItsItemsIsRefusedAndTheTextBeforeTheEditIsKept()
+    {
+        var chat = new FakeChatService().Returns(Separated);
+        var (text, delta) = await StylisticRefinerUtility.RefineAcademicProseAsync(chat, "Abstract", Listed);
+
+        Assert.Contains("Never split a sentence that announces a count, such as \"three patterns: A, B and C\", from the items it counts", chat.Prompts[0]);
+        Assert.Equal(Listed, text);
+        Assert.False(delta.Applied);
+        Assert.Equal(Separated, delta.RefinedText);
+        Assert.StartsWith("Rewrite separated a count from the items it counts: \"The first theme suggests that three patterns may be dominant.\" announces three patterns but lists none of them", delta.Note);
+    }
+
+    [Fact]
+    public async Task ASecondEditThatSeparatesACountIsRefusedAndAnEditThatKeepsItPasses()
+    {
+        string longList = Listed.Replace("formal resource preallocation", "formal resource preallocation for every delegated task in the system");
+        var chat = new FakeChatService().Returns(longList).Returns(Separated);
+        var (text, delta) = await StylisticRefinerUtility.RefineAcademicProseAsync(chat, "Abstract", longList);
+        Assert.Equal(longList, text);
+        Assert.Contains("every count with the items it counts", chat.Prompts[1]);
+        Assert.EndsWith("where the text before the edit listed all 3 with it. The text before the edit was kept.", delta.Note);
+
+        const string kept = "Three patterns may be dominant: layered governance with validation agents, gossip protocols with Byzantine fault tolerance, and formal resource preallocation.";
+        var (edited, applied) = await StylisticRefinerUtility.RefineAcademicProseAsync(new FakeChatService().Returns(kept), "Abstract", Listed);
+        Assert.Equal(kept, edited);
+        Assert.True(applied.Applied);
     }
 
     [Fact]
