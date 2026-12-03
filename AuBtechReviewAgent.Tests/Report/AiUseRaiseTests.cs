@@ -36,6 +36,15 @@ public class AiUseRaiseTests
     }
 
     [Fact]
+    public void TwoModelsOnTheSameStepTakeTheVerbWere()
+    {
+        var steps = AiUseSteps.From(new[] { Call("citation-repair", "m-small", "2026-12-03"), Call("citation-repair", "m-large", "2026-12-03") });
+        string text = AiUseSteps.StepSentences(steps);
+        Assert.Contains("m-small and m-large were used on 3 December 2026 for citation check (2 calls).", text);
+        Assert.DoesNotContain("was used", text);
+    }
+
+    [Fact]
     public void OnlyStepsWithADayCountAsDated()
     {
         var steps = AiUseSteps.From(new[] { Call("screening", "m", "2026-11-01"), Call("extraction", "m", "") });

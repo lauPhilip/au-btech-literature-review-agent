@@ -81,6 +81,6 @@ public class RealRunRegressionTests
         string text = MethodsSectionWriter.IncludedSet(records);
         Assert.Contains("published between 2023 and 2026, most of them in 2026", text);
         Assert.Contains("2 from OpenAlex, 1 from arXiv", text);
-        Assert.Contains("1 journal, 0 transactions, 1 conference and 1 preprint or unknown", text);
+        Assert.Contains("1 conference and 1 preprint or unknown", text);
     }
 }

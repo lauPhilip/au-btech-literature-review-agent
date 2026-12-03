@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using AuBtechReviewAgent;
 using Xunit;
@@ -25,9 +26,19 @@ public class BookChapterVenueTests
     public void The_venue_sentence_counts_a_book_chapter_apart_from_the_journals()
     {
         string text = MethodsSectionWriter.IncludedSet(new[] { Row(1, "Journals"), Row(2, ApaCitationBuilder.BookChapters), Row(3, "Journals"), Row(4, "Preprints") });
-        Assert.Contains("By venue type: 2 journal, 0 transactions, 0 conference, 1 book chapter and 1 preprint or unknown.", text);
+        Assert.Contains("By venue type: 2 journal, 1 book chapter and 1 preprint or unknown.", text);
         // Without one, the sentence reads as it always did.
-        Assert.Contains("By venue type: 1 journal, 0 transactions, 0 conference and 1 preprint or unknown.",
+        Assert.Contains("By venue type: 1 journal and 1 preprint or unknown.",
             MethodsSectionWriter.IncludedSet(new[] { Row(1, "Journals"), Row(4, "Preprints") }));
+    }
+
+    [Fact]
+    public void A_venue_group_with_no_paper_is_left_out_and_the_and_stays_right()
+    {
+        Assert.Contains("By venue type: 3 journal.", MethodsSectionWriter.IncludedSet(new[] { Row(1, "Journals"), Row(2, "Journals"), Row(3, "Journals") }));
+        Assert.Contains("By venue type: 1 journal and 1 conference.", MethodsSectionWriter.IncludedSet(new[] { Row(1, "Journals"), Row(2, "Conferences") }));
+        string text = MethodsSectionWriter.IncludedSet(new[] { Row(1, "Journals"), Row(2, "Transactions"), Row(3, "Conferences"), Row(4, "Preprints") });
+        Assert.Contains("By venue type: 1 journal, 1 transactions, 1 conference and 1 preprint or unknown.", text);
+        Assert.DoesNotContain(" 0 ", text.Substring(text.IndexOf("By venue type", StringComparison.Ordinal)));
     }
 }
