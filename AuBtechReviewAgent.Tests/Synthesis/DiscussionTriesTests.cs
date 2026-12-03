@@ -70,6 +70,33 @@ public class DiscussionTriesTests
     }
 
     [Fact]
+    public async Task HardProblemsFirstThenBothSoftSendBacksStillKeepTheDiscussion()
+    {
+        // Issue #942, the order of run 07eda61c: two hard problems took the first two tries, a retold figure the third
+        // (1 of 2) and an over-cited sentence the fourth (2 of 2). The last send-back had no try left, and the discussion
+        // was lost to a soft check. On the last try a soft problem is now kept and noted.
+        const string outside = "Agents find more rare scenarios than manual testing [9].";
+        const string repeating = "Agents find 34 % more rare scenarios than manual testing [1].";
+        const string overCited = "Workflow-level safeguards confine unsafe behavior at the action-chain level [1, 2, 3], and orchestration-based redundancy addresses fault tolerance [4].";
+        const string answer = "Agents find 34 % more rare scenarios [1].";
+        var model = new FakeChatService()
+            .Returns(Json("", answer))
+            .Returns(Json(outside, answer))
+            .Returns(Json(repeating, answer))
+            .Returns(Json(overCited, answer));
+        var notes = new List<string>();
+
+        var result = await ReviewWriter.WriteDiscussionAndAnswersAsync(model, WritingProfile.Systematic, "agent testing", "Map agent testing", Sections, Evidence(), 4,
+            notes.Add, new[] { "What do testing agents find?" }, null);
+
+        Assert.Equal(4, model.Prompts.Count);
+        Assert.Equal("Workflow-level safeguards confine unsafe behavior at the action-chain level [1, 2, 3]. Orchestration-based redundancy addresses fault tolerance [4].", result.Text);
+        Assert.Equal(new[] { answer }, result.Answers);
+        Assert.Contains(notes, n => n.StartsWith("The discussion call was kept on its last try with citing too many references in one sentence"));
+        Assert.DoesNotContain(notes, n => n.StartsWith("Discussion could not be written"));
+    }
+
+    [Fact]
     public async Task ADiscussionWithNoGoodAnswerAfterEveryTryIsEmpty()
     {
         var model = new FakeChatService();

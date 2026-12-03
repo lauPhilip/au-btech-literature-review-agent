@@ -27,7 +27,7 @@ public static partial class PaperSelfCheck
             return check;
         }
         var discussion = input.Of(PaperPartKind.Discussion).FirstOrDefault();
-        if (discussion == null || IsEmpty(discussion.Text))
+        if (discussion == null || IsEmpty(discussion.Text) || HoldsItsFailureNotice(discussion.Text, "discussion"))
         {
             check.Summary = "There is no discussion to read; the parts check says so.";
             return check;

@@ -29,9 +29,18 @@ public static partial class LlmJson
         return settings;
     }
 
+    public static Task<T> GetAsync<T>(
+        IChatCompletionService chat, string prompt, PromptExecutionSettings? settings,
+        Func<T, string?> validate, int repairAttempts = 1) where T : class =>
+        GetAsync<T>(chat, prompt, settings, (answer, _) => validate(answer), repairAttempts);
+
+    /// <summary>
+    /// As above, with a validator that is told when it checks the answer to the last try (issue #942): a problem it returns
+    /// then fails the call, as there is no try left to repair it, so a check that only asks for a better answer keeps this one.
+    /// </summary>
     public static async Task<T> GetAsync<T>(
         IChatCompletionService chat, string prompt, PromptExecutionSettings? settings,
-        Func<T, string?> validate, int repairAttempts = 1) where T : class
+        TryValidator<T> validate, int repairAttempts = 1) where T : class
     {
         string currentPrompt = prompt;
         string lastProblem = "";
@@ -49,7 +58,7 @@ public static partial class LlmJson
             {
                 lastProblem = JsonProblem(ex);
             }
-            if (value != null) lastProblem = NullProblem(value) ?? Check(validate, value);
+            if (value != null) lastProblem = NullProblem(value) ?? Check(validate, value, attempt == repairAttempts);
             if (value != null && lastProblem.Length == 0) return value;
 
             currentPrompt = prompt + "\n\nYOUR PREVIOUS ANSWER WAS REJECTED: " + lastProblem +
@@ -195,6 +204,12 @@ public static partial class LlmJson
     public static bool OneOf(string? value, params string[] allowed) =>
         value != null && Array.Exists(allowed, a => a.Equals(value, StringComparison.OrdinalIgnoreCase));
 }
+
+/// <summary>
+/// Checks a model's answer and returns why it is sent back, or null. <paramref name="lastTry"/> is true when no try is left
+/// after this one, so a returned problem fails the call instead of asking for a repair.
+/// </summary>
+public delegate string? TryValidator<in T>(T answer, bool lastTry = false);
 
 /// <summary>The model's answer could not be turned into a valid structured result, even after a repair attempt.</summary>
 public class LlmOutputException : Exception
