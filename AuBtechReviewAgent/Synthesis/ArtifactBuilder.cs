@@ -29,7 +29,9 @@ public static class ArtifactBuilder
 
     private static string Shape(string kind) => kind switch
     {
-        ArtifactKinds.Flowchart or ArtifactKinds.ConceptMap =>
+        ArtifactKinds.ConceptMap =>
+            $$"""{"title":"...","caption":"one sentence on what the diagram shows","nodes":[{"id":"A","label":"short concept [n]"}],"edges":[{"from":"A","to":"B","label":"optional short relation"}]}  (at most {{MaxNodes}} nodes and {{MaxEdges}} edges; {{ConceptBoxRule}})""",
+        ArtifactKinds.Flowchart =>
             $$"""{"title":"...","caption":"one sentence on what the diagram shows","nodes":[{"id":"A","label":"short statement with [n]"}],"edges":[{"from":"A","to":"B","label":"optional short relation"}]}  (at most {{MaxNodes}} nodes and {{MaxEdges}} edges; node labels at most 15 words)""",
         ArtifactKinds.Table =>
             $$"""{"title":"...","caption":"one sentence on what the table compares","columns":["...","..."],"rows":[["cell with [n]","..."]]}  (2 to {{MaxColumns}} columns, at most {{MaxRows}} rows, every row as long as the columns)""",
@@ -48,7 +50,7 @@ public static class ArtifactBuilder
         string what = requested switch
         {
             ArtifactKinds.Flowchart => "a flowchart: boxes are steps or stages, arrows show their order",
-            ArtifactKinds.ConceptMap => "a concept map: boxes are concepts or findings, labelled arrows say how they relate",
+            ArtifactKinds.ConceptMap => "a concept map: boxes are short concepts, labelled arrows say how they relate",
             ArtifactKinds.Table => "a comparison table",
             ArtifactKinds.Bullets => "a bullet-point list",
             _ => "the artifact the reviewer describes",
@@ -80,7 +82,9 @@ public static class ArtifactBuilder
 
         try
         {
-            var answer = await LlmJson.GetAsync<Answer>(chat, prompt, PrismaReviewEngine.JsonMode(0.2), a => Validate(a, requested, referenceCount));
+            // Issue #967: a concept-map box that is not a short concept is sent back; on the last try it is left out below.
+            var answer = await LlmJson.GetAsync<Answer>(chat, prompt, PrismaReviewEngine.JsonMode(0.2),
+                (a, lastTry) => Validate(a, requested, referenceCount) ?? (lastTry ? null : ConceptBoxesProblem(a, requested)));
             string kind = requested == ArtifactKinds.Custom ? Normalize(a: answer.Format) : requested;
             artifact.Kind = kind;
             artifact.Title = Clean(answer.Title, 120);
@@ -88,7 +92,10 @@ public static class ArtifactBuilder
             if (kind is ArtifactKinds.Flowchart or ArtifactKinds.ConceptMap)
             {
                 var ids = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-                foreach (var node in answer.Nodes!.Take(MaxNodes))
+                var notConcepts = kind == ArtifactKinds.ConceptMap ? answer.Nodes!.Where(n => ConceptBoxProblem(n.Label) != null).ToList() : new();
+                if (answer.Nodes!.Count - notConcepts.Count < 2) notConcepts.Clear(); // a map is never emptied in code
+                artifact.DroppedBoxes = notConcepts.Select(n => $"{Clean(n.Label, 200)} ({ConceptBoxProblem(n.Label)})").ToList();
+                foreach (var node in answer.Nodes!.Except(notConcepts).Take(MaxNodes))
                 {
                     string modelId = node.Id.Trim();
                     string id = $"n{ids.Count + 1}";
@@ -116,6 +123,41 @@ public static class ArtifactBuilder
             artifact.Error = $"The artifact could not be built from the results ({ex.GetType().Name}).";
         }
         return artifact;
+    }
+
+    /// <summary>The most words of a concept-map box, citation markers left out (issue #967).</summary>
+    public const int MaxConceptWords = 8;
+
+    /// <summary>The prompt rule on concept-map boxes, which <see cref="ConceptBoxProblem"/> checks.</summary>
+    public static readonly string ConceptBoxRule =
+        $"every box label is a short concept of at most {MaxConceptWords} words, a noun phrase and never a sentence, with no claim words such as \"demonstrates\" or \"significantly\"; a box that names what a study found ends with its [n], and no citation stands inside a label";
+
+    private static readonly Regex Words = new(@"[\p{L}\d][\p{L}\d'’-]*", RegexOptions.Compiled, TimeSpan.FromSeconds(1));
+    private static readonly Regex InnerMarker = new(@"\[\s*\d+(?:\s*[,–-]\s*\d+)*\s*\](?=.*\p{L})", RegexOptions.Compiled, TimeSpan.FromSeconds(1));
+
+    /// <summary>
+    /// Why a concept-map box is not a short concept, or null (issue #967): run b0ead76c's box 9 was a whole sentence, "A
+    /// simulation study [1] demonstrates that ... significantly outperform ...". A box has at most <see cref="MaxConceptWords"/>
+    /// words without its markers, a citation only at its end, and no word that claims a result (<see cref="ReviewWriter.ThinOverclaimWord"/>).
+    /// Public for unit tests.
+    /// </summary>
+    public static string? ConceptBoxProblem(string? label)
+    {
+        string text = label ?? "";
+        int words = Words.Matches(ArtifactLinks.Statement(InnerMarker.Replace(text, " "))).Count;
+        if (words > MaxConceptWords) return $"the box \"{text.Trim()}\" has {words} words; a box names a concept in at most {MaxConceptWords} words, not a sentence";
+        if (InnerMarker.IsMatch(text)) return $"the box \"{text.Trim()}\" has a citation inside it; a citation may only end a box";
+        if (ReviewWriter.ThinOverclaimWord(text, testReported: false) is { } claim) return $"the box \"{text.Trim()}\" says \"{claim}\"; a box names a concept and claims no result";
+        return null;
+    }
+
+    /// <summary>The first concept-map box that is not a short concept, as a message, or null; other kinds of artifact are not checked.</summary>
+    private static string? ConceptBoxesProblem(Answer a, string requested)
+    {
+        string kind = requested == ArtifactKinds.Custom ? Normalize(a.Format) : requested;
+        if (kind != ArtifactKinds.ConceptMap) return null;
+        return (a.Nodes ?? new()).Select(n => ConceptBoxProblem(n.Label)).FirstOrDefault(p => p != null) is { } problem
+            ? problem + ". Shorten every such box to the concept it names." : null;
     }
 
     private static string Normalize(string? a) => a?.Trim().ToLowerInvariant() switch

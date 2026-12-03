@@ -46,6 +46,10 @@ public static partial class ThematicSynthesis
             """;
         string questionField = questions.Count == 0 ? "" : ",\"questions\":[\"RQ1\"]";
         string unansweredField = questions.Count == 0 ? "" : ",\"unanswered\":[{\"question\":\"RQ2\",\"reason\":\"...\"}]";
+        // Issue #967: with one coded study, its codes become one theme, not several themes of one study each.
+        string task = studies.Count == 1
+            ? "All the codes come from one study, so group them into exactly one theme; there is no other study to compare it with."
+            : $"Group the codes into {min} to {max} themes.";
         string prompt = $$"""
             You are building the codebook for the thematic synthesis of a systematic literature review: group the codes below into descriptive themes.
 
@@ -56,7 +60,7 @@ public static partial class ThematicSynthesis
 
             {{PromptSafety.Wrap(codeList, "codes, each with the study it came from")}}
 
-            TASK: Group the codes into {{min}} to {{max}} themes. A theme names a pattern that several studies share and that answers part of the objective; it is not a single study. A theme needs codes from at least two studies; a theme whose codes all come from one study is allowed only when that study answers a part of the objective no other study touches, and then it gives that reason in one sentence in the theme's "singleStudyReason" field. Give each theme a short name (at most 8 words) and a one- or two-sentence description of what unites its codes.
+            TASK: {{task}} A theme names a pattern that several studies share and that answers part of the objective; it is not a single study. A theme needs codes from at least two studies; a theme whose codes all come from one study is allowed only when that study answers a part of the objective no other study touches, and then it gives that reason in one sentence in the theme's "singleStudyReason" field. Never make two themes whose codes all come from the same one study: merge them into one theme. Give each theme a short name (at most 8 words) and a one- or two-sentence description of what unites its codes.
             - Put every code in the theme it fits best; a code may also go into a second theme if it clearly belongs to both.
             - Every study should end up in at least one theme. Only leave a code out if it does not bear on the objective; list it under "unassigned" with a reason.{{criteriaRule}}
             - Use only the code ids listed above.{{questionRule}}
@@ -68,7 +72,7 @@ public static partial class ThematicSynthesis
         string? Validate(CodebookAnswer a)
         {
             if (a.Themes == null || a.Themes.Count == 0) return "themes must be a non-empty list.";
-            if (a.Themes.Count > max) return $"give at most {max} themes.";
+            if (a.Themes.Count > max) return max == 1 ? "all the codes come from one study, so give exactly one theme." : $"give at most {max} themes.";
             if (a.Themes.Any(t => string.IsNullOrWhiteSpace(t.Name) || t.Codes == null || t.Codes.Count == 0)) return "every theme needs a name and at least one code.";
             var unknown = a.Themes.SelectMany(t => t.Codes!).Concat((a.Unassigned ?? new()).Select(u => u.Code)).Where(c => !ids.Contains(c.Trim())).Distinct().ToList();
             if (unknown.Count > 0) return $"unknown code ids: {string.Join(", ", unknown.Take(10))}.";
@@ -76,6 +80,7 @@ public static partial class ThematicSynthesis
             if (unplaced.Count > 0)
                 return $"studies {string.Join(", ", unplaced)} are in no theme and none of their codes is listed as unassigned. Place one of their codes in the best fitting theme, or list the codes under unassigned with a reason.";
             if (SingleStudyThemeProblem(a.Themes.Select(t => (t.Name, t.Codes!.AsEnumerable(), t.SingleStudyReason)), codes, studies.Count) is { } single) return single;
+            if (SameStudyThemesProblem(a.Themes.Select(t => (t.Name, t.Codes!.AsEnumerable())), codes) is { } same) return same;
             return questions.Count == 0 ? null : QuestionProblem(questionIds, a.Themes.Select(t => (IEnumerable<string>)(t.Questions ?? new())), (a.Unanswered ?? new()).Select(u => u.Question));
         }
         var (answer, fromCache) = await CachedAnswerAsync<CodebookAnswer>(chat, prompt, PrismaReviewEngine.JsonMode(0.1), Validate, cache, CodebookCacheKind, CodebookPromptVersion);
@@ -163,6 +168,20 @@ public static partial class ThematicSynthesis
                 return $"the theme \"{name}\" rests on one study ([{studies[0]}]). Merge its codes into a theme with another study, or give \"singleStudyReason\": why that study alone answers a part of the objective no other study touches.";
         }
         return null;
+    }
+
+    /// <summary>
+    /// Why two themes rest on the same one study, or null (issue #967): in run b0ead76c one study gave two codes, they became
+    /// two themes of one study each, and the second theme said the first one's sentence again. Such themes are merged into one.
+    /// Public for unit tests.
+    /// </summary>
+    public static string? SameStudyThemesProblem(IEnumerable<(string Name, IEnumerable<string> Codes)> themes, IReadOnlyList<ThematicCode> codes)
+    {
+        var studyOf = codes.GroupBy(c => c.Id, StringComparer.OrdinalIgnoreCase).ToDictionary(g => g.Key, g => g.First().Reference, StringComparer.OrdinalIgnoreCase);
+        var single = themes.Select(t => (t.Name, Studies: t.Codes.Select(c => c.Trim()).Where(studyOf.ContainsKey).Select(c => studyOf[c]).Distinct().ToList()))
+            .Where(t => t.Studies.Count == 1).GroupBy(t => t.Studies[0]).FirstOrDefault(g => g.Count() > 1);
+        return single == null ? null
+            : $"the themes {string.Join(" and ", single.Select(t => $"\"{t.Name}\""))} all rest on the same one study ([{single.Key}]). Merge them into one theme: two themes of one study add length and no synthesis.";
     }
 
     // ─── 3. Second, independent coding ──────────────────────────────────────────────────────────────────

@@ -24,7 +24,7 @@ public static partial class ThematicSynthesis
     public const string CodingPromptVersion = "thematic-coding-v1";
 
     /// <summary>Raised whenever the codebook prompt changes, so a cached codebook from the old prompt is not reused.</summary>
-    public const string CodebookPromptVersion = "thematic-codebook-v1";
+    public const string CodebookPromptVersion = "thematic-codebook-v2";
 
     public const string CodingCacheKind = "thematic-coding";
     public const string CodebookCacheKind = "thematic-codebook";

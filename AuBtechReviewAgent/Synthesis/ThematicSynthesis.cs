@@ -29,9 +29,13 @@ public static partial class ThematicSynthesis
                 .Where(x => x.f.QuoteVerified && !x.f.Value.Equals("not reported", StringComparison.OrdinalIgnoreCase))
                 .ToList();
 
-    /// <summary>Number of themes to ask for: about one per six studies, between 2 and maxThemes.</summary>
+    /// <summary>
+    /// Number of themes to ask for: about one per six studies, between 2 and maxThemes. With one coded study it is exactly
+    /// one (issue #967): two themes of one study each add length and no synthesis.
+    /// </summary>
     public static (int Min, int Max) ThemeRange(int studies, int maxThemes)
     {
+        if (studies <= 1) return (1, 1);
         int max = Math.Max(2, Math.Min(maxThemes, (int)Math.Ceiling(studies / 3.0)));
         int min = Math.Min(max, Math.Max(2, Math.Min(4, studies / 6)));
         return (min, max);
