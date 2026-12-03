@@ -23,7 +23,9 @@ Version 0.8.0 is in [docs/changelog-0.8.md](docs/changelog-0.8.md), version 0.7.
 
 ## [Unreleased]
 
-> **Dev note:** A small repair patch. The ready-made Docker image was not built for the last two versions, and now it is again.
+## [0.9.1] - 2026-12-03
+
+> **Dev note:** A repair patch for the end of the paper. In 0.9.0, one stubborn sentence could cost a paper its whole discussion or conclusion. Now that one sentence goes instead, with a note. The Docker image is back too.
 > — The TraceableAI team
 
 ### 🌟 Patch highlights
