@@ -83,4 +83,15 @@ public class RealRunRegressionTests
         Assert.Contains("2 from OpenAlex, 1 from arXiv", text);
         Assert.Contains("1 conference and 1 preprint or unknown", text);
     }
+
+    [Fact]
+    public void RunB0ead76c_NoYearIsCalledMostCommonOnATie()
+    {
+        // Issue #965: "published between 2024 and 2026, most of them in 2026" for one paper from each year.
+        string Span(params int[] years) => MethodsSectionWriter.IncludedSet(years.Select(y => new IncludedPaperMetricRow { Year = y, Category = "OpenAlex", VenueType = "Journals" }).ToList());
+
+        Assert.Contains("The 2 included papers were published between 2024 and 2026. ", Span(2024, 2026));
+        Assert.DoesNotContain("most of them", Span(2024, 2025, 2025, 2026, 2026));
+        Assert.Contains("between 2024 and 2025, most of them in 2025. ", Span(2024, 2025, 2025));
+    }
 }

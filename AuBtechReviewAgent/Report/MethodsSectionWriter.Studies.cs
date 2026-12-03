@@ -96,7 +96,7 @@ public static partial class MethodsSectionWriter
         int noYear = records.Count - years.Count;
         string span = years.Count == 0 ? "None of the included papers has a publication year in its metadata."
             : years.Min() == years.Max() ? $"All dated papers were published in {years.Min()}."
-            : $"The {records.Count} included papers were published between {years.Min()} and {years.Max()}, most of them in {years.GroupBy(y => y).OrderByDescending(g => g.Count()).ThenByDescending(g => g.Key).First().Key}.";
+            : $"The {records.Count} included papers were published between {years.Min()} and {years.Max()}{MostIn(years)}.";
         if (noYear > 0) span += $" {noYear} ha{(noYear == 1 ? "s" : "ve")} no year in the source metadata.";
         string sources = string.Join(", ", records
             .GroupBy(r => string.IsNullOrWhiteSpace(r.Category) ? "Other" : r.Category)
@@ -108,6 +108,14 @@ public static partial class MethodsSectionWriter
         int books = records.Count(r => r.VenueType == ApaCitationBuilder.BookChapters);
         int other = records.Count - journals - transactions - conferences - books;
         return $"{span} By the source that first returned them: {sources}. By venue type: {VenueTypes(journals, transactions, conferences, books, other)}.";
+    }
+
+    // ", most of them in 2026" only when more than half of the dated papers share that year; run b0ead76c said it of
+    // one paper from 2024 and one from 2026 (issue #965).
+    private static string MostIn(List<int> years)
+    {
+        var top = years.GroupBy(y => y).OrderByDescending(g => g.Count()).First();
+        return top.Count() * 2 > years.Count ? $", most of them in {top.Key}" : "";
     }
 
     /// <summary>The venue-type counts, leaving out a group with no paper: one group alone, "A and B" for two, "A, B and C" for more.</summary>
