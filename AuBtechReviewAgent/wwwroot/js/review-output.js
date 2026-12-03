@@ -69,13 +69,16 @@ window.traceableReview = {
     // Edit keys: the browser that started a run keeps its key here, and only that browser can change the run
     // (delete it, submit its screening review, check a citation again). The key is never shown on the page.
     // Keys older than 30 days are dropped; runs are deleted long before that.
+    // A run id can come from the address (the widget's link, #925), so it must be a GUID and is kept through a Map, never as a
+    // property name of a plain object.
     saveEditKey: function (runId, key) {
+        if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(runId)) return false;
         try {
-            const all = JSON.parse(window.localStorage.getItem('traceable-edit-keys') || '{}');
             const cutoff = Date.now() - 30 * 24 * 3600 * 1000;
-            for (const id of Object.keys(all)) if (!all[id] || all[id].t < cutoff) delete all[id];
-            all[runId] = { k: key, t: Date.now() };
-            window.localStorage.setItem('traceable-edit-keys', JSON.stringify(all));
+            const kept = new Map(Object.entries(JSON.parse(window.localStorage.getItem('traceable-edit-keys') || '{}'))
+                .filter(([, entry]) => entry && entry.t >= cutoff));
+            kept.set(runId, { k: key, t: Date.now() });
+            window.localStorage.setItem('traceable-edit-keys', JSON.stringify(Object.fromEntries(kept)));
             return true;
         } catch { return false; }
     },
