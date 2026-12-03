@@ -53,6 +53,11 @@ public class ReviewArtifact
     public string? Error { get; set; }
     /// <summary>How many links the link check left out of the diagram because the map keeps at most <see cref="ArtifactLinks.MaxReading"/> dashed ones (0 on runs from before the cap).</summary>
     public int LinksDropped { get; set; }
+    /// <summary>
+    /// Concept-map boxes left out in code because, after the last try, they were still not short concepts, each with the
+    /// reason (issue #967); their links went with them. Empty when none was.
+    /// </summary>
+    public List<string> DroppedBoxes { get; set; } = new();
     /// <summary>Mermaid source drawn from Nodes and Edges (empty for tables and lists).</summary>
     public string Mermaid { get; set; } = "";
 
