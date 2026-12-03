@@ -107,8 +107,19 @@ public static partial class MethodsSectionWriter
         int conferences = records.Count(r => r.VenueType is "Conferences" or "Proceedings");
         int books = records.Count(r => r.VenueType == ApaCitationBuilder.BookChapters);
         int other = records.Count - journals - transactions - conferences - books;
-        return $"{span} By the source that first returned them: {sources}. " +
-               $"By venue type: {journals} journal, {transactions} transactions, {conferences} conference{(books > 0 ? $", {books} book chapter" : "")} and {other} preprint or unknown.";
+        return $"{span} By the source that first returned them: {sources}. By venue type: {VenueTypes(journals, transactions, conferences, books, other)}.";
+    }
+
+    /// <summary>The venue-type counts, leaving out a group with no paper: one group alone, "A and B" for two, "A, B and C" for more.</summary>
+    private static string VenueTypes(int journals, int transactions, int conferences, int books, int other)
+    {
+        var groups = new List<string>();
+        if (journals > 0) groups.Add($"{journals} journal");
+        if (transactions > 0) groups.Add($"{transactions} transactions");
+        if (conferences > 0) groups.Add($"{conferences} conference");
+        if (books > 0) groups.Add($"{books} book chapter");
+        if (other > 0) groups.Add($"{other} preprint or unknown");
+        return groups.Count <= 1 ? string.Concat(groups) : string.Join(", ", groups.Take(groups.Count - 1)) + " and " + groups[^1];
     }
 
     /// <summary>
