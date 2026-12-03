@@ -23,6 +23,28 @@ Version 0.8.0 is in [docs/changelog-0.8.md](docs/changelog-0.8.md), version 0.7.
 
 ## [Unreleased]
 
+> **Dev note:** A tidy-up patch for the paper page. The downloads now live in one place, and the page shows two parts that its own text already pointed to.
+> — The TraceableAI team
+
+### 🌟 Patch highlights
+
+The paper page shows each download once, in the Download card, and no longer also in the header bar. On a narrow screen the card sits under a Download button above the paper. The page now has the section on what the review did not assess and the AMSTAR 2 table, written by the same code as the downloadable paper. A new run writes the same paper as 0.9.1.
+
+### 📄 Report page
+
+#### Downloads
+
+> The same downloads sat in two places, and Lau wanted one.
+
+- **Where the downloads are**: header bar and Download card ⇒ Download card only
+- The Download card has a Print row on wide screens.
+
+#### Parts the text points to
+
+> The page pointed to a section and a table that only the downloadable paper had.
+
+- The page shows "What This Review Did Not Assess" and the AMSTAR 2 table, with the page's own section names in its Where column.
+
 ## [0.9.1] - 2026-12-03
 
 > **Dev note:** A repair patch for the end of the paper. In 0.9.0, one stubborn sentence could cost a paper its whole discussion or conclusion. Now that one sentence goes instead, with a note. The Docker image is back too.

@@ -48,24 +48,11 @@ else
                     <span class="text-xs text-muted max-sm:hidden">@AuBtechReviewAgent.EditView.UsedLine(editLog)</span>
                     <button type="button" @onclick="ToggleEditMode" aria-pressed="@(editMode ? "true" : "false")" class="@(editMode ? "ui-btn-primary" : "ui-btn-secondary") min-h-[44px]" title="Rewrite a sentence; its citations are checked again before it is saved">@(editMode ? "Stop editing" : "Edit the text")</button>
                 }
-                <button type="button" @onclick="PrintReport" class="ui-btn-secondary min-h-[44px] max-sm:hidden" title="Print the report, or choose Save as PDF in the print window">Print or save as PDF</button>
-                <a href="@($"{api}/archive")" class="ui-btn-primary min-h-[44px]" title="Every file of the run, fingerprinted, with the LaTeX manuscript">
-                    <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
-                    Download archive
-                </a>
                 <details class="relative">
                     <summary class="ui-btn-secondary min-h-[44px] cursor-pointer list-none [&::-webkit-details-marker]:hidden">More<span class="sr-only"> actions for this report</span></summary>
                     <div class="absolute right-0 z-40 mt-2 w-[min(20rem,calc(100vw-2rem))] space-y-1 rounded-card border border-line bg-page p-2 shadow-lift">
                         <button type="button" @onclick="CopyLink" class="flex min-h-[44px] w-full items-center rounded-btn px-3 text-left text-sm text-ink hover:bg-active" title="Anyone with the link can read this report; only the browser that started the run can change it">@(linkCopied ? "Link copied" : "Copy link to this report")</button>
                         <a href="@($"/review?from={State.CurrentSessionId}")" class="flex min-h-[44px] items-center rounded-btn px-3 text-sm text-ink hover:bg-active">New review from these settings</a>
-                        @if (hasProtocol)
-                        {
-                            <a href="@($"{api}/protocol.md")" target="_blank" class="flex min-h-[44px] items-center rounded-btn px-3 text-sm text-ink hover:bg-active">Protocol, written before the search</a>
-                        }
-                        <a href="@($"{api}/references.bib")" target="_blank" class="flex min-h-[44px] items-center rounded-btn px-3 text-sm text-ink hover:bg-active">References as BibTeX</a>
-                        <a href="@($"{api}/references.ris")" target="_blank" class="flex min-h-[44px] items-center rounded-btn px-3 text-sm text-ink hover:bg-active">References as RIS (Zotero, EndNote)</a>
-                        <a href="@($"{api}/screened.ris")" target="_blank" class="flex min-h-[44px] items-center rounded-btn px-3 text-sm text-ink hover:bg-active" title="Every screened record, tagged included or excluded with the reason">Every screened record as RIS</a>
-                        <a href="@($"{api}/deposit")" class="flex min-h-[44px] items-center rounded-btn px-3 text-sm text-ink hover:bg-active" title="The archive without the papers and database records that may not be shared publicly">Archive to share on Zenodo or OSF</a>
                         <div class="border-t border-line pt-1">
                             @if (!canEdit)
                             {
@@ -106,6 +93,14 @@ else
 
             <div class="min-w-0">
         <CitationAttentionBar Attention="AttentionList" Index="attentionIndex" OnStep="StepAttention" HideFromLarge="true" />
+        @* Below 1500 px the panel is hidden, so the same Download card sits here, folded away (issue #969). *@
+        @if (!InGallery)
+        {
+            <details class="mb-4 min-[1500px]:hidden print:hidden" data-download-narrow>
+                <summary class="ui-btn-secondary min-h-[44px] cursor-pointer list-none [&::-webkit-details-marker]:hidden">Download<span class="sr-only"> the run's files or print the report</span></summary>
+                <DownloadCard RunId="ReportRunId" HasProtocol="hasProtocol" OnPrint="PrintReport" Class="ui-card mt-2 p-5" TitleId="download-narrow-title" />
+            </details>
+        }
         @* The report as A4 sheets on a desk (wwwroot/js/paged-preview.js draws the pages in the overlay). *@
         <div class="paper-desk p-3 sm:p-6 xl:p-8 print:p-0">
         <div class="paged-holder mx-auto w-full max-w-[880px] print:max-w-none">
@@ -179,7 +174,7 @@ else
 
             <div class="hidden min-[1500px]:block print:hidden">
                 <CitationCheckPanel Checks="auditChecks" Filter="@checkFilter" OnFilter="SetCheckFilter" Position="checkIndex" OnNext="StepCheck"
-                                    RunId="ReportRunId" HasProtocol="hasProtocol" ShowDownloads="!InGallery" />
+                                    RunId="ReportRunId" HasProtocol="hasProtocol" ShowDownloads="!InGallery" OnPrint="PrintReport" />
             </div>
         </div>
     </div>

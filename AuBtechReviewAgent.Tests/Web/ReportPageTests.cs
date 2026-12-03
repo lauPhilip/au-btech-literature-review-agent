@@ -34,12 +34,20 @@ public class ReportPageTests
     public void TheReportKeepsWhatTheOldPageCouldDo()
     {
         string? page = ReportPageSource.Read();
-        if (page == null) return;
+        string? downloads = Source("Paper", "DownloadCard.razor");
+        if (page == null || downloads == null) return;
 
-        // Printing, the archive, the exports, the link, a new review from the settings, deleting, notes and re-checks.
-        foreach (string kept in new[] { "PrintReport", "/archive", "/references.bib", "/references.ris", "/screened.ris", "/protocol.md",
-                     "CopyLink", "/review?from=", "DeleteRun", "SaveNoteAsync", "RecheckAsync", "CopyStatement" })
+        // Printing, the link, a new review from the settings, deleting, notes and re-checks stay on the page.
+        foreach (string kept in new[] { "PrintReport", "CopyLink", "/review?from=", "DeleteRun", "SaveNoteAsync", "RecheckAsync", "CopyStatement" })
             Assert.Contains(kept, page);
+        // The downloads are in the Download card only, which the page shows once at 1500 px and wider and once below it (issue #969).
+        foreach (string kept in new[] { "/archive", "/deposit", "/references.bib", "/references.ris", "/screened.ris", "/protocol.md" })
+        {
+            Assert.Contains(kept, downloads);
+            // The paper's own declarations link its protocol in the text; that is not a download.
+            if (kept != "/protocol.md") Assert.DoesNotContain(kept, page);
+        }
+        Assert.Contains("OnPrint=\"PrintReport\"", page);
         // The old full-page style block is gone: the frame scrolls the content area and drops itself on paper.
         Assert.DoesNotContain("overflow-y: auto !important", page);
         Assert.DoesNotContain("max-w-[8.5in]", page);

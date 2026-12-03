@@ -84,9 +84,19 @@
     </div>
 }
 
+@* The last of the methods, as in main.tex, from the same text (MethodsSectionWriter.NotAssessed); the SWiM items point to it (issue #966). *@
+<div class="space-y-2" id="not-assessed" data-not-assessed>
+    <h3 class="font-display text-base font-semibold text-heading">2.@NotAssessedNumber @AuBtechReviewAgent.MethodsSectionWriter.NotAssessedHeading</h3>
+    <p class="text-ink">@AuBtechReviewAgent.MethodsSectionWriter.NotAssessed(Page.certainty != null)</p>
+</div>
+
 </section>
 
 @code {
+    /// <summary>The section number after the sections that are written: synthesis methods, the SWiM items and the citation check.</summary>
+    private int NotAssessedNumber => 6 + (string.IsNullOrWhiteSpace(Page.report.SynthesisMethodsItem) ? 0 : 1) + (SwimText == null ? 0 : 1)
+        + (string.IsNullOrWhiteSpace(Page.report.CitationCheckSummary) ? 0 : 1);
+
     private string? SwimText => AuBtechReviewAgent.SwimFacts.MethodsText(Page.codebook, Page.report, Page.tableRecords.Count, Page.certainty != null);
 
     [Parameter, EditorRequired] public SpecMatrix Page { get; set; } = default!;

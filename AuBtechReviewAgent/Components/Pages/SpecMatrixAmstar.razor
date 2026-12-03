@@ -1,0 +1,65 @@
+@* The review's self-appraisal against AMSTAR 2 and the four ROBIS domains at the end of the appendix (issue #966). The rows
+   and sentences come from Amstar2Checklist, the code that writes the same table in main.tex, from the run's ledger; the
+   limitations of the review point to this table. The page passes itself as Page. *@
+
+@if (rows != null && facts != null)
+{
+    <div class="space-y-2 pt-2 max-w-full overflow-hidden" id="amstar-table" data-amstar-table>
+        <h3 class="font-display text-base font-semibold text-heading">Self-appraisal against AMSTAR 2</h3>
+        <div class="border border-line bg-page overflow-x-auto print:overflow-visible" tabindex="0" role="region" aria-label="Scrolls sideways">
+            <table class="w-full text-left border-collapse text-xs leading-relaxed table-fixed min-w-[700px] print:min-w-0">
+                <thead>
+                    <tr class="bg-soft border-b border-line text-ink font-bold font-mono text-xs uppercase">
+                        <th class="p-2 border-r border-line w-[6%]">Item</th>
+                        <th class="p-2 border-r border-line w-[28%]">What AMSTAR 2 asks</th>
+                        <th class="p-2 border-r border-line w-[26%]">Where reported</th>
+                        <th class="p-2 w-[40%]">Status</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-line text-ink">
+                    @foreach (var row in rows)
+                    {
+                        <tr>
+                            <td class="p-2 font-mono font-bold text-heading border-r border-line align-top">@row.Item@(row.Critical ? "*" : "")</td>
+                            <td class="p-2 border-r border-line align-top break-words">@row.Question</td>
+                            <td class="p-2 border-r border-line align-top break-words">@(row.Where.Length == 0 ? "–" : AuBtechReviewAgent.Amstar2Checklist.WhereOnPage(row.Where, extractionTable, appraisalTable))</td>
+                            <td class="p-2 align-top break-words">@AuBtechReviewAgent.Amstar2Checklist.StatusText(row)</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <p class="pt-2 text-sm font-semibold text-ink">The four ROBIS domains</p>
+        <p class="text-ink">@AuBtechReviewAgent.Amstar2Checklist.RobisIntro</p>
+        @foreach (var (domain, sentence) in AuBtechReviewAgent.Amstar2Checklist.RobisDomains(facts))
+        {
+            <p class="text-ink"><span class="italic">@domain.</span> @sentence</p>
+        }
+        <p class="text-xs text-muted">@AuBtechReviewAgent.Amstar2Checklist.Note</p>
+        <p class="text-xs text-muted">A part marked "in the downloadable paper" is in main.tex only, such as the search strategy per source, where this table is Table A.@(tableNumber).</p>
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired] public SpecMatrix Page { get; set; } = default!;
+
+    private IReadOnlyList<AuBtechReviewAgent.AmstarRow>? rows;
+    private AuBtechReviewAgent.AmstarFacts? facts;
+    private int tableNumber;
+    private string? extractionTable, appraisalTable;
+
+    protected override void OnInitialized()
+    {
+        // The same facts main.tex is written from (PrismaReviewEngine.Archive.cs): the ledger, the included studies and the appendix table names.
+        if (Page.LoadLedger() is not { } state) return;
+        var names = AuBtechReviewAgent.PrismaReviewEngine.NamesFor(state);
+        facts = AuBtechReviewAgent.AmstarFacts.From(state, Page.tableRecords.Count, !string.IsNullOrWhiteSpace(Page.report.ProtocolItem), Page.certainty != null,
+            AuBtechReviewAgent.PaperDeclarations.Funding(Page.report.SupportItem) != AuBtechReviewAgent.PaperDeclarations.ToComplete,
+            names.Search, names.Extraction, names.Appraisal);
+        rows = AuBtechReviewAgent.Amstar2Checklist.Rows(facts);
+        // The page shows Tables A.2 and A.3 when the run extracted data, as main.tex does; the rest of main.tex's appendix it does not.
+        (extractionTable, appraisalTable) = (names.Extraction, names.Appraisal);
+        // RAISE, PRISMA-S and SWiM take the three numbers before it.
+        tableNumber = int.Parse(names.Next[2..]) + 3;
+    }
+}
