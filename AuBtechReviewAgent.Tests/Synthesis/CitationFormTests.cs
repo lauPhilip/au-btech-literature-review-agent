@@ -20,6 +20,9 @@ public class CitationFormTests
     [InlineData("It needs layered oversight [1, 2].[1] proposes a layered architecture.", "It needs layered oversight [1, 2]. Study [1] proposes a layered architecture.")]
     [InlineData("Based on abstract-only evidence, [1] suggests a layered architecture.", "Based on abstract-only evidence, Study [1] suggests a layered architecture.")]
     [InlineData("In practice, [2, 3] reported fewer faults.", "In practice, Studies [2, 3] reported fewer faults.")]
+    // Issue #950, run 07eda61c: a marker as the subject of the clause after a semicolon or colon.
+    [InlineData("The evidence covers security gains [1]; [7] demonstrates budget bound preservation.", "The evidence covers security gains [1]; Study [7] demonstrates budget bound preservation.")]
+    [InlineData("Two results stand out: [3, 4] reported fewer faults.", "Two results stand out: Studies [3, 4] reported fewer faults.")]
     public void CitationsAreWrittenInOneForm(string text, string expected) =>
         Assert.Equal(expected, ProseCleaner.Clean(text, "x").Text);
 
@@ -32,6 +35,7 @@ public class CitationFormTests
     [InlineData("In short, [2] and [3] show more.")]
     [InlineData("Agents log calls, [1] as well.")]
     [InlineData("Costs rose.[9]")]
+    [InlineData("Costs rose [1]; [2] and [3] agree.")]
     public void CitationsAlreadyInFormAreLeftAlone(string text) =>
         Assert.Equal(text, ProseCleaner.Clean(text, "x").Text);
 

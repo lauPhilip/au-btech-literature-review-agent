@@ -140,10 +140,14 @@ public static class ProseCleaner
     private static readonly Regex CommaMarker = new(
         @"(?<=[^\]\s],[ \t]+)\[(\d+(?:\s*[,–-]\s*\d+)*)\](?=[ \t]+(?!(?:as|thus|this|its|plus|across|us|is)\b)\p{Ll}+(?:s|ed)\b)", RegexOptions.Compiled);
 
+    // A marker that is the subject of a clause after a semicolon or colon: "gains [1]; [7] demonstrates" (issue #950, run 07eda61c).
+    private static readonly Regex ClauseMarker = new(
+        @"(?<=[;:][ \t]+)\[(\d+(?:\s*[,–-]\s*\d+)*)\](?=[ \t]+(?!(?:as|thus|this|its|plus|across|us|is)\b)\p{Ll}+(?:s|ed)\b)", RegexOptions.Compiled);
+
     /// <summary>
     /// How the citations of a text are written (issue #725): markers side by side become one ("[9][2][11]" -> "[2, 9, 11]"),
-    /// a marker gets a space before it, and a sentence that opens with a bare marker names what it is ("[9] describes" ->
-    /// "Study [9] describes"), as the rule "name a study by its marker" asks. Each change is listed.
+    /// a marker gets a space before it, and a sentence or clause that opens with a bare marker names what it is ("[9] describes" ->
+    /// "Study [9] describes"), since the rule on citations asks for no bare marker as a subject (issue #950). Each change is listed.
     /// </summary>
     private static string CitationForm(string text, string field, string source, List<FormattingChange> changes)
     {
@@ -158,7 +162,7 @@ public static class ProseCleaner
                 : source.EndsWith('y') ? source[..^1] + "ies" : source + "s";
             return char.ToUpperInvariant(word[0]) + word[1..] + " " + m.Value;
         }
-        string named = CommaMarker.Replace(OpeningMarker.Replace(spaced, Name), Name);
+        string named = ClauseMarker.Replace(CommaMarker.Replace(OpeningMarker.Replace(spaced, Name), Name), Name);
         if (named != spaced) changes.Add(new FormattingChange(field, "citation that opened a sentence named", spaced));
         return named;
     }

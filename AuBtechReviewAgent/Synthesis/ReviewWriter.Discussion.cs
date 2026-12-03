@@ -46,6 +46,7 @@ public static partial class ReviewWriter
         string certaintyBlock = asked.Count == 0 ? "" : CertaintyBlock(evidence.AnswerCertainty);
         string strengthRule = asked.Count == 0 ? "" : ClaimStrengthRule(evidence.AnswerCertainty, "the text");
         string designRule = DesignClaimRule(evidence.DesignsKnown, profile) is { Length: > 0 } onDesign ? " " + onDesign : "";
+        string reviewsRule = asked.Count == 0 ? "" : AnswerReviewsRule(evidence, profile); // issue #950
         bool answersSent = false;
         string? AnswersOnce(IReadOnlyList<string>? given)
         {
@@ -75,7 +76,7 @@ public static partial class ReviewWriter
             1. Write about {{paragraphs}} paragraphs, separated by a blank line: {{profile.DiscussionParts}} {{EachPartOnceRule}}
             2. Interpret, do not repeat the results. {{ReadingNotRetellingRule(profile)}} Ground every claim in the results above. {{VerifiedFigureRule(profile)}} {{EvidenceThenReadingRule(profile)}} {{ClaimPerCitationRule(profile)}} {{OwnCountRule}}{{designRule}}{{EarlierReviewsRule(evidence)}}
             3. Do not invent numbers, statistics or {{profile.Sources}}.
-            4. {{ReadingBasisRule(profile)}}{{AnswersRule(all, asked, profile)}}{{strengthRule}}
+            4. {{ReadingBasisRule(profile)}}{{AnswersRule(all, asked, profile)}}{{reviewsRule}}{{strengthRule}}
             {{ProseCleaner.PlainProseRule}}
             Respond ONLY with a valid minified JSON object:
             {{{answersField}}"text":"the discussion with inline [n] citations"}
@@ -105,6 +106,9 @@ public static partial class ReviewWriter
                 // Issue #807: soft, so the discussion is never lost to it.
                 (a => OwnReadingCitedProblem(a.Text, "the discussion") ?? UnknownThemeNamedProblem(a.Text, evidence.Themes.Select(t => t.Name), "the discussion"),
                     "the review's own reading cited to one study, or a theme that is not one of the review's"),
+                // Issue #950: soft; a marker still left as a subject is named in code by the prose clean-up ("Study [7] shows").
+                (a => (a.Answers ?? new()).Select((t, i) => MarkerSubjectProblem(t, $"answer {i + 1}", profile)).FirstOrDefault(p => p != null)
+                    ?? MarkerSubjectProblem(a.Text, "the discussion", profile), "a citation used as a sentence's subject"),
                 // Issue #742: soft and last, so the other checks get the budget first; a sentence still over the rule is
                 // split in code below, and the discussion is never lost to a citation count.
                 (a => CitationLoadProblem(string.Join("\n", (a.Answers ?? new()).Append(a.Text))), LoadSendBack),

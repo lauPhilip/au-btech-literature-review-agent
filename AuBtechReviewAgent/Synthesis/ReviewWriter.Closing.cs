@@ -55,7 +55,7 @@ public static partial class ReviewWriter
             """;
         string answerRule = questions.Count == 0 ? "" : $$"""
 
-            6. "answers": exactly {{questions.Count}} answer(s), one per research question in the order given, each one to three sentences that answer the question from the results, with inline [n] markers. Do not repeat the question. Where the results do not answer a question, say so plainly. The answers are printed just before the conclusion, so the conclusion must not restate them: it says what the answers mean together for the review objective.
+            6. "answers": exactly {{questions.Count}} answer(s), one per research question in the order given, each one to three sentences that answer the question from the results, with inline [n] markers. Do not repeat the question. Where the results do not answer a question, say so plainly. The answers are printed just before the conclusion, so the conclusion must not restate them: it says what the answers mean together for the review objective.{{AnswerReviewsRule(evidence, profile)}}
             """;
         string answerField = questions.Count == 0 ? "" : $",\"answers\":[\"answer to {questions[0].Id}\"]";
         // With answers, the cited evidence is in the answers; the conclusion is the review's own reading of them (issue #124).
@@ -135,6 +135,7 @@ public static partial class ReviewWriter
                     (a => OverclaimProblem(a.Conclusion, certainty, "the conclusion"), "a claim stronger than the certainty of the evidence"),
                     (a => strongVerb(a.Conclusion), "a verb stronger than the certainty of the evidence"),
                     (a => thinPoints(a.FutureResearchPoints), "a future-research point without its population or outcome"),
+                    (a => ClosingMarkerSubjectProblem(a, profile), "a citation used as a sentence's subject"), // issue #950
                     // Issue #742: soft and last; a sentence still over the rule is split in code below, so the closing is never lost to it.
                     (a => ClosingLoadProblem(a), LoadSendBack)), repairAttempts: 2);
             if (StrongVerbProblem(answer.Conclusion, LowestLevel(certainty), "the conclusion") is { } stillStrong)
