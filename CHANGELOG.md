@@ -28,7 +28,7 @@ Version 0.8.0 is in [docs/changelog-0.8.md](docs/changelog-0.8.md), version 0.7.
 
 ### 🌟 Patch highlights
 
-A review no longer loses its discussion, or its limitations, implications, future research and conclusion, to one sentence the checks keep rejecting; that sentence is dropped instead, with a note. A new run differs from 0.9.0 only where 0.9.0 would have lost one of those sections, or where answers written in code would have repeated a figure from the results. The self-check no longer reports two faults that were not faults. The Docker image builds again, and a pull request now builds it too, so a broken image shows up before a release. A review started in the review widget can now be stopped from the widget, and the link to it lets the visitor change it on the site. The first page reads better too: the rationale no longer opens on something it has not named, and the language edit no longer splits a list from its count.
+A review no longer loses its discussion, or its limitations, implications, future research and conclusion, to one sentence the checks keep rejecting; that sentence is dropped instead, with a note. A new run can word its text differently from 0.9.0, since the writing prompts changed, and it differs most where 0.9.0 would have lost one of those sections. The answers no longer use a citation as a sentence's subject, and they call a review a review. The self-check no longer reports two faults that were not faults. The Docker image builds again, and a pull request now builds it too, so a broken image shows up before a release. A review started in the review widget can now be stopped from the widget, and the link to it lets the visitor change it on the site. The first page reads better too: the rationale no longer opens on something it has not named, and the language edit no longer splits a list from its count.
 
 ### 🔬 Systematic review
 
@@ -41,6 +41,10 @@ A review no longer loses its discussion, or its limitations, implications, futur
 - If nothing of the conclusion is left, the paper says so in its place and keeps the limitations, implications and future research (#937)
 - **A soft check on the last try**: the whole discussion lost when two hard checks used the first tries ⇒ the text is kept, with a note (#942)
 - **A sentence left pointing back after a drop**: "These designs" with no designs named ⇒ the closing is sent back once, and every drop notes it (#947)
+- **A citation as a sentence's subject**: "gains [1]; [7] demonstrates" kept ⇒ sent back, as a soft check (#950)
+- **The rule on citations**: asked for "[4] identifies X" ⇒ asks for "X [4]" or "a case study [4] identifies X" (#950)
+- **A citation left as a subject after a semicolon**: kept as it was ⇒ named in code, "Study [7] demonstrates" (#950)
+- An earlier review is called a review in the answers, not listed among frameworks or tools (#950)
 
 #### Theme subsections
 
