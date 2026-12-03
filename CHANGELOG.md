@@ -28,7 +28,7 @@ Version 0.8.0 is in [docs/changelog-0.8.md](docs/changelog-0.8.md), version 0.7.
 
 ### 🌟 Patch highlights
 
-A review no longer loses its discussion, or its limitations, implications, future research and conclusion, to one sentence the checks keep rejecting; that sentence is dropped instead, with a note. A new run differs from 0.9.0 only where 0.9.0 would have lost one of those sections, or where answers written in code would have repeated a figure from the results. The self-check no longer reports two faults that were not faults. The Docker image builds again, and a pull request now builds it too, so a broken image shows up before a release. A review started in the review widget can now be stopped from the widget, and the link to it lets the visitor change it on the site.
+A review no longer loses its discussion, or its limitations, implications, future research and conclusion, to one sentence the checks keep rejecting; that sentence is dropped instead, with a note. A new run differs from 0.9.0 only where 0.9.0 would have lost one of those sections, or where answers written in code would have repeated a figure from the results. The self-check no longer reports two faults that were not faults. The Docker image builds again, and a pull request now builds it too, so a broken image shows up before a release. A review started in the review widget can now be stopped from the widget, and the link to it lets the visitor change it on the site. The first page reads better too: the rationale no longer opens on something it has not named, and the language edit no longer splits a list from its count.
 
 ### 🔬 Systematic review
 
@@ -39,6 +39,17 @@ A review no longer loses its discussion, or its limitations, implications, futur
 - **An uncited sentence that reads as a finding**: the whole discussion lost ⇒ sent back once, then the sentence is dropped with a note (#936)
 - **A conclusion sentence that repeats an answer**: four closing parts lost ⇒ sent back once, then the sentence is dropped with a note (#937)
 - If nothing of the conclusion is left, the paper says so in its place and keeps the limitations, implications and future research (#937)
+- **A soft check on the last try**: the whole discussion lost when two hard checks used the first tries ⇒ the text is kept, with a note (#942)
+- **A sentence left pointing back after a drop**: "These designs" with no designs named ⇒ the closing is sent back once, and every drop notes it (#947)
+
+#### Front matter and methods
+
+> In a small test run, the paper's first sentence spoke of "The protocols" before it named any, and the abstract counted one item twice.
+
+- **Rationale opening on "The" and a new plural**: passed ⇒ sent back, as a soft check (#944)
+- **A count split from its list by the language edit**: kept ⇒ the edit is refused, and the text before it is kept (#949)
+- **Two models in the statement on AI use**: "was used" ⇒ "were used" (#948)
+- **Venue types with no papers**: "0 transactions" ⇒ left out (#948)
 
 ### ✅ Self-check
 
@@ -48,6 +59,7 @@ A review no longer loses its discussion, or its limitations, implications, futur
 
 - **"Full text was read for five included studies"**: read as five studies included ⇒ read as five full texts, which it is (#938)
 - **Answers written in code**: quoted a figure the results already give ⇒ leave that finding out and name the theme that gives it (#939)
+- **A discussion that holds only its failure notice**: counted as written ⇒ counted as missing, as a note (#943)
 
 ### 🌐 Site
 
@@ -65,6 +77,8 @@ A review no longer loses its discussion, or its limitations, implications, futur
 - Fixed a bug where a paper had no limitations, implications, future research or conclusion because one conclusion sentence repeated an answer (#937).
 - Fixed a bug where the self-check called a true sentence on the full texts read a wrong count of included studies (#938).
 - Fixed a bug where answers written in code repeated a figure from the results, and the self-check counted it as a fault (#939).
+- Fixed a bug where a paper had no discussion because a soft check sent it back on its last try (#942).
+- Fixed a bug where the self-check said all parts were there when the discussion was only its failure notice (#943).
 - Fixed a bug where the Docker image for v0.8.0 and v0.9.0 was never published, because the image restored its packages before the rest of the app was copied in.
 
 ## [0.9.0] - 2026-12-03
