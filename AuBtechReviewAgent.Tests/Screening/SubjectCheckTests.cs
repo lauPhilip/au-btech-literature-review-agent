@@ -21,12 +21,13 @@ public class SubjectCheckTests : IDisposable
         new() { Decision = decision, Reasoning = "r", BriefSummary = "s", OnSubject = onSubject, RecordSubject = about, ExclusionReason = reason };
 
     [Fact]
-    public void TheSubjectIsTheQuestionsOrElseTheTopic()
+    public void TheSubjectIsFoundInTheTopicAndTheQuestions()
     {
-        Assert.Equal("RQ1: Which safety mechanisms do agentic AI frameworks use?\nRQ2: How are faults handled?",
+        Assert.Equal("Topic: agents\nRQ1: Which safety mechanisms do agentic AI frameworks use?\nRQ2: How are faults handled?",
             SubjectCheck.ReviewSubject(new[] { " Which safety mechanisms do agentic AI frameworks use? ", "", "How are faults handled?" }, "agents"));
         Assert.Equal("agent loops", SubjectCheck.ReviewSubject(null, " agent loops "));
         Assert.Equal("agent loops", SubjectCheck.ReviewSubject(Array.Empty<string>(), "agent loops"));
+        Assert.Equal("RQ1: How are faults handled?", SubjectCheck.ReviewSubject(new[] { "How are faults handled?" }, " "));
     }
 
     [Theory]

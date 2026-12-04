@@ -14,11 +14,17 @@ public static class SubjectCheck
 {
     public const string Yes = "yes", No = "no", Unclear = "unclear";
 
-    /// <summary>The review's subject for the screening prompt: the research questions, one per line, or the topic when there are none.</summary>
+    /// <summary>
+    /// What the screening prompt is given to find the review's subject in: the topic and the research questions, one per
+    /// line, or the topic alone when there are no questions.
+    /// </summary>
     public static string ReviewSubject(IReadOnlyList<string>? questions, string topic)
     {
         var given = (questions ?? new List<string>()).Where(q => !string.IsNullOrWhiteSpace(q)).Select(q => q.Trim()).ToList();
-        return given.Count == 0 ? (topic ?? "").Trim() : string.Join("\n", given.Select((q, i) => $"RQ{i + 1}: {q}"));
+        string t = (topic ?? "").Trim();
+        if (given.Count == 0) return t;
+        var lines = given.Select((q, i) => $"RQ{i + 1}: {q}");
+        return string.Join("\n", t.Length == 0 ? lines : lines.Prepend($"Topic: {t}"));
     }
 
     /// <summary>The step the systematic screening prompt starts with, for both screeners, before the criteria.</summary>
