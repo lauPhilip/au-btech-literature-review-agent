@@ -8,8 +8,9 @@ namespace AuBtechReviewAgent.Tests;
 /// The cache keys of screening, the multivocal quality and extraction steps and the formal appraisal hold a fingerprint
 /// of their prompt's fixed text, so an edit to a prompt is never answered from the cache (AGENTS.md rule 4). Each prompt
 /// version is pinned to its fingerprint in Golden/prompt-versions.txt: a prompt whose text changes while its version
-/// does not fails here. Golden/screening-prompts.txt shows the screening prompts of both reviews written with
-/// placeholders, so a change to the steps they share is seen in one diff. UPDATE_GOLDEN=1 rewrites the screening file
+/// does not fails here. Golden/screening-prompts-systematic.txt and Golden/screening-prompts-multivocal.txt show the
+/// screening prompts of both reviews written with placeholders, so a change to the steps they share is seen in one diff
+/// (two files, so neither passes the 300-line limit). UPDATE_GOLDEN=1 rewrites the screening file
 /// and adds a row for a new version; it never changes the row of a version already listed.
 /// </summary>
 public class PromptTemplateVersionTests
@@ -57,18 +58,25 @@ public class PromptTemplateVersionTests
     [Fact]
     public void TheScreeningPromptsOfBothReviewsAreAsOnFile()
     {
-        var sections = new List<string>();
+        var systematic = new List<string>();
+        var multivocal = new List<string>();
         foreach (bool second in new[] { false, true })
         {
             string screener = second ? "second screener" : "first screener";
-            var systematic = PrismaReviewEngine.ScreeningTemplate(second).ToList();
-            sections.Add($"=== Systematic review, {screener}, with an abstract ===\n{systematic[0]}");
-            sections.Add($"=== Systematic review, {screener}, without an abstract ===\n{systematic[1]}");
-            sections.Add($"=== Multivocal review, grey source, {screener} ===\n{MultivocalScreener.Template(false, second)}");
-            sections.Add($"=== Multivocal review, formal source, {screener} ===\n{MultivocalScreener.Template(true, second)}");
+            var prompts = PrismaReviewEngine.ScreeningTemplate(second).ToList();
+            systematic.Add($"=== Systematic review, {screener}, with an abstract ===\n{prompts[0]}");
+            systematic.Add($"=== Systematic review, {screener}, without an abstract ===\n{prompts[1]}");
+            multivocal.Add($"=== Multivocal review, grey source, {screener} ===\n{MultivocalScreener.Template(false, second)}");
+            multivocal.Add($"=== Multivocal review, formal source, {screener} ===\n{MultivocalScreener.Template(true, second)}");
         }
+        AssertOnFile("screening-prompts-systematic.txt", systematic);
+        AssertOnFile("screening-prompts-multivocal.txt", multivocal);
+    }
+
+    private static void AssertOnFile(string name, List<string> sections)
+    {
         string text = string.Join("\n\n", sections).Replace("\r\n", "\n") + "\n";
-        string path = Golden("screening-prompts.txt");
+        string path = Golden(name);
         if (Update || !File.Exists(path)) File.WriteAllText(path, text);
         Assert.Equal(File.ReadAllText(path).Replace("\r\n", "\n"), text);
     }
