@@ -64,4 +64,21 @@ public class AbstractHedgeTests
         Assert.Contains("never with \"may\", \"might\" or \"could\"", unrated);
         Assert.DoesNotContain("Say how certain", unrated);
     }
+
+    private static string Front(string abstractText) => System.Text.Json.JsonSerializer.Serialize(new Dictionary<string, string>
+        { ["title"] = "Agent safety: a systematic review", ["abstract"] = abstractText, ["rationale"] = "Agents act on their own [1].", ["objectives"] = "To map agent safety." });
+
+    [Fact]
+    public async Task TheFrontMatterCallSendsBackAHedgedAbstract()
+    {
+        var model = new FakeChatService().Returns(Front(Run63e454a5)).Returns(Front(AsFound));
+        var front = await ReviewWriter.WriteFrontMatterAsync(model, WritingProfile.Systematic, "agent safety", "Map agent safety",
+            "Studies: 5. Databases: 3. F1 76.7%; unsafe 49.06% to 72.72%.",
+            new[] { new SynthesisSection { Field = "synthesis-1", Heading = "Safety", Text = "Frameworks embed safety [1]." } }, "", "[1] A. [2] B.", 2, certainty: Low);
+
+        Assert.Equal(AsFound, front!.Abstract);
+        Assert.Equal(2, model.Prompts.Count);
+        Assert.Contains("Say how certain the evidence is once", model.Prompts[0]);
+        Assert.Contains("4 sentences hedge with \"may\"", model.Prompts[1]);
+    }
 }
