@@ -180,6 +180,7 @@ AuBtechReviewAgent.SharedRuns.Add(builder.Services, builder.Configuration); // t
 AuBtechReviewAgent.LoadBalancerHealth.Add(builder.Services, builder.Configuration); // /health/live, /health/ready and the wait for runs on shutdown
 // The REST API and the MCP server: off in production until Api:Enabled is set (Api/README.md).
 bool apiEnabled = builder.Configuration.GetValue("Api:Enabled", builder.Environment.IsDevelopment());
+AuBtechReviewAgent.ApiEndpoints.AddMistralKeyCheck(builder.Services); // the start form asks Mistral about a typed key too (issue #983)
 if (apiEnabled) AuBtechReviewAgent.ApiEndpoints.AddReviewApi(builder.Services);
 AuBtechReviewAgent.EmbedSetup.AddEmbed(builder.Services, builder.Configuration, apiEnabled); // the review widget other sites may frame (off until Embed:AllowedOrigins lists a site)
 AuBtechReviewAgent.ApiSwitch.Register(builder.Services, apiEnabled); // the page at /docs/api follows the switch
