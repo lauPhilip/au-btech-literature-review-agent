@@ -30,6 +30,23 @@ public class SubjectCheckTests : IDisposable
         Assert.Equal("RQ1: How are faults handled?", SubjectCheck.ReviewSubject(new[] { "How are faults handled?" }, " "));
     }
 
+    /// <summary>
+    /// Issue #982: in run 440d4b47 two agent frameworks were called off-topic because they were not about safety, the focus
+    /// of RQ1. The prompt says the subject is the object the topic and questions share, shows the pair from the issue, and
+    /// keeps "off-topic" from being read as one of the reviewer's thresholds.
+    /// </summary>
+    [Fact]
+    public void TheSubjectIsTheObjectTheQuestionsShareNotEachQuestionsFocus()
+    {
+        string procedure = SubjectCheck.Procedure("Topic: agentic AI frameworks\nRQ1: Which safety mechanisms do agentic AI frameworks use?");
+        Assert.Contains("the object that the topic and the questions have in common", procedure);
+        Assert.Contains("It is not each question's full focus", procedure);
+        Assert.Contains("an agent framework with no safety mechanism is \"yes\"", procedure);
+        Assert.Contains("a test-planning framework for semiconductor chips is \"no\"", procedure);
+        Assert.Contains("exclude it with the reason \"inclusion-not-met\"", procedure);
+        Assert.Contains("do not call it a threshold", procedure);
+    }
+
     [Theory]
     [InlineData(null, null, null)]
     [InlineData("yes", "agent frameworks", null)]
