@@ -76,8 +76,14 @@ public class RunMetricsStore
     public List<RunMetrics> ReadAll(bool multivocal = false)
     {
         if (!_options.Enabled) return new List<RunMetrics>();
-        return Parsed().Where(m => m.IsMultivocal == multivocal).OrderBy(m => m.CompletedUtc, StringComparer.Ordinal).ToList();
+        return Parsed().Where(m => m.IsMultivocal == multivocal && !NoModelCallWorked(m)).OrderBy(m => m.CompletedUtc, StringComparer.Ordinal).ToList();
     }
+
+    /// <summary>
+    /// A run that made model calls and had every one fail (issue #983). Such runs now end Failed and are never stored,
+    /// but runs 6a2ef2d5, d1b43deb, af89469e and cdcc827d were stored as complete before that, with an expired key.
+    /// </summary>
+    public static bool NoModelCallWorked(RunMetrics m) => m.LlmCalls > 0 && m.LlmFailures >= m.LlmCalls;
 
     private RunMetrics[] Parsed()
     {

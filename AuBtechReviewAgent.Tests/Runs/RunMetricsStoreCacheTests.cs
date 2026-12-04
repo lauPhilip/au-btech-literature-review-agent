@@ -105,4 +105,20 @@ public class RunMetricsStoreCacheTests : IDisposable
         Assert.Equal(40, store.ReadAll().Count);
         Assert.Equal(40, store.ReadAll().Select(r => r.RunId).Distinct().Count());
     }
+
+    [Fact]
+    public void A_run_whose_every_model_call_failed_is_left_off_the_metrics()
+    {
+        // Issue #983: run 6a2ef2d5 was stored as complete with 22 of 22 model calls refused.
+        var store = Store();
+        var refused = Run("refused", 1);
+        (refused.LlmCalls, refused.LlmFailures) = (22, 22);
+        var someFailed = Run("some-failed", 2);
+        (someFailed.LlmCalls, someFailed.LlmFailures) = (40, 3);
+        store.Append(refused);
+        store.Append(someFailed);
+        store.Append(Run("no-calls", 3));
+
+        Assert.Equal(new[] { "some-failed", "no-calls" }, store.ReadAll().Select(r => r.RunId));
+    }
 }
