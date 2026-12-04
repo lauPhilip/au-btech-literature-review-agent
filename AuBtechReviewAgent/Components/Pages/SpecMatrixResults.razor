@@ -116,7 +116,7 @@
                     <ul class="list-disc pl-5 space-y-1">
                         @for (int b = 0; b < art.Bullets.Count; b++)
                         {
-                            <li>@Page.CitedText($"artifact-b{b + 1}", art.Bullets[b])</li>
+                            <li>@Page.CitedText(art.BulletField(b), art.Bullets[b])</li>
                         }
                     </ul>
                 }

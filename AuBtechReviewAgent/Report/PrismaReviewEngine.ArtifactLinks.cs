@@ -18,6 +18,7 @@ public partial class PrismaReviewEngine
     {
         var artifact = run.Artifact;
         if (artifact is not { Error: null }) return;
+        artifact.PinFields();
         foreach (var (field, _) in artifact.CitableTexts().ToList()) artifact.SetText(field, textOf[field]);
         artifact.Compact();
         try
