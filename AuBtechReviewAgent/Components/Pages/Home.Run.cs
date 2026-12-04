@@ -7,6 +7,8 @@ namespace AuBtechReviewAgent.Components.Pages;
 // Starting a review, what happens when it finishes, and the tab title and announcements while it runs.
 public partial class Home
 {
+    [Inject] private AuBtechReviewAgent.IMistralKeyCheck KeyCheck { get; set; } = default!;
+
     /// <summary>The browser tab's title: the progress while running, "✓ Review ready" when it finished here.</summary>
     internal string TabTitle()
     {
@@ -116,6 +118,13 @@ public partial class Home
         if (!Actions.TryTake(AuBtechReviewAgent.ActionLimiter.StartReview, clientAddress, out string tooMany))
         {
             quotaNotice = tooMany;
+            return;
+        }
+
+        // A typed key that Mistral refuses never starts a run (issue #983), as on the API (#856).
+        if (await AuBtechReviewAgent.FormKeyCheck.RefusalAsync(KeyCheck, ReviewEngine.Llm, sessionKeys) is { } refusal)
+        {
+            quotaNotice = refusal;
             return;
         }
 
