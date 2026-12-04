@@ -165,26 +165,34 @@ public static class ArtifactLinks
     /// </summary>
     public static string MethodsSentence(ReviewArtifact? artifact)
     {
-        if (artifact is not { Error: null, IsDiagram: true } || artifact.Edges.Count == 0 || artifact.Edges.Any(e => e.Check.Length == 0)) return "";
+        if (artifact is not { Error: null } || !(artifact.IsDiagram || artifact.ShownAsList != null)) return "";
+        if (artifact.Edges.Count == 0 || artifact.Edges.Any(e => e.Check.Length == 0)) return ArtifactMap.MethodsSentence(artifact);
         int supported = artifact.Edges.Count(e => e.Check == Supported), reading = artifact.Edges.Count - supported, all = artifact.Edges.Count + artifact.LinksDropped;
         string links = all == 1 ? "Its one link" : $"Each of its {all} links";
         string outcome = reading == 0
             ? (all == 1 ? "it is supported." : "all are supported.")
             : supported == 0 && artifact.LinksDropped == 0
                 ? (reading == 1 ? "it is not supported, so it is drawn dashed as the review's own reading." : "none is supported, so all are drawn dashed as the review's own reading.")
+                : supported == 0
+                    // Issue #986: "0 are supported, and the other 11 are ..." read oddly when no link is supported.
+                    ? $"none is supported, so all are the review's own reading, of which {reading} {(reading == 1 ? "is" : "are")} drawn dashed."
                 : artifact.LinksDropped == 0
                     ? $"{supported} {(supported == 1 ? "is" : "are")} supported, and the other {reading} {(reading == 1 ? "is" : "are")} drawn dashed as the review's own reading."
                     : $"{supported} {(supported == 1 ? "is" : "are")} supported, and the other {reading + artifact.LinksDropped} {(reading + artifact.LinksDropped == 1 ? "is" : "are")} the review's own reading, of which {reading} {(reading == 1 ? "is" : "are")} drawn dashed.";
         string capped = artifact.LinksDropped == 0 ? ""
             : $" A map keeps at most {MaxReading} such links, so the other {artifact.LinksDropped} {(artifact.LinksDropped == 1 ? "was" : "were")} left out of the diagram, in the order the model gave them.";
-        return $" {links} was checked as a sentence against the studies that both of its boxes cite, without repair; {outcome}{capped} The verdicts are in {FileName}.";
+        return $" {links} was checked as a sentence against the studies that both of its boxes cite, without repair; {outcome}{capped} The verdicts are in {FileName}." + ArtifactMap.MethodsSentence(artifact);
     }
 
-    /// <summary>The note under a diagram with dashed links; empty when every link is supported or none was checked.</summary>
+    /// <summary>
+    /// The note under a diagram on how its links were drawn, written from the verdicts, since the model's caption is
+    /// written before the check (issue #986); empty when no link was checked.
+    /// </summary>
     public static string DashedNote(ReviewArtifact? artifact) =>
-        artifact?.Edges.Any(e => e.Check == Reading) == true
-            ? "Dashed links are the review's own reading: no single included study states them."
-            : "";
+        artifact is not { IsDiagram: true } ? ""
+        : artifact.Edges.Any(e => e.Check == Reading) ? "Dashed links are the review's own reading: no single included study states them."
+        : artifact.Edges.Count > 0 && artifact.Edges.All(e => e.Check == Supported) ? "Each link is stated by an included study."
+        : "";
 
     /// <summary>Writes the decisions to artifact-links.json in the run folder (nothing when there are none).</summary>
     public static async Task WriteAsync(string folder, List<ArtifactLinkCheck> decisions)

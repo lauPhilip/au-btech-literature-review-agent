@@ -130,7 +130,7 @@ public static class ArtifactBuilder
 
     /// <summary>The prompt rule on concept-map boxes, which <see cref="ConceptBoxProblem"/> checks.</summary>
     public static readonly string ConceptBoxRule =
-        $"every box label is a short concept of at most {MaxConceptWords} words, a noun phrase and never a sentence, with no claim words such as \"demonstrates\" or \"significantly\"; a box that names what a study found ends with its [n], and no citation stands inside a label";
+        $"every box label is a short concept of at most {MaxConceptWords} words, a noun phrase and never a sentence, with no claim words such as \"demonstrates\" or \"significantly\"; every box ends with the [n] of the study it comes from, and no citation stands inside a label";
 
     private static readonly Regex Words = new(@"[\p{L}\d][\p{L}\d'’-]*", RegexOptions.Compiled, TimeSpan.FromSeconds(1));
     private static readonly Regex InnerMarker = new(@"\[\s*\d+(?:\s*[,–-]\s*\d+)*\s*\](?=.*\p{L})", RegexOptions.Compiled, TimeSpan.FromSeconds(1));
@@ -138,7 +138,8 @@ public static class ArtifactBuilder
     /// <summary>
     /// Why a concept-map box is not a short concept, or null (issue #967): run b0ead76c's box 9 was a whole sentence, "A
     /// simulation study [1] demonstrates that ... significantly outperform ...". A box has at most <see cref="MaxConceptWords"/>
-    /// words without its markers, a citation only at its end, and no word that claims a result (<see cref="ReviewWriter.ThinOverclaimWord"/>).
+    /// words without its markers, a citation only at its end, no word that claims a result (<see cref="ReviewWriter.ThinOverclaimWord"/>),
+    /// and a citation (issue #986).
     /// Public for unit tests.
     /// </summary>
     public static string? ConceptBoxProblem(string? label)
@@ -148,6 +149,8 @@ public static class ArtifactBuilder
         if (words > MaxConceptWords) return $"the box \"{text.Trim()}\" has {words} words; a box names a concept in at most {MaxConceptWords} words, not a sentence";
         if (InnerMarker.IsMatch(text)) return $"the box \"{text.Trim()}\" has a citation inside it; a citation may only end a box";
         if (ReviewWriter.ThinOverclaimWord(text, testReported: false) is { } claim) return $"the box \"{text.Trim()}\" says \"{claim}\"; a box names a concept and claims no result";
+        // Issue #986: run 63e454a5 drew a box that no study backs; a concept of the map comes from a study.
+        if (CitationSupportChecker.ReferencesIn(text).Count == 0) return $"the box \"{text.Trim()}\" cites no study; every box ends with the [n] of the study it comes from";
         return null;
     }
 

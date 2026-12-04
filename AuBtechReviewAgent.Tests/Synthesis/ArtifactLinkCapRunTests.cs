@@ -15,10 +15,11 @@ public class ArtifactLinkCapRunTests : IDisposable
     private readonly string _root = Path.Join(Path.GetTempPath(), "linkcap-" + Guid.NewGuid().ToString("N"));
     public void Dispose() => TestFolders.TryDelete(_root);
 
-    // The boxes cite different studies and one cites none, so no study can state any of the five links.
+    // The third box shares a study with the others (an uncited box is left out, #986), but the fake checker below finds
+    // none of the five links stated, so all are the review's own reading.
     private const string Map = """
         {"format":"concept-map","title":"How safety mechanisms relate","caption":"Concepts from the themes.",
-         "nodes":[{"id":"A","label":"Supervisor checks recover from faults [1]"},{"id":"B","label":"Governance layers audit actions [2]"},{"id":"C","label":"Safe orchestration"}],
+         "nodes":[{"id":"A","label":"Supervisor checks recover from faults [1]"},{"id":"B","label":"Governance layers audit actions [2]"},{"id":"C","label":"Safe orchestration [1, 2]"}],
          "edges":[{"from":"A","to":"C","label":"enables"},{"from":"B","to":"C","label":"constrains"},{"from":"A","to":"B","label":"informs"},
                   {"from":"C","to":"A","label":"depends on"},{"from":"C","to":"B","label":"limits"}]}
         """;
@@ -26,9 +27,23 @@ public class ArtifactLinkCapRunTests : IDisposable
     private static string Respond(string prompt)
     {
         if (prompt.Contains("You are turning the results of a systematic literature review")) return Map;
+        if (NoLinkStated(prompt, "enables", "constrains", "informs", "depends on", "limits") is { } notStated) return notStated;
         if (prompt.Contains("Results & Synthesis section (Item 20a)"))
             return """{"synthesis":"### Findings\nAgent loops recover from faults through supervisor checks [1].\n\n- Governance layers audit agent actions [2]","discussion":"Loops and audits complement each other [1, 2]."}""";
         return PipelineTests.Respond(prompt);
+    }
+
+    /// <summary>
+    /// The citation check's answer when the sentences checked are the map's links (one of the labels): none is stated,
+    /// so each link is the review's own reading; null for any other check.
+    /// </summary>
+    internal static string? NoLinkStated(string prompt, params string[] labels)
+    {
+        if (!prompt.Contains("You are checking citations")) return null;
+        var sentences = System.Text.RegularExpressions.Regex.Matches(prompt, @"^S(\d+): (.*)$", System.Text.RegularExpressions.RegexOptions.Multiline);
+        if (!sentences.Any(m => labels.Any(l => m.Groups[2].Value.Contains($" {l} ")))) return null;
+        var items = sentences.Select(m => new { sentence = int.Parse(m.Groups[1].Value), verdict = CitationSupportChecker.NotSupported, excerpt = "", quote = "", reason = "not stated" });
+        return JsonSerializer.Serialize(new { results = items });
     }
 
     [Fact]

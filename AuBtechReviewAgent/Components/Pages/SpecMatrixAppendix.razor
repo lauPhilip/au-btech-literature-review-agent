@@ -185,7 +185,7 @@
                 @foreach (int k in boxes)
                 {
                     int box = k;
-                    <li>@Page.CitedText($"artifact-n{box + 1}", diagram.Nodes[box].Label)</li>
+                    <li>@Page.CitedText(diagram.NodeField(box), diagram.Nodes[box].Label)</li>
                 }
             </ol>
         </div>

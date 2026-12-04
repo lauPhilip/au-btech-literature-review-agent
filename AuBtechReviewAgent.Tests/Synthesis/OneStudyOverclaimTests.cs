@@ -142,12 +142,13 @@ public class OneStudyOverclaimTests
     [InlineData(Box9, "has 17 words")]
     [InlineData("Adaptive planning [1] for rovers", "has a citation inside it")]
     [InlineData("Significantly faster fault detection [1]", "says \"Significantly\"")]
+    [InlineData("Adaptive planning", "cites no study")]
     public void AConceptMapBoxThatIsNotAShortConceptIsNamed(string label, string expected) =>
         Assert.Contains(expected, ArtifactBuilder.ConceptBoxProblem(label));
 
     [Theory]
     [InlineData("Damage-aware test policies [1]")]
-    [InlineData("Adaptive planning")]
+    [InlineData("Adaptive planning [2]")]
     [InlineData("Fault tolerance [1, 2]")]
     public void AShortConceptPasses(string label) => Assert.Null(ArtifactBuilder.ConceptBoxProblem(label));
 }
