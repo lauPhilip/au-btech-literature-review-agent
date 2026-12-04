@@ -20,7 +20,9 @@ public static partial class ReviewWriter
         (questions ? " by answering the research questions in turn, in their order," : "") +
         " and state only what the results and the discussion found. " +
         (questions ? "Never repeat a research question, never label an answer with its id (such as \"RQ1\"), and write" : "Write") + " no heading, list or bold text. " +
-        "Name how certain an answer is in words where it matters (\"on the evidence of a single simulation study\"). " +
+        (questions ? "Do not say how certain the evidence is or hedge an answer with its rating: code adds the certainty of the answers after the conclusion, as its own sentence. "
+            : "Name how certain an answer is in words where it matters (\"on the evidence of a single simulation study\"). ") +
+        "End every sentence on what it claims, never on a bare passive such as \"are suggested\" or \"is indicated\". " +
         "Add nothing the results and the discussion do not already say: no new claim, interpretation, recommendation or direction, and no limitation, since those have their own parts.";
 
     // A question's id or number used as a label: "RQ1", "RQ1.1", "Research question 2", "Q2:".
@@ -44,6 +46,32 @@ public static partial class ReviewWriter
     private static HashSet<string> ContentStems(string text) =>
         ContentWord.Matches(text ?? "").Select(m => m.Value.ToLowerInvariant()).Select(w => w.Length > 5 ? w[..5] : w).ToHashSet();
 
+    // A sentence that ends on a form of "be" and a reporting verb with no agent or complement: "these mechanisms are suggested."
+    private static readonly Regex BarePassiveEnd = new(
+        @"\b(?:is|are|was|were|be|been|being)\s+(?:\w+ly\s+)?(?:suggested|indicated|implied|proposed|recommended|highlighted|supported|shown|demonstrated|evidenced|noted)\W*$",
+        RegexOptions.IgnoreCase | RegexOptions.Compiled, TimeSpan.FromSeconds(1));
+
+    // A certainty level named in the conclusion; code writes it as its own sentence after the conclusion (issue #987).
+    private static readonly Regex CertaintyNamed = new(@"\b(?:high|moderate|low|very\s+low)\s+certainty\b|\brated\s+(?:high|moderate|low|very\s+low)\b",
+        RegexOptions.IgnoreCase | RegexOptions.Compiled, TimeSpan.FromSeconds(1));
+
+    /// <summary>
+    /// Why a conclusion sentence says nothing or carries the certainty code adds after it, or null (issue #987): a sentence
+    /// that ends on a bare passive ("these mechanisms are suggested"), and, with research questions, one that names a
+    /// certainty level. Public for unit tests.
+    /// </summary>
+    public static string? ConclusionWordingProblem(string? conclusion, bool questions)
+    {
+        foreach (var sentence in CitationSupportChecker.SplitSentences(conclusion ?? "").Select(s => s.Trim()))
+        {
+            if (BarePassiveEnd.Match(sentence) is { Success: true } passive)
+                return $"the conclusion sentence \"{sentence}\" ends on \"{passive.Value.Trim().TrimEnd('.', '!', ';', ':')}\", which says nothing: say what is suggested or what it suggests, and end the sentence on that.";
+            if (questions && CertaintyNamed.Match(sentence) is { Success: true } named)
+                return $"the conclusion sentence \"{sentence}\" names the certainty (\"{named.Value}\"). Code adds the certainty of the answers after the conclusion as its own sentence, so leave it out and state the answers.";
+        }
+        return null;
+    }
+
     /// <summary>A conclusion sentence brings in something new when this many of its content words are in no part before it.</summary>
     public const int NewWordsInConclusion = 3;
 
@@ -51,7 +79,8 @@ public static partial class ReviewWriter
     /// Why the conclusion is not one or two paragraphs of prose that state only what <paramref name="known"/> (the results,
     /// the discussion, the answers and the questions) says, or null (issue #968): a question's id as a label, a question
     /// repeated, a list or a heading, more than two paragraphs, a citation <paramref name="known"/> does not have, or a
-    /// sentence with <see cref="NewWordsInConclusion"/> or more content words that no part before it uses. Public for unit tests.
+    /// sentence with <see cref="NewWordsInConclusion"/> or more content words that no part before it uses, or a wording fault
+    /// (<see cref="ConclusionWordingProblem"/>). Public for unit tests.
     /// </summary>
     public static string? ConclusionShapeProblem(string? conclusion, IReadOnlyList<string>? questions, string known)
     {
@@ -85,6 +114,6 @@ public static partial class ReviewWriter
             if (words.Count >= NewWordsInConclusion)
                 return $"the conclusion sentence \"{sentence.Trim()}\" uses words that no part before it uses ({string.Join(", ", words)}), so it says something the results and the discussion do not. State only what they found, in their terms; a limitation or a direction has its own part.";
         }
-        return null;
+        return ConclusionWordingProblem(text, questions is { Count: > 0 });
     }
 }
