@@ -25,7 +25,8 @@ public static partial class EvidenceCertainty
         var each = rated.Select(a => (Answer: a, Level: a.Overall!, Why: Because(a, rated.Count > 1 ? "each" : "it", words))).ToList();
         if (rated.Count > 1 && each.Select(x => (x.Level, x.Why)).Distinct().Count() == 1)
         {
-            string all = rated.Count == answers.Count ? (rated.Count == 2 ? "both answers" : $"all {Number(rated.Count)} answers") : $"the answers to {Join(rated.Select(a => QuestionName(a.Number)).ToList())}";
+            // "each answer", not "both answers": the reasons that follow say "its studies", which needs one answer to refer to.
+            string all = rated.Count == answers.Count ? "each answer" : $"each of the answers to {Join(rated.Select(a => QuestionName(a.Number)).ToList())}";
             return $"The evidence for {all} is of {each[0].Level} certainty{each[0].Why}.";
         }
         if (answers.Count == 1) return $"The evidence for this answer is of {each[0].Level} certainty{Because(rated[0], "it", words)}.";

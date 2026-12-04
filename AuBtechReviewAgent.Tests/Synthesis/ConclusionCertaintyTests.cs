@@ -64,7 +64,7 @@ public class ConclusionCertaintyTests
     {
         var first = Rate(1, new[] { 1, 2 }, new(1, true, true, false, null), new(2, true, true, false, null));
         var second = Rate(2, new[] { 1, 2 }, new(1, true, true, false, null), new(2, true, true, false, null));
-        Assert.Equal("The evidence for both answers is of moderate certainty, because both of its studies were read from the abstract only.",
+        Assert.Equal("The evidence for each answer is of moderate certainty, because both of its studies were read from the abstract only.",
             EvidenceCertainty.ConclusionSentence(new[] { first, second }));
     }
 
