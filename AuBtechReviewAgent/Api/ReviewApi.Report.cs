@@ -81,7 +81,8 @@ public sealed partial class ReviewApi
             ReportOutline.ResultsId => Join(r.SynthesisResultsItem, r.CoverageSummary),
             ReportOutline.DiscussionId => Join(r.DiscussionItem, r.EvidenceLimitationsItem, r.ReviewLimitationsItem,
                 r.ImplicationsItem, r.FutureResearchItem),
-            ReportOutline.ConclusionId => Join(new[] { r.ConclusionItem }
+            ReportOutline.ConclusionId => Join(new[] { r.ConclusionAnswersQuestions // issue #987: the certainty sentence, as the page prints it
+                    ? EvidenceCertainty.AfterConclusion(r.ConclusionItem, SystematicCertainty.Assess(r, state.ThematicSynthesis, state.Extractions)) : r.ConclusionItem }
                 .Concat(r.ResearchAnswers.Select(a => $"RQ{a.Number}. {a.Question}\n{a.Answer}")).ToArray()),
             ReportOutline.DeclarationsId => Join(PaperDeclarations.Funding(SpecMatrix.ScrubAnchors(r.SupportItem ?? "")), r.AvailabilityItem, r.ProtocolItem),
             ReportOutline.ReferencesId => string.Join("\n", references.Select(x => $"[{x.Number}] {x.Citation}")),
