@@ -94,9 +94,9 @@ public class ArtifactAndProseTests : IDisposable
         Assert.Equal("[4] and [1] find loops [4], while [2] logs [3].", ProseCleaner.DropRepeatedCitations("[4] and [1] find loops [4], while [2] logs [3]."));
     }
 
-    private static string DiagramJson(string extraNodeRef = "1") => $$"""
+    private static string DiagramJson(string extraNodeRef = "1", string third = "3") => $$"""
         {"format":"concept-map","title":"How safety mechanisms relate","caption":"Concepts from the themes.",
-         "nodes":[{"id":"A","label":"Supervisor checks recover from faults [{{extraNodeRef}}]"},{"id":"B","label":"Governance layers audit actions [2]"},{"id":"C","label":"Safe orchestration"}],
+         "nodes":[{"id":"A","label":"Supervisor checks recover from faults [{{extraNodeRef}}]"},{"id":"B","label":"Governance layers audit actions [2]"},{"id":"C","label":"Safe orchestration [{{third}}]"}],
          "edges":[{"from":"A","to":"C","label":"enables"},{"from":"B","to":"C","label":"constrains"}]}
         """;
 
@@ -106,7 +106,7 @@ public class ArtifactAndProseTests : IDisposable
         var chat = new FakeChatService()
             .Returns(DiagramJson("9"))   // cites a number outside the list: rejected
             .Returns(DiagramJson());
-        var art = await ArtifactBuilder.BuildAsync(chat, ArtifactKinds.ConceptMap, "", "objective", "results [1] [2]", "[1] - A\n[2] - B", 2);
+        var art = await ArtifactBuilder.BuildAsync(chat, ArtifactKinds.ConceptMap, "", "objective", "results [1] [2] [3]", "[1] - A\n[2] - B\n[3] - C", 3);
 
         Assert.Null(art.Error);
         Assert.Contains("citation numbers 9 are not in the reference list", chat.Prompts[1]);
@@ -186,7 +186,8 @@ public class ArtifactAndProseTests : IDisposable
     private static string Respond(string prompt)
     {
         if (prompt.Contains("You are turning the results of a systematic literature review"))
-            return DiagramJson();
+            return DiagramJson(third: "1, 2");
+        if (ArtifactLinkCapRunTests.NoLinkStated(prompt, "enables", "constrains") is { } notStated) return notStated;
         if (prompt.Contains("Results & Synthesis section (Item 20a)"))
             return """{"synthesis":"### Findings\nAgent loops recover from faults through supervisor checks [1].\n\n- Governance layers audit agent actions [2]","discussion":"Loops and audits complement each other [1, 2]."}""";
         return PipelineTests.Respond(prompt);
@@ -228,11 +229,11 @@ public class ArtifactAndProseTests : IDisposable
             Assert.Contains("artifact-n2", fields);
         }
 
-        // The box "Safe orchestration" cites nothing, so no study can state either link: both are the review's reading (#571).
+        // The boxes cite different studies, so no study can state either link: both are the review's reading (#571).
         Assert.All(art.Edges, e => Assert.Equal(ArtifactLinks.Reading, e.Check));
         Assert.Contains("-.->", art.Mermaid);
         Assert.Contains("Each of its 2 links was checked", report.SynthesisMethodsItem);
-        Assert.Contains("No study is cited by both boxes", File.ReadAllText(Path.Join(folder, ArtifactLinks.FileName)));
+        Assert.Contains("None of the studies cited by both boxes states the link", File.ReadAllText(Path.Join(folder, ArtifactLinks.FileName)));
 
         var state = engine.LoadState(runId)!;
         Assert.Equal(ArtifactKinds.ConceptMap, state.ArtifactKind);
