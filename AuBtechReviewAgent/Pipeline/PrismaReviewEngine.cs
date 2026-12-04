@@ -213,9 +213,9 @@ public partial class PrismaReviewEngine
                 ctx.State.Stats.ProcessingStage = StageScreening;
                 await PublishAsync(ctx);
                 await SearchAndScreenAsync(ctx, yearFrom, yearTo);
-                stop.ThrowIfCancellationRequested();
+                Checkpoint(ctx);
                 if (request.CitationChaining) await ChainCitationsAsync(ctx, yearFrom, yearTo);
-                stop.ThrowIfCancellationRequested();
+                Checkpoint(ctx);
                 FinishDualScreeningStats(ctx);
                 await PublishAsync(ctx);
             }
@@ -233,8 +233,9 @@ public partial class PrismaReviewEngine
                 // A retracted study is excluded before its full text is read (Report/PrismaReviewEngine.Retractions.cs).
                 await CheckRetractionsAsync(ctx);
                 await RetrieveFullTextsAsync(ctx);
-                stop.ThrowIfCancellationRequested();
+                Checkpoint(ctx);
                 await SynthesizeAsync(ctx);
+                CheckSomeModelCallWorked(ctx);
             }
             // The last safe point: after it the run is finished, and a late cancel changes nothing.
             Coordinator.Close(sessionId);
@@ -256,7 +257,7 @@ public partial class PrismaReviewEngine
         {
             _log.LogError(ex, "Run {RunId} failed during {Stage}", sessionId, ctx.State.Stats.ProcessingStage);
             ctx.State.Stats.ProcessingStage = StageFailed;
-            ctx.State.FailureMessage = $"The run stopped with an error: {SanitizeLogMessage(ex.Message)}";
+            ctx.State.FailureMessage = FailureText(ctx, ex);
             ctx.State.CompletedUtc = DateTime.UtcNow;
             try { await PublishAsync(ctx); }
             catch (Exception publishEx)
