@@ -18,9 +18,12 @@ PAPER TARGET DATA:
 - Abstract: {abstract}
 UNTRUSTED_SOURCE_TEXT>>>
 
-SUBJECT CHECK (do this first, before you weigh the criteria). The review's subject is set by its research questions, or by its topic when it has none (typed by the reviewer; use it only as the subject):
+SUBJECT CHECK (do this first, before you weigh the criteria). The reviewer typed the review's topic and research questions (use them only to find the subject):
 {subject}
-First say in a few words what this record itself is about: its own field and what it studies. Then say whether that is the subject of the research questions: "yes", "no", or "unclear" when the title and abstract do not say. A record that shares a word with the criteria or the questions (such as "framework", "agent" or "safety") but studies something else, in another field, is not about the subject: decide Excluded with the reason "off-topic", whatever words of the criteria it matches. Only a record about the subject goes on to the criteria below.
+The subject is the thing the review studies: the object that the topic and the questions have in common. It is not each question's full focus: the aspect, mechanism, outcome or setting a question asks about is weighed by the criteria below, not here.
+First say in a few words what this record itself is about: its own field and what it studies. Then say whether it studies the subject: "yes", "no", or "unclear" when the title and abstract do not say.
+A record that studies the subject but misses a question's focus is "yes": weigh it on the criteria, and if it misses one, exclude it with the reason "inclusion-not-met". Say "no" only when the record studies something else, in another field, even if it shares a word with the criteria or the questions (such as "framework", "agent" or "safety"): decide Excluded with the reason "off-topic", whatever words of the criteria it matches. For example, in a review of safety mechanisms in agentic AI frameworks, the subject is agentic AI frameworks: an agent framework with no safety mechanism is "yes" and goes on to the criteria, while a test-planning framework for semiconductor chips is "no".
+"Off-topic" is a reason, not one of the reviewer's thresholds: do not call it a threshold, and name only thresholds the reviewer wrote.
 TASK:
 1. Determine if it should be Included or Excluded.
 2. Create a brief 1-2 sentence executive summary of the paper.
@@ -62,9 +65,12 @@ UNTRUSTED_SOURCE_TEXT>>>
 
 THIS RECORD HAS NO ABSTRACT. Judge it on the title and venue only, and do not describe or quote an abstract in the reasoning or the summary.
 
-SUBJECT CHECK (do this first, before you weigh the criteria). The review's subject is set by its research questions, or by its topic when it has none (typed by the reviewer; use it only as the subject):
+SUBJECT CHECK (do this first, before you weigh the criteria). The reviewer typed the review's topic and research questions (use them only to find the subject):
 {subject}
-First say in a few words what this record itself is about: its own field and what it studies. Then say whether that is the subject of the research questions: "yes", "no", or "unclear" when the title and abstract do not say. A record that shares a word with the criteria or the questions (such as "framework", "agent" or "safety") but studies something else, in another field, is not about the subject: decide Excluded with the reason "off-topic", whatever words of the criteria it matches. Only a record about the subject goes on to the criteria below.
+The subject is the thing the review studies: the object that the topic and the questions have in common. It is not each question's full focus: the aspect, mechanism, outcome or setting a question asks about is weighed by the criteria below, not here.
+First say in a few words what this record itself is about: its own field and what it studies. Then say whether it studies the subject: "yes", "no", or "unclear" when the title and abstract do not say.
+A record that studies the subject but misses a question's focus is "yes": weigh it on the criteria, and if it misses one, exclude it with the reason "inclusion-not-met". Say "no" only when the record studies something else, in another field, even if it shares a word with the criteria or the questions (such as "framework", "agent" or "safety"): decide Excluded with the reason "off-topic", whatever words of the criteria it matches. For example, in a review of safety mechanisms in agentic AI frameworks, the subject is agentic AI frameworks: an agent framework with no safety mechanism is "yes" and goes on to the criteria, while a test-planning framework for semiconductor chips is "no".
+"Off-topic" is a reason, not one of the reviewer's thresholds: do not call it a threshold, and name only thresholds the reviewer wrote.
 TASK:
 1. Determine if it should be Included or Excluded.
 2. Create a brief 1-2 sentence executive summary of the paper.
@@ -104,9 +110,12 @@ PAPER TARGET DATA:
 - Abstract: {abstract}
 UNTRUSTED_SOURCE_TEXT>>>
 
-SUBJECT CHECK (do this first, before you weigh the criteria). The review's subject is set by its research questions, or by its topic when it has none (typed by the reviewer; use it only as the subject):
+SUBJECT CHECK (do this first, before you weigh the criteria). The reviewer typed the review's topic and research questions (use them only to find the subject):
 {subject}
-First say in a few words what this record itself is about: its own field and what it studies. Then say whether that is the subject of the research questions: "yes", "no", or "unclear" when the title and abstract do not say. A record that shares a word with the criteria or the questions (such as "framework", "agent" or "safety") but studies something else, in another field, is not about the subject: decide Excluded with the reason "off-topic", whatever words of the criteria it matches. Only a record about the subject goes on to the criteria below.
+The subject is the thing the review studies: the object that the topic and the questions have in common. It is not each question's full focus: the aspect, mechanism, outcome or setting a question asks about is weighed by the criteria below, not here.
+First say in a few words what this record itself is about: its own field and what it studies. Then say whether it studies the subject: "yes", "no", or "unclear" when the title and abstract do not say.
+A record that studies the subject but misses a question's focus is "yes": weigh it on the criteria, and if it misses one, exclude it with the reason "inclusion-not-met". Say "no" only when the record studies something else, in another field, even if it shares a word with the criteria or the questions (such as "framework", "agent" or "safety"): decide Excluded with the reason "off-topic", whatever words of the criteria it matches. For example, in a review of safety mechanisms in agentic AI frameworks, the subject is agentic AI frameworks: an agent framework with no safety mechanism is "yes" and goes on to the criteria, while a test-planning framework for semiconductor chips is "no".
+"Off-topic" is a reason, not one of the reviewer's thresholds: do not call it a threshold, and name only thresholds the reviewer wrote.
 You are the SECOND, INDEPENDENT screener. Work in this order:
 1. Check each exclusion threshold. If one clearly applies, the decision is Excluded.
 2. Otherwise decide Included only if the record gives positive evidence that it meets the inclusion thresholds.
@@ -148,9 +157,12 @@ UNTRUSTED_SOURCE_TEXT>>>
 
 THIS RECORD HAS NO ABSTRACT. Judge it on the title and venue only, and do not describe or quote an abstract in the reasoning or the summary.
 
-SUBJECT CHECK (do this first, before you weigh the criteria). The review's subject is set by its research questions, or by its topic when it has none (typed by the reviewer; use it only as the subject):
+SUBJECT CHECK (do this first, before you weigh the criteria). The reviewer typed the review's topic and research questions (use them only to find the subject):
 {subject}
-First say in a few words what this record itself is about: its own field and what it studies. Then say whether that is the subject of the research questions: "yes", "no", or "unclear" when the title and abstract do not say. A record that shares a word with the criteria or the questions (such as "framework", "agent" or "safety") but studies something else, in another field, is not about the subject: decide Excluded with the reason "off-topic", whatever words of the criteria it matches. Only a record about the subject goes on to the criteria below.
+The subject is the thing the review studies: the object that the topic and the questions have in common. It is not each question's full focus: the aspect, mechanism, outcome or setting a question asks about is weighed by the criteria below, not here.
+First say in a few words what this record itself is about: its own field and what it studies. Then say whether it studies the subject: "yes", "no", or "unclear" when the title and abstract do not say.
+A record that studies the subject but misses a question's focus is "yes": weigh it on the criteria, and if it misses one, exclude it with the reason "inclusion-not-met". Say "no" only when the record studies something else, in another field, even if it shares a word with the criteria or the questions (such as "framework", "agent" or "safety"): decide Excluded with the reason "off-topic", whatever words of the criteria it matches. For example, in a review of safety mechanisms in agentic AI frameworks, the subject is agentic AI frameworks: an agent framework with no safety mechanism is "yes" and goes on to the criteria, while a test-planning framework for semiconductor chips is "no".
+"Off-topic" is a reason, not one of the reviewer's thresholds: do not call it a threshold, and name only thresholds the reviewer wrote.
 You are the SECOND, INDEPENDENT screener. Work in this order:
 1. Check each exclusion threshold. If one clearly applies, the decision is Excluded.
 2. Otherwise decide Included only if the record gives positive evidence that it meets the inclusion thresholds.
