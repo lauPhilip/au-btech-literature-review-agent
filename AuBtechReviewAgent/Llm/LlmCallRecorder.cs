@@ -124,6 +124,7 @@ public class RecordingChatCompletionService : IChatCompletionService
     private readonly List<LlmCallRecord> _calls = new();
     private readonly object _lock = new();
     private readonly CancellationToken _stop;
+    private volatile ModelKeyRefusedException? _refused;
 
     /// <summary>Wraps one run's chat service, retrying temporary errors and recording every call.</summary>
     /// <param name="stop">Cancelled when the run's owner cancels the run: from then on no new call is made or recorded.</param>
@@ -144,10 +145,17 @@ public class RecordingChatCompletionService : IChatCompletionService
         get { lock (_lock) return _calls.ToList(); }
     }
 
+    /// <summary>The first 401 or 403 of the run; from then on no call reaches the model (issue #983).</summary>
+    public ModelKeyRefusedException? KeyRefused => _refused;
+
+    /// <summary>True when the run made model calls and every one of them failed.</summary>
+    public bool AllCallsFailed { get { lock (_lock) return _calls.Count > 0 && _calls.All(c => c.Outcome != "ok"); } }
+
     public async Task<IReadOnlyList<ChatMessageContent>> GetChatMessageContentsAsync(
         ChatHistory chatHistory, PromptExecutionSettings? executionSettings = null, Kernel? kernel = null, CancellationToken cancellationToken = default)
     {
         _stop.ThrowIfCancellationRequested(); // the safe point between two model calls
+        if (_refused is { } refused) throw new ModelKeyRefusedException(refused.Status, refused.ExpiredOn);
         string prompt = string.Join("\n", chatHistory.Select(m => m.Content));
         var record = new LlmCallRecord
         {
@@ -185,6 +193,7 @@ public class RecordingChatCompletionService : IChatCompletionService
             {
                 record.Outcome = $"failed: {ex.GetType().Name}";
                 Finish(record, stopwatch);
+                _refused ??= ModelKeyRefusedException.From(ex);
                 throw;
             }
         }
