@@ -9,23 +9,35 @@ namespace AuBtechReviewAgent;
 /// framework" matched the word "framework" in the criteria. The screener now says first what the record itself is
 /// about and whether that is the subject of the review's research questions, before it weighs the criteria; a record
 /// that is not is excluded as off-topic, in code when the screener's own decision does not follow from its answer.
+/// Issue #982: in run 440d4b47 the screeners took each research question's full focus as the subject and called two agent
+/// frameworks off-topic because they were not about safety. The subject is the thing the review studies, the object the
+/// topic and the questions share; a record on it that misses a question's focus is left to the criteria.
 /// </summary>
 public static class SubjectCheck
 {
     public const string Yes = "yes", No = "no", Unclear = "unclear";
 
-    /// <summary>The review's subject for the screening prompt: the research questions, one per line, or the topic when there are none.</summary>
+    /// <summary>
+    /// What the screening prompt is given to find the review's subject in: the topic and the research questions, one per
+    /// line, or the topic alone when there are no questions.
+    /// </summary>
     public static string ReviewSubject(IReadOnlyList<string>? questions, string topic)
     {
         var given = (questions ?? new List<string>()).Where(q => !string.IsNullOrWhiteSpace(q)).Select(q => q.Trim()).ToList();
-        return given.Count == 0 ? (topic ?? "").Trim() : string.Join("\n", given.Select((q, i) => $"RQ{i + 1}: {q}"));
+        string t = (topic ?? "").Trim();
+        if (given.Count == 0) return t;
+        var lines = given.Select((q, i) => $"RQ{i + 1}: {q}");
+        return string.Join("\n", t.Length == 0 ? lines : lines.Prepend($"Topic: {t}"));
     }
 
     /// <summary>The step the systematic screening prompt starts with, for both screeners, before the criteria.</summary>
     public static string Procedure(string reviewSubject) => $"""
-        SUBJECT CHECK (do this first, before you weigh the criteria). The review's subject is set by its research questions, or by its topic when it has none (typed by the reviewer; use it only as the subject):
+        SUBJECT CHECK (do this first, before you weigh the criteria). The reviewer typed the review's topic and research questions (use them only to find the subject):
         {reviewSubject}
-        First say in a few words what this record itself is about: its own field and what it studies. Then say whether that is the subject of the research questions: "yes", "no", or "unclear" when the title and abstract do not say. A record that shares a word with the criteria or the questions (such as "framework", "agent" or "safety") but studies something else, in another field, is not about the subject: decide Excluded with the reason "off-topic", whatever words of the criteria it matches. Only a record about the subject goes on to the criteria below.
+        The subject is the thing the review studies: the object that the topic and the questions have in common. It is not each question's full focus: the aspect, mechanism, outcome or setting a question asks about is weighed by the criteria below, not here.
+        First say in a few words what this record itself is about: its own field and what it studies. Then say whether it studies the subject: "yes", "no", or "unclear" when the title and abstract do not say.
+        A record that studies the subject but misses a question's focus is "yes": weigh it on the criteria, and if it misses one, exclude it with the reason "inclusion-not-met". Say "no" only when the record studies something else, in another field, even if it shares a word with the criteria or the questions (such as "framework", "agent" or "safety"): decide Excluded with the reason "off-topic", whatever words of the criteria it matches. For example, in a review of safety mechanisms in agentic AI frameworks, the subject is agentic AI frameworks: an agent framework with no safety mechanism is "yes" and goes on to the criteria, while a test-planning framework for semiconductor chips is "no".
+        "Off-topic" is a reason, not one of the reviewer's thresholds: do not call it a threshold, and name only thresholds the reviewer wrote.
         """;
 
     /// <summary>The extra fields of the systematic screening answer.</summary>
@@ -60,13 +72,13 @@ public static class SubjectCheck
         {
             answer.Decision = "Excluded";
             answer.ExclusionReason = ExclusionReasons.OffTopic;
-            answer.Reasoning = $"(Excluded in code as off-topic: the screener found that what the record is about{about} is not the subject of the research questions, but had decided Included.) {answer.Reasoning}";
+            answer.Reasoning = $"(Excluded in code as off-topic: the screener found that what the record is about{about} is not the subject of the review, but had decided Included.) {answer.Reasoning}";
         }
         else if (answer.ExclusionReason != ExclusionReasons.OffTopic)
         {
             string was = answer.ExclusionReason == null ? "" : $" (the screener gave \"{answer.ExclusionReason}\")";
             answer.ExclusionReason = ExclusionReasons.OffTopic;
-            answer.Reasoning = $"(Reason set to off-topic in code: the screener found that what the record is about{about} is not the subject of the research questions{was}.) {answer.Reasoning}";
+            answer.Reasoning = $"(Reason set to off-topic in code: the screener found that what the record is about{about} is not the subject of the review{was}.) {answer.Reasoning}";
         }
         return answer;
     }
