@@ -23,6 +23,36 @@ Versions 0.9.1 and 0.9.0 are in [docs/changelog-0.9.md](docs/changelog-0.9.md), 
 
 ## [Unreleased]
 
+> **Dev note:** Two small fixes from the first live run with the subject check. Screening now knows what a review is about, and a concept map with few links no longer leaves boxes standing alone.
+> — The TraceableAI team
+
+### 🌟 Patch highlights
+
+Screening asks whether a record is about the thing the topic and the questions share, not about each question's focus. A paper on that thing that misses a question's focus now fails the criteria, not the subject check. A concept map no longer has sentences in its boxes, and every box must cite a study. A map where most boxes have no link is shown as a list of its concepts, and the methods say why. A new run can screen records and draw its concept map differently from 0.9.2.
+
+### 🔬 Systematic review
+
+#### Screening
+
+> In a live run, two papers on agent frameworks were left out as off-topic, because they were not about safety. Safety was the focus of one question, not the subject of the review.
+
+- **Screening prompt**: screening-v9 ⇒ screening-v10
+- The screener is given the topic beside the questions. The subject is the object they share, and the rest is left to the criteria (#982).
+
+#### Concept map
+
+> In a pilot run, a repair wrote a long sentence back into a box, and 13 of 16 boxes stood alone with no link.
+
+- A repaired box that is not a short concept is left out, with a note (#985).
+- A box that cites no study is sent back, and left out on the last try (#986).
+- **Map with fewer than half its boxes linked**: a map of lone boxes ⇒ a list of its concepts, with a line in the methods (#986)
+- The caption no longer speaks about links. The note under the figure says how the links were drawn, from the checks.
+
+### 🐛 Bug fixes
+
+- Fixed a bug where removing a concept-map box moved the next boxes onto the wrong link checks.
+- Fixed a bug where the methods said "0 are supported, and the other 11 are the review's own reading".
+
 ## [0.9.2] - 2026-12-04
 
 > **Dev note:** A patch for the words in the paper and for what gets in. Screening now checks that a paper is on the subject, and a review built on one study says so. The conclusion reads as prose, and the downloads live in one place.
