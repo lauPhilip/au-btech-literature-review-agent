@@ -23,12 +23,14 @@ Version 0.8.0 is in [docs/changelog-0.8.md](docs/changelog-0.8.md), version 0.7.
 
 ## [Unreleased]
 
-> **Dev note:** A clean-up patch for the words in the paper and the page around it. The conclusion now reads as prose, small counting slips are gone, and the downloads live in one place.
+## [0.9.2] - 2026-12-04
+
+> **Dev note:** A patch for the words in the paper and for what gets in. Screening now checks that a paper is on the subject, and a review built on one study says so. The conclusion reads as prose, and the downloads live in one place.
 > — The TraceableAI team
 
 ### 🌟 Patch highlights
 
-The conclusion of a systematic review is now one or two paragraphs of prose. It answers the questions in turn, with no headings, and says nothing the results and discussion did not already say. The language edit can no longer leave the rationale opening on "They" after it splits a cited sentence. Small wording slips in the methods and the certainty text are fixed. The paper page shows each download once, and it now has the section on what the review did not assess and the AMSTAR 2 table. Screening now asks first whether a record is about the subject of the research questions, so a paper that only shares a word with the criteria is left out. A synthesis that rests on one study now says so, keeps to one theme, and no longer calls that study's result essential or true of the field. A new run can screen, theme and word its text differently from 0.9.1. The Docker image moves to a new name at the next release.
+The conclusion of a systematic review is now one or two paragraphs of prose. It answers the questions in turn, with no headings, and says nothing the results and discussion did not already say. The language edit can no longer leave the rationale opening on "They" after it splits a cited sentence. Small wording slips in the methods and the certainty text are fixed. The paper page shows each download once, and it now has the section on what the review did not assess and the AMSTAR 2 table. Screening now asks first whether a record is about the subject of the research questions, so a paper that only shares a word with the criteria is left out. A synthesis that rests on one study now says so, keeps to one theme, and no longer calls that study's result essential or true of the field. A new run can screen, theme and word its text differently from 0.9.1. The Docker image has a new name from this release on.
 
 ### 🔬 Systematic review
 
