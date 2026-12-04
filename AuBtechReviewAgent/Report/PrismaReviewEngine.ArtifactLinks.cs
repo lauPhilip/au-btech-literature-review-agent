@@ -12,7 +12,8 @@ public partial class PrismaReviewEngine
     /// <summary>
     /// Puts the checked (or repaired) texts back into the artifact and drops what the repair deleted, then checks each
     /// remaining link against the studies both of its boxes cite (issue #571), writes artifact-links.json and draws the
-    /// diagram. The links are checked after the boxes, so a link is judged on the boxes as the reader sees them.
+    /// diagram. The links are checked after the boxes, so a link is judged on the boxes as the reader sees them. A concept
+    /// map with too few linked boxes is then shown as a list (<see cref="ArtifactMap"/>).
     /// </summary>
     private async Task FinishArtifactAsync(ReportRun run, IReadOnlyDictionary<string, string> textOf)
     {
@@ -37,6 +38,7 @@ public partial class PrismaReviewEngine
             _log.LogWarning("Run {RunId}: the artifact's links could not be checked: {Message}", run.SessionId, SanitizeLogMessage(ex.Message));
         }
         ArtifactLinks.TidyLabels(artifact);
+        ArtifactMap.Finish(artifact);
         artifact.Mermaid = ArtifactBuilder.ToMermaid(artifact);
     }
 }
