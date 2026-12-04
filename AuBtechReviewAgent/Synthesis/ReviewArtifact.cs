@@ -15,6 +15,12 @@ public class ArtifactNode
     public string Id { get; set; } = "";
     /// <summary>What the box says, with [n] citations; checked like a sentence of the report.</summary>
     public string Label { get; set; } = "";
+    /// <summary>
+    /// The field its citations are on file under, set before the citation check's texts are put back
+    /// (<see cref="ReviewArtifact.PinFields"/>), so a box keeps its verdicts when an earlier box is removed; empty on
+    /// older runs, which use the box's position.
+    /// </summary>
+    public string Field { get; set; } = "";
 }
 
 public class ArtifactEdge
@@ -58,6 +64,13 @@ public class ReviewArtifact
     /// reason (issue #967); their links went with them. Empty when none was.
     /// </summary>
     public List<string> DroppedBoxes { get; set; } = new();
+    /// <summary>
+    /// Why a requested concept map is shown as a list of its concepts, or null (issue #986): too few of its boxes kept a
+    /// link. The boxes become <see cref="Bullets"/>, and the nodes and links stay on file for the methods text.
+    /// </summary>
+    public string? ShownAsList { get; set; }
+    /// <summary>The fields the bullets' citations are on file under when they came from a concept map's boxes; empty otherwise.</summary>
+    public List<string> BulletFields { get; set; } = new();
     /// <summary>Mermaid source drawn from Nodes and Edges (empty for tables and lists).</summary>
     public string Mermaid { get; set; } = "";
 
@@ -66,10 +79,25 @@ public class ReviewArtifact
     /// <summary>Every text that can carry citations, with the field name the citation check records it under.</summary>
     public IEnumerable<(string Field, string Text)> CitableTexts()
     {
-        for (int i = 0; i < Nodes.Count; i++) yield return ($"artifact-n{i + 1}", Nodes[i].Label);
+        // A map shown as a list keeps its boxes on file, but its texts are the bullets (issue #986).
+        if (ShownAsList == null)
+            for (int i = 0; i < Nodes.Count; i++) yield return (NodeField(i), Nodes[i].Label);
         for (int r = 0; r < Rows.Count; r++)
             for (int c = 0; c < Rows[r].Count; c++) yield return ($"artifact-r{r + 1}c{c + 1}", Rows[r][c]);
-        for (int i = 0; i < Bullets.Count; i++) yield return ($"artifact-b{i + 1}", Bullets[i]);
+        for (int i = 0; i < Bullets.Count; i++) yield return (BulletField(i), Bullets[i]);
+    }
+
+    /// <summary>The field the box's citations are on file under: its pinned field, or its position on older runs.</summary>
+    public string NodeField(int i) => i < Nodes.Count && Nodes[i].Field.Length > 0 ? Nodes[i].Field : $"artifact-n{i + 1}";
+
+    /// <summary>The field the bullet's citations are on file under: the box it came from, or its position.</summary>
+    public string BulletField(int i) => i < BulletFields.Count ? BulletFields[i] : $"artifact-b{i + 1}";
+
+    /// <summary>Gives every box the field it has now, before boxes can be removed (issue #985).</summary>
+    public void PinFields()
+    {
+        for (int i = 0; i < Nodes.Count; i++)
+            if (Nodes[i].Field.Length == 0) Nodes[i].Field = $"artifact-n{i + 1}";
     }
 
     /// <summary>
@@ -87,14 +115,23 @@ public class ReviewArtifact
                 if (string.IsNullOrWhiteSpace(row[c])) row[c] = "–";
     }
 
-    /// <summary>Writes a checked (or repaired) text back to the element it came from.</summary>
+    /// <summary>
+    /// Writes a checked (or repaired) text back to the element it came from. A concept-map box the repair turned into
+    /// something that is not a short concept is left out with the reason (issue #985: run 63e454a5's repair wrote a
+    /// 14-word sentence into a box), rather than drawn as a box.
+    /// </summary>
     public void SetText(string field, string text)
     {
-        var n = Regex.Match(field, @"^artifact-n(\d+)$");
-        if (n.Success)
+        int node = Enumerable.Range(0, Nodes.Count).FirstOrDefault(i => NodeField(i) == field, -1);
+        if (node >= 0)
         {
-            int i = int.Parse(n.Groups[1].Value) - 1;
-            if (i < Nodes.Count) Nodes[i].Label = text;
+            if (Kind == ArtifactKinds.ConceptMap && text != Nodes[node].Label && !string.IsNullOrWhiteSpace(text)
+                && ArtifactBuilder.ConceptBoxProblem(text) is { } problem)
+            {
+                DroppedBoxes.Add($"{text.Trim()} (after the citation repair, {problem})");
+                text = "";
+            }
+            Nodes[node].Label = text;
             return;
         }
         var rc = Regex.Match(field, @"^artifact-r(\d+)c(\d+)$");
