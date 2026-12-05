@@ -13,7 +13,8 @@ namespace AuBtechReviewAgent;
 /// <param name="AbstractOnly">True when the source was not read in full text.</param>
 /// <param name="FailsAppraisal">True when it fails more than half of the appraisal criteria it was appraised on ("can't tell" is not a failure).</param>
 /// <param name="Questions">The question ids its codes bear on ("RQ1"); null when no code of it names a question.</param>
-public sealed record CertaintySource(int Reference, bool Empirical, bool AbstractOnly, bool FailsAppraisal, IReadOnlyCollection<string>? Questions);
+/// <param name="Secondary">True when the source is a review of other studies (<see cref="SecondaryStudy"/>), so the table marks it (issue #988).</param>
+public sealed record CertaintySource(int Reference, bool Empirical, bool AbstractOnly, bool FailsAppraisal, IReadOnlyCollection<string>? Questions, bool Secondary = false);
 
 /// <summary>A theme the codebook maps to a question, with its sources.</summary>
 public sealed record CertaintyTheme(string Id, string Name, IReadOnlyList<int> Sources);
@@ -83,6 +84,9 @@ public sealed class CertaintyAssessment
     /// <summary>The answer's first sentence, for the table.</summary>
     public string AnswerInBrief { get; init; } = "";
     public List<int> Sources { get; init; } = new();
+
+    /// <summary>The sources behind the answer that are reviews of other studies, marked in the table's Studies column (issue #988).</summary>
+    public List<int> Secondary { get; init; } = new();
 
     /// <summary>"high", "moderate", "low" or "very low"; null when the answer is not rated.</summary>
     public string? Start { get; init; }

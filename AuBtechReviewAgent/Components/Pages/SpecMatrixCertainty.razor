@@ -23,7 +23,14 @@
                     <tr>
                         <td class="p-2 font-mono text-heading font-bold border-r border-line align-top">RQ@(a.Number)</td>
                         <td class="p-2 border-r border-line align-top break-words">@a.AnswerInBrief</td>
-                        <td class="p-2 border-r border-line align-top font-mono">@a.Sources.Count @(a.Sources.Count == 0 ? "" : $"({string.Join(", ", a.Sources.Select(r => $"[{r}]"))})")</td>
+                        <td class="p-2 border-r border-line align-top font-mono">
+                            <div>@a.Sources.Count @(a.Sources.Count == 0 ? "" : $"({string.Join(", ", a.Sources.Select(r => $"[{r}]"))})")</div>
+                            @* Issue #988: the reviews behind the answer are marked, as the method text promises. *@
+                            @if (AuBtechReviewAgent.CertaintyLatex.SecondaryLabel(a) is { } secondaryLabel)
+                            {
+                                <div>@secondaryLabel @string.Join(", ", a.Secondary.Select(r => $"[{r}]"))</div>
+                            }
+                        </td>
                         <td class="p-2 border-r border-line align-top">
                             @if (a.NotRated == null)
                             {

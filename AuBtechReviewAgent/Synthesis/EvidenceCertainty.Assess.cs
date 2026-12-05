@@ -86,6 +86,7 @@ public static partial class EvidenceCertainty
         return new CertaintyAssessment
         {
             Number = q.Number, Question = q.Question, AnswerInBrief = brief, Sources = behind,
+            Secondary = studies.Where(s => s.Secondary).Select(s => s.Reference).ToList(),
             Start = Word(start), StartReason = startReason, Domains = domains, Overall = Word(overall),
             Phrase = Phrase(overall, n, notEmpirical.Count, domains, words),
             Sensitivity = sensitivity, SensitivitySentence = SensitivitySentence(sensitivity, n, words),

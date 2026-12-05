@@ -38,6 +38,10 @@ public static class CertaintyLatex
         yield return $"Sensitivity: {a.SensitivitySentence}";
     }
 
+    /// <summary>The mark in the Studies column for the reviews behind an answer ("secondary study:"), or null when there is none (issue #988).</summary>
+    public static string? SecondaryLabel(CertaintyAssessment a) =>
+        a.Secondary.Count == 0 ? null : a.Secondary.Count == 1 ? "secondary study:" : "secondary studies:";
+
     /// <summary>
     /// The results in plain sentences, then the table "Certainty of the Evidence for Each Answer" with its caption and
     /// the label tab:certainty; LaTeX numbers it among the results' tables.
@@ -56,6 +60,7 @@ public static class CertaintyLatex
         foreach (var a in file.Answers)
         {
             string studies = a.Sources.Count == 0 ? "0" : $"{a.Sources.Count} (\\cite{{{string.Join(",", a.Sources.Select(r => "ref" + r))}}})";
+            if (SecondaryLabel(a) is { } label) studies += $@" \newline {label} \cite{{{string.Join(",", a.Secondary.Select(r => "ref" + r))}}}";
             string concerns = a.NotRated != null ? "--" : string.Join(@" \newline ", ConcernLines(a).Select(E));
             string reasons = string.Join(@" \newline ", ReasonLines(a).Select(E));
             sb.AppendLine($"RQ{a.Number} & {E(a.AnswerInBrief)} & {studies} & {concerns} & {E(a.Overall ?? "not rated")} & {reasons} \\\\ \\addlinespace");
