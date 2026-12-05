@@ -90,6 +90,12 @@ public class ReportPageTests
             Assert.True(PrismaFlowCounts.From(state).IsConsistent, "the sample's flow of records adds up");
             Assert.True(File.Exists(Path.Join(folder, "protocol.md")));
             Assert.Equal(SampleReport.Report().TitleItem, report!.TitleItem);
+
+            // The preview shows the certainty table with the review marked (#988) and the conclusion's certainty sentence (#987).
+            var certainty = SystematicCertainty.Assess(report, null, state.Extractions)!;
+            Assert.Equal(new[] { 3 }, certainty.Answers.Single(a => a.Number == 1).Secondary);
+            Assert.True(report.ConclusionAnswersQuestions);
+            Assert.NotEmpty(EvidenceCertainty.ConclusionSentence(certainty.Answers));
         }
         finally
         {

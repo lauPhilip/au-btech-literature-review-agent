@@ -21,7 +21,7 @@ public static class SampleReport
     {
         ("Guardrails for tool-using language agents", "Hansen, M., & Okafor, L.", 2025, "Journal of Systems and Software", "Journals", "Q1", "OpenAlex"),
         ("Recovering from failed actions in agent workflows", "Ito, R., Berg, S., & Laursen, P.", 2024, "Proceedings of ICSE", "Conferences", "N/A", "OpenAlex"),
-        ("A taxonomy of faults in multi-agent frameworks", "Moreau, C.", 2025, "Empirical Software Engineering", "Journals", "Q1", "Crossref"),
+        ("Faults in multi-agent frameworks: a systematic review", "Moreau, C.", 2025, "Empirical Software Engineering", "Journals", "Q1", "Crossref"),
         ("Evaluating agent safety with sandboxed benchmarks", "Patel, D., & Nygaard, E.", 2026, "arXiv", "Preprints", "N/A", "Arxiv"),
         ("Human approval gates in autonomous coding agents", "Svensson, K., & Ali, H.", 2025, "Information and Software Technology", "Journals", "Q2", "Crossref"),
         ("Checkpointing and rollback for LLM agents", "Lund, A.", 2024, "IEEE Software", "Journals", "Q2", "OpenAlex"),
@@ -99,6 +99,16 @@ public static class SampleReport
             AvailabilityItem = "The run archive holds every file of the review, fingerprinted with SHA-256.",
             ProtocolItem = "The protocol was written and fingerprinted before the search.",
             CoverageSummary = "The synthesis cites all six included studies.",
+            // The answers and their certainty, so the preview shows the certainty table with a review marked (#988) and
+            // the conclusion's certainty sentence written in code (#987).
+            ConclusionAnswersQuestions = true,
+            ResearchAnswers =
+            {
+                new ResearchAnswer { Number = 1, Question = "Which safety mechanisms do agent frameworks use?",
+                    Answer = "Checks before an action are the most common mechanism, ahead of recovery after a failure [1, 3]." },
+                new ResearchAnswer { Number = 2, Question = "How are they evaluated?",
+                    Answer = "Most studies evaluate them on sandboxed benchmarks rather than deployed systems [4, 6]." },
+            },
         };
         for (int k = 0; k < Themes.Length; k++)
             report.SynthesisSections.Add(new SynthesisSection { Field = $"synthesis-{k + 1}", ThemeId = $"T{k + 1}", Heading = Themes[k].Heading, Text = Themes[k].Text });
@@ -207,7 +217,7 @@ public static class SampleReport
                 PaperId = $"sample-{i + 1}",
                 Title = s.Title,
                 EvidenceBasis = i == 3 ? "abstract only" : "full text",
-                StudyType = i == 2 ? "Taxonomy" : "Experiment",
+                StudyType = i == 2 ? "Systematic review" : "Experiment",
                 Method = new EvidencedValue { Value = "Controlled experiment", Quote = "We ran a controlled experiment.", QuoteVerified = true },
                 Sample = new EvidencedValue { Value = $"{20 + 5 * i} agent tasks", Quote = "tasks", QuoteVerified = i != 4 },
                 KeyFindings = new() { new EvidencedValue { Value = "Checks before an action prevented most faults.", Quote = "prevented most faults", QuoteVerified = true } },
