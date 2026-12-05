@@ -23,12 +23,12 @@ Versions 0.9.2, 0.9.1 and 0.9.0 are in [docs/changelog-0.9.md](docs/changelog-0.
 
 ## [Unreleased]
 
-> **Dev note:** Two fixes, both found in live runs. A sentence can join two papers under one claim, and only the first paper was held to that claim. Now each one is. And one bad sentence no longer costs a paper its whole ending.
+> **Dev note:** Three fixes, all found in live runs. A sentence can join two papers under one claim, and only the first paper was held to that claim. Now each one is. And one bad sentence no longer costs a paper its whole ending.
 > — The TraceableAI team
 
 ### 🌟 Patch highlights
 
-When a sentence opens with a claim and a colon, and then cites two or more papers, the citation check now asks each paper whether it backs its part as a case of that claim. Before, only the first paper was asked. A new run can mark more of such citations as not supported, and then repair them as before. When the parts after the discussion fail their checks on the last try, a sentence without a citation that reads as a finding is now dropped, and a part that still fails is left out on its own. The paper keeps its conclusion and the parts that passed.
+When a sentence opens with a claim and a colon, and then cites two or more papers, the citation check now asks each paper whether it backs its part as a case of that claim. Before, only the first paper was asked. A new run can mark more of such citations as not supported, and then repair them as before. When the parts after the discussion fail their checks on the last try, a sentence without a citation that reads as a finding is now dropped, and a part that still fails is left out on its own. The paper keeps its conclusion and the parts that passed. The abstract and the answers now keep what a figure measures, and one source is no longer called several.
 
 ### 🔬 Systematic review
 
@@ -45,6 +45,13 @@ When a sentence opens with a claim and a colon, and then cites two or more paper
 
 - On the last try, a sentence without a citation that still reads as a finding is dropped, and the rest is kept (#1008).
 - A part that still fails is left out on its own, and the paper says so in its place. Only a failed conclusion or answer still costs all four.
+
+#### Figures and sources
+
+> In one run, the abstract gave "an 85.7% fault rate" as if it were a result. It was the share of faulty nodes the system withstood.
+
+- The abstract and the answers are sent back once for a figure that names a condition but not what was measured (#1009).
+- An answer is sent back once for a plural, such as "reports describe", that cites only one source.
 
 ### 🐛 Bug fixes
 
