@@ -215,6 +215,8 @@ public class ReviewClosingTests : IDisposable
         int conclusion = tex.IndexOf(@"\section{Conclusion}", StringComparison.Ordinal);
         int conclusionText = tex.IndexOf("Together, the themes suggest that safe agent loops need both recovery and oversight", StringComparison.Ordinal);
         Assert.True(conclusion >= 0 && conclusion < conclusionText);
+        // Issue #987: the certainty of the answers follows the prose as its own sentence, written in code from the rating.
+        Assert.Matches(@"\.\s+The evidence for (?:each answer|the answer to the first question) is of (?:high|moderate|low|very low) certainty", tex[conclusionText..]);
         Assert.DoesNotContain(@"\textbf{RQ1. How do agent loops recover from faults?}", tex);
         Assert.DoesNotContain("Supervisor checks let agent loops recover from faults", tex[conclusion..]);
     }
