@@ -51,11 +51,11 @@ public class CitationLoadTests
         var evidence = ThemeShapeTests.Evidence(3);
         var model = new FakeChatService()
             .Returns("""{"heading":"Logs","text":"Agents log every tool call [1, 2, 3, 4]."}""")
-            .Returns("""{"heading":"Logs","text":"Agents log every tool call [1, 2], and replay them [3]."}""");
+            .Returns("""{"heading":"Logs","text":"Agents log every tool call [1, 2]. They replay the calls to find faults [3]."}""");
 
         var (section, coverage) = await ReviewWriter.WriteThemeAsync(model, WritingProfile.Systematic, "Map logging", evidence, evidence.Themes[0], 1, referenceCount: 4);
 
-        Assert.Equal("Agents log every tool call [1, 2], and replay them [3].", section!.Text);
+        Assert.Equal("Agents log every tool call [1, 2]. They replay the calls to find faults [3].", section!.Text);
         Assert.Contains("cites 4 references", model.Prompts[1]);
         Assert.Contains(coverage.WritingNotes!, n => n.StartsWith("The subsection was sent back for citing too many references in one sentence"));
     }

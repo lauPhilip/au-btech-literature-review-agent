@@ -52,6 +52,22 @@ public static partial class ReviewWriter
                $"Group the {profile.Sources} that report the same thing into one claim, compare and contrast them, and leave out a {profile.Source} that adds nothing new.";
     }
 
+    /// <summary>A theme of this many sources or more is sent back when it is one sentence; a two-source theme may be one comparison.</summary>
+    public const int OneSentenceThemeFrom = 3;
+
+    /// <summary>
+    /// Why a theme of <see cref="OneSentenceThemeFrom"/> or more sources came back as one sentence, or null (issue #1010). In run f1029d7e the theme
+    /// "Human-in-the-Loop Oversight" (3 studies) was a single sentence, a claim and a colon and then one clause per study,
+    /// with no reading of its own, while the other themes had two paragraphs each. Public for unit tests.
+    /// </summary>
+    public static string? OneSentenceThemeProblem(string? text, int themeSources, WritingProfile profile)
+    {
+        if (themeSources < OneSentenceThemeFrom || CitationSupportChecker.SplitSentences(text ?? "").Count(s => !string.IsNullOrWhiteSpace(s)) != 1) return null;
+        return $"the subsection is one sentence for {themeSources} {profile.Sources}, so it has no reading of its own. " +
+               $"Write it as the other themes are written: state the theme's claim, give what the {profile.Sources} report in their own cited sentences, grouping those that report the same thing, " +
+               $"and end on what they show together or where they differ. Cite a {profile.Source} only for what it says about this theme.";
+    }
+
     /// <summary>
     /// The sentences of later subsections that say again what an earlier subsection says (the same source cited, and most
     /// of the words the same, <see cref="SaysAgain"/>, the same result figure with its unit, such as "34 %", issue #674, or
