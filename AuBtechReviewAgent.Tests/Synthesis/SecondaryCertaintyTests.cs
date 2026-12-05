@@ -31,4 +31,30 @@ public class SecondaryCertaintyTests
         var a = EvidenceCertainty.Assess(Q(new[] { 1 }), new[] { new CertaintySource(1, true, false, false, null) }, CertaintyRule.Default, CertaintyWords.Systematic);
         Assert.Empty(a.Secondary);
     }
+
+    [Fact]
+    public void TheSystematicReviewMarksAReviewByItsTitleAndTheTableNamesIt()
+    {
+        var extractions = new List<StudyExtraction>
+        {
+            new() { ReferenceNumber = 1, Title = "Testing agents on a test bench", StudyType = "experiment", AppraisalCategory = "quantitative_nonrandomized", EvidenceBasis = "full text" },
+            new() { ReferenceNumber = 3, Title = "Agentic testing: a systematic review", StudyType = "systematic review", AppraisalCategory = "not_empirical", EvidenceBasis = "full text" },
+        };
+        var sources = SystematicCertainty.Sources(null, extractions);
+        Assert.False(sources.Single(s => s.Reference == 1).Secondary);
+        Assert.True(sources.Single(s => s.Reference == 3).Secondary);
+
+        var report = new PrismaReport { ResearchAnswers = { new ResearchAnswer { Number = 1, Question = "How are agents tested?", Answer = "Pipelines gain coverage [1, 3]." } } };
+        var file = SystematicCertainty.Assess(report, null, extractions)!;
+        Assert.Equal(new[] { 3 }, file.Answers[0].Secondary);
+        Assert.Equal("secondary study:", CertaintyLatex.SecondaryLabel(file.Answers[0]));
+        Assert.Contains(@"2 (\cite{ref1,ref3}) \newline secondary study: \cite{ref3}", CertaintyLatex.Table(file));
+    }
+
+    [Fact]
+    public void TheLabelCountsTheReviewsAndIsNullWithoutThem()
+    {
+        Assert.Null(CertaintyLatex.SecondaryLabel(new CertaintyAssessment()));
+        Assert.Equal("secondary studies:", CertaintyLatex.SecondaryLabel(new CertaintyAssessment { Secondary = { 2, 3 } }));
+    }
 }
