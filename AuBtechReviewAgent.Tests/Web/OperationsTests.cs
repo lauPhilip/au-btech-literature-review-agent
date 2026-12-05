@@ -148,4 +148,17 @@ public class OperationsTests
         Assert.Null(SiteHealth.Create(checks, "1.0.0", DateTime.UtcNow, 0, 0).Commit);
         Assert.Equal("degraded", SiteHealth.Create(new[] { new SiteHealth.Check("model", "degraded", "slow") }, "1.0.0", DateTime.UtcNow, 0, 0).Status);
     }
+
+    [Fact]
+    public void HealthGivesTheProcessMemoryWithoutChangingTheStatus()
+    {
+        var memory = SiteHealth.Memory();
+        Assert.True(memory.WorkingSetMb > 0);
+        var report = SiteHealth.Create(new[] { new SiteHealth.Check("storage", "ok", "fine") }, "1.0.0", DateTime.UtcNow, 0, 0,
+            new SiteHealth.ProcessMemory(1450, 610, 1500));
+
+        Assert.Equal("ok", report.Status); // issue #980: a trace for a stop on the memory limit, not a health rule
+        string json = System.Text.Json.JsonSerializer.Serialize(report, System.Text.Json.JsonSerializerOptions.Web);
+        Assert.Contains("\"memory\":{\"workingSetMb\":1450,\"gcHeapMb\":610,\"peakWorkingSetMb\":1500}", json);
+    }
 }
