@@ -95,9 +95,12 @@ public partial class PrismaReviewEngine
     {
         var state = LoadState(runId);
         if (state == null || IsFinishedStage(state.Stats.ProcessingStage) || state.Stats.ProcessingStage == "Idle") return false;
+        // Issue #981: the ledger may be behind; the step saved on its own says where the run really was.
+        RunStepFile.ApplyTo(GetWorkspaceFolderPath(runId), state.Stats);
+        string? step = state.Stats.ProcessingStage == StageQueued ? null : RunStepFile.StepTitle(state.Stats, state.Stats.ProcessingStage);
         state.Stats.ProcessingStage = StageInterrupted;
         state.Stats.QueuePosition = 0;
-        state.FailureMessage = message;
+        state.FailureMessage = step == null ? message : $"{message} It stopped at the {step} step.";
         state.CompletedUtc = DateTime.UtcNow;
         try
         {
