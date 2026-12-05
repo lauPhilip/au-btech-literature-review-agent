@@ -20,7 +20,7 @@ Built at the Department of Business Development and Technology (BTECH), Aarhus U
 
 ## What it does
 
-You type a research question and your inclusion and exclusion criteria. TraceableAI writes the review protocol before it searches anything, searches open scholarly databases, screens every record twice, reads the open-access full texts, extracts and appraises each study, groups the findings into themes, and writes a PRISMA 2020 report. Then it checks its own citations.
+You type a research question and the rules for which studies count. TraceableAI writes the review protocol before it searches anything. It then searches open scholarly databases, screens every record twice, reads the open-access full texts, extracts and appraises each study, groups the findings into themes, and writes a PRISMA 2020 report. Last, it checks its own citations.
 
 ```mermaid
 flowchart LR
@@ -34,9 +34,9 @@ flowchart LR
     C --> R[PRISMA report<br/>+ verifiable archive]
 ```
 
-You can also ask for an artifact built from the findings: a concept map, a flowchart, a comparison table or a list of recommendations. It is drawn from what the review found, and what it cites is checked like the text.
+In the report, every citation number can be clicked. It shows what the check found (supported, partly supported or not supported), the quote from the paper, and where in the paper it is. A sentence that claims more than its paper is rewritten to fit the quote and checked again. A citation the paper does not back at all is removed. Every change is on file, and what is still only partly supported stays orange, so you know where to look. You can also ask for an artifact built from the findings, such as a concept map, a flowchart, a comparison table or a list of recommendations; its citations are checked like the text.
 
-In the finished report, every citation number is clickable. Click it and you see what the check found: supported, partly supported or not supported, the quote from the paper, and where in the paper it is. Green means the paper says it. A sentence that claims more than its paper is rewritten to fit the quote and checked again, and a citation the paper does not back at all is removed, with its claim when nothing else supports it. Every change is on file. What is still only partly supported stays orange on purpose, so you know exactly where to look.
+TraceableAI is a co-pilot for a human reviewer, not a replacement. Its checks make errors findable, not impossible. **[Start here](docs/wiki/00-start-here.md)** explains, for every kind of reader, what a run produces, what you can trust in a paper it wrote, and what you should still check. The setup page is precise about [what the checks do and do not catch](docs/wiki/08-setup-and-configuration.md#what-the-checks-do-and-do-not-catch).
 
 ## See it in action
 
@@ -48,30 +48,19 @@ Each clip is six seconds long, recorded from the app's own sample pages by the [
 | ![A running review: its seven steps with the one in progress, and then the finished run with its results.](docs/img/demo/running.gif)<br>**A review running** | ![The report: a citation is opened to show its verdict and the quote from the paper, then the next flagged citation.](docs/img/demo/report.gif)<br>**The report** |
 | ![Metrics: one bar of citation verdicts per review, then the tables of shares and counts per run.](docs/img/demo/metrics.gif)<br>**Metrics** | ![The glossary is searched for "kappa", and then the site switches to its dark theme.](docs/img/demo/glossary-and-dark.gif)<br>**Glossary and dark theme** |
 
-## Why you can trust it more than a chatbot
-
-| | |
-|---|---|
-| **Citations are checked, not trusted** | Each claim is compared with the cited paper, and a verdict only counts when its supporting quote is found word for word in the paper. Weak citations get a second check and are rewritten from the evidence. |
-| **Nothing is written from thin air** | The synthesis is built from findings whose quotes were verified in the papers, and every included study has a place in the evidence map. |
-| **Two of everything** | Every record is screened by two independent prompts, and themes are assigned twice; the agreement is reported as Cohen's kappa, like with human reviewers. |
-| **The methods are facts, not prose** | The methods section is generated from what the run actually did, so it never describes a database that was not searched or a step that did not happen. |
-| **Everything is on file** | The protocol, the raw database responses, every screening decision with its reasoning, every model call and the citation audit are saved, fingerprinted with SHA-256, and downloadable as one archive with a ready-to-compile LaTeX manuscript and BibTeX/RIS files. |
-| **Quality you can measure** | A metrics page tracks citation quality, coverage and cost across runs, so you can see whether a change actually helped. |
-
-TraceableAI is a co-pilot for a human reviewer, not a replacement. Its checks make errors findable; they do not make them impossible. The [developer wiki](docs/wiki/08-setup-and-configuration.md#what-the-checks-do-and-do-not-catch) is precise about what the checks catch and what they miss.
-
 ## How it compares
 
 ![TraceableAI and other literature-review tools placed by autonomy (how much of the review the tool does by itself) and traceability (audit trail, citations checked against the paper, PRISMA flow). TraceableAI is alone in the high-autonomy, high-traceability corner.](docs/img/tools-2x2.svg)
 
-Tools that keep a careful record, such as ASReview and Rayyan, leave the screening to you. Tools that do the work for you, such as the deep-research assistants, give you an answer you cannot easily check. TraceableAI aims for the corner where it does the work and keeps the receipts.
+Tools that keep a careful record, such as ASReview and Rayyan, leave the screening to you. Deep-research assistants do the work for you, but give an answer you cannot easily check. TraceableAI aims to do the work and keep the receipts.
 
 *The positions are the authors' qualitative assessment of each tool's documented features as of October 2026, not a measured benchmark. Tools change quickly; corrections are welcome as an issue.*
 
 ## Try it
 
-You need the [.NET 10 SDK](https://dotnet.microsoft.com/en-us/download/dotnet/10.0) and a [Mistral](https://mistral.ai/) API key, or a local model through Ollama.
+The quickest way is the live site, [au-btech-literature-review-agent.dk](https://au-btech-literature-review-agent.dk). Press **Start a review**, write your question, set the criteria (or press **Try an example**), and press **Start review**. A review of a few dozen papers takes a few minutes. [Start here](docs/wiki/00-start-here.md#running-a-review-on-the-site) walks through the steps.
+
+To run it on your own machine, you need the [.NET 10 SDK](https://dotnet.microsoft.com/en-us/download/dotnet/10.0) and a [Mistral](https://mistral.ai/) API key, or a local model through Ollama.
 
 ```
 git clone https://github.com/lauPhilip/au-btech-literature-review-agent.git
@@ -81,17 +70,32 @@ dotnet user-secrets set "OpenSources:ContactEmail" "you@example.org"
 dotnet watch
 ```
 
-Open the address shown in the terminal and press **Start a review**, or **New review** in the top bar. Write what the review should find out and your search words in the one box, set the years, databases and criteria in the panel beside it (or press **Try an example**), and press **Start review**. The page then shows the seven steps, from the protocol to the citation check, as they run; you can close it and come back, and **Cancel review** stops it if you change your mind. A review of a few dozen papers takes a few minutes. When it is done, **Open the report** shows it as one long page, with each citation coloured by what the check found. The switch in the top bar turns on the dark theme. Running with a local model, Docker and every setting are described in [Setup and configuration](docs/wiki/08-setup-and-configuration.md).
+Open the address shown in the terminal. A local model, Docker and every setting are described in [Setup and configuration](docs/wiki/08-setup-and-configuration.md). To build and test while you change the code:
+
+```bash
+dotnet build
+dotnet test                                   # all tests are offline and use a scripted fake model
+```
 
 ## Learn more
 
-The [developer wiki](docs/wiki/README.md), also on the site at [/docs](https://au-btech-literature-review-agent.dk/docs), explains how everything works, with diagrams: the [review pipeline](docs/wiki/02-review-pipeline.md), [search and screening](docs/wiki/03-search-and-screening.md), [thematic synthesis and the citation checks](docs/wiki/04-evidence-and-report.md), the [ledger and the archive](docs/wiki/05-ledger-and-archive.md), [the web app and deployment](docs/wiki/06-web-app-and-operations.md), and [how to extend and test it](docs/wiki/07-extending-and-testing.md).
+The [wiki](docs/wiki/README.md), also on the site at [/docs](https://au-btech-literature-review-agent.dk/docs), explains how everything works, with diagrams.
 
-Other tools can start a review and read its report through [the API or the MCP server](docs/wiki/09-api-and-mcp.md), with their own Mistral key. Its OpenAPI description is served at `/openapi/v1.json` wherever the API is switched on, and the site's own page at `/docs/api` shows how to use both, step by step.
+| If you want to know about | Read |
+|---|---|
+| The steps of a review | [The review pipeline](docs/wiki/02-review-pipeline.md) |
+| How studies are found and chosen | [Search and screening](docs/wiki/03-search-and-screening.md) |
+| How the report is written and its citations checked | [Evidence and report](docs/wiki/04-evidence-and-report.md) |
+| What is saved and downloadable | [The ledger and the archive](docs/wiki/05-ledger-and-archive.md) |
+| Running the site | [The web app and deployment](docs/wiki/06-web-app-and-operations.md) |
+| Changing the code safely | [Extending and testing](docs/wiki/07-extending-and-testing.md) |
+| Using it from another tool | [The API and the MCP server](docs/wiki/09-api-and-mcp.md) |
+
+Other tools can start a review and read its report through the API or the MCP server, with their own Mistral key. The OpenAPI description is served at `/openapi/v1.json` wherever the API is switched on, and the site's page at `/docs/api` shows how to use both, step by step.
 
 ## Citing TraceableAI
 
-If you use TraceableAI in your research, please cite the OSSYM 2026 paper and the software version you used. GitHub's "Cite this repository" button gives both (from `CITATION.cff`).
+If you use TraceableAI in your research, please cite the OSSYM 2026 paper and the software version you used. GitHub's "Cite this repository" button gives both (from [`CITATION.cff`](CITATION.cff)).
 
 ```bibtex
 @inproceedings{lau2026traceableai,
