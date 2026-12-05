@@ -150,13 +150,6 @@ public static partial class DocumentRAGUtility
         return null;
     }
 
-    /// <summary>
-    /// Extracts the visible text page by page and splits it into 600-character chunks with 100 characters of overlap.
-    /// <paramref name="cancel"/> stops it between pages when the run is cancelled.
-    /// </summary>
-    public static List<DocumentChunk> ChunkPdf(string pdfPath, string sourceId, CancellationToken cancel = default) =>
-        ReadPdf(pdfPath, sourceId, cancel).Chunks;
-
     /// <summary>The chunks of the text a reader sees (<see cref="PdfVisibleText"/>), and the hidden runs taken out of it (#534).</summary>
     public static (List<DocumentChunk> Chunks, int HiddenParts, string Hidden) ReadPdf(string pdfPath, string sourceId, CancellationToken cancel = default)
     {
