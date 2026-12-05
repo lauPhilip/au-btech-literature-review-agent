@@ -3,10 +3,9 @@ using ModelContextProtocol.Server;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// The "/literature-review" workflow of wiki page 9 as an MCP prompt, so a client needs no local command file. The
-/// topic the user typed goes into the text as quoted data, never as part of the instructions.
-/// </summary>
+// The "/literature-review" workflow of wiki page 9 as an MCP prompt, so a client needs no local command file. The
+// topic the user typed goes into the text as quoted data, never as part of the instructions. The [Description]
+// attributes are what MCP clients show, not comments.
 [McpServerPromptType]
 public sealed class ReviewMcpPrompts
 {
