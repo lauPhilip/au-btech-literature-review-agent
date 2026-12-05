@@ -5,6 +5,9 @@
     <h3 class="font-display text-base font-semibold text-heading">Certainty of the Evidence</h3>
     <p class="text-ink">@Certainty.Method</p>
     <p class="text-ink">@AuBtechReviewAgent.EvidenceCertainty.Summary(Certainty.Answers, Certainty.Rule)</p>
+    @* The table is its own block: the heading leads the method text above it, and a sheet break may fall between the
+       text and the table, which then moves whole with its header row (the paged report's caption rule, #691). *@
+    <div class="space-y-2">
     <div class="border border-line bg-page overflow-x-auto print:overflow-visible" tabindex="0" role="region" aria-label="Scrolls sideways">
         <table class="w-full text-left border-collapse text-xs leading-relaxed table-fixed min-w-[700px] print:min-w-0">
             <thead>
@@ -55,6 +58,7 @@
                 }
             </tbody>
         </table>
+    </div>
     </div>
 </div>
 
