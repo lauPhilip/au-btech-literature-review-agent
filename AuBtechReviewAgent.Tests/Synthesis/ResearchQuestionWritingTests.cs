@@ -62,10 +62,15 @@ public class ResearchQuestionWritingTests : IDisposable
         // It is written after the closing sections, from the answers and the conclusion as given text (issue #446).
         Assert.Contains($"\nRQ1: {Answer}\nRQ2: {ReviewWriter.UnansweredText(WritingProfile.Systematic)}\n\nCONCLUSION (written and checked before this step; the abstract ends on the same reading, in its own words):\nSafe agent loops need recovery and oversight, while certification is still open.\n", front);
         var report = System.Text.Json.JsonSerializer.Deserialize<PrismaReport>(File.ReadAllText(Path.Join(_root, runId.ToString("N"), "prisma-report.json")))!;
-        Assert.Equal("The review set out to answer two research questions.", report.ObjectivesItem);
+        // Issue #987: the objectives say in code what the review aims to find, around the questions listed under them.
+        Assert.Equal("The objective set in the review's protocol was “Map agent loop safety”. To meet it, the review set out to find what the included studies report on " +
+                     "each of its two research questions, how far that evidence answers each one, and how certain that evidence is.", report.ObjectivesItem);
         // Only the systematic review's paper drops them from its objectives, because the list under them names them.
         var two = new[] { "Which mechanisms?", "How are they evaluated?" };
-        Assert.Equal("The review set out to answer two research questions.", ReviewWriter.ObjectivesFromQuestions(two, null, namesQuestions: false));
+        Assert.Equal("The review set out to find what the included studies report on each of its two research questions, how far that evidence answers each one, and how certain that evidence is.",
+            ReviewWriter.ObjectivesFromQuestions(two, null, namesQuestions: false));
+        Assert.Equal("The objective set in the review's protocol was “Map loop safety”. To meet it, the review set out to find what the included studies report on its research question, how far that evidence answers it, and how certain that evidence is.",
+            ReviewWriter.ObjectivesFromQuestions(new[] { "Which mechanisms?" }, null, namesQuestions: false, objective: " \"Map loop safety.\" "));
         Assert.Contains("(RQ1) Which mechanisms?", ReviewWriter.ObjectivesFromQuestions(two));
 
         // The discussion call answers RQ1 first (issue #446); RQ2, which no code bears on, is answered in code.
