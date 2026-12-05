@@ -71,6 +71,8 @@ public partial class RunMetrics
     /// <summary>Of <see cref="UncertainDecisions"/>, those the reviewer never looked at (multivocal runs, #473); null, and left out, otherwise.</summary>
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public int? FlaggedNotLookedAt { get; set; }
+    public int? ScreenedTwice { get; set; }
+    public int? ScreeningAgreed { get; set; }
     public int FullTextRetrieved { get; set; }
     public double FullTextShare { get; set; }
 

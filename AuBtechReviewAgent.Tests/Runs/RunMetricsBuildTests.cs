@@ -178,4 +178,19 @@ public class RunMetricsBuildTests
         Assert.False(m.IsMultivocal);
         Assert.True(new RunMetrics { Settings = new() { ["Module"] = "multivocal" } }.IsMultivocal);
     }
+
+    [Fact]
+    public void TheScreeningAgreementIsKeptOnlyWhenEveryRecordWasScreenedTwice()
+    {
+        var state = State();
+        state.Stats.DualScreened = 8;
+        state.Stats.ScreeningDisagreements = 1;
+        var m = Build(state, Report());
+        Assert.Equal((8, 7), (m.ScreenedTwice!.Value, m.ScreeningAgreed!.Value));
+
+        var single = Build(State(), Report());
+        Assert.Null(single.ScreenedTwice);
+        Assert.Null(single.ScreeningAgreed);
+        Assert.Null(System.Text.Json.JsonSerializer.Deserialize<RunMetrics>("""{"RunId":"old"}""")!.ScreeningAgreed);
+    }
 }
