@@ -28,7 +28,7 @@ Versions 0.9.1 and 0.9.0 are in [docs/changelog-0.9.md](docs/changelog-0.9.md), 
 
 ### 🌟 Patch highlights
 
-Screening asks whether a record is about the thing the topic and the questions share, not about each question's focus. A paper on that thing that misses a question's focus now fails the criteria, not the subject check. A concept map no longer has sentences in its boxes, and every box must cite a study. A map where most boxes have no link is shown as a list of its concepts, and the methods say why. The abstract gives measured results as found, the conclusion ends on one sentence on how certain the evidence is, and the introduction says why the review was needed. A run whose model key is refused or expired now stops as failed, and the start form checks a typed key first. A new run can screen records, word its abstract, introduction and conclusion, and draw its concept map differently from 0.9.2.
+Screening asks whether a record is about the thing the topic and the questions share, not about each question's focus. A paper on that thing that misses a question's focus now fails the criteria, not the subject check. A concept map no longer has sentences in its boxes, and every box must cite a study. A map where most boxes have no link is shown as a list of its concepts, and the methods say why. The abstract gives measured results as found, the conclusion ends on one sentence on how certain the evidence is, and the introduction says why the review was needed. A run whose model key is refused or expired now stops as failed, and the start form checks a typed key first. A theme now gives a review's findings as what the review found, and the certainty table marks the reviews. A new run can screen records, word its abstract, introduction, themes and conclusion, and draw its concept map differently from 0.9.2.
 
 ### 🔬 Systematic review
 
@@ -70,6 +70,13 @@ Screening asks whether a record is about the thing the topic and the questions s
 - **Run with a refused or expired key**: complete, with an empty report ⇒ stopped as failed, with the date the key expired (#983)
 - A run where every model call failed also stops as failed, and is left off the Metrics page.
 - The start form asks Mistral about a typed key before the run starts, as the API did.
+
+#### Reviews among the studies
+
+> In a live run, a theme gave a review's pooled figures as if one study had measured them, and the certainty table did not mark the review.
+
+- A theme sentence that cites only a review, and does not say so, is sent back once. If it stays, a note goes on file (#988).
+- The certainty table marks the reviews behind each answer under "secondary study".
 
 ### 🐛 Bug fixes
 
