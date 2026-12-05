@@ -41,3 +41,19 @@ public sealed class MistralKeyCheck(IHttpClientFactory clients, TimeSpan? timeou
         }
     }
 }
+
+/// <summary>
+/// The same check on the start form (issue #983): runs af89469e and cdcc827d were started from the form with an expired
+/// key, because only the API asked Mistral first. Only a key the reviewer typed is checked, and only against Mistral.
+/// </summary>
+public static class FormKeyCheck
+{
+    public const string Refused = "Mistral refused your key: it may have expired or been revoked. Check it in your Mistral account. No review was started, and none of your runs was used.";
+
+    /// <summary><see cref="Refused"/> when Mistral refuses the reviewer's own key, otherwise null (no own key, a local model, or no answer from Mistral).</summary>
+    public static async Task<string?> RefusalAsync(IMistralKeyCheck check, LlmOptions llm, UserApiKeys? keys, CancellationToken cancellationToken = default)
+    {
+        if (keys?.MistralApiKey is not { Length: > 0 } key || llm.IsOpenAICompatible) return null;
+        return await check.IsRefusedAsync(LlmFactory.MistralEndpoint(llm), key, cancellationToken) ? Refused : null;
+    }
+}

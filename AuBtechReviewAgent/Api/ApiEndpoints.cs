@@ -47,9 +47,16 @@ public static class ApiEndpoints
     {
         // Limits:HmacSecret when set, so every instance names a key's or an address's counter alike (Web/LimitSecret.cs).
         services.TryAddSingleton(sp => new ApiKeyFingerprint(LimitSecret.FromConfiguration(sp.GetRequiredService<IConfiguration>())));
+        AddMistralKeyCheck(services);
+        services.TryAddSingleton<ReviewApi>();
+        return services;
+    }
+
+    /// <summary>The key check alone: the start form uses it with the API switched off too (issue #983).</summary>
+    public static IServiceCollection AddMistralKeyCheck(this IServiceCollection services)
+    {
         services.AddHttpClient(nameof(MistralKeyCheck));
         services.TryAddSingleton<IMistralKeyCheck, MistralKeyCheck>();
-        services.TryAddSingleton<ReviewApi>();
         return services;
     }
 
