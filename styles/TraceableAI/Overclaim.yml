@@ -1,0 +1,16 @@
+# Words that state more certainty than a review of studies can give. The list comes from issue #1017; no C# validator
+# holds it yet, so these findings show what a future check would catch.
+extends: existence
+message: "'%s' overclaims; say what the studies report and how many of them."
+level: warning
+ignorecase: true
+tokens:
+  - dominated
+  - dominates
+  - clearly shows?
+  - clearly demonstrates?
+  - undoubtedly
+  - unquestionably
+  - conclusively
+  - definitively
+  - without (?:a )?doubt
