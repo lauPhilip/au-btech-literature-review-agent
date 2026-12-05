@@ -23,6 +23,22 @@ Versions 0.9.2, 0.9.1 and 0.9.0 are in [docs/changelog-0.9.md](docs/changelog-0.
 
 ## [Unreleased]
 
+> **Dev note:** One fix to the citation check, found in a live run. A sentence can join two papers under one claim, and only the first paper was held to that claim. Now each one is.
+> — The TraceableAI team
+
+### 🌟 Patch highlights
+
+When a sentence opens with a claim and a colon, and then cites two or more papers, the citation check now asks each paper whether it backs its part as a case of that claim. Before, only the first paper was asked. A new run can mark more of such citations as not supported, and then repair them as before.
+
+### 🔬 Systematic review
+
+#### Citation check
+
+> In one run, a figure from a paper on hardware testing was cited under a claim about human oversight. The figure was right, so the check passed it.
+
+- **Check prompt**: citation-check-v1 ⇒ citation-check-v2
+- A claim before a colon is put in front of each later paper's part, and that paper must back its part as a case of the claim (#984).
+
 ## [0.9.3] - 2026-12-05
 
 > **Dev note:** Fixes from the first live runs of 0.9.2. Screening now knows what a review is about, the paper's first and last pages say what was found plainly, and a run with a dead key stops instead of pretending to finish.
