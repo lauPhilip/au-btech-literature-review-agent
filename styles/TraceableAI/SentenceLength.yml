@@ -1,0 +1,8 @@
+# Mirrors PlainEnglish.MaxSentenceWords in AuBtechReviewAgent/Synthesis/PlainEnglish.cs: a sentence over 30 words is a
+# fault the language edit must split. Vale counts words its own way, so its counts can differ slightly.
+extends: occurrence
+message: "This sentence has more than 30 words; split it."
+level: warning
+scope: sentence
+max: 30
+token: '\b(\w+)\b'
