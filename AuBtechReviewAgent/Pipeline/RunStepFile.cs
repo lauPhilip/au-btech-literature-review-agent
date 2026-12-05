@@ -14,16 +14,19 @@ public static class RunStepFile
 {
     public const string FileName = "progress-step.json";
 
-    private sealed record Saved(string Step, double Fraction, string Detail, DateTime SavedUtc);
+    private sealed record Saved(string Step, double Fraction, string Detail, DateTime SavedUtc, MemoryReading? Memory = null);
 
-    /// <summary>Saves the step, how far it is and its detail; a folder that does not exist, or a write that fails, is skipped.</summary>
-    public static void Save(string folder, ReviewStats stats)
+    /// <summary>
+    /// Saves the step, how far it is, its detail and the server's memory when the step began (issue #980); a folder that
+    /// does not exist, or a write that fails, is skipped.
+    /// </summary>
+    public static void Save(string folder, ReviewStats stats, MemoryReading? memory = null)
     {
         try
         {
             if (!Directory.Exists(folder)) return;
             Saved saved;
-            lock (stats) saved = new Saved(stats.ProgressStep, stats.ProgressFraction, stats.ProgressDetail, DateTime.UtcNow);
+            lock (stats) saved = new Saved(stats.ProgressStep, stats.ProgressFraction, stats.ProgressDetail, DateTime.UtcNow, memory);
             string path = Path.Join(folder, FileName), temporary = path + ".tmp";
             File.WriteAllText(temporary, JsonSerializer.Serialize(saved));
             File.Move(temporary, path, overwrite: true);
@@ -58,6 +61,20 @@ public static class RunStepFile
         stats.ProgressFraction = Math.Clamp(saved.Fraction, 0, 1);
         stats.ProgressDetail = saved.Detail;
         return true;
+    }
+
+    /// <summary>The memory reading saved with the step, or null when there is none or the file cannot be read (issue #980).</summary>
+    public static MemoryReading? LastMemory(string folder)
+    {
+        try
+        {
+            string path = Path.Join(folder, FileName);
+            return File.Exists(path) ? JsonSerializer.Deserialize<Saved>(File.ReadAllText(path))?.Memory : null;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
+        {
+            return null;
+        }
     }
 
     /// <summary>The name of the step a stopped run was on, as the run page shows it ("Writing"), or null when no step of the plan had started.</summary>

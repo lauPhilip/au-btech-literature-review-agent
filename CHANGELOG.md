@@ -85,6 +85,15 @@ Screening asks whether a record is about the thing the topic and the questions s
 - A finding writes out an acronym the paper defines, with the paper's own words: "hardware-in-the-loop (HIL)" (#984).
 - The theme prompt reads an acronym in the cited study's own field.
 
+### 🌐 Site
+
+#### Server stops
+
+> Two runs died with the server in the same step, and nothing on file said whether memory was the cause.
+
+- A run notes the server's memory as each step begins, in its ledger and in a small file a crash cannot lose (#980).
+- /health gives the server's memory now. It does not change the status.
+
 ### 🐛 Bug fixes
 
 - Fixed a bug where removing a concept-map box moved the next boxes onto the wrong link checks.

@@ -26,22 +26,35 @@ public static class SiteHealth
     /// ActiveRuns counts every running review of every kind; the deploy waits until it is 0 (deploy/site_health.py).
     /// </summary>
     public sealed record Report(string Status, string Version, string? Commit, DateTime CheckedUtc, int ActiveRuns,
-        RunCounts Runs, IReadOnlyList<Check> Checks);
+        RunCounts Runs, IReadOnlyList<Check> Checks, ProcessMemory? Memory = null);
+
+    /// <summary>
+    /// The server process's memory now, in MB (issue #980): its working set, the managed heap and the largest working set
+    /// since it started. It does not change the status; it is there so a stop on the memory limit can be read afterwards.
+    /// </summary>
+    public sealed record ProcessMemory(long WorkingSetMb, long GcHeapMb, long PeakWorkingSetMb);
+
+    /// <summary>The memory of the server process now, from <see cref="MemoryReading.Now"/>.</summary>
+    public static ProcessMemory Memory()
+    {
+        var now = MemoryReading.Now("");
+        return new ProcessMemory(now.WorkingSetMb, now.GcHeapMb, now.PeakWorkingSetMb);
+    }
 
     public static Report Build(PrismaReviewEngine engine, bool modelKeyConfigured, DateTime utcNow, int multivocalRuns)
     {
         var checks = new List<Check> { Disk(engine.WorkspaceRoot), Model(engine.Llm, modelKeyConfigured) };
         checks.AddRange(Sources());
-        return Create(checks, ToolVersion.Current, utcNow, engine.Coordinator.ActiveRunIds.Count, multivocalRuns);
+        return Create(checks, ToolVersion.Current, utcNow, engine.Coordinator.ActiveRunIds.Count, multivocalRuns, Memory());
     }
 
-    /// <summary>The report from its checks, the app's version and the runs going on.</summary>
-    public static Report Create(IReadOnlyList<Check> checks, string appVersion, DateTime utcNow, int systematicRuns, int multivocalRuns)
+    /// <summary>The report from its checks, the app's version, the runs going on and the process's memory.</summary>
+    public static Report Create(IReadOnlyList<Check> checks, string appVersion, DateTime utcNow, int systematicRuns, int multivocalRuns, ProcessMemory? memory = null)
     {
         string status = checks.Any(c => c.Status == "unhealthy") ? "unhealthy"
             : checks.Any(c => c.Status == "degraded") ? "degraded" : "ok";
         return new Report(status, ToolVersion.Number(appVersion), ToolVersion.Commit(appVersion), utcNow,
-            systematicRuns + multivocalRuns, new RunCounts(systematicRuns, multivocalRuns), checks);
+            systematicRuns + multivocalRuns, new RunCounts(systematicRuns, multivocalRuns), checks, memory);
     }
 
     /// <summary>The run folder can be written to, and the drive has room for more runs.</summary>
