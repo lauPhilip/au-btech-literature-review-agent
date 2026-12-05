@@ -1,0 +1,9 @@
+# Mirrors HedgedAbsence in AuBtechReviewAgent/Synthesis/ReviewWriter.Claims.cs (issue #726): "no evaluated platform may
+# combine" reads as a ban. Vale's regular expressions have no look-ahead, so the C# exclusion of "that", "which",
+# "whether" and "if" inside the phrase is left out here.
+extends: existence
+message: "'%s' reads as a ban; if a source reports an absence, say it in the past tense."
+level: warning
+ignorecase: true
+raw:
+  - '\b(?:no|none\s+of\s+(?:the|these|those|its|their))\s+(?:[\w-]+\s+){0,4}?may\b'

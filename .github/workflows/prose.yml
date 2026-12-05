@@ -1,0 +1,80 @@
+# Checks the prose of the golden papers with Vale (issue #1017). The rules are in styles/TraceableAI/, named
+# in .vale.ini, and mirror word lists the C# validators already enforce, so the findings show what still gets through
+# them. Each golden main.tex, systematic and multivocal, is what a run writes (the golden tests keep it equal), and Vale reads LaTeX itself since
+# v3.29. The check does not block yet: the job may fail without failing the pull request, and Vale never exits with an
+# error. It becomes blocking once the golden files are clean. See docs/wiki/07-extending-and-testing.md.
+name: Prose
+
+on:
+  push:
+    branches: [ master ]
+    paths:
+      - '.vale.ini'
+      - 'styles/**'
+      - 'AuBtechReviewAgent.Tests/Report/Golden/*-main.tex'
+      - '.github/workflows/prose.yml'
+  pull_request:
+    branches: [ master ]
+    paths:
+      - '.vale.ini'
+      - 'styles/**'
+      - 'AuBtechReviewAgent.Tests/Report/Golden/*-main.tex'
+      - '.github/workflows/prose.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  vale:
+    name: Prose check (Vale, not blocking)
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # A pinned release, checked against its published SHA-256 (vale_3.30.0_checksums.txt), so a changed download
+      # cannot run here. Dependabot does not see this pin: raise the version and the hash together.
+      - name: Install Vale
+        env:
+          VALE_VERSION: 3.30.0
+          VALE_SHA256: 7405d6da97dc2484650a96fefad003f844ff968def2d7a816e6953f001ab4819
+        run: |
+          archive="vale_${VALE_VERSION}_Linux_64-bit.tar.gz"
+          curl -sSLf -o "$RUNNER_TEMP/$archive" "https://github.com/vale-cli/vale/releases/download/v${VALE_VERSION}/$archive"
+          echo "$VALE_SHA256  $RUNNER_TEMP/$archive" | sha256sum --check
+          tar -xzf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP" vale
+          "$RUNNER_TEMP/vale" --version
+
+      # Every rule must still find its fault in styles/examples.tex, so a rule that stops matching is noticed.
+      - name: Check that every rule still matches
+        run: |
+          "$RUNNER_TEMP/vale" --no-exit --output=line styles/examples.tex | cut -d: -f4 | sort -u > found.txt
+          missing=0
+          for rule in styles/TraceableAI/*.yml; do
+            name="TraceableAI.$(basename "$rule" .yml)"
+            if ! grep -qx "$name" found.txt; then echo "::error file=$rule::$name finds nothing in styles/examples.tex"; missing=1; fi
+          done
+          exit $missing
+
+      # Each finding becomes a warning on its line, and the summary counts them per rule.
+      - name: Check the golden papers
+        run: |
+          "$RUNNER_TEMP/vale" --no-exit --output=line AuBtechReviewAgent.Tests/Report/Golden/*-main.tex > vale.txt
+          while IFS=: read -r file line col rule message; do
+            echo "::warning file=$file,line=$line,col=$col,title=$rule::$message"
+          done < vale.txt
+          {
+            echo "### Vale findings on the golden papers"
+            echo
+            echo "| Paper | Rule | Findings |"
+            echo "|---|---|---|"
+            cut -d: -f1,4 vale.txt | sed 's#.*/##; s/:/ /' | sort | uniq -c | sort -k2,2 -k1,1rn | awk '{ print "| " $2 " | " $3 " | " $1 " |" }'
+            echo
+            echo "$(wc -l < vale.txt) findings in all. The check does not block the pull request yet."
+          } >> "$GITHUB_STEP_SUMMARY"

@@ -1,0 +1,9 @@
+# Mirrors BarePassiveEnd in AuBtechReviewAgent/Synthesis/ReviewWriter.ConclusionShape.cs: a sentence that ends on a
+# form of "be" and a reporting verb ("these mechanisms are suggested.") says nothing.
+extends: existence
+message: "The sentence ends on '%s'; say what is suggested, and end on that."
+level: warning
+ignorecase: true
+scope: sentence
+raw:
+  - '\b(?:is|are|was|were|be|been|being)\s+(?:\w+ly\s+)?(?:suggested|indicated|implied|proposed|recommended|highlighted|supported|shown|demonstrated|evidenced|noted)\W*$'

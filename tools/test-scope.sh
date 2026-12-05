@@ -117,7 +117,7 @@ while IFS= read -r path; do
       # The API's routes and models make up the OpenAPI description that the client packages are written against.
       if [ "$sub" = Api ] || [ "$sub" = Mcp ]; then folder Clients; fi
       say "$path" "$sub tests" ;;
-    .github/*|tools/a11y/*|tools/ReleaseCheck/*|tools/ScreeningEval/*|deploy/*|Dockerfile|.dockerignore|.gitignore)
+    .github/*|tools/a11y/*|tools/ReleaseCheck/*|tools/ScreeningEval/*|deploy/*|Dockerfile|.dockerignore|.gitignore|styles/*|.vale.ini)
       code=1; say "$path" "no test of its own (its CI job or the build checks it)" ;;
     *)
       full="$path is not in the map"; say "$path" "whole suite (not in the map)" ;;
