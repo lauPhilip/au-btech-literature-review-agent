@@ -23,12 +23,12 @@ Versions 0.9.2, 0.9.1 and 0.9.0 are in [docs/changelog-0.9.md](docs/changelog-0.
 
 ## [Unreleased]
 
-> **Dev note:** Four fixes, all found in live runs. A sentence can join two papers under one claim, and only the first paper was held to that claim. Now each one is. And one bad sentence no longer costs a paper its whole ending.
+> **Dev note:** Five fixes, all found in live runs. A sentence can join two papers under one claim, and only the first paper was held to that claim. Now each one is. And one bad sentence no longer costs a paper its whole ending.
 > — The TraceableAI team
 
 ### 🌟 Patch highlights
 
-When a sentence opens with a claim and a colon, and then cites two or more papers, the citation check now asks each paper whether it backs its part as a case of that claim. Before, only the first paper was asked. A new run can mark more of such citations as not supported, and then repair them as before. When the parts after the discussion fail their checks on the last try, a sentence without a citation that reads as a finding is now dropped, and a part that still fails is left out on its own. The paper keeps its conclusion and the parts that passed. The abstract and the answers now keep what a figure measures, and one source is no longer called several.
+When a sentence opens with a claim and a colon, and then cites two or more papers, the citation check now asks each paper whether it backs its part as a case of that claim. Before, only the first paper was asked. A new run can mark more of such citations as not supported, and then repair them as before. When the parts after the discussion fail their checks on the last try, a sentence without a citation that reads as a finding is now dropped, and a part that still fails is left out on its own. The paper keeps its conclusion and the parts that passed. The abstract and the answers now keep what a figure measures, and one source is no longer called several. A study the coding calls off topic is now coded once more with the research questions in view. If it is still left out, the paper says it was included at screening but bears on no question.
 
 ### 🔬 Systematic review
 
@@ -58,6 +58,13 @@ When a sentence opens with a claim and a colon, and then cites two or more paper
 > In one run, a theme on three studies was a single sentence, with nothing to say what the studies show together.
 
 - A theme of three or more studies written as one sentence is sent back once, to say what the studies show together (#1010).
+
+#### Coding
+
+> In one run, a study passed screening and was then coded as off topic. Its benchmark answered a question on how agents are evaluated.
+
+- A study the coding leaves out is coded once more with the research questions in view (#1011).
+- A study left out again is listed as included at screening but bearing on no question, and the synthesis overview says so.
 
 ### 🐛 Bug fixes
 
