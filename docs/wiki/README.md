@@ -22,6 +22,7 @@ The wiki describes the design as it is in the repository. When you change how so
 | [12. Thematic synthesis and the answers](12-thematic-synthesis.md) | How findings become codes and themes, how each theme, the discussion and the closing sections are written and checked, and how every research question gets an answer |
 | [13. Accessibility](13-accessibility.md) | What the app does for WCAG 2.2 level AA, and the CI job that checks it with axe-core and screenshots |
 | [14. Pages for readers](14-reader-pages.md) | How the guides, the definition of a traceable review, the citation numbers, the comparison pages and the gallery's topic pages are written in code, how the numbers are counted from the metrics store, and the tests that keep their links and plain English |
+| [15. main.tex, LaTeX and the self-check](15-paper-and-latex.md) | How main.tex keeps even margins, how the LaTeX pipeline builds and compiles it, and how the self-check reads a finished paper |
 
 ## The project in one paragraph
 
