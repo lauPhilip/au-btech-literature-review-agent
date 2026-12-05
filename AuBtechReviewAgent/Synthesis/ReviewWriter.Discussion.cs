@@ -74,7 +74,7 @@ public static partial class ReviewWriter
 
             REQUIREMENTS:
             1. Write about {{paragraphs}} paragraphs, separated by a blank line: {{profile.DiscussionParts}} {{EachPartOnceRule}}
-            2. Interpret, do not repeat the results. {{ReadingNotRetellingRule(profile)}} Ground every claim in the results above. {{VerifiedFigureRule(profile)}} {{EvidenceThenReadingRule(profile)}} {{ClaimPerCitationRule(profile)}} {{OwnCountRule}}{{designRule}}{{EarlierReviewsRule(evidence)}}{{ThinEvidenceRule(evidence, profile)}}
+            2. Interpret, do not repeat the results. {{ReadingNotRetellingRule(profile)}} Ground every claim in the results above. {{VerifiedFigureRule(profile)}} {{EvidenceThenReadingRule(profile)}} {{ClaimPerCitationRule(profile)}} {{OwnCountRule}}{{designRule}}{{EarlierReviewsRule(evidence)}}{{ThinEvidenceRule(evidence, profile)}} {{StockPhraseRule}}
             3. Do not invent numbers, statistics or {{profile.Sources}}.
             4. {{ReadingBasisRule(profile)}}{{AnswersRule(all, asked, profile)}}{{reviewsRule}}{{strengthRule}}
             {{ProseCleaner.PlainProseRule}}
