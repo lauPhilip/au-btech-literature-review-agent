@@ -21,7 +21,7 @@ public static partial class CitationSupportChecker
     public const string Unverifiable = "unverifiable";
 
     /// <summary>Part of the cache key of a check: raise it whenever the check prompt changes.</summary>
-    public const string CheckPromptVersion = "citation-check-v1";
+    public const string CheckPromptVersion = "citation-check-v2"; // v2: a lead-in frames each source (#984)
 
     /// <summary>A model answer kept in the cache, as received.</summary>
     public sealed class CachedAnswer { public string Text { get; set; } = ""; }
@@ -46,11 +46,31 @@ public static partial class CitationSupportChecker
         string clause = sentence[start..markers[index].Index];
         clause = Regex.Replace(clause, @"^[\s,;:.\u2014\u2013-]*(and|or|while|whereas|but|yet|with|from|to|as well as)?\s+", "", RegexOptions.IgnoreCase);
         clause = Plain(clause).Trim(' ', ',', ';', ':', '\u2014', '\u2013', '-');
+        // Issue #984: a lead-in before a colon frames every clause after it, so each later source is judged in that frame.
+        if (index > 0 && clause.Length > 0 && LeadIn(sentence, markers[0].Index) is { } frame) return $"{Plain(frame)}: {clause}";
         if (clause.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length < 4)
             clause = Plain(sentence[..markers[index].Index]).Trim(' ', ',', ';', ':');
         if (clause.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length < 4) clause = Plain(sentence);
         return clause;
     }
+
+    /// <summary>
+    /// The sentence's lead-in: the text before a colon or a spaced dash that comes before the first citation marker, four
+    /// words or more ("Human oversight is applied selectively: a gate ... [1], and HIL pipelines ... [2]"). Issue #984:
+    /// in run 63e454a5 such a lead-in joined two sources under one claim. Only the first source's clause held it, so the
+    /// check passed a coverage figure from a paper on hardware-in-the-loop testing under a claim about human oversight.
+    /// Null when the sentence has no such lead-in.
+    /// </summary>
+    public static string? LeadIn(string sentence, int firstMarker)
+    {
+        var match = LeadInEnd().Match(sentence[..Math.Clamp(firstMarker, 0, sentence.Length)]);
+        if (!match.Success) return null;
+        string frame = sentence[..match.Index].Trim();
+        return frame.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length >= 4 ? frame : null;
+    }
+
+    [GeneratedRegex(@":\s|\s[\u2014\u2013]\s")]
+    private static partial Regex LeadInEnd();
 
     /// <summary>Text after the last citation marker (three words or more): the review's own interpretation.</summary>
     public static string? UnattributedTail(string sentence)

@@ -103,7 +103,7 @@ public class CitationCheckDetailsTests : IDisposable
         var first = new FakeChatService().Returns($$"""{"results":[{"sentence":1,"verdict":"supported","excerpt":"E1","quote":"{{Quote}}","reason":"ok"}]}""");
 
         await CitationSupportChecker.CheckAsync(first, sentences, new[] { Paper(1) }, cache: store);
-        string key = ReviewCache.Key("citation-check-v1", "mistral-large-latest", first.Prompts.Single());
+        string key = ReviewCache.Key(CitationSupportChecker.CheckPromptVersion, "mistral-large-latest", first.Prompts.Single());
         Assert.True(store.Cache.TryGet<CitationSupportChecker.CachedAnswer>("citation-check", key, out var hit));
 
         var again = await CitationSupportChecker.CheckAsync(new FakeChatService().Throws(new InvalidOperationException()), sentences, new[] { Paper(1) }, cache: store);

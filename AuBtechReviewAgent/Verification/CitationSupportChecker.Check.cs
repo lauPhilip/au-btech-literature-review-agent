@@ -164,6 +164,7 @@ public static partial class CitationSupportChecker
                 - "not_supported": the excerpts address the topic but say something different, or contradict the claim.
                 - "not_in_excerpts": the excerpts do not mention the topic of the attributed claim at all.
                 - When several papers are cited together for one claim or a list, this paper supports it if it supports the claim in substance or the element of the list it evidently contributes.
+                - When the attributed part opens with the sentence's lead-in (the words before a colon), this paper must support its element as a case of that lead-in. A figure or a term the paper uses in another sense or another field does not: answer "not_supported" and say so in the reason.
                 - Judge only against the excerpts, not your own knowledge.
                 - For supported and partially_supported, copy a short verbatim quote (one sentence, max 40 words) from ONE excerpt and name that excerpt (e.g. "E2"). Copy it as one unbroken passage: do not shorten it with "..." and do not rephrase it.
                 Respond ONLY with a minified JSON object:
