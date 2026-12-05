@@ -93,6 +93,16 @@ public record UncodedStudy(int Reference, string Reason)
     /// <summary>True when the study was left out again on the second look with the research questions in view (issue #1011); null (and not written) otherwise.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public bool? SecondLook { get; init; }
+
+    /// <summary>
+    /// The reason as it reads after a colon inside a sentence ("not coded: included at screening, ..."): the first letter
+    /// lowercased, unless the first word is an acronym or a code such as "RQ2" or "LLMs", and no closing full stop.
+    /// </summary>
+    public string ReasonInSentence()
+    {
+        string r = Reason.Trim().TrimEnd('.');
+        return r.Length > 1 && char.IsUpper(r[0]) && char.IsLower(r[1]) ? char.ToLowerInvariant(r[0]) + r[1..] : r;
+    }
 }
 
 /// <summary>A research question no code bears on ("RQ2"), with the codebook's reason; it is answered in code.</summary>

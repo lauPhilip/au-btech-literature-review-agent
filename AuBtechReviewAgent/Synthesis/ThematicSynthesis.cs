@@ -82,7 +82,7 @@ public static partial class ThematicSynthesis
             uncoded.AddRange(u);
             if (reuse != null) { reuse.CodingAnswers++; if (reused) reuse.CodingAnswersReused++; }
         }
-        var (secondCodes, stillLeftOut) = await SecondLookAsync(chat, objective, papers, byRef, questions, criteria, cache, batchSize, uncoded);
+        var (secondCodes, stillLeftOut) = await SecondLookAsync(chat, objective, papers, byRef, questions, criteria, cache, batchSize, uncoded, reuse);
         codes.AddRange(secondCodes);
         uncoded = stillLeftOut;
         // Ids in reference order, so the codebook reads the same on every run with the same answers.
