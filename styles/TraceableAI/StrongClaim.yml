@@ -1,0 +1,14 @@
+# Mirrors StrongClaim in AuBtechReviewAgent/Synthesis/ReviewWriter.Claims.cs: a verb that states a claim as settled.
+# The validator allows it where the evidence is strong, so this is a suggestion to read the sentence again.
+extends: existence
+message: "'%s' states a claim as settled; check that the evidence is strong enough."
+level: suggestion
+ignorecase: true
+tokens:
+  - shows? that
+  - showed that
+  - shown that
+  - demonstrat(?:e|es|ed|ing)
+  - prov(?:e|es|ed|en) that
+  - establish(?:es|ed)? that
+  - confirm(?:s|ed)? that
