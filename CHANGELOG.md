@@ -19,9 +19,11 @@ A section starts with a signed dev note: a blockquote that begins `> **Dev note:
 
 Each `###` heading has exactly one emoji, at its start, and no emoji appears anywhere else. The notes must score at least 60 for Flesch Reading Ease.
 
-Versions 0.9.1 and 0.9.0 are in [docs/changelog-0.9.md](docs/changelog-0.9.md), version 0.8.0 is in [docs/changelog-0.8.md](docs/changelog-0.8.md), version 0.7.0 is in [docs/changelog-0.7.md](docs/changelog-0.7.md), version 0.6.0 is in [docs/changelog-0.6.md](docs/changelog-0.6.md), and versions 0.5.0 and earlier are in [docs/changelog-archive.md](docs/changelog-archive.md), so that this file stays under 300 lines.
+Versions 0.9.2, 0.9.1 and 0.9.0 are in [docs/changelog-0.9.md](docs/changelog-0.9.md), version 0.8.0 is in [docs/changelog-0.8.md](docs/changelog-0.8.md), version 0.7.0 is in [docs/changelog-0.7.md](docs/changelog-0.7.md), version 0.6.0 is in [docs/changelog-0.6.md](docs/changelog-0.6.md), and versions 0.5.0 and earlier are in [docs/changelog-archive.md](docs/changelog-archive.md), so that this file stays under 300 lines.
 
 ## [Unreleased]
+
+## [0.9.3] - 2026-12-05
 
 > **Dev note:** Fixes from the first live runs of 0.9.2. Screening now knows what a review is about, the paper's first and last pages say what was found plainly, and a run with a dead key stops instead of pretending to finish.
 > — The TraceableAI team
@@ -104,92 +106,3 @@ Screening asks whether a record is about the thing the topic and the questions s
 - Fixed a bug where the Metrics page counted runs in which every model call had failed.
 - Fixed a bug where a run cut off by a server restart while writing said it stopped at Evidence (#981).
 - Fixed a bug where the main.tex of an unfinished run gave no sign that the run had not finished. It now opens with a notice that names the step.
-
-## [0.9.2] - 2026-12-04
-
-> **Dev note:** A patch for the words in the paper and for what gets in. Screening now checks that a paper is on the subject, and a review built on one study says so. The conclusion reads as prose, and the downloads live in one place.
-> — The TraceableAI team
-
-### 🌟 Patch highlights
-
-The conclusion of a systematic review is now one or two paragraphs of prose. It answers the questions in turn, with no headings, and says nothing the results and discussion did not already say. The language edit can no longer leave the rationale opening on "They" after it splits a cited sentence. Small wording slips in the methods and the certainty text are fixed. The paper page shows each download once, and it now has the section on what the review did not assess and the AMSTAR 2 table. Screening now asks first whether a record is about the subject of the research questions, so a paper that only shares a word with the criteria is left out. A synthesis that rests on one study now says so, keeps to one theme, and no longer calls that study's result essential or true of the field. A new run can screen, theme and word its text differently from 0.9.1. The Docker image has a new name from this release on.
-
-### 🔬 Systematic review
-
-#### Conclusion
-
-> Lau wanted the conclusion to read like a paper's conclusion, not like a list of questions and answers.
-
-- **Conclusion shape**: list of questions and answers, then prose ⇒ one or two paragraphs of prose
-- A conclusion is sent back when it has a question label, a list, a heading, a new reference or a new idea.
-
-#### Screening
-
-> A review of agentic AI frameworks let in a paper on testing computer chips, because both used the word "framework".
-
-- **Screening prompt**: screening-v8 ⇒ screening-v9
-- The screener first says what a record is about and whether that is the subject of the questions. A record off the subject is left out as off-topic, in code, and both answers are kept in the ledger (#962).
-
-#### One-study syntheses
-
-> In a pilot run, the whole synthesis rested on one simulation study, and the text claimed more than that study could carry.
-
-- **Themes from one coded study**: two or more ⇒ exactly one (codebook prompt thematic-codebook-v2)
-- An answer or conclusion that rests on one study names it and its setting, and is sent back when it speaks for the whole field (#962).
-- With one study, the discussion is sent back for words like "essential", "demonstrates" or an untested "significantly"; an uncited sentence that keeps them is dropped (#967).
-- **Concept-map boxes**: any length ⇒ at most eight words, with no claim words (#967)
-- A theme sentence that repeats another theme's sentence nearly word for word, and cites nothing new, is left out with a note (#967).
-
-#### Language edit
-
-> In a pilot run, the edit split a cited sentence, and the rationale lost its first two parts.
-
-- **Language edit prompt**: language-edit-v6
-- The edit is refused when it leaves more sentences without a citation than before.
-
-### 📄 Report page
-
-#### Downloads
-
-> The same downloads sat in two places, and Lau wanted one.
-
-- **Where the downloads are**: header bar and Download card ⇒ Download card only
-- On a narrow screen the card sits under a Download button above the paper.
-
-#### Parts the text points to
-
-> The page pointed to a section and a table that only the downloadable paper had.
-
-- The page shows "What This Review Did Not Assess" and the AMSTAR 2 table, with the page's own section names.
-
-### 🌐 Site
-
-#### Docker image
-
-> The image carried the repository's name, not the tool's.
-
-- **Image name**: ghcr.io/lauphilip/au-btech-literature-review-agent ⇒ ghcr.io/lauphilip/traceableai
-
-### 🐛 Bug fixes
-
-- Fixed a bug where the certainty text said no answer rested on fewer than two studies when both did.
-- Fixed a bug where the certainty text said "All one study are empirical".
-- Fixed a bug where a search was called close to saturation when every string found a new record.
-- Fixed a bug where the methods said "most of them in 2026" when two years were tied.
-- Fixed a bug where the methods said "all 1 source", "one transactions article" or showed a stray "1".
-
-[Unreleased]: https://github.com/lauPhilip/au-btech-literature-review-agent/compare/v0.9.2...HEAD
-[0.9.2]: https://github.com/lauPhilip/au-btech-literature-review-agent/compare/v0.9.1...v0.9.2
-[0.9.1]: https://github.com/lauPhilip/au-btech-literature-review-agent/compare/v0.9.0...v0.9.1
-[0.9.0]: https://github.com/lauPhilip/au-btech-literature-review-agent/compare/v0.8.0...v0.9.0
-[0.8.0]: https://github.com/lauPhilip/au-btech-literature-review-agent/compare/v0.7.0...v0.8.0
-[0.7.0]: https://github.com/lauPhilip/au-btech-literature-review-agent/compare/v0.6.0...v0.7.0
-[0.6.0]: https://github.com/lauPhilip/au-btech-literature-review-agent/compare/v0.5.0...v0.6.0
-[0.5.0]: https://github.com/lauPhilip/au-btech-literature-review-agent/compare/v0.4.0...v0.5.0
-[0.4.0]: https://github.com/lauPhilip/au-btech-literature-review-agent/compare/v0.3.0...v0.4.0
-[0.3.0]: https://github.com/lauPhilip/au-btech-literature-review-agent/compare/v0.2.3...v0.3.0
-[0.2.3]: https://github.com/lauPhilip/au-btech-literature-review-agent/compare/v0.2.2...v0.2.3
-[0.2.2]: https://github.com/lauPhilip/au-btech-literature-review-agent/compare/v0.2.1...v0.2.2
-[0.2.1]: https://github.com/lauPhilip/au-btech-literature-review-agent/compare/v0.2.0...v0.2.1
-[0.2.0]: https://github.com/lauPhilip/au-btech-literature-review-agent/compare/v0.1.0...v0.2.0
-[0.1.0]: https://github.com/lauPhilip/au-btech-literature-review-agent/releases/tag/v0.1.0
