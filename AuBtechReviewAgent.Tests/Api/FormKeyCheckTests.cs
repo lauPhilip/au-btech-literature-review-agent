@@ -43,7 +43,8 @@ public class FormKeyCheckTests
     public void TheCheckIsThereWithTheApiSwitchedOff()
     {
         // Production runs with Api:Enabled off, which is why the form never had the check.
-        using var host = new WebApplicationFactory<Program>().WithWebHostBuilder(b =>
+        using var factory = new WebApplicationFactory<Program>();
+        using var host = factory.WithWebHostBuilder(b =>
         {
             b.UseSetting("Api:Enabled", "false");
             b.UseSetting("MISTRAL_API_KEY", "server-key");
