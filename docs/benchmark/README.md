@@ -15,6 +15,8 @@ The data is facts and bibliographic entries only. All four reviews are open acce
 
 The first three are close to the topics TraceableAI is run on. The fourth is a control from outside computing, small, with three grey literature sources among its studies. All four were published in 2026 or later, so the model is less likely to have read them, though this cannot be ruled out for a review whose studies are older.
 
+What to type on the start page for each review is in [run-inputs.md](run-inputs.md).
+
 ## How the set was chosen
 
 Lau exported 41 systematic reviews from ScienceDirect on 5 December 2026. Eight were shortlisted (see the comment on #1018): published in 2026 or later, with about 15 to 60 included studies, a stated method and a topic near the tool's use. Seven of the eight were in the download. Each was then read for a complete list of its included studies, because without that list there is nothing to measure recall against.
