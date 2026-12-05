@@ -170,6 +170,7 @@ public partial class PrismaReviewEngine
         bool hasProtocol = File.Exists(Path.Join(GetWorkspaceFolderPath(sessionId), "protocol.md"));
         var paper = new ReviewPaper
         {
+            UnfinishedNotice = UnfinishedNotice(state),
             KindLabel = SearchAdequacy.IsPilot(state) ? "AI-GENERATED PILOT SYSTEMATIC SEARCH" : "AI-GENERATED SYSTEMATIC LITERATURE REVIEW",
             Title = title,
             ProtocolHash = string.IsNullOrWhiteSpace(report.ProtocolHash) ? "not recorded" : report.ProtocolHash,
@@ -244,5 +245,18 @@ public partial class PrismaReviewEngine
             latex.AppendLine($"\\noindent {EscapeLatexText(held)}\\par\\smallskip");
         latex.AppendLine(EscapeLatexText(report.ConclusionItem));
         return new PaperSection("Conclusion", report.ConclusionItem, latex.ToString());
+    }
+
+    /// <summary>
+    /// The notice that opens main.tex when the run was interrupted, failed or was cancelled, naming the step it stopped
+    /// at (issue #981); null for a run that is finished or still going.
+    /// </summary>
+    public static string? UnfinishedNotice(ReviewState? state)
+    {
+        string? stage = state?.Stats.ProcessingStage;
+        string? how = stage switch { StageInterrupted => "was interrupted", StageFailed => "stopped with an error", StageCancelled => "was cancelled", _ => null };
+        if (how == null) return null;
+        string at = RunStepFile.StepTitle(state!.Stats, stage!) is { } step ? $" at the {step} step" : "";
+        return $"This review did not finish. The run {how}{at}, so the parts it did not reach read \"Pending\". This file is a record of the run, not a finished review.";
     }
 }
