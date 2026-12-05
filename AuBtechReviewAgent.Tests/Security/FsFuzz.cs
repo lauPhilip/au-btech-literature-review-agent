@@ -24,6 +24,13 @@ public static partial class FsFuzz
     /// </summary>
     public const string ReplayVariable = "FSCHECK_REPLAY";
 
+    /// <summary>
+    /// The cases a coverage test looks at: 3,000 of size 40, always from the same seed. A coverage test asks whether a
+    /// generator can make each kind of case, so a new draw each run only makes it flaky: on 5 December one CI run drew
+    /// no DELETE with the second run's edit key and failed, and the rerun passed. The properties still draw new cases.
+    /// </summary>
+    public static T[] CoverageSample<T>(Gen<T> generator) => generator.Sample(3000, new Rnd(984), 40);
+
     /// <summary>A piece from the pools of <see cref="Fuzz"/>: controls, invisible and tag characters, lone surrogates, markers, scripts.</summary>
     public static Gen<string> GuardPiece { get; } = Gen.Choose(0, int.MaxValue - 1).Select(seed => Fuzz.Piece(new Random(seed), plain: false));
 

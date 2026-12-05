@@ -85,13 +85,20 @@ async function checkLayout(page) {
   const problems = [];
   for (const [width, height] of [[320, 640], [768, 1024], [1280, 800]]) {
     await page.setViewportSize({ width, height });
-    await page.waitForTimeout(250);
-    const m = await page.evaluate(() => {
-      const root = document.documentElement;
-      const main = document.querySelector('main#main');
-      return { sideways: root.scrollWidth - root.clientWidth, tall: root.scrollHeight - window.innerHeight,
-        mainSideways: main ? main.scrollWidth - main.clientWidth : 0 };
-    });
+    // The page may still be laying out for the new width (a wide table or diagram from the width before). A fixed
+    // 250 ms wait was sometimes too short: /design/report at 320 px failed once by 525 px and passed on rerun. So the
+    // check looks again every 250 ms for up to 2.5 s and reports only a fault that is still there at the end.
+    let m;
+    for (let look = 0; look < 10; look++) {
+      await page.waitForTimeout(250);
+      m = await page.evaluate(() => {
+        const root = document.documentElement;
+        const main = document.querySelector('main#main');
+        return { sideways: root.scrollWidth - root.clientWidth, tall: root.scrollHeight - window.innerHeight,
+          mainSideways: main ? main.scrollWidth - main.clientWidth : 0 };
+      });
+      if (m.sideways <= 0 && m.mainSideways <= 0 && m.tall <= 1) break;
+    }
     if (m.sideways > 0) problems.push(`${width} px: the window scrolls sideways by ${m.sideways} px`);
     if (m.mainSideways > 0) problems.push(`${width} px: the content area scrolls sideways by ${m.mainSideways} px`);
     if (m.tall > 1) problems.push(`${width} px: the window is ${m.tall} px taller than the screen, so the header or footer can move`);

@@ -11,7 +11,7 @@ public class FsFuzzTests
     [Fact]
     public void The_paper_text_reaches_latex_and_the_guard_vectors()
     {
-        var texts = FsFuzz.PaperText.Generator.Sample(3000, 40);
+        var texts = FsFuzz.CoverageSample(FsFuzz.PaperText.Generator);
         Assert.Contains(texts, t => t.Contains('\\'));
         Assert.Contains(texts, t => t.Contains("^^"));
         Assert.Contains(texts, t => t.Contains("zzurl"));
@@ -57,7 +57,7 @@ public class FsFuzzTests
     [Fact]
     public void The_numbers_reach_every_form_and_shrink_towards_plainer_ones()
     {
-        var numbers = FsFuzz.AnyNumber.Generator.Sample(3000, 40);
+        var numbers = FsFuzz.CoverageSample(FsFuzz.AnyNumber.Generator);
         Assert.Contains(numbers, n => n.Digits.Contains(','));
         Assert.Contains(numbers, n => n.Digits.Contains('.'));
         Assert.Contains(numbers, n => n.Words.Contains(" point "));
