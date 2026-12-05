@@ -31,14 +31,17 @@ public static class SiteHealth
     /// <summary>
     /// The server process's memory now, in MB (issue #980): its working set, the managed heap and the largest working set
     /// since it started. It does not change the status; it is there so a stop on the memory limit can be read afterwards.
+    /// Gc says which garbage collector runs ("workstation" or "server") and Bits whether the process is 32- or 64-bit,
+    /// since a 32-bit process has about 2 GB of address space in all.
     /// </summary>
-    public sealed record ProcessMemory(long WorkingSetMb, long GcHeapMb, long PeakWorkingSetMb);
+    public sealed record ProcessMemory(long WorkingSetMb, long GcHeapMb, long PeakWorkingSetMb, string Gc = "", int Bits = 0);
 
     /// <summary>The memory of the server process now, from <see cref="MemoryReading.Now"/>.</summary>
     public static ProcessMemory Memory()
     {
         var now = MemoryReading.Now("");
-        return new ProcessMemory(now.WorkingSetMb, now.GcHeapMb, now.PeakWorkingSetMb);
+        return new ProcessMemory(now.WorkingSetMb, now.GcHeapMb, now.PeakWorkingSetMb,
+            System.Runtime.GCSettings.IsServerGC ? "server" : "workstation", Environment.Is64BitProcess ? 64 : 32);
     }
 
     public static Report Build(PrismaReviewEngine engine, bool modelKeyConfigured, DateTime utcNow, int multivocalRuns)

@@ -4,6 +4,10 @@
     <TargetFramework>net10.0</TargetFramework>
     <!-- Simply.com (IIS shared hosting): in-process hosting returned empty static files from the network share -->
     <AspNetCoreHostingModel>OutOfProcess</AspNetCoreHostingModel>
+    <!-- Issue #980: the web SDK turns on server GC, which keeps one heap per core and reserves address space for each.
+         The live server runs a 32-bit process (win-x86), where that space is about 2 GB in all, and runs stopped with the
+         server. Workstation GC keeps one heap and collects sooner, which suits a small, shared host. -->
+    <ServerGarbageCollection>false</ServerGarbageCollection>
     <Nullable>enable</Nullable>
     <!-- The exact package versions are on file in packages.lock.json; CI and the Dockerfile restore in locked mode. -->
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
