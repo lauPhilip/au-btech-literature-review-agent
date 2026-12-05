@@ -141,6 +141,8 @@ public static partial class ReviewWriter
 
         // Issue #847: only when the module gives the design of its sources.
         string designRule = DesignClaimRule(evidence.DesignsKnown, profile) is { Length: > 0 } onDesign ? " " + onDesign : "";
+        // Issue #988: only when the theme cites a review of other studies.
+        if (SecondaryFindingRule(evidence, theme.Sources) is { Length: > 0 } onReviews) designRule += " " + onReviews;
         string prompt = $$"""
             You are writing one subsection of {{profile.ResultsSection}} of {{profile.Review}}. The review used thematic synthesis; this subsection reports one theme.
 
@@ -174,6 +176,7 @@ public static partial class ReviewWriter
         string heading;
         var walksThrough = SendBackOnce(t => AcrossStudiesProblem(t, profile));
         var causeFromSurveys = SendBackOnce(t => DesignClaimProblem(t, evidence.CannotShowCause, "the subsection"));
+        var reviewAsOwn = SendBackOnce(t => SecondaryFindingProblem(t, evidence.SecondaryStudies, "the subsection"));
         try
         {
             using (LlmStage.Begin("theme-sections"))
@@ -198,13 +201,16 @@ public static partial class ReviewWriter
                     // Issue #846: sent back once; a theme that still lists is kept, and the note below says so.
                     (a => walksThrough(a.Text), "a walk through the studies one at a time"),
                     // Issue #847: sent back once; a sentence that still states cause from surveys is kept, and the note below says so.
-                    (a => causeFromSurveys(a.Text), "a cause claimed from cross-sectional, qualitative or case-study designs")),
+                    (a => causeFromSurveys(a.Text), "a cause claimed from cross-sectional, qualitative or case-study designs"),
+                    (a => reviewAsOwn(a.Text), "a review's finding reported as its own")), // issue #988, sent back once
                     repairAttempts: 3);
                 text = MethodsSectionWriter.StripMarkdownEmphasis(answer.Text!.Trim());
                 if (AcrossStudiesProblem(text, profile) is { } stillLists)
                     Note($"The subsection was kept although it still walks through the {ss} one at a time: {stillLists}");
                 if (DesignClaimProblem(text, evidence.CannotShowCause, "the subsection") is { } stillCause)
                     Note($"The subsection was kept although a sentence still states cause from designs that cannot show it: {stillCause}");
+                if (SecondaryFindingProblem(text, evidence.SecondaryStudies, "the subsection") is { } stillReview)
+                    Note($"The subsection was kept although a sentence still reports a review's finding as its own: {stillReview}");
                 // A source left out of the theme is on file with its reason, and no fill pass puts it back (issue #675).
                 if (answer.LeftOut is { Count: > 0 } left)
                     coverage.LeftOut = left.Select(l => new UncodedStudy(l.Ref, l.Reason!.Trim())).ToList();
