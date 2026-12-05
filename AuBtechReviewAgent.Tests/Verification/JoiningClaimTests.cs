@@ -45,4 +45,19 @@ public class JoiningClaimTests
         Assert.Null(CitationSupportChecker.LeadIn("Runs at 10:30 were faster for all agent frameworks [1]", 52));
         Assert.Null(CitationSupportChecker.LeadIn("A 3:1 ratio of retries held across the frameworks [1]", 50));
     }
+
+    [Fact]
+    public async Task ThePromptGivesTheFramedClauseAndTheRuleForIt()
+    {
+        var chat = new FakeChatService().Returns("""{"results":[{"sentence":1,"verdict":"not_supported","reason":"HIL is hardware-in-the-loop here"}]}""");
+        var cited = CitationSupportChecker.ExtractCitedSentences(Run63e454a5, "synthesis-1").Select(s => s with { References = new[] { 7 } }).ToList();
+        var paper = new ReferencedPaper(7, "P7", "Agentic validation of automotive software", "HIL-integrated agentic test pipelines exhibit 15-25 percentage point better fault coverage.",
+            new List<DocumentChunk>());
+        var results = await CitationSupportChecker.CheckAsync(chat, cited, new[] { paper });
+
+        Assert.Contains("Attributed to [7]: \"Human oversight is applied selectively rather than uniformly, with intervention scaled to risk: HIL-integrated", chat.Prompts[0]);
+        Assert.Contains("must support its element as a case of that lead-in", chat.Prompts[0]);
+        Assert.Equal(CitationSupportChecker.NotSupported, Assert.Single(results).Verdict);
+        Assert.Equal("citation-check-v2", CitationSupportChecker.CheckPromptVersion); // cached verdicts of v1 are not reused
+    }
 }
