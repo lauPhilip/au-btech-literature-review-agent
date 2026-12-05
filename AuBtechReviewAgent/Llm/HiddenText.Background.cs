@@ -6,37 +6,27 @@ using System.Text.RegularExpressions;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// Hiding classes, and text in the colour of the background it is drawn on (#535, #536). The background is the one set
-/// on the element or on the nearest element around it, up to body and html. No background is assumed where none is
-/// set, since an external stylesheet (which is never fetched) can give the page a dark theme; an image, a gradient or
-/// a CSS variable makes the background unknown, and unknown keeps the text.
-/// </summary>
+// Hiding classes, and text in the colour of the background it is drawn on (#535, #536). Hiding classes are those of the
+// common frameworks (Bootstrap, Tailwind, WordPress); a responsive or state class that shows the element again (md:block,
+// lg:visible, not-sr-only, d-md-flex) cancels them. Text only for screen readers (sr-only, visually-hidden,
+// screen-reader-text) counts as hidden too: the kept text is what a reviewer sees and can find again on the page, the
+// inline clip such a class sets was already read as hidden, and the scan still reads it, where only a strong phrase
+// raises a flag, so an ordinary label never does. The text colour and the background are taken from the nearest element
+// that sets them, up to body and html. No background is assumed where none is set, since an external stylesheet (never
+// fetched) can give the page a dark theme; an image, a gradient, a CSS variable or a colour name not read here makes the
+// background unknown, and unknown keeps the text. Colours are read as hex codes, rgb()/rgba(), white, black or transparent.
 public static partial class HiddenText
 {
-    /// <summary>
-    /// Classes that hide an element in the common frameworks (Bootstrap, Tailwind, WordPress). Text only for screen
-    /// readers (sr-only, visually-hidden, screen-reader-text) counts as hidden too: the kept text is what a reviewer sees
-    /// and can find again on the page, the inline clip that such a class sets was already read as hidden, and the scan
-    /// still reads it, where only a strong phrase raises a flag, so an ordinary label never does.
-    /// </summary>
     private static readonly HashSet<string> HidingClasses = new(StringComparer.Ordinal)
         { "d-none", "hidden", "invisible", "sr-only", "visually-hidden", "screen-reader-text" };
 
-    /// <summary>A responsive or state class that shows the element again, such as md:block, lg:visible, not-sr-only or d-md-flex.</summary>
     private static readonly Regex Reshown = new(
         @"^(?:[\w\[\]\-]+:)+(?:block|inline|inline-block|flex|inline-flex|grid|inline-grid|table|table-row|table-cell|contents|flow-root|list-item|visible|not-sr-only)$" +
         @"|^d-(?:sm|md|lg|xl|xxl)-(?!none$)[a-z-]+$", RegexOptions.CultureInvariant, Timeout);
 
-    /// <summary>Whether the classes hide the element: a hiding class, and no class that shows it again at some screen size or state.</summary>
     public static bool ClassHides(IReadOnlyCollection<string> classes) =>
         classes.Any(HidingClasses.Contains) && !classes.Any(Reshown.IsMatch);
 
-    /// <summary>
-    /// Whether an element that sets a text colour or a background draws its text in the colour of its background,
-    /// taking the colour and the background from the nearest element that sets them (<paramref name="open"/> runs from
-    /// the outermost in).
-    /// </summary>
     private static bool SameAsBackground(HtmlElement element, List<HtmlElement> open)
     {
         if (!element.Computed.ContainsKey("color") && !Background(element.Computed).Declared) return false;
@@ -62,10 +52,6 @@ public static partial class HiddenText
 
     private static readonly Regex ColourToken = new(@"rgba?\([^)]*\)|#[0-9a-f]{3,8}\b|\b(?:white|black|transparent)\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, Timeout);
 
-    /// <summary>
-    /// The background a style sets: not declared (none, transparent, inherit), or declared with its colour, or declared
-    /// but unknown (an image, a gradient, a variable or a colour name not read here), which is a null colour.
-    /// </summary>
     private static (bool Declared, Rgba? Colour) Background(IReadOnlyDictionary<string, string> d)
     {
         static bool Empty(string v) => v is "" or "none" or "transparent" or "inherit" or "initial" or "unset";
@@ -83,7 +69,6 @@ public static partial class HiddenText
         return (false, null);
     }
 
-    /// <summary>The leading number of a CSS length, such as -9999 for "-9999px"; null when there is none.</summary>
     private static double? Number(string value)
     {
         var m = Regex.Match(value, @"^-?(\d+(\.\d*)?|\.\d+)", RegexOptions.None, Timeout);
@@ -92,7 +77,6 @@ public static partial class HiddenText
 
     private readonly record struct Rgba(int R, int G, int B, double A);
 
-    /// <summary>A CSS colour written as a hex code, rgb()/rgba(), white, black or transparent; null for anything else.</summary>
     private static Rgba? Color(string? value)
     {
         value = (value ?? "").Trim().ToLowerInvariant();
