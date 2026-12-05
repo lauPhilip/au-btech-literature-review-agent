@@ -87,13 +87,6 @@ public sealed partial class MultivocalReporter
         return format == "ris" ? GreyReferences.ToRis(references) : format == "bib" ? GreyReferences.ToBibTeX(references) : null;
     }
 
-    /// <summary>The saved report, or null when it has not been written.</summary>
-    public string? ReadSaved(Guid runId)
-    {
-        string path = Path.Join(_runs.FolderOf(runId), ReportFile);
-        return File.Exists(path) ? File.ReadAllText(path) : null;
-    }
-
     /// <summary>The run's files, loaded, once the run is synthesised; null before that or when a file is missing.</summary>
     public MultivocalReportInput? LoadInput(Guid runId)
     {
