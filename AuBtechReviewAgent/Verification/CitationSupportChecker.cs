@@ -21,7 +21,7 @@ public static partial class CitationSupportChecker
     public const string Unverifiable = "unverifiable";
 
     /// <summary>Part of the cache key of a check: raise it whenever the check prompt changes.</summary>
-    public const string CheckPromptVersion = "citation-check-v1";
+    public const string CheckPromptVersion = "citation-check-v2"; // v2: a lead-in frames each source (#984)
 
     /// <summary>A model answer kept in the cache, as received.</summary>
     public sealed class CachedAnswer { public string Text { get; set; } = ""; }
