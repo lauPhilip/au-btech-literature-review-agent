@@ -76,6 +76,8 @@ Screening asks whether a record is about the thing the topic and the questions s
 - Fixed a bug where removing a concept-map box moved the next boxes onto the wrong link checks.
 - Fixed a bug where the methods said "0 are supported, and the other 11 are the review's own reading".
 - Fixed a bug where the Metrics page counted runs in which every model call had failed.
+- Fixed a bug where a run cut off by a server restart while writing said it stopped at Evidence (#981).
+- Fixed a bug where the main.tex of an unfinished run gave no sign that the run had not finished. It now opens with a notice that names the step.
 
 ## [0.9.2] - 2026-12-04
 
