@@ -71,6 +71,11 @@
         }
         <div class="space-y-2">
             @Page.CitedText("conclusionItem", Page.report.ConclusionItem)
+            @* Issue #987: the certainty of the answers as its own sentence, written in code from the rating. *@
+            @if (Page.report.ConclusionAnswersQuestions && Page.certainty is { } ratings && AuBtechReviewAgent.EvidenceCertainty.ConclusionSentence(ratings.Answers) is { Length: > 0 } certaintySentence)
+            {
+                <p class="pt-2 text-ink">@certaintySentence</p>
+            }
         </div>
     </section>
 }

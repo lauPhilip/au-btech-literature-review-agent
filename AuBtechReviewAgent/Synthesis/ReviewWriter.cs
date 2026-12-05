@@ -178,7 +178,7 @@ public static partial class ReviewWriter
 
             REQUIREMENTS:
             1. "title": one line, at most 25 words, no full stop, naming the topic and the kind of review.
-            2. "abstract": one paragraph of 150 to 250 words: background, method, main results by theme, and what they mean. No citations. Use no number that is not in the facts or the results above. {{ZeroCountRule}} {{NumeralOpeningRule}}{{HedgeRule(certainty, "the abstract")}}
+            2. "abstract": one paragraph of 150 to 250 words: background, method, main results by theme, and what they mean. No citations. Use no number that is not in the facts or the results above. {{ZeroCountRule}} {{NumeralOpeningRule}}{{AbstractHedgeRule(certainty)}}
             3. {{RationaleRule(profile)}} {{ProcessFactsRule(profile)}}{{WeakOpeningRule(weakSources, profile)}}
             4. {{objectivesRule}}
             {{ProseCleaner.PlainProseRule}}
@@ -198,6 +198,7 @@ public static partial class ReviewWriter
                     (a => RationaleOpeningProblem(a.Rationale, goal + "\n" + string.Join("\n", questions ?? Array.Empty<string>()), topic), "a rationale that opens on something not yet named"),
                     (a => ZeroCountProblem(a.Abstract, "the abstract"), "a count of zero"),
                     (a => OverclaimProblem(a.Abstract, certainty, "the abstract"), "a claim stronger than the certainty of the evidence"),
+                    (a => AbstractHedgeProblem(a.Abstract), "a hedged finding"), // issue #987
                     // Issues #746 and #747: the review's own process is in the methods text, not in a cited sentence.
                     (a => NumeralOpeningProblem(a.Abstract, "the abstract"), "an abstract sentence that opens on a numeral"),
                     (a => CitedReadingBasisProblem(a.Rationale, "the rationale"), "a cited rationale sentence on what the review read")),

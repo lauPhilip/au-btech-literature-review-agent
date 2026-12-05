@@ -54,7 +54,7 @@ public class ClosingSectionsTests : IDisposable
         Assert.DoesNotContain("Do not restate the answers above", prompt);
         Assert.Contains("no limitation, since those have their own parts. It takes no citations: the results and the discussion carry them. No answer is of high certainty, so the conclusion states every general claim with hedged words such as \"suggest\", \"may\" or \"point to\"", prompt);
         // The front matter gets the same rating (issue #676).
-        Assert.Contains(prompts, p => p.Contains("You are writing the title, abstract") && p.Contains("\nRQ1: low\n") && p.Contains("No answer is of high certainty, so the abstract states every general claim"));
+        Assert.Contains(prompts, p => p.Contains("You are writing the title, abstract") && p.Contains("\nRQ1: low\n") && p.Contains("Say how certain the evidence is once, in one sentence about the answer to the question"));
         Assert.DoesNotContain("\"answers\"", prompt);
         Assert.Contains("{\"limitations\":\"...\",\"implications\":\"...\",\"futureResearchPoints\":[{\"point\":\"...\",\"evidence\":\"...\",\"population\":\"...\",\"intervention\":\"\",\"comparison\":\"\",\"outcome\":\"...\",\"timeFrame\":\"\"}],\"conclusion\":\"...\"}", prompt);
 

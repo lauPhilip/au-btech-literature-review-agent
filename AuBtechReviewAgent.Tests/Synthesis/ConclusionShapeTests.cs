@@ -17,7 +17,7 @@ public class ConclusionShapeTests
 
     private const string Prose =
         "On the evidence of a single simulation study, agent loops may recover from tool failures through supervisor checks and retries. " +
-        "For oversight, agent frameworks log every action for human audit, which a case study of moderate certainty suggests.";
+        "For oversight, agent frameworks log every action for human audit, as a case study suggests.";
 
     [Fact]
     public void ProseThatAnswersTheQuestionsInTurnFromWhatWasFoundPasses()

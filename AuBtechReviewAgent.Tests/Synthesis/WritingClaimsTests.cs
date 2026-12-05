@@ -98,7 +98,7 @@ public class WritingClaimsTests
             Sections, "", "[3] C. [5] E. [7] G. [9] I.", 9, notes.Add, certainty: Moderate);
 
         Assert.Contains("CERTAINTY OF THE EVIDENCE BEHIND EACH ANSWER", model.Prompts[0]);
-        Assert.Contains("No answer is of high certainty, so the abstract states every general claim", model.Prompts[0]);
+        Assert.Contains("Say how certain the evidence is once, in one sentence about the answer to the question", model.Prompts[0]); // issue #987
         Assert.Contains("never write one sentence per study", model.Prompts[0]);
         Assert.Contains("states a claim as settled (\"show that\")", model.Prompts[1]);
         Assert.Contains("reports a count of zero", model.Prompts[2]);
