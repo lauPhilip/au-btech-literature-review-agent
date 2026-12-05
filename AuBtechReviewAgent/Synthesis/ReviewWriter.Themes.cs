@@ -190,7 +190,8 @@ public static partial class ReviewWriter
                     var outside = cited.Where(r => r < 1 || r > referenceCount).ToList();
                     if (outside.Count > 0) return $"citation numbers {string.Join(", ", outside)} are not in the reference list.";
                     return LeftOutProblem(a.LeftOut, a.Text, theme.Sources) ?? CitationLoadSendBack(a.Text, "subsection", Note);
-                }, "subsection", Note, 2, (a => ListingProblem(a.Text!, theme.Sources.Count, profile), "a list of one-source summaries"),
+                }, "subsection", Note, 2, (a => OneSentenceThemeProblem(a.Text, theme.Sources.Count, profile), "a theme of several sources in one sentence"), // issue #1010
+                    (a => ListingProblem(a.Text!, theme.Sources.Count, profile), "a list of one-source summaries"),
                     (a => UnquantifiedFindingProblem(a.Text!, evidence), "a result without its figures"),
                     // Issue #746: soft, sharing the budget above, so a subsection is never lost to wording.
                     (a => NumeralOpeningProblem(a.Text, "the subsection") ?? EmptyReportedByProblem(a.Text, "the subsection"), "a sentence that opens on a numeral or only says something is reported"),
