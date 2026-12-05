@@ -154,11 +154,13 @@ public class OperationsTests
     {
         var memory = SiteHealth.Memory();
         Assert.True(memory.WorkingSetMb > 0);
+        Assert.Contains(memory.Gc, new[] { "workstation", "server" });
+        Assert.Equal(Environment.Is64BitProcess ? 64 : 32, memory.Bits);
         var report = SiteHealth.Create(new[] { new SiteHealth.Check("storage", "ok", "fine") }, "1.0.0", DateTime.UtcNow, 0, 0,
-            new SiteHealth.ProcessMemory(1450, 610, 1500));
+            new SiteHealth.ProcessMemory(1450, 610, 1500, "workstation", 32));
 
         Assert.Equal("ok", report.Status); // issue #980: a trace for a stop on the memory limit, not a health rule
         string json = System.Text.Json.JsonSerializer.Serialize(report, System.Text.Json.JsonSerializerOptions.Web);
-        Assert.Contains("\"memory\":{\"workingSetMb\":1450,\"gcHeapMb\":610,\"peakWorkingSetMb\":1500}", json);
+        Assert.Contains("\"memory\":{\"workingSetMb\":1450,\"gcHeapMb\":610,\"peakWorkingSetMb\":1500,\"gc\":\"workstation\",\"bits\":32}", json);
     }
 }
