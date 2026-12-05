@@ -72,7 +72,7 @@ public static class Grounding
                 parallelism: options.Parallelism, secondCheck: options.SecondCheck, progress: checkProgress, review: options.Review, cache: options.Cache);
         var beforeRepair = CitationSupportSummary.From(checks);
         var steps = CitationCheckSteps.AfterChecks(checks);
-        int afterFirstRepair = checks.Count, afterSecondPass = checks.Count;
+        int afterSecondPass = checks.Count;
         bool repaired = false;
 
         var repairs = new List<CitationRepair>();
@@ -84,7 +84,7 @@ public static class Grounding
             using (LlmStage.Begin("citation-repair"))
                 (fields, checks, repairs) = await CitationRepairer.RepairAsync(chat, fields, checks, sources, verifiedQuotes, referenceCount,
                     options.Parallelism, options.SecondCheck, options.Review, cache: options.Cache);
-            afterFirstRepair = afterSecondPass = checks.Count;
+            afterSecondPass = checks.Count;
             if (checks.Any(CitationRepairer.NeedsRepair))
             {
                 repairing?.Invoke(checks.Count(CitationRepairer.NeedsRepair));
@@ -101,7 +101,7 @@ public static class Grounding
         if (options.Repair && options.SenseCheck && repairs.Count > 0)
             (fields, checks, sense) = await RepairSense.CheckAsync(chat, original, fields, checks, repairs, sources, verifiedQuotes, options);
         return new GroundingResult(fields, checks, beforeRepair, repairs, removed, sense,
-            steps.WithRepair(repaired, afterFirstRepair, afterSecondPass, checks.Count, repairs, removed.Count));
+            steps.WithRepair(repaired, afterSecondPass, checks.Count, repairs, removed.Count));
     }
 
     /// <summary>

@@ -70,7 +70,7 @@ public sealed record CitationCheckSteps
     /// citations. The stages are the first check, the first repair, the second pass and the sense check. Drops and
     /// removals are counted from the records; what else left the text is a rewrite that left out a reference.
     /// </summary>
-    public CitationCheckSteps WithRepair(bool ran, int afterRepair, int afterSecondPass, int final, IReadOnlyCollection<CitationRepair> repairs, int removed)
+    public CitationCheckSteps WithRepair(bool ran, int afterSecondPass, int final, IReadOnlyCollection<CitationRepair> repairs, int removed)
     {
         int dropped = repairs.Where(r => r.Pass == 1 && r.Action is "drop_citation" or "delete").Sum(r => r.FlaggedReferences.Count);
         return this with
