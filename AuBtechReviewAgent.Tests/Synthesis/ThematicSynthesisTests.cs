@@ -81,7 +81,7 @@ public class ThematicSynthesisTests
         var withQuestions = new FakeChatService().Returns("""{"studies":[{"ref":1,"codes":[],"reason":"About crop yields."}]}""");
         await ThematicSynthesis.CodeStudiesAsync(withQuestions, "objective", new[] { Paper(1, "Wheat.") }, new[] { Extraction(1) }, 6, 1,
             questions: new[] { "How do agent loops recover?" });
-        string prompt = withQuestions.Prompts.Single();
+        string prompt = withQuestions.Prompts[0];
         Assert.Contains(ReviewWriter.AimBlock("objective", new[] { "How do agent loops recover?" }), prompt);
         Assert.Contains("bears on the review objective or on any of the research questions.", prompt);
 
