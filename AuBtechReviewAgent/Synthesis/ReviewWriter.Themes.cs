@@ -161,7 +161,7 @@ public static partial class ReviewWriter
             REQUIREMENTS:
             1. Write about {{paragraphs}} paragraph{{(paragraphs == 1 ? "" : "s")}} of synthesis, not a list of summaries: group {{ss}} that report the same thing, compare and contrast them, and name agreements, tensions and gaps within the theme. Separate paragraphs with a blank line. {{AcrossStudiesRule(profile)}} {{SayItOnceRule(profile)}}
             2. {{WhichSourcesRule(profile, theme.Sources)}}
-            3. Every sentence that states a finding, comparison or claim from the literature ends with an inline marker like [3] or [2, 5]. Attribute to a {{s}} only what its findings or excerpts above actually say; prefer the verified findings. Do not invent numbers, statistics or venue names. {{VerifiedFigureRule(profile)}}
+            3. Every sentence that states a finding, comparison or claim from the literature ends with an inline marker like [3] or [2, 5]. Attribute to a {{s}} only what its findings or excerpts above actually say; prefer the verified findings. Read an acronym in the cited {{s}}'s own field, as its findings write it out (in automotive testing HIL is hardware-in-the-loop, not human-in-the-loop), and never join two {{ss}} in one claim on an acronym they use for different things. Do not invent numbers, statistics or venue names. {{VerifiedFigureRule(profile)}}
             4. "heading" is a short subsection title for the theme (at most 10 words, no numbering).
             5. {{ReadingBasisRule(profile)}}
             6. {{ClaimPerCitationRule(profile)}}{{designRule}}

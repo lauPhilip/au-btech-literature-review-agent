@@ -131,4 +131,25 @@ public static partial class StudyExtractor
         cached.FromCache = true;
         return cached;
     }
+
+    /// <summary>
+    /// Writes out, at its first use in each key finding, every acronym the paper defines in its title, abstract or text
+    /// ("hardware-in-the-loop (HIL)"), so the theme writer reads it in the paper's own field (issue #984). The long form
+    /// comes from the paper, never from the model, and the acronyms written out are kept in <see cref="StudyExtraction.Acronyms"/>.
+    /// A cached extraction gets the same, so it does not depend on the prompt.
+    /// </summary>
+    public static StudyExtraction WriteOutAcronyms(StudyExtraction extraction, ReferencedPaper paper)
+    {
+        var defined = AuBtechReviewAgent.Acronyms.DefinedIn(string.Join("\n", new[] { paper.Title, paper.Abstract }.Concat(paper.Chunks.Select(c => c.Text))));
+        if (defined.Count == 0) return extraction;
+        var written = new SortedDictionary<string, string>(extraction.Acronyms ?? new(), StringComparer.Ordinal);
+        foreach (var finding in extraction.KeyFindings)
+        {
+            var (value, expanded) = AuBtechReviewAgent.Acronyms.Expand(finding.Value, defined);
+            finding.Value = value;
+            foreach (var key in expanded) written[key] = defined[key];
+        }
+        if (written.Count > 0) extraction.Acronyms = new Dictionary<string, string>(written);
+        return extraction;
+    }
 }
