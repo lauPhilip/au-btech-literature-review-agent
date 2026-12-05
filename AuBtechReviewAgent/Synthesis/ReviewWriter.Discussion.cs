@@ -56,6 +56,7 @@ public static partial class ReviewWriter
         }
         var causeFromSurveys = SendBackOnce(t => DesignClaimProblem(t, evidence.CannotShowCause, "the discussion"));
         var uncitedFinding = SendBackOnce(t => UncitedAttribution(t ?? "", evidence.BaseFacts));
+        var stockPhrase = SendBackOnce(t => StockPhraseProblem(t, "the discussion"));
         string prompt = $$"""
             You are writing {{profile.DiscussionSection}} of {{profile.Review}} whose results are reported theme by theme below.
 
@@ -118,7 +119,8 @@ public static partial class ReviewWriter
                 (a => CitationLoadProblem(string.Join("\n", (a.Answers ?? new()).Append(a.Text))), LoadSendBack),
                 // Issue #847: sent back once each; text that still breaks them is kept, and the notes below say so.
                 (a => AnswersOnce(a.Answers), "an answer stronger than the certainty of its evidence"),
-                (a => causeFromSurveys(a.Text), "a cause claimed from cross-sectional, qualitative or case-study designs")),
+                (a => causeFromSurveys(a.Text), "a cause claimed from cross-sectional, qualitative or case-study designs"),
+                (a => stockPhrase(a.Text), "a stock phrase of model-written text")),
                 // Issue #723: one try more than the soft budget, so a hard problem that comes after both soft send-backs
                 // still gets a repair instead of failing the discussion.
                 repairAttempts: FigureSendBacks + 1);
@@ -130,6 +132,8 @@ public static partial class ReviewWriter
                 warn?.Invoke($"The answers were kept although one still claims more than its certainty allows: {stillStrong}");
             if (DesignClaimProblem(reply.Text, evidence.CannotShowCause, "the discussion") is { } stillCause)
                 warn?.Invoke($"The discussion was kept although a sentence still states cause from designs that cannot show it: {stillCause}");
+            if (StockPhraseProblem(text, "the discussion") is { } stillStock)
+                warn?.Invoke($"The discussion was kept although a sentence still uses a stock phrase: {stillStock}");
             foreach (var split in splits) warn?.Invoke(split);
             text = WithoutUncitedAgreement(text, out string? agreement);
             if (agreement != null) warn?.Invoke(agreement);

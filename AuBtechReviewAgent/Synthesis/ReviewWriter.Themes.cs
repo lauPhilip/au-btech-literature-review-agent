@@ -177,6 +177,7 @@ public static partial class ReviewWriter
         var walksThrough = SendBackOnce(t => AcrossStudiesProblem(t, profile));
         var causeFromSurveys = SendBackOnce(t => DesignClaimProblem(t, evidence.CannotShowCause, "the subsection"));
         var reviewAsOwn = SendBackOnce(t => SecondaryFindingProblem(t, evidence.SecondaryStudies, "the subsection"));
+        var stockPhrase = SendBackOnce(t => StockPhraseProblem(t, "the subsection"));
         try
         {
             using (LlmStage.Begin("theme-sections"))
@@ -203,7 +204,8 @@ public static partial class ReviewWriter
                     (a => walksThrough(a.Text), "a walk through the studies one at a time"),
                     // Issue #847: sent back once; a sentence that still states cause from surveys is kept, and the note below says so.
                     (a => causeFromSurveys(a.Text), "a cause claimed from cross-sectional, qualitative or case-study designs"),
-                    (a => reviewAsOwn(a.Text), "a review's finding reported as its own")), // issue #988, sent back once
+                    (a => reviewAsOwn(a.Text), "a review's finding reported as its own"), // issue #988, sent back once
+                    (a => stockPhrase(a.Text), "a stock phrase of model-written text")),
                     repairAttempts: 3);
                 text = MethodsSectionWriter.StripMarkdownEmphasis(answer.Text!.Trim());
                 if (AcrossStudiesProblem(text, profile) is { } stillLists)
@@ -212,6 +214,8 @@ public static partial class ReviewWriter
                     Note($"The subsection was kept although a sentence still states cause from designs that cannot show it: {stillCause}");
                 if (SecondaryFindingProblem(text, evidence.SecondaryStudies, "the subsection") is { } stillReview)
                     Note($"The subsection was kept although a sentence still reports a review's finding as its own: {stillReview}");
+                if (StockPhraseProblem(text, "the subsection") is { } stillStock)
+                    Note($"The subsection was kept although a sentence still uses a stock phrase: {stillStock}");
                 // A source left out of the theme is on file with its reason, and no fill pass puts it back (issue #675).
                 if (answer.LeftOut is { Count: > 0 } left)
                     coverage.LeftOut = left.Select(l => new UncodedStudy(l.Ref, l.Reason!.Trim())).ToList();
