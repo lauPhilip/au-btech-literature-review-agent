@@ -53,4 +53,23 @@ public class MultivocalRunTraceTests : IDisposable
         Assert.True(memory.WorkingSetMb > 0);
         Assert.Contains(RunStepFile.FileName, new MultivocalModule().ArchiveFiles);
     }
+
+    [Fact]
+    public async Task ARefusedKeyStopsTheRunAtTheStepItWasRefusedInAndSaysWhy()
+    {
+        var expired = new HttpOperationException(HttpStatusCode.Unauthorized, "{\"message\":\"Your API key expired on 2026-12-01.\"}",
+            "The model server answered 401.", null);
+        var chat = new FakeChatService().Throws(expired).RespondsWith(ModuleKit.RespondMultivocal);
+        var kit = await KitAsync(_root, chat);
+        await kit.Runner.RunAsync(kit.RunId, kit.Key);
+
+        var status = kit.Runner.StatusOf(kit.RunId)!;
+        Assert.False(status.Running);
+        Assert.Equal("Screening", status.Step);
+        Assert.Equal("The model key was refused: it expired on 2026-12-01. No further model calls were made. Add a valid key and start the review again.", status.Error);
+        Assert.Single(chat.Prompts); // the first refusal stopped every later call
+        Assert.Equal(MultivocalSearcher.StageSearched, kit.Store.LoadHeader(kit.RunId)!.Stage); // screening runs again with a good key
+        var calls = MultivocalRunLog.LoadCalls(kit.Store.FolderOf(kit.RunId))!.Calls;
+        Assert.StartsWith("failed", Assert.Single(calls).Outcome);
+    }
 }
