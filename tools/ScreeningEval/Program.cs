@@ -7,7 +7,10 @@
 // Usage:
 //   set MISTRAL_API_KEY=...            (PowerShell: $env:MISTRAL_API_KEY="...")
 //   dotnet run --project tools/ScreeningEval -- --data review.csv \
-//       --inclusion "..." --exclusion "..." [--max-excluded 200] [--seed 42] [--out eval-results.json]
+//       --inclusion "..." --exclusion "..." --topic "..." [--questions "first | second"] [--max-excluded 200] [--seed 42] [--out eval-results.json]
+//
+// --topic and --questions are the review's topic and research questions, as a run gets them: the screener first checks
+// that a record is about the subject they share (SubjectCheck). Without them the prompt has no subject check.
 //
 // Datasets: any ASReview-format CSV (title, abstract, label_included). The SYNERGY collection
 // (https://github.com/asreview/synergy-dataset) has 26 real systematic reviews in this format; take the
@@ -19,13 +22,16 @@ using AuBtechReviewAgent;
 var options = ParseArgs(args);
 if (!options.TryGetValue("data", out var dataPath) || !options.TryGetValue("inclusion", out var inclusion))
 {
-    Console.WriteLine("Usage: ScreeningEval --data <file.csv> --inclusion \"...\" [--exclusion \"...\"] [--max-excluded N] [--seed 42] [--out results.json]");
+    Console.WriteLine("Usage: ScreeningEval --data <file.csv> --inclusion \"...\" [--exclusion \"...\"] [--topic \"...\"] [--questions \"q1 | q2\"] [--max-excluded N] [--seed 42] [--out results.json]");
     return 1;
 }
 string exclusion = options.GetValueOrDefault("exclusion", "None.");
 int? maxExcluded = options.TryGetValue("max-excluded", out var me) ? int.Parse(me) : null;
 int seed = options.TryGetValue("seed", out var sd) ? int.Parse(sd) : 42;
 string outPath = options.GetValueOrDefault("out", "eval-results.json");
+// The subject a run gives the screener (issue #982), so the evaluation measures the same prompt.
+string subject = ScreeningEvaluation.Subject(options.GetValueOrDefault("topic"), options.GetValueOrDefault("questions"));
+if (subject.Length == 0) Console.WriteLine("No --topic or --questions: the prompt has no subject check, so it differs from a run's.");
 
 string? apiKey = Environment.GetEnvironmentVariable("MISTRAL_API_KEY");
 if (string.IsNullOrWhiteSpace(apiKey))
@@ -53,7 +59,7 @@ foreach (var record in sample)
     {
         using (LlmStage.Begin("screening-eval"))
         {
-            var answer = await PrismaReviewEngine.ScreenPaperAsync(chat, paper, inclusion, exclusion);
+            var answer = await PrismaReviewEngine.ScreenPaperAsync(chat, paper, inclusion, exclusion, reviewSubject: subject);
             decision = answer.Decision;
             reasoning = answer.Reasoning;
         }

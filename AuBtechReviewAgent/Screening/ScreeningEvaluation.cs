@@ -94,6 +94,14 @@ public static class Agreement
 public static class ScreeningEvaluation
 {
     /// <summary>
+    /// The review's subject for the screening prompt, from the tool's --topic and --questions ("RQ one | RQ two"), built
+    /// as a run builds it (<see cref="SubjectCheck.ReviewSubject"/>), so the evaluation measures the prompt a run sends.
+    /// Empty without --topic and --questions: the prompt then has no subject check, unlike a run's.
+    /// </summary>
+    public static string Subject(string? topic, string? questions) =>
+        SubjectCheck.ReviewSubject((questions ?? "").Split('|', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries), topic ?? "");
+
+    /// <summary>
     /// Reads an ASReview-style CSV: columns "title", "abstract" and a label column ("label_included",
     /// "included" or "label", with 1/0, true/false or yes/no). Optional: "record_id"/"id", "year", "authors", "doi".
     /// The SYNERGY datasets (github.com/asreview/synergy-dataset) export in this format.

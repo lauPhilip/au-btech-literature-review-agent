@@ -65,6 +65,12 @@ public sealed class PaperCheckInput
     /// <summary>The link check of the diagram as recorded in the run (artifact-links.json); null when the run has none.</summary>
     public PaperMapLinks? MapLinks { get; init; }
 
+    /// <summary>
+    /// The methods sentence that says the concept map was shown as a list of its concepts, and why
+    /// (<see cref="ReviewArtifact.ShownAsList"/>); null when the map was drawn or there is none.
+    /// </summary>
+    public string? MapShownAsList { get; init; }
+
     /// <summary>More facts written in code without a label (the evidence base by design), whose numbers a part may use.</summary>
     public string FactsText { get; init; } = "";
     public List<PaperTheme> Themes { get; init; } = new();

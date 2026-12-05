@@ -149,4 +149,18 @@ public class ExportAndEvaluationTests
         Assert.Equal(1, call.Attempts);
         Assert.StartsWith("failed", call.Outcome);
     }
+
+    [Fact]
+    public void TheEvaluationGivesTheScreenerTheSubjectARunGivesIt()
+    {
+        // Issue #982: the same subject a run builds from its topic and questions, so the tool measures the same prompt.
+        string subject = ScreeningEvaluation.Subject("Agentic AI frameworks", "Which safety mechanisms do they use? | How are they evaluated?");
+        Assert.Equal(SubjectCheck.ReviewSubject(new[] { "Which safety mechanisms do they use?", "How are they evaluated?" }, "Agentic AI frameworks"), subject);
+        Assert.Equal("Agentic AI frameworks", ScreeningEvaluation.Subject("Agentic AI frameworks", null));
+        Assert.Equal("", ScreeningEvaluation.Subject(null, null));
+
+        var paper = new AcademicPaper("p1", "A title", "An abstract", "2025", new List<string>(), "", "");
+        Assert.Contains("SUBJECT CHECK", PrismaReviewEngine.ScreeningPrompt(paper, "In", "Out", false, subject));
+        Assert.DoesNotContain("SUBJECT CHECK", PrismaReviewEngine.ScreeningPrompt(paper, "In", "Out", false, ScreeningEvaluation.Subject(null, null)));
+    }
 }

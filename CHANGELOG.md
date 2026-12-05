@@ -38,6 +38,7 @@ Screening asks whether a record is about the thing the topic and the questions s
 
 - **Screening prompt**: screening-v9 ⇒ screening-v10
 - The screener is given the topic beside the questions. The subject is the object they share, and the rest is left to the criteria (#982).
+- The screening test tool gives the screener the same subject as a run, from its topic and questions.
 
 #### Concept map
 
@@ -47,6 +48,7 @@ Screening asks whether a record is about the thing the topic and the questions s
 - A box that cites no study is sent back, and left out on the last try (#986).
 - **Map with fewer than half its boxes linked**: a map of lone boxes ⇒ a list of its concepts, with a line in the methods (#986)
 - The caption no longer speaks about links. The note under the figure says how the links were drawn, from the checks.
+- The self-check notes when the map was shown as a list, and says why.
 
 #### Abstract and conclusion
 
