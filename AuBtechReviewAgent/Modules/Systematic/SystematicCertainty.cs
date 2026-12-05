@@ -71,7 +71,8 @@ public static class SystematicCertainty
             bool fails = usable && e.Appraisal.Count > 0 && no > rule.FailShare * e.Appraisal.Count;
             var tags = book?.Codes.Where(c => c.Reference == e.ReferenceNumber && c.Questions != null).ToList();
             IReadOnlyCollection<string>? questions = tags is { Count: > 0 } ? tags.SelectMany(c => c.Questions!).Distinct(StringComparer.OrdinalIgnoreCase).ToList() : null;
-            return new CertaintySource(e.ReferenceNumber, empirical, e.EvidenceBasis is "abstract only" or StudyExtractor.NoText, fails, questions);
+            return new CertaintySource(e.ReferenceNumber, empirical, e.EvidenceBasis is "abstract only" or StudyExtractor.NoText, fails, questions,
+                Secondary: SecondaryStudy.KindOf(e) != null); // issue #988: the table marks it
         }).ToList();
     }
 }
