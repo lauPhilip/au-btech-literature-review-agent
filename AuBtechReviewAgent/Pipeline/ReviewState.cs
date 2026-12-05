@@ -55,6 +55,12 @@ public class ReviewState
     // Short SHA-256 fingerprint of the run's protocol (query, criteria, perspectives, sources, cap).
     public string ProtocolHash { get; set; } = string.Empty;
 
+    /// <summary>
+    /// The server's memory when the run reached each step (issue #980); empty for a run made before. A run stopped by a
+    /// restart gets the last reading from progress-step.json, so its ledger says how much memory it held when it stopped.
+    /// </summary>
+    public List<MemoryReading> MemoryReadings { get; set; } = new();
+
     // Where each included paper's full text came from (arXiv, open-access link, Unpaywall) or why there is none.
     public Dictionary<string, string> FullTextSources { get; set; } = new();
 
