@@ -110,12 +110,17 @@ public static partial class ReviewWriter
         return sentence == null ? null : $"{part}: \"{sentence.Trim()}\" reports a count of zero; {ZeroCountRule}";
     }
 
-    /// <summary>The front-matter prompt's rule on the rationale (issue #675): an argument with the sources as its evidence.</summary>
+    /// <summary>
+    /// The front-matter prompt's rule on the rationale (issue #675): an argument with the sources as its evidence. Since
+    /// issue #987 it asks for the problem and the gap, with the sources cited for the context they give, not for the
+    /// findings the themes report: run 63e454a5's rationale opened on the review's own answer.
+    /// </summary>
     public static string RationaleRule(WritingProfile profile) =>
-        $"\"rationale\": one or two paragraphs on why the review is needed, written as one argument, not as a list of {profile.Sources}: what is known, what is missing, and why that matters, in that order. " +
+        $"\"rationale\": one or two paragraphs on why the review is needed, written as one argument, not as a list of {profile.Sources}: the problem, what is known about its setting, what is missing, and why that matters, in that order. " +
+        $"It comes before the method, so it never states what the {profile.Sources} found about the research questions or the objective: those findings are the results, and code sends back a rationale sentence that restates a sentence of the results. Cite a {profile.Source} only for the context it gives (the problem, the setting, why it matters). " +
         "It is the paper's first text, so it opens with its subject named in full, never with a word that points back, such as \"They\" or \"This\", and never with \"The\" and a noun the reader has not met yet, such as \"The protocols\". " +
         $"Use the {profile.Sources} as evidence for each step of the argument: group {profile.Sources} that support the same point in one sentence, and never write one sentence per {profile.Source}. " +
-        $"Every sentence but the last states a point of the argument from what the {profile.Sources} say and ends with an inline [n] marker, using the {profile.Sources} the results cite for it; these sentences use no result figure (no number, percentage or effect size from the results) and cite at most {MaxReferencesPerSentence} {profile.Sources} each, ideally one or two. " +
+        $"Every sentence but the last states a point of the argument from what the {profile.Sources} say about the problem and its setting, and ends with an inline [n] marker; these sentences use no result figure (no number, percentage or effect size from the results) and cite at most {MaxReferencesPerSentence} {profile.Sources} each, ideally one or two. " +
         $"The last sentence has no citation and states what is not yet known, the gap this review addresses; it names no {profile.Source}, number or {profile.Source} design and uses none of these words: report, found, show, demonstrate, observe, \"studies\", \"the literature\". " +
         "Add no background from general knowledge: leave out a sentence you cannot cite, since code removes every other rationale sentence without a citation.";
 

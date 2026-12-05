@@ -56,7 +56,7 @@ public class WritingClaimsTests
     {
         Assert.StartsWith("4 of the rationale's 4 cited sentences each summarise one study", ReviewWriter.RationaleListingProblem(ListedRationale, WritingProfile.Systematic));
         Assert.Null(ReviewWriter.RationaleListingProblem(ArguedRationale, WritingProfile.Systematic));
-        Assert.Contains("what is known, what is missing, and why that matters", ReviewWriter.RationaleRule(WritingProfile.Systematic));
+        Assert.Contains("the problem, what is known about its setting, what is missing, and why that matters", ReviewWriter.RationaleRule(WritingProfile.Systematic));
     }
 
     [Theory]
