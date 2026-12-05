@@ -35,9 +35,9 @@ public static partial class FsFuzz
         {
             case 0: return text.Substring(0, n % (text.Length + 1));
             case 1: case 3: return Replace(text, n, Raw[n % (m.Kind % KindCount == 3 ? 6 : Raw.Length)]);
-            case 2: return Insert(text, n, "\"" + KeyAt(text, n) + "\":" + Raw[(n / 7) % Raw.Length] + ",");
-            case 4: { int depth = 60 + n % 900; return Insert(text, n, "\"deep\":" + new string('[', depth) + new string(']', depth) + ","); }
-            case 5: return Insert(text, n, "\"zzExtra" + n % 5 + "\":" + Raw[(n / 5) % Raw.Length] + ",");
+            case 2: return Insert(text, "\"" + KeyAt(text, n) + "\":" + Raw[(n / 7) % Raw.Length] + ",");
+            case 4: { int depth = 60 + n % 900; return Insert(text, "\"deep\":" + new string('[', depth) + new string(']', depth) + ","); }
+            case 5: return Insert(text, "\"zzExtra" + n % 5 + "\":" + Raw[(n / 5) % Raw.Length] + ",");
             case 6: return text.Length == 0 ? m.Piece : text.Insert(n % (text.Length + 1), m.Piece);
             case 7: return "```json\n" + text + "\n```";
             case 8: return Before[n % Before.Length] + text + After[(n / 6) % After.Length];
@@ -53,7 +53,7 @@ public static partial class FsFuzz
         catch (Exception e) when (e is System.Text.Json.JsonException or ArgumentException or InvalidOperationException) { return Array.Empty<string>(); }
     }
 
-    private static string Insert(string text, int n, string member)
+    private static string Insert(string text, string member)
     {
         int open = text.IndexOf('{');
         return open < 0 ? text : text.Insert(open + 1, member);

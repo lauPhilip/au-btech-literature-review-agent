@@ -22,16 +22,16 @@ public class ClosingFallbackTests : IDisposable
     private const string DiscussionMarker = "You are writing the Discussion section";
 
     // The closing step answers, but never with an answer that passes its checks (a part is always empty).
-    private static string FailingClosing(string prompt) =>
+    private static string FailingClosing() =>
         """{"limitations":"","implications":"Teams should add supervisor checks.","futureResearch":"","conclusion":""}""";
 
-    private static string KeepsDiscussionAnswers(string prompt) => prompt.Contains(ClosingMarker) ? FailingClosing(prompt)
+    private static string KeepsDiscussionAnswers(string prompt) => prompt.Contains(ClosingMarker) ? FailingClosing()
         : prompt.Contains(DiscussionMarker)
             ? """{"answers":["Supervisor checks let agent loops recover from faults [1].","Governance layers audit what agents do [2]."],"text":"Recovery and audits complement each other [1, 2]."}"""
             : ReviewWriterTests.Respond(prompt);
 
     // Neither the discussion nor the closing step writes anything that passes; the extraction tags its finding with RQ1.
-    private static string NothingWritten(string prompt) => prompt.Contains(ClosingMarker) ? FailingClosing(prompt)
+    private static string NothingWritten(string prompt) => prompt.Contains(ClosingMarker) ? FailingClosing()
         : prompt.Contains(DiscussionMarker) ? """{"answers":[],"text":""}"""
         : prompt.Contains("You are extracting data from one study")
             ? """{"studyType":"design science artefact with evaluation","method":{"value":"Supervisor checks","quote":"Agent loops recover from faults through supervisor checks."},"sample":{"value":"not reported","quote":""},"keyFindings":[{"value":"loops recover from faults through supervisor checks","quote":"Agent loops recover from faults through supervisor checks.","question":"RQ1"}],"limitations":{"value":"not reported","quote":""},"appraisalCategory":"quantitative_descriptive","appraisal":[{"id":"4.1","answer":"yes","quote":"Agent loops recover from faults through supervisor checks."}]}"""
