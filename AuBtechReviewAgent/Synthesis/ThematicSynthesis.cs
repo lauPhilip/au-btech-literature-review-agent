@@ -82,6 +82,9 @@ public static partial class ThematicSynthesis
             uncoded.AddRange(u);
             if (reuse != null) { reuse.CodingAnswers++; if (reused) reuse.CodingAnswersReused++; }
         }
+        var (secondCodes, stillLeftOut) = await SecondLookAsync(chat, objective, papers, byRef, questions, criteria, cache, batchSize, uncoded);
+        codes.AddRange(secondCodes);
+        uncoded = stillLeftOut;
         // Ids in reference order, so the codebook reads the same on every run with the same answers.
         codes = codes.OrderBy(c => c.Reference).ToList();
         for (int i = 0; i < codes.Count; i++) codes[i].Id = $"C{i + 1}";
@@ -100,7 +103,7 @@ public static partial class ThematicSynthesis
 
     private static async Task<(List<ThematicCode>, List<UncodedStudy>, bool FromCache)> CodeBatchAsync(
         IChatCompletionService chat, string objective, IReadOnlyList<ReferencedPaper> batch, IReadOnlyDictionary<int, StudyExtraction> byRef,
-        IReadOnlyList<string> questions, string criteria, SynthesisCache? cache)
+        IReadOnlyList<string> questions, string criteria, SynthesisCache? cache, string secondLook = "")
     {
         var data = new StringBuilder();
         var allowedFindings = new Dictionary<int, HashSet<string>>();
@@ -133,7 +136,7 @@ public static partial class ThematicSynthesis
             TASK: For each study, give 1 to 4 codes. A code is a short descriptive label (3 to 8 words) for one thing the study found, proposed or showed that bears on the review objective{{bearsOn}}. Codes should be specific enough that two studies with the same code report the same kind of finding.
             - Base every code on the study's listed findings and name them in "findings" (e.g. ["F3.1"]). Use only finding ids listed for that study.
             - For a study with "No verified findings", base the code on its abstract and copy a verbatim quote (one sentence, max 40 words, unbroken) from the abstract into "quote"; leave "findings" empty.
-            - If a study has nothing that bears on the objective{{bearsOn}}, give "codes": [] and a one-sentence "reason".{{questionRules}}
+            - If a study has nothing that bears on the objective{{bearsOn}}, give "codes": [] and a one-sentence "reason".{{questionRules}}{{secondLook}}
             Respond ONLY with a minified JSON object:
             {"studies":[{"ref":3,"codes":[{"label":"...","findings":["F3.1"],"quote":""{{questionField}}}],"reason":""}]}
             """;
@@ -181,7 +184,7 @@ public static partial class ThematicSynthesis
         }
         catch (Exception ex)
         {
-            uncoded.AddRange(batch.Select(p => new UncodedStudy(p.ReferenceNumber, $"The coding call failed ({ex.GetType().Name}).")));
+            uncoded.AddRange(batch.Select(p => new UncodedStudy(p.ReferenceNumber, $"{CodingFailedReason} ({ex.GetType().Name}).")));
         }
         return (codes, uncoded, fromCache);
     }
@@ -218,7 +221,7 @@ public static partial class ThematicSynthesis
         sb.Append(string.Join("; ", book.Themes.Select(t => $"{t.Name} ({t.Studies.Count} {(t.Studies.Count == 1 ? "study" : "studies")})")));
         sb.Append(". ");
         if (book.Uncoded.Count > 0)
-            sb.Append($"{(included == 1 ? "The included study was" : $"Of the {included} included studies, {book.Uncoded.Count} {(book.Uncoded.Count == 1 ? "was" : "were")}")} not placed in a theme; the reasons are listed in the evidence map. ");
+            sb.Append($"{(included == 1 ? "The included study was" : $"Of the {included} included studies, {book.Uncoded.Count} {(book.Uncoded.Count == 1 ? "was" : "were")}")} not placed in a theme{SecondLookClause(book.Uncoded, included)}; the reasons are listed in the evidence map. ");
         sb.Append("Each theme is reported in its own subsection below, and the evidence map shows which studies contribute to which theme.");
         return sb.ToString();
     }

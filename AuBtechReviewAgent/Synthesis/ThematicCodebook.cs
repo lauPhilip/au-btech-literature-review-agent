@@ -55,6 +55,10 @@ public class ThematicCode
     /// <summary>True when the coding answer was reused from an earlier identical one and checked again in code; null (and not written) otherwise.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public bool? FromCache { get; set; }
+
+    /// <summary>True when the study got the code only on the second look at studies the coding left out (issue #1011); null (and not written) otherwise.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public bool? SecondLook { get; set; }
 }
 
 /// <summary>How many coding answers, and whether the codebook, were reused from earlier identical ones (written only when the cache is on).</summary>
@@ -84,7 +88,12 @@ public class Theme
     public string? SingleStudyReason { get; set; }
 }
 
-public record UncodedStudy(int Reference, string Reason);
+public record UncodedStudy(int Reference, string Reason)
+{
+    /// <summary>True when the study was left out again on the second look with the research questions in view (issue #1011); null (and not written) otherwise.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public bool? SecondLook { get; init; }
+}
 
 /// <summary>A research question no code bears on ("RQ2"), with the codebook's reason; it is answered in code.</summary>
 public record UnansweredQuestion(string Question, string Reason);
