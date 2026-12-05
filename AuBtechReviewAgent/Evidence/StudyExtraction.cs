@@ -54,6 +54,13 @@ public class StudyExtraction
     /// </summary>
     public string? Note { get; set; }
 
+    /// <summary>
+    /// The acronyms the code wrote out in the key findings, each with the long form the paper itself gives (issue #984);
+    /// null when there were none.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Dictionary<string, string>? Acronyms { get; set; }
+
     /// <summary>True when this extraction was reused from an earlier identical one (same prompt, prompt version and model).</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public bool? FromCache { get; set; }

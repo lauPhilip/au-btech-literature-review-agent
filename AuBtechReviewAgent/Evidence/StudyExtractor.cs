@@ -164,7 +164,7 @@ public static partial class StudyExtractor
         var cache = focus?.Cache is { Enabled: true } enabled ? enabled : null;
         string cacheKey = ReviewCache.Key(PromptVersion, focus?.Model, prompt);
         if (cache != null && cache.TryGet<StudyExtraction>("extraction", cacheKey, out var cached) && cached is { Error: null })
-            return Reuse(cached, canonical);
+            return WriteOutAcronyms(Reuse(cached, canonical), paper);
 
         try
         {
@@ -203,6 +203,7 @@ public static partial class StudyExtractor
                     result.Appraisal.Add(a);
                 }
             }
+            WriteOutAcronyms(result, paper); // issue #984
             cache?.Set("extraction", cacheKey, result);
         }
         catch (Exception ex)
