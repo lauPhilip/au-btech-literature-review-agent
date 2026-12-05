@@ -120,9 +120,10 @@ public partial class PrismaReviewEngine
     {
         var stats = state.Stats;
         _liveStats[runId] = stats;
-        bool stepChanged;
+        bool stepChanged, shownStepChanged;
         lock (stats)
         {
+            int shownBefore = ReviewSteps.Current(stats, "");
             stepChanged = stats.ProgressStep != step;
             // Within a step the bar never goes back (parallel work can report out of order).
             double value = Math.Clamp(fraction, 0, 1);
@@ -130,7 +131,10 @@ public partial class PrismaReviewEngine
             stats.ProgressStep = step;
             stats.ProgressDetail = detail;
             stats.ProgressSubject = subject;
+            shownStepChanged = stepChanged || ReviewSteps.Current(stats, "") != shownBefore;
         }
+        // Issue #981: the step the run page shows is saved whenever it changes, so a restart knows where the run stopped.
+        if (shownStepChanged) RunStepFile.Save(GetWorkspaceFolderPath(runId), stats);
         long now = DateTime.UtcNow.Ticks;
         long last = _lastProgressTicks.GetOrAdd(runId, 0);
         if (!stepChanged && now - last < ProgressInterval) return;
