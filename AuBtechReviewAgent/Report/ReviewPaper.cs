@@ -20,6 +20,11 @@ public sealed record PaperSection(string Heading, string Text, string? Latex = n
 /// </summary>
 public sealed class ReviewPaper
 {
+    /// <summary>
+    /// A plain notice that opens the paper when its run did not finish, written in code (issue #981); null for a finished run.
+    /// </summary>
+    public string? UnfinishedNotice { get; init; }
+
     /// <summary>The line above the title, e.g. "AI-GENERATED SYSTEMATIC LITERATURE REVIEW".</summary>
     public string KindLabel { get; init; } = "";
     public string Title { get; init; } = "";

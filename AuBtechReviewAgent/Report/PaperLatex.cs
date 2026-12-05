@@ -27,6 +27,12 @@ public static partial class PaperLatex
         Preamble(sb, paper);
         sb.AppendLine(@"\begin{document}");
         sb.AppendLine();
+        // Issue #981: an unfinished run's paper says so before anything else, so its "Pending" parts are not read as a review.
+        if (!string.IsNullOrWhiteSpace(paper.UnfinishedNotice))
+        {
+            sb.AppendLine(@"\noindent\fbox{\parbox{\dimexpr\linewidth-2\fboxsep-2\fboxrule}{\textbf{" + Escape(paper.UnfinishedNotice) + @"}}}\par\bigskip");
+            sb.AppendLine();
+        }
         FrontMatter(sb, paper);
 
         void Heading(string command, string heading)
