@@ -195,6 +195,7 @@ public static partial class ReviewWriter
                     "front-matter call", warn, 2,
                     (a => WeakOpeningProblem(a.Rationale, weakSources, profile), "a rationale that opens on one weak source"),
                     (a => RationaleListingProblem(a.Rationale, profile), "a rationale that lists the sources"),
+                    (a => RationaleFindingProblem(a.Rationale, sections, $"{goal}\n{topic}\n{string.Join("\n", questions ?? Array.Empty<string>())}", profile), "a rationale that restates the results"), // issue #987
                     (a => RationaleOpeningProblem(a.Rationale, goal + "\n" + string.Join("\n", questions ?? Array.Empty<string>()), topic), "a rationale that opens on something not yet named"),
                     (a => ZeroCountProblem(a.Abstract, "the abstract"), "a count of zero"),
                     (a => OverclaimProblem(a.Abstract, certainty, "the abstract"), "a claim stronger than the certainty of the evidence"),
