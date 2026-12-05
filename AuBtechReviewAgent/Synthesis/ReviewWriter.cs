@@ -200,6 +200,7 @@ public static partial class ReviewWriter
                     (a => ZeroCountProblem(a.Abstract, "the abstract"), "a count of zero"),
                     (a => OverclaimProblem(a.Abstract, certainty, "the abstract"), "a claim stronger than the certainty of the evidence"),
                     (a => AbstractHedgeProblem(a.Abstract), "a hedged finding"), // issue #987
+                    (a => ConditionFigureProblem(a.Abstract, "the abstract"), "a figure without what it measures"), // issue #1009
                     // Issues #746 and #747: the review's own process is in the methods text, not in a cited sentence.
                     (a => NumeralOpeningProblem(a.Abstract, "the abstract"), "an abstract sentence that opens on a numeral"),
                     (a => CitedReadingBasisProblem(a.Rationale, "the rationale"), "a cited rationale sentence on what the review read")),

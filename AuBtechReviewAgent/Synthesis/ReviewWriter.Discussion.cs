@@ -112,6 +112,7 @@ public static partial class ReviewWriter
                 (a => (a.Answers ?? new()).Select((t, i) => MarkerSubjectProblem(t, $"answer {i + 1}", profile)).FirstOrDefault(p => p != null)
                     ?? MarkerSubjectProblem(a.Text, "the discussion", profile), "a citation used as a sentence's subject"),
                 (a => OneSourceAnswerProblem(a.Answers, evidence, profile), "an answer that states one source's result as true of the field"), // issue #962
+                (a => AnswerFigureProblem(a.Answers, profile), "a figure without what it measures, or a plural for one source"), // issue #1009
                 // Issue #742: soft and last, so the other checks get the budget first; a sentence still over the rule is
                 // split in code below, and the discussion is never lost to a citation count.
                 (a => CitationLoadProblem(string.Join("\n", (a.Answers ?? new()).Append(a.Text))), LoadSendBack),
