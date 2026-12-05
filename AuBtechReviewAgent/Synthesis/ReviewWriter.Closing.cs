@@ -80,9 +80,9 @@ public static partial class ReviewWriter
                 answer = await LlmJson.GetAsync<ClosingAnswer>(chat, prompt, LlmJson.JsonMode(0.3), LastTryDrops(WithSoftGuards<ClosingAnswer>(a => { DropReadingBasisFrom(ComposeFuture(a), dropped, orphans); return Hard(a); },
                     "closing call", warn, FigureSendBacks,
                     (a => OrphanOnce(a), "a sentence left pointing back to one dropped in code"),
-                    (a => prose ? ConclusionShapeProblem(a.Conclusion, researchQuestions, $"{goal}\n{topic}\n{facts}\n{evidence.BaseFacts}\n{checkedText}\n{string.Join("\n", a.Answers ?? new())}\n{string.Join("\n", all.Select(q => q.Text))}") : null, "a conclusion that is not prose or says more than the results"),
+                    (a => prose ? ConclusionShapeProblem(a.Conclusion, researchQuestions, $"{goal}\n{topic}\n{ownFacts}\n{checkedText}\n{string.Join("\n", a.Answers ?? new())}\n{string.Join("\n", all.Select(q => q.Text))}") : null, "a conclusion that is not prose or says more than the results"),
                     (a => RepeatOnce(a), "a conclusion sentence that restates an answer"),
-                    (a => ClosingFigureProblem(a, sections, discussion, given, facts + "\n" + evidence.BaseFacts), "a repeated result figure"),
+                    (a => ClosingFigureProblem(a, sections, discussion, given, ownFacts), "a repeated result figure"),
                     (a => OverclaimProblem(a.Conclusion, certainty, "the conclusion"), "a claim stronger than the certainty of the evidence"),
                     (a => strongVerb(a.Conclusion), "a verb stronger than the certainty of the evidence"),
                     (a => thinPoints(a.FutureResearchPoints), "a future-research point without its population or outcome"),
@@ -94,12 +94,9 @@ public static partial class ReviewWriter
         catch (Exception ex)
         {
             var salvage = new List<string>();
-            if (ex is LlmOutputException && last != null && KeepPassingParts(last, Hard, salvage) is { } kept)
-            {
-                foreach (var note in salvage) warn?.Invoke(note);
-                return Build(kept, uncited.Concat(dropped.GetValueOrDefault(last) ?? new()).ToList());
-            }
+            var kept = ex is LlmOutputException && last != null ? KeepPassingParts(last, Hard, salvage) : null;
             foreach (var note in salvage) warn?.Invoke(note);
+            if (kept != null) return Build(kept, uncited.Concat(dropped.GetValueOrDefault(last!) ?? new()).ToList());
             warn?.Invoke($"The limitations, implications, future research and conclusion could not be written: {ex.Message}");
             return null;
         }
