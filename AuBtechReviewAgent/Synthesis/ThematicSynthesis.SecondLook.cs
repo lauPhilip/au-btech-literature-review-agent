@@ -29,11 +29,12 @@ public static partial class ThematicSynthesis
     /// <summary>
     /// Codes once more the studies the first coding left out with a reason (not those whose call failed). Runs only with
     /// research questions. Returns the new codes, marked <see cref="ThematicCode.SecondLook"/>, and the studies still
-    /// left out; when the second call fails, the first reasons stand.
+    /// left out; when the second call fails, the first reasons stand. Each second-look answer is counted in
+    /// <paramref name="reuse"/> like any coding answer.
     /// </summary>
     private static async Task<(List<ThematicCode> Codes, List<UncodedStudy> Uncoded)> SecondLookAsync(
         IChatCompletionService chat, string objective, IReadOnlyList<ReferencedPaper> papers, IReadOnlyDictionary<int, StudyExtraction> byRef,
-        IReadOnlyList<string> questions, string criteria, SynthesisCache? cache, int batchSize, List<UncodedStudy> uncoded)
+        IReadOnlyList<string> questions, string criteria, SynthesisCache? cache, int batchSize, List<UncodedStudy> uncoded, SynthesisReuse? reuse = null)
     {
         var codes = new List<ThematicCode>();
         if (questions.Count == 0) return (codes, uncoded);
@@ -45,7 +46,9 @@ public static partial class ThematicSynthesis
         foreach (var batch in again.Chunk(Math.Max(1, batchSize)))
         {
             var refs = batch.Select(p => p.ReferenceNumber).ToList();
-            var (c, still, _) = await CodeBatchAsync(chat, objective, batch, byRef, questions, criteria, cache, SecondLookRule(refs));
+            var (c, still, reused) = await CodeBatchAsync(chat, objective, batch, byRef, questions, criteria, cache, SecondLookRule(refs));
+            // A second-look answer is a coding answer too, so the methods text's count of reused answers includes it.
+            if (reuse != null) { reuse.CodingAnswers++; if (reused) reuse.CodingAnswersReused++; }
             if (c.Count == 0 && still.All(u => u.Reason.StartsWith(CodingFailedReason, StringComparison.Ordinal)))
             {
                 result.AddRange(uncoded.Where(u => refs.Contains(u.Reference)));
