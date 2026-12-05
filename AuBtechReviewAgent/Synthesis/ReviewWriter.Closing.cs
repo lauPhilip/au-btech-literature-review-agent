@@ -6,7 +6,8 @@
 // (#802), and one left pointing back to it is sent back once (#947). The soft checks share one budget and are sent back,
 // then kept with a note: a conclusion that restates a printed answer (#937), is not prose (#968), repeats a result figure
 // (#452), or claims more than its certainty; a thin future-research point (#850); a citation used as a subject (#950); one
-// source's result stated as true of the field (#962); and, last, too many references in a sentence (#742), split in code.
+// source's result stated as true of the field (#962); in the model's own answers, a figure that names only a condition or a
+// plural for one source, as in the discussion's answers (#1009); and, last, too many references in a sentence (#742), split in code.
 // On the last try uncited findings are dropped in code, and a part that still fails costs only that part (#1008). With no
 // acceptable answer the paper goes without these sections rather than with unchecked ones. The prompt is built in
 // ReviewWriter.ClosingPrompt.cs, the hard checks are in ReviewWriter.ClosingChecks.cs, the salvage in ReviewWriter.ClosingSalvage.cs.
@@ -88,6 +89,7 @@ public static partial class ReviewWriter
                     (a => thinPoints(a.FutureResearchPoints), "a future-research point without its population or outcome"),
                     (a => ClosingMarkerSubjectProblem(a, profile), "a citation used as a sentence's subject"),
                     (a => OneSourceAnswerProblem(a.Answers, evidence, profile) ?? OneSourceConclusionProblem(a.Conclusion, evidence, profile), "a result of one source stated as true of the field"),
+                    (a => questions.Count == 0 ? null : AnswerFigureProblem(a.Answers, profile), "a figure without what it measures, or a plural for one source"),
                     (a => ClosingLoadProblem(a), LoadSendBack))), repairAttempts: 2);
             return Build(answer, ReferenceEquals(answer, last) ? uncited : new List<string>());
         }

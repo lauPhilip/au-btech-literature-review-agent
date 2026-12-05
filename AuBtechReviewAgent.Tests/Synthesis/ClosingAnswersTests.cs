@@ -1,13 +1,12 @@
+// The answers the closing call writes itself, when the discussion call wrote none (#446): what its prompt asks for, where a
+// question no evidence bears on is answered in code, and the checks on the answers. The first tests pin the closing call's
+// behaviour for the split of its file; the last ones show that a figure naming only a condition, or a plural for one source,
+// is sent back from these answers as from the discussion's (#1009, run f1029d7e), and kept with a note if it stays.
 using AuBtechReviewAgent;
 using Xunit;
 
 namespace AuBtechReviewAgent.Tests;
 
-/// <summary>
-/// The answers the closing call writes itself, when the discussion call wrote none (issue #446): what its prompt asks for,
-/// where a question no evidence bears on is answered in code, and the checks on the answers. These pin the closing call's
-/// behaviour so its file can be split by responsibility without a change.
-/// </summary>
 public class ClosingAnswersTests
 {
     private static readonly WritingProfile Printed = WritingProfile.Systematic with { ConclusionAnswersQuestions = false };
@@ -22,6 +21,7 @@ public class ClosingAnswersTests
     private static readonly List<SynthesisSection> Sections = new()
     {
         new SynthesisSection { Field = "synthesis-1", ThemeId = "T1", Heading = "Recovery", Text = "Supervisors restart failed agent steps [1, 2]." },
+        new SynthesisSection { Field = "synthesis-2", ThemeId = "T2", Heading = "Consensus", Text = "The consensus withstood a fault rate of 85.7% [3]." },
     };
 
     internal static string Closing(string answer) => System.Text.Json.JsonSerializer.Serialize(new
@@ -81,5 +81,64 @@ public class ClosingAnswersTests
         Assert.Equal(2, model.Prompts.Count);
         Assert.Contains("answers must hold exactly 1 answer(s), one per research question; you gave 2.", model.Prompts[1]);
         Assert.Equal(Answer, closing!.Answers![0]);
+    }
+
+    [Fact]
+    public async Task AClosingAnswerWithAPluralForOneSourceIsSentBackOnce()
+    {
+        const string Plural = "Reports describe supervisors that restart failed agent steps [1].";
+        const string One = "One study describes supervisors that restart failed agent steps [1].";
+        var model = new FakeChatService().Returns(Closing(Plural)).Returns(Closing(One));
+        var notes = new List<string>();
+
+        var closing = await Write(model, notes);
+
+        Assert.Equal(2, model.Prompts.Count);
+        Assert.Contains("in answer 1, \"Reports describe supervisors that restart failed agent steps [1]\" speaks of several studies but cites one", model.Prompts[1]);
+        Assert.Equal(One, closing!.Answers![0]);
+        Assert.Contains(notes, n => n.StartsWith("The closing call was sent back for a figure without what it measures, or a plural for one source (1 of 2)"));
+    }
+
+    [Fact]
+    public async Task AClosingAnswerWithAFigureThatNamesOnlyAConditionIsSentBackOnce()
+    {
+        const string Condition = "Consensus performance held at an 85.7% fault rate [3].";
+        const string Measured = "The consensus withstood a fault rate of 85.7% [3].";
+        var model = new FakeChatService().Returns(Closing(Condition)).Returns(Closing(Measured));
+        var notes = new List<string>();
+
+        var closing = await Write(model, notes);
+
+        Assert.Equal(2, model.Prompts.Count);
+        Assert.Contains("in answer 1, \"Consensus performance held at an 85.7% fault rate\" gives a figure that names a condition, not a result", model.Prompts[1]);
+        Assert.Equal(Measured, closing!.Answers![0]);
+    }
+
+    [Fact]
+    public async Task AClosingAnswerThatKeepsTheProblemIsKeptWithANote()
+    {
+        const string Plural = "Reports describe supervisors that restart failed agent steps [1].";
+        var model = new FakeChatService().RespondsWith(_ => Closing(Plural));
+        var notes = new List<string>();
+
+        var closing = await Write(model, notes);
+
+        Assert.Equal(Plural, closing!.Answers![0]);
+        Assert.Contains(notes, n => n.StartsWith("The closing call was kept on its last try with a figure without what it measures, or a plural for one source"));
+    }
+
+    [Fact]
+    public async Task AnswersTheDiscussionCallWroteAreNotCheckedAgainByTheClosingCall()
+    {
+        const string Plural = "Reports describe supervisors that restart failed agent steps [1].";
+        var model = new FakeChatService().RespondsWith(_ => Closing(Plural));
+        var notes = new List<string>();
+
+        var closing = await ReviewWriter.WriteClosingAsync(model, Printed, "agent loops", "Map agent loops", "Included: 3.", Sections,
+            "Recovery and oversight work together [1, 2].", Evidence(), 3, notes.Add, new[] { "How do agent loops recover?" }, null, new[] { Answer }, null);
+
+        Assert.Single(model.Prompts);
+        Assert.Equal(new[] { Answer }, closing!.Answers);
+        Assert.DoesNotContain(notes, n => n.Contains("a plural for one source"));
     }
 }
