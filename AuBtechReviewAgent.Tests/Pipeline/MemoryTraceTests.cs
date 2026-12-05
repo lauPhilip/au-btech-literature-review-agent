@@ -28,6 +28,18 @@ public class MemoryTraceTests : IDisposable
     }
 
     [Fact]
+    public void AStepWithoutStatsKeepsItsReadingAndIsNotTakenForASystematicStep()
+    {
+        Directory.CreateDirectory(_root);
+        RunStepFile.Save(_root, "Extracting", Writing);
+        Assert.Equal(Writing, RunStepFile.LastMemory(_root));
+        var stats = new ReviewStats { ProgressPlan = RunProgress.Plan(false, false), ProgressStep = RunProgress.Extraction };
+        Assert.False(RunStepFile.ApplyTo(_root, stats)); // "Extracting" is a multivocal step, not one of the systematic plan
+        Assert.Equal(RunProgress.Extraction, stats.ProgressStep);
+        RunStepFile.Save(Path.Join(_root, "missing"), "Writing the paper", Writing); // no folder: skipped, no throw
+    }
+
+    [Fact]
     public void AnInterruptedRunGetsTheLastReadingOnce()
     {
         var engine = new PrismaReviewEngine("m", "", null, null, null, new RunsOptions()) { WorkspaceRoot = _root };

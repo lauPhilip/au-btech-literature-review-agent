@@ -159,11 +159,22 @@ public sealed partial class MultivocalRunner
                 if (!HasStepsLeft(stage) || await StoppedAsync(runId)) break;
                 step = StepFor(stage);
                 Set(runId, new MultivocalRunStatus(true, step, null, null));
+                RunStepFile.Save(folder, step, MemoryReading.Now(MultivocalProgress.KeyFor(stage))); // issue #980: a trace if the server stops
                 string thisStep = step; // the loop changes step; a late line must keep the name of the step that sent it
                 var progress = new Progress<string>(line => SetProgress(runId, thisStep, line));
                 using var label = LlmStage.Begin(MultivocalProgress.KeyFor(stage));
-                try { if (await RunStepAsync(runId, editKey, stage, progress)) return; }
+                bool ended = false;
+                ModelKeyRefusedException? refused = null;
+                try { ended = await RunStepAsync(runId, editKey, stage, progress); }
+                catch (Exception ex) when (ModelKeyRefusedException.From(ex) is { } fromStep) { refused = fromStep; }
                 finally { await SaveCallsAsync(folder, earlier, recorder); }
+                // Issue #983 for this module: a step catches its own model failures, so a refused key is asked about here.
+                if ((recorder?.KeyRefused ?? refused) is { } keyRefused)
+                {
+                    await StopForRefusedKeyAsync(runId, stage, step, keyRefused);
+                    return;
+                }
+                if (ended) return;
                 checkedNow |= stage is MultivocalWriter.StageWritten or MultivocalWriter.StageChecking;
             }
             // The metrics of a run checked in this start, from its files and the call log written after the last step.
