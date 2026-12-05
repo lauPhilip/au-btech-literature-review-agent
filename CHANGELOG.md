@@ -39,6 +39,10 @@ When a sentence opens with a claim and a colon, and then cites two or more paper
 - **Check prompt**: citation-check-v1 ⇒ citation-check-v2
 - A claim before a colon is put in front of each later paper's part, and that paper must back its part as a case of the claim (#984).
 
+### 🐛 Bug fixes
+
+- Fixed a bug where the paged report could end a sheet on the heading of the certainty table, with the table on the next sheet.
+
 ## [0.9.3] - 2026-12-05
 
 > **Dev note:** Fixes from the first live runs of 0.9.2. Screening now knows what a review is about, the paper's first and last pages say what was found plainly, and a run with a dead key stops instead of pretending to finish.
