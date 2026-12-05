@@ -78,6 +78,13 @@ Screening asks whether a record is about the thing the topic and the questions s
 - A theme sentence that cites only a review, and does not say so, is sent back once. If it stays, a note goes on file (#988).
 - The certainty table marks the reviews behind each answer under "secondary study".
 
+#### Acronyms
+
+> In the same run, a theme read HIL as human-in-the-loop in a paper where it means hardware-in-the-loop.
+
+- A finding writes out an acronym the paper defines, with the paper's own words: "hardware-in-the-loop (HIL)" (#984).
+- The theme prompt reads an acronym in the cited study's own field.
+
 ### 🐛 Bug fixes
 
 - Fixed a bug where removing a concept-map box moved the next boxes onto the wrong link checks.
