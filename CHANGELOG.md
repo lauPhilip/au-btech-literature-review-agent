@@ -52,6 +52,7 @@ When a sentence opens with a claim and a colon, and then cites two or more paper
 
 - The abstract and the answers are sent back once for a figure that names a condition but not what was measured (#1009).
 - An answer is sent back once for a plural, such as "reports describe", that cites only one source.
+- The same two checks now also run on the answers that the closing step writes itself, when the discussion wrote none (#1009).
 
 #### Themes
 
