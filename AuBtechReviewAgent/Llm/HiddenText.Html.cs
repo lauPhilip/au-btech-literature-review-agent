@@ -8,11 +8,19 @@ using System.Text.RegularExpressions;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>Hidden parts of a web page (#369): what its attributes or its inline style hide from a reader.</summary>
+// Hidden parts of a web page (#369): what its attributes or its style hide from a reader. An element is hidden by the
+// hidden attribute, aria-hidden="true", a hiding class (ClassHides), or a style that shows nothing (StyleHides): its
+// inline style together with the rules of the page's own style blocks (PageStyleSheet, #535), and text in the colour of
+// the background it is drawn on, set on the element or on one around it (#536). External stylesheets are not fetched.
+// A style shows nothing with display none, visibility hidden, a font size or opacity of zero, a transparent text colour
+// or the element's own background colour, a place 999 pixels or more off the screen, a clip to nothing, or no width or
+// height with the overflow hidden. html, head and body are never dropped, whatever their style says. An element that is
+// never closed is dropped up to the next closing tag, about where a browser would end it, and elements a browser closes
+// when the same one opens again (p, li, td ...) do not pile up as ancestors. Timeout is a property, not a field, so the
+// regexes of every part of this partial class can use it whatever order their fields start in.
 public static partial class HiddenText
 {
     private const RegexOptions Options = RegexOptions.Singleline | RegexOptions.IgnoreCase | RegexOptions.CultureInvariant;
-    /// <summary>A property, not a field, so the regexes of every part of this partial class can use it whatever order their fields start in.</summary>
     private static TimeSpan Timeout => TimeSpan.FromSeconds(5);
 
     private static readonly Regex Tag = new(@"<(/?)([a-zA-Z][a-zA-Z0-9:\-]*)((?:[^>""']|""[^""]*""|'[^']*')*)>", Options, Timeout);
@@ -21,15 +29,6 @@ public static partial class HiddenText
     private static readonly HashSet<string> Void = new(StringComparer.OrdinalIgnoreCase)
         { "area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr" };
 
-    /// <summary>
-    /// The page's HTML without its hidden elements, how many were dropped, and their text. An element is hidden by the
-    /// hidden attribute, aria-hidden="true", a hiding class (<see cref="ClassHides"/>), or a style that shows nothing
-    /// (<see cref="StyleHides"/>): its inline style together with the rules of the page's own style blocks
-    /// (<see cref="PageStyleSheet"/>, #535), and text in the colour of the background it is drawn on, set on the
-    /// element or on one around it (#536). External stylesheets are not fetched. An element that is never closed is
-    /// dropped up to the next closing tag, which is about where a browser would end it.
-    /// </summary>
-    /// <param name="sheet">The page's style rules; read from <paramref name="html"/> when not given.</param>
     public static CleanedText DropHiddenHtml(string? html, PageStyleSheet? sheet = null)
     {
         if (string.IsNullOrEmpty(html)) return new CleanedText("", 0, 0, "");
@@ -57,7 +56,7 @@ public static partial class HiddenText
             var element = Element(name, tag.Groups[3].Value, out bool hiddenByAttribute);
             element.Computed = sheet.Cascade(element, open);
             bool selfClosing = tag.Groups[3].Value.TrimEnd().EndsWith('/');
-            if (Structure.Contains(name) || !(hiddenByAttribute || ClassHides(element.Classes) || StyleHides(element.Computed) || SameAsBackground(element, open)))
+            if (NeverDropped.Contains(name) || !(hiddenByAttribute || ClassHides(element.Classes) || StyleHides(element.Computed) || SameAsBackground(element, open)))
             {
                 if (!selfClosing) open.Add(element);
                 continue;
@@ -80,13 +79,10 @@ public static partial class HiddenText
         return new CleanedText(kept.ToString(), 0, elements, hidden.ToString());
     }
 
-    /// <summary>The page itself is never dropped as a whole, whatever its style says.</summary>
-    private static readonly HashSet<string> Structure = new(StringComparer.Ordinal) { "html", "head", "body" };
+    private static readonly HashSet<string> NeverDropped = new(StringComparer.Ordinal) { "html", "head", "body" };
 
-    /// <summary>Elements a browser closes when the same one opens again, so they do not pile up as ancestors.</summary>
     private static readonly HashSet<string> ClosesItself = new(StringComparer.Ordinal) { "p", "li", "dt", "dd", "tr", "td", "th", "option" };
 
-    /// <summary>For every opening tag, the index of its closing tag of the same name, matched by nesting; one pass.</summary>
     private static int?[] MatchingCloses(List<Match> tags)
     {
         var closes = new int?[tags.Count];
@@ -102,7 +98,6 @@ public static partial class HiddenText
         return closes;
     }
 
-    /// <summary>The readable text of an HTML fragment, on one line.</summary>
     public static string TextOf(string html) =>
         Regex.Replace(WebUtility.HtmlDecode(Regex.Replace(html, "<[^>]+>", " ", Options, Timeout)), @"\s+", " ", RegexOptions.None, Timeout).Trim();
 
@@ -124,11 +119,6 @@ public static partial class HiddenText
         return new HtmlElement(name, id, classes, style);
     }
 
-    /// <summary>
-    /// Whether an inline style shows nothing: display none; visibility hidden; a font size or opacity of zero; a
-    /// transparent text colour, or the same colour as the element's own background; placed 999 pixels or more off the
-    /// screen; clipped to nothing; or no width or height with the overflow hidden.
-    /// </summary>
     public static bool StyleHides(string style)
     {
         var d = new Dictionary<string, string>(StringComparer.Ordinal);
@@ -136,7 +126,6 @@ public static partial class HiddenText
         return StyleHides(d);
     }
 
-    /// <summary>Whether a style, as a dictionary of declarations after the cascade, shows nothing; see <see cref="StyleHides(string)"/>.</summary>
     public static bool StyleHides(IReadOnlyDictionary<string, string> d)
     {
         string Get(string name) => d.TryGetValue(name, out var v) ? v : "";
