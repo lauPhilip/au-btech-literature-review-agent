@@ -6,39 +6,30 @@ using System.Threading.Tasks;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>Settings bound from the "OpenSources" section of appsettings.json.</summary>
+// Settings of the open scholarly sources ("OpenSources" in appsettings.json) and the HTTP plumbing they share.
+// ContactEmail is sent to OpenAlex, Crossref and Unpaywall (the "polite pool"; Unpaywall requires it). The Semantic
+// Scholar key is optional. Since February 2026 OpenAlex expects a key: without one the daily budget is tiny and shared,
+// so most queries get 429; it is a secret, kept in user-secrets or the server's configuration. ChainingPerPaper,
+// SeedStudies (0 switches the seed step off) and SeedChainingPerDirection size citation chaining.
+// OpenSourceHttp has one HttpClient and makes up to five attempts on 429 and 5xx, honouring Retry-After and otherwise
+// waiting 3, 6, 12 and 24 seconds: Semantic Scholar's shared pool often refuses the first request of a burst, and a longer
+// wait gets through. A server that asks for more than MaxRetryWait (OpenAlex once the day's budget is used) is not asked
+// again. Every request is timed and recorded in SourceStatus for the dashboard and /health.
 public class OpenSourcesOptions
 {
-    /// <summary>
-    /// Contact e-mail sent to OpenAlex, Crossref and Unpaywall ("polite pool"). OpenAlex and Crossref give
-    /// faster, more reliable service to identified clients; Unpaywall requires it.
-    /// </summary>
     public string ContactEmail { get; set; } = "";
 
-    /// <summary>Optional Semantic Scholar API key (the API works without one, with a lower shared rate limit).</summary>
     public string SemanticScholarApiKey { get; set; } = "";
 
-    /// <summary>
-    /// OpenAlex API key (free at openalex.org/settings/api). Since February 2026 OpenAlex expects one: without it the
-    /// daily budget is tiny and shared by everyone on the same address, so most queries are refused with 429. A secret:
-    /// keep it in user-secrets or the server's configuration.
-    /// </summary>
     public string OpenAlexApiKey { get; set; } = "";
 
-    /// <summary>How many referenced and citing papers to fetch per included paper when citation chaining is on.</summary>
     public int ChainingPerPaper { get; set; } = 5;
 
-    /// <summary>
-    /// How many included studies, those with the most citations per year since publication, are taken as seeds and built
-    /// out further when citation chaining is on (0 switches the seed step off).
-    /// </summary>
     public int SeedStudies { get; set; } = 10;
 
-    /// <summary>How many referenced and how many citing works are kept per seed study, those with the most citations per year first.</summary>
     public int SeedChainingPerDirection { get; set; } = 20;
 }
 
-/// <summary>Shared HTTP plumbing for the open scholarly APIs: one HttpClient, polite retries on 429/5xx.</summary>
 public static class OpenSourceHttp
 {
     public const string UserAgent = "TraceableAI/1.0 (+https://github.com/lauPhilip/au-btech-literature-review-agent)";
@@ -53,16 +44,8 @@ public static class OpenSourceHttp
         return client;
     }
 
-    /// <summary>The longest wait between two attempts; a server that asks for more is not asked again.</summary>
     public static readonly TimeSpan MaxRetryWait = TimeSpan.FromSeconds(30);
 
-    /// <summary>
-    /// GET with up to five attempts on rate limits and server errors (honouring Retry-After). Waits 3, 6, 12
-    /// and 24 seconds: Semantic Scholar's shared pool without a key often answers 429 to the first request of
-    /// a burst (seen in a live check), and a longer wait gets through where a short one does not. When the server
-    /// asks for a wait longer than <see cref="MaxRetryWait"/> (OpenAlex once the day's budget is used up), the call
-    /// gives up at once: waiting less would only be refused again, and four such waits cost two minutes a query.
-    /// </summary>
     public static async Task<string> GetStringAsync(string url, IDictionary<string, string>? headers = null, Func<int, TimeSpan>? backoff = null, int maxAttempts = 5, HttpClient? client = null)
     {
         client ??= Client;
@@ -91,7 +74,6 @@ public static class OpenSourceHttp
                 if (response.IsSuccessStatusCode)
                 {
                     string body = await response.Content.ReadAsStringAsync();
-                    // How the database is doing, for the dashboard and /health (SourceStatus).
                     SourceStatus.Record(host, response.StatusCode, clock.Elapsed, retries: attempt - 1);
                     return body;
                 }
@@ -112,7 +94,6 @@ public static class OpenSourceHttp
         }
     }
 
-    /// <summary>The wait a Retry-After header asks for, as seconds or as a date, or null when there is none.</summary>
     public static TimeSpan? AskedWait(HttpResponseMessage response)
     {
         var retry = response.Headers.RetryAfter;
