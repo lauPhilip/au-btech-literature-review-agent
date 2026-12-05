@@ -114,24 +114,40 @@ public static partial class ReviewWriter
             repeatSent = true;
             return problem;
         }
+        // Issue #802: a sentence that only restates what the review read is dropped in code before the checks, not sent back.
+        var dropped = new Dictionary<ClosingAnswer, List<string>>();
+        // Issue #947: a drop that leaves the next sentence opening on "These" or "Such" is sent back once, so the model can
+        // name that subject in full; one still left after that is kept, and the notes say so.
+        var orphans = new Dictionary<ClosingAnswer, List<(string Dropped, string Next)>>();
+        bool orphanSent = false;
+        string? OrphanOnce(ClosingAnswer a)
+        {
+            if (orphanSent || orphans.GetValueOrDefault(a) is not [var first, ..]) return null;
+            orphanSent = true;
+            return $"the sentence \"{first.Dropped.Trim()}\" only says what this review read, so code leaves it out, and the next sentence, \"{first.Next.Trim()}\", then points back to nothing. Leave out what the review read, and open the next sentence with its subject named in full.";
+        }
+        // Issue #1008: on the last try an uncited sentence that still reads as a finding is dropped in code, as in the
+        // discussion (#936), and the answer is kept for the salvage below should it still fail.
+        string ownFacts = facts + "\n" + evidence.BaseFacts;
+        string? Hard(ClosingAnswer a) => ClosingProblem(a.Limitations, a.Implications, a.FutureResearch, a.Conclusion, checkedText + "\n" + ownFacts, referenceCount,
+            a.Answers, questions.Count, ownFacts: ownFacts, results: checkedText, evidence: evidence, profile: profile, givenAnswers: given, checkLoad: false, checkRepeat: false);
+        ClosingAnswer? last = null;
+        var uncited = new List<string>();
+        TryValidator<ClosingAnswer> LastTryDrops(TryValidator<ClosingAnswer> inner) => (a, lastTry) =>
+        {
+            if (lastTry && last != a)
+            {
+                last = a;
+                DropReadingBasisFrom(ComposeFuture(a), dropped, orphans);
+                DropUncitedFromClosing(a, ownFacts, uncited);
+            }
+            return inner(a, lastTry);
+        };
         try
         {
             ClosingAnswer answer;
-            // Issue #802: a sentence that only restates what the review read is dropped in code before the checks, not sent back.
-            var dropped = new Dictionary<ClosingAnswer, List<string>>();
-            // Issue #947: a drop that leaves the next sentence opening on "These" or "Such" is sent back once, so the model can
-            // name that subject in full; one still left after that is kept, and the notes say so.
-            var orphans = new Dictionary<ClosingAnswer, List<(string Dropped, string Next)>>();
-            bool orphanSent = false;
-            string? OrphanOnce(ClosingAnswer a)
-            {
-                if (orphanSent || orphans.GetValueOrDefault(a) is not [var first, ..]) return null;
-                orphanSent = true;
-                return $"the sentence \"{first.Dropped.Trim()}\" only says what this review read, so code leaves it out, and the next sentence, \"{first.Next.Trim()}\", then points back to nothing. Leave out what the review read, and open the next sentence with its subject named in full.";
-            }
             using (LlmStage.Begin("closing"))
-                answer = await LlmJson.GetAsync<ClosingAnswer>(chat, prompt, LlmJson.JsonMode(0.3), WithSoftGuards<ClosingAnswer>(a => ClosingProblem(DropReadingBasisFrom(ComposeFuture(a), dropped, orphans), a.Implications, a.FutureResearch, a.Conclusion, checkedText + "\n" + facts + "\n" + evidence.BaseFacts, referenceCount,
-                    a.Answers, questions.Count, ownFacts: facts + "\n" + evidence.BaseFacts, results: checkedText, evidence: evidence, profile: profile, givenAnswers: given, checkLoad: false, checkRepeat: false),
+                answer = await LlmJson.GetAsync<ClosingAnswer>(chat, prompt, LlmJson.JsonMode(0.3), LastTryDrops(WithSoftGuards<ClosingAnswer>(a => { DropReadingBasisFrom(ComposeFuture(a), dropped, orphans); return Hard(a); },
                     "closing call", warn, FigureSendBacks,
                     (a => OrphanOnce(a), "a sentence left pointing back to one dropped in code"),
                     (a => prose ? ConclusionShapeProblem(a.Conclusion, researchQuestions, $"{goal}\n{topic}\n{facts}\n{evidence.BaseFacts}\n{checkedText}\n{string.Join("\n", a.Answers ?? new())}\n{string.Join("\n", all.Select(q => q.Text))}") : null, "a conclusion that is not prose or says more than the results"),
@@ -143,7 +159,25 @@ public static partial class ReviewWriter
                     (a => ClosingMarkerSubjectProblem(a, profile), "a citation used as a sentence's subject"), // issue #950
                     (a => OneSourceAnswerProblem(a.Answers, evidence, profile) ?? OneSourceConclusionProblem(a.Conclusion, evidence, profile), "a result of one source stated as true of the field"), // issue #962
                     // Issue #742: soft and last; a sentence still over the rule is split in code below, so the closing is never lost to it.
-                    (a => ClosingLoadProblem(a), LoadSendBack)), repairAttempts: 2);
+                    (a => ClosingLoadProblem(a), LoadSendBack))), repairAttempts: 2);
+            return Build(answer, ReferenceEquals(answer, last) ? uncited : new List<string>());
+        }
+        catch (Exception ex)
+        {
+            var salvage = new List<string>();
+            // Issue #1008: one failing part costs only that part; the conclusion or an answer that fails still costs the closing.
+            if (ex is LlmOutputException && last != null && KeepPassingParts(last, Hard, salvage) is { } kept)
+            {
+                foreach (var note in salvage) warn?.Invoke(note);
+                return Build(kept, uncited.Concat(dropped.GetValueOrDefault(last) ?? new()).ToList());
+            }
+            foreach (var note in salvage) warn?.Invoke(note);
+            warn?.Invoke($"The limitations, implications, future research and conclusion could not be written: {ex.Message}");
+            return null;
+        }
+
+        ClosingSections Build(ClosingAnswer answer, List<string> uncitedDrops)
+        {
             if (StrongVerbProblem(answer.Conclusion, LowestLevel(certainty), "the conclusion") is { } stillStrong)
                 warn?.Invoke($"The conclusion was kept although it still claims more than its certainty allows: {stillStrong}");
             if (FuturePointsProblem(answer.FutureResearchPoints, profile) is { } stillThin)
@@ -155,13 +189,8 @@ public static partial class ReviewWriter
                 Clean(answer.FutureResearch, "the future research"), Clean(answer.Conclusion, "the conclusion"),
                 all.Count == 0 ? null : given?.ToList() ?? all.Select(q => InCode(q) ? UnansweredText(profile) : modelAnswers.Dequeue()).ToList(),
                 profile.EpicotPoints ? Trimmed(answer.FutureResearchPoints) : null);
-            foreach (var split in splits.Concat(dropped.GetValueOrDefault(answer) ?? new())) warn?.Invoke(split);
+            foreach (var note in splits.Concat(dropped.GetValueOrDefault(answer) ?? new()).Concat(uncitedDrops)) warn?.Invoke(note);
             return closing;
-        }
-        catch (Exception ex)
-        {
-            warn?.Invoke($"The limitations, implications, future research and conclusion could not be written: {ex.Message}");
-            return null;
         }
     }
 
@@ -179,24 +208,6 @@ public static partial class ReviewWriter
         if (a.Answers != null) a.Answers = a.Answers.Select((t, i) => DropReadingBasis(t, $"answer {i + 1}", notes, left)).ToList();
         return a.Limitations;
     }
-
-    /// <summary>
-    /// Where the closing parts repeat a result figure (issue #452): the future research and the conclusion use none, and the
-    /// others none that the answers, the discussion or an earlier part already gives.
-    /// </summary>
-    private static string? ClosingFigureProblem(ClosingAnswer a, IReadOnlyList<SynthesisSection> sections, string discussion, IReadOnlyList<string>? given, string facts)
-    {
-        var parts = (a.Answers ?? new()).Select((t, i) => ($"answer {i + 1}", t ?? "")).ToList();
-        parts.AddRange(new[] { ("the limitations", a.Limitations ?? ""), ("the implications", a.Implications ?? ""), ("the future research", a.FutureResearch ?? ""), ("the conclusion", a.Conclusion ?? "") });
-        return FigurePlacementProblem(string.Join("\n\n", sections.Select(x => x.Text)), facts, parts,
-            (given ?? Array.Empty<string>()).Append(discussion), new[] { "the future research", "the conclusion" });
-    }
-
-    /// <summary>The first part of a closing answer that breaks the rule on references per sentence, or null.</summary>
-    private static string? ClosingLoadProblem(ClosingAnswer a) =>
-        new (string Part, string? Text)[] { ("limitations", a.Limitations), ("implications", a.Implications), ("futureResearch", a.FutureResearch), ("conclusion", a.Conclusion) }
-            .Concat((a.Answers ?? new()).Select<string, (string Part, string? Text)>((t, i) => ($"answer {i + 1}", t)))
-            .Select(p => CitationLoadProblem(p.Item2, part: p.Item1)).FirstOrDefault(p => p != null);
 
     /// <summary>
     /// Why a closing answer cannot be used, or null. With <paramref name="checkLoad"/> false the rule on references per
