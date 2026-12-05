@@ -23,7 +23,7 @@ Versions 0.9.2, 0.9.1 and 0.9.0 are in [docs/changelog-0.9.md](docs/changelog-0.
 
 ## [Unreleased]
 
-> **Dev note:** Three fixes, all found in live runs. A sentence can join two papers under one claim, and only the first paper was held to that claim. Now each one is. And one bad sentence no longer costs a paper its whole ending.
+> **Dev note:** Four fixes, all found in live runs. A sentence can join two papers under one claim, and only the first paper was held to that claim. Now each one is. And one bad sentence no longer costs a paper its whole ending.
 > — The TraceableAI team
 
 ### 🌟 Patch highlights
@@ -52,6 +52,12 @@ When a sentence opens with a claim and a colon, and then cites two or more paper
 
 - The abstract and the answers are sent back once for a figure that names a condition but not what was measured (#1009).
 - An answer is sent back once for a plural, such as "reports describe", that cites only one source.
+
+#### Themes
+
+> In one run, a theme on three studies was a single sentence, with nothing to say what the studies show together.
+
+- A theme of three or more studies written as one sentence is sent back once, to say what the studies show together (#1010).
 
 ### 🐛 Bug fixes
 
