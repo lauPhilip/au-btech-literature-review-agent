@@ -134,7 +134,13 @@ public partial class PrismaReviewEngine
             shownStepChanged = stepChanged || ReviewSteps.Current(stats, "") != shownBefore;
         }
         // Issue #981: the step the run page shows is saved whenever it changes, so a restart knows where the run stopped.
-        if (shownStepChanged) RunStepFile.Save(GetWorkspaceFolderPath(runId), stats);
+        // Issue #980: with the server's memory as the step begins, in the ledger and in the step file, which a crash cannot lose.
+        if (shownStepChanged)
+        {
+            var memory = MemoryReading.Now(step);
+            state.MemoryReadings = MemoryReading.Append(state.MemoryReadings, memory);
+            RunStepFile.Save(GetWorkspaceFolderPath(runId), stats, memory);
+        }
         long now = DateTime.UtcNow.Ticks;
         long last = _lastProgressTicks.GetOrAdd(runId, 0);
         if (!stepChanged && now - last < ProgressInterval) return;

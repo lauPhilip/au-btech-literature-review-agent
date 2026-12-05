@@ -97,6 +97,9 @@ public partial class PrismaReviewEngine
         if (state == null || IsFinishedStage(state.Stats.ProcessingStage) || state.Stats.ProcessingStage == "Idle") return false;
         // Issue #981: the ledger may be behind; the step saved on its own says where the run really was.
         RunStepFile.ApplyTo(GetWorkspaceFolderPath(runId), state.Stats);
+        // Issue #980: the memory when the last step began, which the ledger missed if it was saved before.
+        if (RunStepFile.LastMemory(GetWorkspaceFolderPath(runId)) is { } memory && !state.MemoryReadings.Contains(memory))
+            state.MemoryReadings = MemoryReading.Append(state.MemoryReadings, memory);
         string? step = state.Stats.ProcessingStage == StageQueued ? null : RunStepFile.StepTitle(state.Stats, state.Stats.ProcessingStage);
         state.Stats.ProcessingStage = StageInterrupted;
         state.Stats.QueuePosition = 0;
