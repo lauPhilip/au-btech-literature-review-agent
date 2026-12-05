@@ -22,11 +22,24 @@ public static class RunStepFile
     /// </summary>
     public static void Save(string folder, ReviewStats stats, MemoryReading? memory = null)
     {
+        Saved saved;
+        lock (stats) saved = new Saved(stats.ProgressStep, stats.ProgressFraction, stats.ProgressDetail, DateTime.UtcNow, memory);
+        Write(folder, saved);
+    }
+
+    /// <summary>
+    /// Saves the step of a run that keeps no <see cref="ReviewStats"/>, such as a multivocal run ("Extracting"), with
+    /// the server's memory when it began. The stage on the run's own files already says where it stopped; this file adds
+    /// the memory, so a stop with the server leaves a trace (issue #980).
+    /// </summary>
+    public static void Save(string folder, string step, MemoryReading? memory) =>
+        Write(folder, new Saved(step, 0, "", DateTime.UtcNow, memory));
+
+    private static void Write(string folder, Saved saved)
+    {
         try
         {
             if (!Directory.Exists(folder)) return;
-            Saved saved;
-            lock (stats) saved = new Saved(stats.ProgressStep, stats.ProgressFraction, stats.ProgressDetail, DateTime.UtcNow, memory);
             string path = Path.Join(folder, FileName), temporary = path + ".tmp";
             File.WriteAllText(temporary, JsonSerializer.Serialize(saved));
             File.Move(temporary, path, overwrite: true);
