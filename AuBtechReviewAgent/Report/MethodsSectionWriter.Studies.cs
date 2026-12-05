@@ -39,7 +39,9 @@ public static partial class MethodsSectionWriter
         sb.Append("Every extracted value had to come with a verbatim quote, which was checked against the paper's text in code");
         sb.Append(values.Count > 0 ? $"; {values.Count(v => v.QuoteVerified)} of {values.Count} quotes were found. " : ". ");
         sb.Append("Study quality was appraised with the Mixed Methods Appraisal Tool (MMAT, 2018): the model chose the study category and answered its five criteria with yes, no or can't tell, each backed by a quote; an answer whose quote could not be found in the text was changed to can't tell. ");
-        sb.Append($"{appraised.Count} stud{(appraised.Count == 1 ? "y was" : "ies were")} appraised ({cantTell} of {answers} answers were can't tell)");
+        sb.Append(appraised.Count == 0
+            ? "None of the included studies was appraised"
+            : $"Of the included studies, {appraised.Count} {(appraised.Count == 1 ? "was" : "were")} appraised ({cantTell} of {answers} answers were can't tell)");
         sb.Append(notEmpirical > 0 ? $", and {notEmpirical} {(notEmpirical == 1 ? "was" : "were")} classified as non-empirical (for example position papers), to which MMAT does not apply. " : ". ");
         int noText = extractions.Count(e => e.AppraisalCategory == StudyExtractor.NotAppraised);
         if (noText > 0)
