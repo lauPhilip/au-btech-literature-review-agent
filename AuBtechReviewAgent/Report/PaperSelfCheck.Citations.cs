@@ -90,13 +90,20 @@ public static partial class PaperSelfCheck
         return check;
     }
 
-    /// <summary>A note when more than half of the diagram's links, counted before the cap on dashed links, are the review's own reading (issue #680).</summary>
+    /// <summary>
+    /// A note when more than half of the diagram's links, counted before the cap on dashed links, are the review's own
+    /// reading (issue #680), and one when the concept map was shown as a list (issue #986).
+    /// </summary>
     private static List<CheckEvidence> MapLinksEvidence(PaperCheckInput input)
     {
-        if (input.MapLinks is not { MostlyReading: true } m) return new();
+        // A map whose boxes mostly stood alone was shown as a list (issue #986); the note says so beside the links.
+        var list = string.IsNullOrWhiteSpace(input.MapShownAsList) ? new List<CheckEvidence>()
+            : new() { new("Diagram links", "artifact", "Shown as a list of its concepts", input.MapShownAsList.Trim()) };
+        if (input.MapLinks is not { MostlyReading: true } m) return list;
         string kept = m.Dropped > 0 ? $" {Plural(m.Dropped, "dashed link was", "dashed links were")} left out of the diagram to keep at most {ArtifactLinks.MaxReading}." : "";
-        return new() { new("Diagram links", "artifact", $"{m.Reading} of {Plural(m.Total, "link", "links")} are the review's own reading",
-            "No study cited by both boxes states them, so the model leaned on its own reading of how the findings relate." + kept) };
+        list.Insert(0, new("Diagram links", "artifact", $"{m.Reading} of {Plural(m.Total, "link", "links")} are the review's own reading",
+            "No study cited by both boxes states them, so the model leaned on its own reading of how the findings relate." + kept));
+        return list;
     }
 
     /// <summary>Each count of the citation check where the run page and the report differ; empty when they agree or the page has none.</summary>
