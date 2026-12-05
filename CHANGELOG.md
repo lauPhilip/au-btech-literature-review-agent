@@ -23,12 +23,12 @@ Versions 0.9.1 and 0.9.0 are in [docs/changelog-0.9.md](docs/changelog-0.9.md), 
 
 ## [Unreleased]
 
-> **Dev note:** Two small fixes from the first live run with the subject check. Screening now knows what a review is about, and a concept map with few links no longer leaves boxes standing alone.
+> **Dev note:** Fixes from the first live runs of 0.9.2. Screening now knows what a review is about, the paper's first and last pages say what was found plainly, and a run with a dead key stops instead of pretending to finish.
 > — The TraceableAI team
 
 ### 🌟 Patch highlights
 
-Screening asks whether a record is about the thing the topic and the questions share, not about each question's focus. A paper on that thing that misses a question's focus now fails the criteria, not the subject check. A concept map no longer has sentences in its boxes, and every box must cite a study. A map where most boxes have no link is shown as a list of its concepts, and the methods say why. A new run can screen records and draw its concept map differently from 0.9.2.
+Screening asks whether a record is about the thing the topic and the questions share, not about each question's focus. A paper on that thing that misses a question's focus now fails the criteria, not the subject check. A concept map no longer has sentences in its boxes, and every box must cite a study. A map where most boxes have no link is shown as a list of its concepts, and the methods say why. The abstract gives measured results as found, the conclusion ends on one sentence on how certain the evidence is, and the introduction says why the review was needed. A run whose model key is refused or expired now stops as failed, and the start form checks a typed key first. A new run can screen records, word its abstract, introduction and conclusion, and draw its concept map differently from 0.9.2.
 
 ### 🔬 Systematic review
 
@@ -48,10 +48,34 @@ Screening asks whether a record is about the thing the topic and the questions s
 - **Map with fewer than half its boxes linked**: a map of lone boxes ⇒ a list of its concepts, with a line in the methods (#986)
 - The caption no longer speaks about links. The note under the figure says how the links were drawn, from the checks.
 
+#### Abstract and conclusion
+
+> In a pilot run, the abstract put "may" on figures the studies had measured, and the conclusion ended "these mechanisms are suggested".
+
+- A figure a study measured is stated as found. The abstract is sent back when such a sentence says "may", or when most of its sentences hedge (#987).
+- **Certainty in the conclusion**: written by the model inside a sentence ⇒ its own sentence, written in code from the rating (#987)
+- A conclusion sentence that ends on a bare "are suggested" is sent back.
+
+#### Introduction
+
+> In the same run, the rationale gave the review's own findings before the method, and the objectives were one bare sentence.
+
+- The rationale asks for the problem and the gap, and cites a study only for context. A sentence that copies a theme's finding is sent back (#987).
+- **Objectives**: "The review set out to answer two research questions." ⇒ the objective, then what the review set out to find for each question
+
+#### Model key
+
+> Four runs with an expired key had every model call refused, and the page still said the report was ready.
+
+- **Run with a refused or expired key**: complete, with an empty report ⇒ stopped as failed, with the date the key expired (#983)
+- A run where every model call failed also stops as failed, and is left off the Metrics page.
+- The start form asks Mistral about a typed key before the run starts, as the API did.
+
 ### 🐛 Bug fixes
 
 - Fixed a bug where removing a concept-map box moved the next boxes onto the wrong link checks.
 - Fixed a bug where the methods said "0 are supported, and the other 11 are the review's own reading".
+- Fixed a bug where the Metrics page counted runs in which every model call had failed.
 
 ## [0.9.2] - 2026-12-04
 
