@@ -56,7 +56,7 @@ public class ApiFuzzTests
     [Fact]
     public void The_requests_reach_every_endpoint_and_every_kind_of_oddity()
     {
-        var requests = FsFuzz.Requests.Generator.Sample(3000, 40);
+        var requests = FsFuzz.CoverageSample(FsFuzz.Requests.Generator);
         Assert.Contains(requests, r => r.Method == "GET" && r.Path.EndsWith("/{A}/report"));
         Assert.Contains(requests, r => r.Method == "GET" && r.Path.EndsWith("/{A}/evidence"));
         Assert.Contains(requests, r => r.Method == "GET" && r.Path.EndsWith("/{B}/citations"));
@@ -184,7 +184,7 @@ public class ApiFuzzTests
     public void An_MCP_call_with_an_origin_that_is_not_the_sites_own_is_refused_and_one_without_is_not()
     {
         using var target = new ApiFuzzTarget();
-        var requests = FsFuzz.McpRequests.Generator.Sample(3000, 40);
+        var requests = FsFuzz.CoverageSample(FsFuzz.McpRequests.Generator);
         Assert.Contains(requests, r => r.Headers.Any(h => h.Name == "Origin" && h.Value == "http://localhost"));
         Assert.Contains(requests, r => r.Headers.Any(h => h.Name == "Origin" && h.Value == "http://evil.example"));
         FsFuzz.Check("mcp origin", FsFuzz.McpRequests, request =>
