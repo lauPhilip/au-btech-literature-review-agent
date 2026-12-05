@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text;
 using System.Text.RegularExpressions;
 
 namespace AuBtechReviewAgent;
@@ -68,18 +69,20 @@ public static class Acronyms
     {
         var expanded = new List<string>();
         if (string.IsNullOrEmpty(value) || defined.Count == 0) return (value, expanded);
-        string result = value;
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        var edits = new List<(int At, string Acronym, string LongForm)>();
         foreach (Match m in Token.Matches(value))
         {
             string key = Key(m.Value);
-            if (!LooksLikeAcronym(m.Value) || expanded.Contains(key) || !defined.TryGetValue(key, out var longForm)) continue;
-            if (result.Contains(longForm, StringComparison.OrdinalIgnoreCase)) continue;
-            var use = Regex.Match(result, $@"(?<![\w(]){Regex.Escape(m.Value)}\b", RegexOptions.None, TimeSpan.FromSeconds(1));
-            if (!use.Success) continue;
-            int at = use.Index;
-            result = result[..at] + $"{longForm} ({m.Value})" + result[(at + m.Value.Length)..];
+            if (!LooksLikeAcronym(m.Value) || !seen.Add(key) || !defined.TryGetValue(key, out var longForm)) continue;
+            if (value.Contains(longForm, StringComparison.OrdinalIgnoreCase) || (m.Index > 0 && value[m.Index - 1] == '(')) continue;
+            edits.Add((m.Index, m.Value, longForm));
             expanded.Add(key);
         }
-        return (result, expanded);
+        // From the last edit back, so the positions of the earlier ones still hold.
+        var result = new StringBuilder(value);
+        foreach (var (at, acronym, longForm) in edits.OrderByDescending(e => e.At))
+            result.Remove(at, acronym.Length).Insert(at, $"{longForm} ({acronym})");
+        return (result.ToString(), expanded);
     }
 }
