@@ -98,6 +98,7 @@ Screening asks whether a record is about the thing the topic and the questions s
 
 ### 🐛 Bug fixes
 
+- Fixed a bug where the server could stop in the middle of a run. It used a memory setting made for big servers, which a small 32-bit host runs out of room for (#980).
 - Fixed a bug where removing a concept-map box moved the next boxes onto the wrong link checks.
 - Fixed a bug where the methods said "0 are supported, and the other 11 are the review's own reading".
 - Fixed a bug where the Metrics page counted runs in which every model call had failed.
