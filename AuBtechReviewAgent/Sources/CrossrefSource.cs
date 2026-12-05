@@ -8,10 +8,11 @@ using System.Threading.Tasks;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// Crossref (api.crossref.org): the DOI registration agency's open metadata for ~160 million records. Best for
-/// exact bibliographic metadata of published journal and conference papers; abstracts are often missing.
-/// </summary>
+// Crossref (api.crossref.org) as a source: the DOI registration agency's open metadata for about 160 million records.
+// Best for exact bibliographic metadata of published papers; abstracts are often missing. Only research outputs are
+// asked for: journal and proceedings articles and posted preprints. Abstracts come as JATS XML and are reduced to plain
+// text; some publishers deposit escaped HTML inside the JATS, which only becomes a tag after decoding (seen in a live
+// answer), so tags are removed again after decoding.
 public class CrossrefSource : IAcademicSource
 {
     private readonly string _contactEmail;
@@ -25,7 +26,6 @@ public class CrossrefSource : IAcademicSource
     public async Task<List<AcademicPaper>> FetchPapersAsync(string query, int maxResults = 5)
     {
         _raw.Clear();
-        // Only research outputs: journal and proceedings articles and posted preprints.
         string url = OpenSourceHttp.WithMailto(
             $"https://api.crossref.org/works?query.bibliographic={Uri.EscapeDataString(query)}&rows={Math.Clamp(maxResults, 1, 100)}" +
             "&filter=type:journal-article,type:proceedings-article,type:posted-content&select=DOI,title,author,container-title,issued,type,abstract,URL,link,is-referenced-by-count",
@@ -84,13 +84,10 @@ public class CrossrefSource : IAcademicSource
         return papers;
     }
 
-    /// <summary>Crossref abstracts are JATS XML ("&lt;jats:p&gt;...&lt;/jats:p&gt;"); keep only the text.</summary>
     public static string StripJats(string jats)
     {
         if (string.IsNullOrWhiteSpace(jats)) return "";
         string text = Regex.Replace(jats, "<jats:title>.*?</jats:title>", " ", RegexOptions.Singleline | RegexOptions.IgnoreCase);
-        // Some publishers deposit escaped HTML inside the JATS ("&lt;span&gt;"), which only becomes a tag after
-        // decoding (seen in a live Crossref response), so tags are removed again after decoding.
         for (int pass = 0; pass < 2; pass++)
         {
             text = Regex.Replace(text, "<[^>]+>", " ");
