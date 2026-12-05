@@ -70,7 +70,7 @@ public class ReviewWriterTests : IDisposable
         if (prompt.Contains("You are the author revising one section"))
             return """{"text":"Agent loops recover from faults through supervisor checks [1], while governance layers audit agent actions [2]."}""";
         if (prompt.Contains("You are writing the title, abstract, rationale and objectives"))
-            return """{"title":"Recovery and oversight in agent loops: a systematic review","abstract":"We screened the records and included 2 studies, grouped into 1 theme: agent loops recover from faults through supervisor checks, while governance layers audit agent actions.","rationale":"Agent loops recover from faults through supervisor checks [1].","objectives":"To map how agent loops are kept safe."}""";
+            return """{"title":"Recovery and oversight in agent loops: a systematic review","abstract":"We screened the records and included 2 studies, grouped into 1 theme: agent loops recover from faults through supervisor checks, while governance layers audit agent actions.","rationale":"Agent loops act on tools and data without a person approving each step [1].","objectives":"To map how agent loops are kept safe."}""";
         return PipelineTests.Respond(prompt);
     }
 
@@ -117,7 +117,7 @@ public class ReviewWriterTests : IDisposable
         Assert.StartsWith("Recovery and oversight in agent loops: a ", report.TitleItem);
         Assert.Contains("Search scope: this was a pilot run, not a comprehensive search", prompts);
         Assert.Contains("included 2 studies, grouped into 1 theme", report.AbstractItem);
-        Assert.Equal("Agent loops recover from faults through supervisor checks [1].", report.RationaleItem);
+        Assert.Equal("Agent loops act on tools and data without a person approving each step [1].", report.RationaleItem);
         Assert.Contains("You are writing the title, abstract, rationale and objectives", prompts);
         Assert.Contains("Records identified: 3;", prompts); // the facts are counted in code
         Assert.Contains("included: 2; excluded: 1.", prompts);
