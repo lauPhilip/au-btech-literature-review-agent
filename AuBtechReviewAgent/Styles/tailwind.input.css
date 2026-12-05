@@ -135,6 +135,12 @@
     .ui-h3 { @apply font-display text-base font-semibold text-heading; }
     .ui-lead { @apply text-base sm:text-lg text-muted leading-relaxed; }
     .ui-muted { @apply text-sm text-muted leading-relaxed; }
+    /* Long text to read (wiki page 13, reading comfort): 16 px at 1.6, about 66 letters a line (58ch, as the 0 that ch
+       measures is wider than the average letter; a page may set --read-measure for its font) and 1.5 lines between
+       paragraphs. Only prose: tables, figures, cards and the report's front page keep their own sizes and spacing. */
+    .ui-read { @apply text-base leading-[1.6]; }
+    .ui-read :is(p, li, blockquote) { max-width: var(--read-measure, 58ch); }
+    @media screen { .ui-read p + p:not(:is(.article-front, .ui-card, figure, table, [data-citation-panel]) p) { margin-top: 2.4em; } }
 
     .ui-btn { @apply font-display inline-flex items-center justify-center gap-2 rounded-btn px-5 py-2.5 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-heading disabled:opacity-50; }
     .ui-btn-primary { @apply ui-btn bg-primary text-primary-on shadow-sm hover:bg-primary/90; }
@@ -168,7 +174,6 @@
        code scroll sideways inside the card, and they take keyboard focus (WikiDocs adds tabindex). */
     .ui-wiki { @apply text-base leading-relaxed text-ink; }
     .ui-wiki > * + * { @apply mt-4; }
-    .ui-wiki p, .ui-wiki li { @apply max-w-[75ch]; }
     .ui-wiki h2 { @apply mt-10 font-display text-2xl font-semibold tracking-tight text-heading; }
     .ui-wiki h3 { @apply mt-8 font-display text-lg font-semibold text-heading; }
     .ui-wiki h4 { @apply mt-6 font-display text-base font-semibold text-heading; }
