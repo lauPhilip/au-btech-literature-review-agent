@@ -1,0 +1,19 @@
+# Text meant for the chat user, not for the paper: offers, greetings and knowledge-cutoff notes. Source: Wikipedia,
+# "Signs of AI writing" (CC BY-SA), sections "Collaborative communication" and "Knowledge-cutoff disclaimers and
+# speculation about gaps in sources". Any match is a fault, since no paper says this.
+# Vale joins the raw lines into one expression, so each alternative but the last ends with "|".
+extends: existence
+message: "'%s' is chat text addressed to a user; remove it."
+level: warning
+ignorecase: true
+raw:
+  - '(?:'
+  - '\bI\s+hope\s+this\s+helps\b|'
+  - '\b(?:Certainly|Of\s+course|Absolutely)[!,]|'
+  - '\blet\s+me\s+know\b|'
+  - '\bwould\s+you\s+like\b|'
+  - '\bhere\s+is\s+(?:a|an|the)\s+(?:revised|rewritten|refined|edited|updated|summary|draft)\b|'
+  - '\bas\s+of\s+my\s+(?:last\s+)?(?:knowledge|training)\b|'
+  - '\bas\s+an\s+AI\b|'
+  - '\bmy\s+(?:knowledge|training)\s+cut-?off\b'
+  - ')'
