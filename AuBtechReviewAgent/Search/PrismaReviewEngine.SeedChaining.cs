@@ -5,18 +5,15 @@ using System.Threading.Tasks;
 
 namespace AuBtechReviewAgent;
 
+// The seed step of citation chaining in the systematic review. The included database records with the most citations per
+// year are chosen in code (CitationSeeds.cs), only from records already included at screening, so a highly cited but
+// irrelevant paper is never a seed. Each seed is built out one round in both directions, wider than ordinary chaining;
+// its neighbours go through the same duplicate and year checks and are screened with origin "seed chaining". The seeds
+// looked up are returned so ordinary chaining skips them; the step is written to the ledger (State.SeedChaining).
 public partial class PrismaReviewEngine
 {
     public const string OriginSeedChaining = "seed chaining";
 
-    /// <summary>
-    /// The seed step of citation chaining: the included database records with the most citations per year since
-    /// publication are chosen in code (<see cref="CitationSeeds"/>), only from records already included at screening, so
-    /// a highly cited but irrelevant paper is never a seed. Each seed is built out one round in both directions, wider
-    /// than ordinary chaining, its neighbours ranked by citations per year; they go through the same duplicate and year
-    /// checks and are screened like any other record, with origin "seed chaining". Returns the seeds that were looked up,
-    /// which ordinary chaining then skips.
-    /// </summary>
     private async Task<HashSet<string>> ChainFromSeedsAsync(RunContext ctx, ICitationGraph graph, int yearFrom, int yearTo)
     {
         var done = new HashSet<string>(StringComparer.Ordinal);
