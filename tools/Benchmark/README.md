@@ -1,0 +1,39 @@
+# Benchmark comparison
+
+This tool compares a run of TraceableAI with a published systematic review (issue #1018). The reviews are the files of the benchmark set in docs/benchmark. Each one lists the studies the review included, as reference entries. The tool reads a run's archive and says how many of those studies the run also included. For each study the run missed, it says where the run lost it.
+
+```bash
+python3 -I tools/Benchmark/compare.py --review docs/benchmark/<file>.json --archive <run.zip> --out report.md
+```
+
+The archive is the zip from `/api/workspace/<id>/archive`, which the run page offers as a download. Without `--out` the report goes to standard output. The tool uses the Python standard library only and makes no model calls.
+
+## What it reads
+
+The archive of a systematic run holds the run's ledger, transparent-process.json. The tool reads four parts of it. `RemovedBeforeScreening` lists the records dropped before screening, with the reason: a duplicate, outside the year range, or over the cap per source. `Phases.Screening` lists every screened record with its decision, its group of exclusion reasons and the screener's reasoning. `SelectedSources`, `YearFrom` and `YearTo` say what the run searched. A record found by the search is in one of the first two lists, so a study in neither was never found. The run's id comes from manifest.json.
+
+| Stage in the report | What it means |
+|---|---|
+| Included | The run included a record that matches the study. |
+| Never found by the search | No record of the run matches the study. |
+| Found but removed before screening | A matching record was dropped before screening. The reason is given, and for a duplicate, what became of the copy that was kept. |
+| Found but not screened | The model call failed for the matching record. |
+| Excluded at screening | The screener left the matching record out. Its reason group and its own words are given. |
+
+When several records match one study, the one that went furthest counts.
+
+## How studies are matched
+
+The review files give no separate title, so a run record's title is looked for inside each reference entry. Both are first written the same way: lower case, no accents or punctuation, and American spelling (so "modelling" and "modeling" agree, as do "optimisation" and "optimization"). A record matches when its DOI is in the entry, or its title is, or failing both when a stretch of the entry is at least 90% similar to the title. The last catches typos and broken words in entries taken from a PDF. Titles of fewer than four words or 25 letters never match, because they are too common to tell studies apart. The report lists the matches made by similarity alone, so they can be checked by eye.
+
+## What the numbers mean
+
+Recall is the share of the review's studies that the run included. Precision is the share of the run's included studies that are in the review. Both are measured against the review, not against the truth. The review searched other databases than TraceableAI, and the report names them. A study the run never found may simply not be in TraceableAI's sources. A study the run included and the review did not is not wrong by that fact alone.
+
+## Tests
+
+```bash
+python3 -m unittest discover -s tools/Benchmark -v
+```
+
+The tests build a small fake archive in the shape a run writes. CI runs them in the release check job.

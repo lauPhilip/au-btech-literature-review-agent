@@ -157,6 +157,10 @@ jobs:
       - name: Test the release check
         run: python3 -m unittest discover -s tools/ReleaseCheck -v
 
+      # The tests of tools/Benchmark/compare.py, which compares a run's archive with a published review (#1018).
+      - name: Test the benchmark comparison
+        run: python3 -m unittest discover -s tools/Benchmark -v
+
   # Issue #539: the golden main.tex of each kind of review (the tests keep them equal to what a run writes) must compile
   # with plain pdflatex and no shell escape: an error, an undefined reference or a missing character fails the build.
   latex:
