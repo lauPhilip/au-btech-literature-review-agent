@@ -20,12 +20,13 @@ The wiki describes the design as it is now. When you change how something works,
 | [9. The API and the MCP server](09-api-and-mcp.md) | How another tool starts a review with its own key and reads the result |
 | [10. Limits against overload and abuse](10-limits-and-abuse.md) | How many requests and actions one address may make, and how bots are stopped |
 | [11. Compliance](11-compliance.md) | How every report says it was written with AI, and where the privacy statement is |
-| [12. Thematic synthesis and the answers](12-thematic-synthesis.md) | How findings become themes, and how each research question gets a checked answer |
+| [12. Thematic synthesis: codes and themes](12-thematic-synthesis.md) | How findings become codes and themes, how each theme's subsection is written and checked, and the concept map |
 | [13. Accessibility](13-accessibility.md) | What the app does for WCAG 2.2 level AA, and how CI checks it |
 | [14. Pages for readers](14-reader-pages.md) | The guides, the definition, the comparisons and the gallery, all written in code |
 | [15. main.tex, LaTeX and the self-check](15-paper-and-latex.md) | How the LaTeX paper is built and compiled, and how a finished paper checks itself |
 | [16. Citation checks](16-citation-checks.md) | How every citation is checked against a verbatim quote, repaired or marked, and how a reviewer edits a sentence after the run |
 | [17. Operations and deployment](17-operations-and-deployment.md) | Start-up, health and logs, search engines, speed, quotas and the waiting line, settings and secrets, security, deploying and versions |
+| [18. The discussion, the answers and the closing sections](18-discussion-and-answers.md) | How each research question gets a checked answer, and how the discussion, conclusion, limitations and abstract are held to the evidence |
 
 ## The project in one paragraph
 
