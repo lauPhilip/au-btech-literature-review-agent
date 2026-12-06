@@ -11,30 +11,31 @@ using Microsoft.SemanticKernel.ChatCompletion;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// The checked editor of a finished systematic report: the reviewer rewrites one sentence, its citations are checked
-/// again against the source text kept from the run, and the edit is kept with the verdicts in report-edits.json. The
-/// run's own files are never changed; the report page, main.tex and the API put the edits in place when they read
-/// the report (<see cref="ReportEdits.Apply(PrismaReport, ReportEditLog?)"/>). Only the browser holding the run's
-/// edit key can edit, as with notes and re-checks.
-/// </summary>
+// The checked editor of a finished systematic report: the reviewer rewrites one sentence, its citations are checked again
+// against the source text kept from the run, and the edit is kept with the verdicts in report-edits.json. The run's own
+// files are never changed; the report page, main.tex and the API put the edits in place when they read the report
+// (ReportEdits.Apply). Only the browser holding the run's edit key can edit, as with notes and re-checks; a run made before
+// edit keys can be edited by anyone with the link, and the edit says so. Each edit costs one cheap model call per cited
+// study on the server's key, and a run gets MaxReportEditsPerRun edits. Every citation in an edit gets exactly one verdict
+// on file, whatever the model answered; a citation that is not fully supported is kept and marked, as in the generated
+// text. The parts written in code from the run's record cannot be edited, and a refused edit throws ReportEditException
+// with a plain reason.
+//
+// The cited study is read as the run read it: the abstract from the ledger and, only when the run had the full text, that
+// text read again from the copy kept in the run folder and cleaned as the run cleaned it. An abstract-only study stays
+// abstract-only: unlike a re-check, an edit does not look for a new copy. An undo takes back the newest edit of one
+// sentence that is still in force, with no model call: the sentence gets back the text and verdicts it had before, and the
+// undo is kept as one more entry.
 public partial class PrismaReviewEngine
 {
-    /// <summary>Each edit costs one cheap model call per cited study on the server's key; a run gets this many edits.</summary>
     public const int MaxReportEditsPerRun = 100;
 
     private static readonly ConcurrentDictionary<Guid, SemaphoreSlim> EditLocks = new();
 
     public sealed class ReportEditException(string message) : Exception(message);
 
-    /// <summary>Every edit of the run's report, in order (empty when there are none).</summary>
     public ReportEditLog LoadReportEdits(Guid runId) => ReportEditLog.Load(GetWorkspaceFolderPath(runId));
 
-    /// <summary>
-    /// Replaces one sentence of the report with the reviewer's text and checks every citation in it again. A citation
-    /// that is not fully supported is kept and marked, like in the generated text. Throws
-    /// <see cref="ReportEditException"/> with a plain reason when the edit is not allowed.
-    /// </summary>
     public async Task<ReportEdit> EditReportSentenceAsync(Guid runId, string field, int sentenceIndex, string? text,
         UserApiKeys? userKeys = null, string? editKey = null)
     {
@@ -65,7 +66,6 @@ public partial class PrismaReviewEngine
                 var (activeMistral, _, _, _) = ResolveKeys(userKeys);
                 IChatCompletionService chat = ChatFactory != null ? ChatFactory(activeMistral) : LlmFactory.CreateForReview(Llm, activeMistral);
                 checks = await Grounding.CheckEditAsync(chat, new CitedSentence(field, sentenceIndex, sentence, references), sources, findings);
-                // Every citation gets exactly one verdict on file, whatever the model answered.
                 checks = references.Select(r => checks.FirstOrDefault(c => c.Reference == r) ?? new CitationSupportResult
                 {
                     Field = field, SentenceIndex = sentenceIndex, Sentence = sentence, Reference = r,
@@ -88,10 +88,6 @@ public partial class PrismaReviewEngine
         }
     }
 
-    /// <summary>
-    /// Takes back the newest edit of one sentence that is still in force. No model call: the sentence gets back the
-    /// text and the verdicts it had before. The undo is kept as one more entry.
-    /// </summary>
     public async Task<ReportEdit> UndoReportEditAsync(Guid runId, string field, int sentenceIndex, string? editKey = null)
     {
         var (gate, _, _, log) = await OpenForEditAsync(runId, editKey);
@@ -114,7 +110,6 @@ public partial class PrismaReviewEngine
         }
     }
 
-    /// <summary>The checks every change of the report needs; returns the run's lock (held), ledger, report and edits.</summary>
     private async Task<(SemaphoreSlim Gate, ReviewState State, PrismaReport Report, ReportEditLog Log)> OpenForEditAsync(Guid runId, string? editKey)
     {
         if (!CanEdit(runId, editKey)) throw new ReportEditException("Only the browser that started this run can edit its report.");
@@ -139,7 +134,6 @@ public partial class PrismaReviewEngine
         }
     }
 
-    /// <summary>The field as it reads now, with the edits in force; refused for the parts written in code.</summary>
     private static string CurrentFieldText(PrismaReport report, ReportEditLog log, string field)
     {
         if (!ReportEdits.IsEditable(field))
@@ -149,14 +143,8 @@ public partial class PrismaReviewEngine
         return ReportEdits.Apply(text, sentences);
     }
 
-    /// <summary>Who made an edit: the holder of the run's edit key, or anyone with the link for a run older than edit keys.</summary>
     private string EditorOf(Guid runId) => HasOwner(runId) ? "run owner (edit key)" : "anyone with the link (run made before edit keys)";
 
-    /// <summary>
-    /// The cited study as the run read it: the abstract from the ledger and, only when the run had the full text, that
-    /// text read again from the copy kept in the run folder and cleaned as the run cleaned it. An abstract-only study
-    /// stays abstract-only: unlike a re-check, an edit does not look for a new copy.
-    /// </summary>
     private async Task<ReferencedPaper?> KeptSourceAsync(ReviewState state, string workspace, int reference)
     {
         var record = state.SynthesizedRecords.FirstOrDefault(r => r.ReferenceNumber == reference);

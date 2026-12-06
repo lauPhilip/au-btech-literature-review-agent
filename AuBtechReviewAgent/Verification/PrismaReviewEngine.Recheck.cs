@@ -12,22 +12,25 @@ using Microsoft.SemanticKernel.ChatCompletion;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>One re-check of a single citation after the run, as kept under Rechecks in citation-audit.json.</summary>
+// Re-check of one partly or not supported citation after the run, on request from the report page, by the browser that
+// started the run. One re-check runs at a time per run, and a run gets MaxRechecksPerRun, since each is a few model calls
+// on the server's key. The full text downloaded during the run is reused; if the run only had the abstract, it is looked
+// for again now (an open-access copy may have appeared since, or the download failed during the run). It is cleaned as the
+// run cleaned it (#369), so a quote found then is found now, and the same two-step check runs on that one citation. The
+// new verdict replaces the old one in citation-audit.json, the old one is kept under Rechecks (CitationRecheck) with the
+// time, and the run's counts are updated; citations the second repair pass removed stay counted on their own (#234).
+//
+// The citation-check sentence in prisma-report.json gets the new counts and a note that citations were checked again
+// after the run, so the report and the audit agree. A paragraph written before issue #679 holds the old one-sentence
+// count; later ones end their steps with the final count. The run-metrics line written when the run finished is left as
+// it was: it measures the run itself.
 public sealed record CitationRecheck(
     string Field, int SentenceIndex, int Reference, DateTime CheckedUtc,
     string VerdictBefore, string VerdictAfter, string EvidenceBefore, string EvidenceAfter,
     string? Quote, bool QuoteVerified, string Reason, string Model, string AppVersion);
 
-/// <summary>
-/// Re-check of one partly or not supported citation after the run, on request from the report page. The paper's
-/// full text is fetched now if the run only had the abstract (an open-access copy may have appeared since, or the
-/// download failed during the run), and the same two-step check runs on that one citation. The new verdict replaces
-/// the old one in citation-audit.json, the old one is kept under Rechecks with the time, and the run's counts are
-/// updated. The run-metrics line written when the run finished is left as it was: it measures the run itself.
-/// </summary>
 public partial class PrismaReviewEngine
 {
-    /// <summary>Each re-check is a few model calls on the server's key; a run gets this many.</summary>
     public const int MaxRechecksPerRun = 5;
 
     private static readonly ConcurrentDictionary<Guid, SemaphoreSlim> RecheckLocks = new();
@@ -80,7 +83,6 @@ public partial class PrismaReviewEngine
             var paper = new AcademicPaper(record.PaperId, record.Title, log?.Abstract ?? "", record.Year > 0 ? record.Year.ToString() : "",
                 record.Authors, record.VenueName, record.Doi, record.Url);
 
-            // The full text: the copy downloaded during the run is reused; otherwise it is looked for again now.
             FullTextResult fullText;
             try
             {
@@ -99,7 +101,6 @@ public partial class PrismaReviewEngine
                 if (IsWebAddress(fullText.Url)) state.FullTextUrls[record.PaperId] = fullText.Url!;
             }
 
-            // The same cleaned text the run read (#369), so a quote found then is found now.
             var referenced = new ReferencedPaper(reference, record.PaperId, record.Title, paper.Abstract, HiddenText.CleanChunks(fullText.Chunks).Chunks);
             var extraction = state.Extractions?.FirstOrDefault(e => e.ReferenceNumber == reference);
             var findings = new Dictionary<int, IReadOnlyList<string>>();
@@ -117,7 +118,6 @@ public partial class PrismaReviewEngine
                 before.EvidenceBasis, after.EvidenceBasis, after.Quote, after.QuoteVerified, after.Reason, Llm.DisplayNameFor("citation-recheck"),
                 RecordingChatCompletionService.AppVersion.Split('+')[0]);
             rechecks.Add(JsonSerializer.SerializeToNode(entry));
-            // Citations the second repair pass removed stay counted on their own (issue #234).
             int removed = audit["RemovedCitations"] is JsonArray gone ? gone.Count : 0;
             var oldSummary = CitationSupportSummary.From(checks.Select((c, i) => i == index ? before : c), removed);
             var summary = CitationSupportSummary.From(checks, removed);
@@ -144,10 +144,6 @@ public partial class PrismaReviewEngine
         }
     }
 
-    /// <summary>
-    /// The citation-check sentence in prisma-report.json gets the new counts and a note that citations were checked
-    /// again after the run, so the report and the audit agree.
-    /// </summary>
     private async Task UpdateReportCheckSentenceAsync(string workspace, CitationSupportSummary before, CitationSupportSummary after, int rechecks)
     {
         string path = Path.Join(workspace, "prisma-report.json");
@@ -158,7 +154,6 @@ public partial class PrismaReviewEngine
             string sentence = report["CitationCheckSummary"]?.GetValue<string>() ?? "";
             string note = $" {rechecks} citation{(rechecks == 1 ? " was" : "s were")} checked again on request after the run (listed under Rechecks in citation-audit.json).";
             sentence = System.Text.RegularExpressions.Regex.Replace(sentence, @" \d+ citations? (was|were) checked again on request after the run \(listed under Rechecks in citation-audit\.json\)\.", "");
-            // A paragraph written before issue #679 holds the old one-sentence count; later ones end their steps with the final count.
             string oldText = before.ToSentence(), newText = after.ToSentence();
             if (sentence.Contains(oldText, StringComparison.Ordinal)) sentence = sentence.Replace(oldText, newText, StringComparison.Ordinal);
             else if (sentence.Contains(before.FinalSentence(), StringComparison.Ordinal)) sentence = sentence.Replace(before.FinalSentence(), after.FinalSentence(), StringComparison.Ordinal);
