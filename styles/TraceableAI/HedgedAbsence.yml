@@ -1,4 +1,4 @@
-# Mirrors HedgedAbsence in AuBtechReviewAgent/Synthesis/ReviewWriter.Claims.cs (issue #726): "no evaluated platform may
+# Mirrors HedgedAbsence in AuBtechReviewAgent/Synthesis/ReviewWriter/ReviewWriter.Claims.cs (issue #726): "no evaluated platform may
 # combine" reads as a ban. Vale's regular expressions have no look-ahead, so the C# exclusion of "that", "which",
 # "whether" and "if" inside the phrase is left out here.
 extends: existence
