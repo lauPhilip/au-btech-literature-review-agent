@@ -28,7 +28,7 @@ A section starts with a signed dev note: a blockquote that begins `> **Dev note:
 
 Each `###` heading has exactly one emoji, at its start, and no emoji appears anywhere else. The notes must score at least 60 for Flesch Reading Ease.
 
-Versions 0.9.2, 0.9.1 and 0.9.0 are in [docs/changelog-0.9.md](docs/changelog-0.9.md), version 0.8.0 is in [docs/changelog-0.8.md](docs/changelog-0.8.md), version 0.7.0 is in [docs/changelog-0.7.md](docs/changelog-0.7.md), version 0.6.0 is in [docs/changelog-0.6.md](docs/changelog-0.6.md), and versions 0.5.0 and earlier are in [docs/changelog-archive.md](docs/changelog-archive.md), so that this file stays under 300 lines.
+Versions 0.9.2, 0.9.1 and 0.9.0 are in [docs/changelog/changelog-0.9.md](docs/changelog/changelog-0.9.md), version 0.8.0 is in [docs/changelog/changelog-0.8.md](docs/changelog/changelog-0.8.md), version 0.7.0 is in [docs/changelog/changelog-0.7.md](docs/changelog/changelog-0.7.md), version 0.6.0 is in [docs/changelog/changelog-0.6.md](docs/changelog/changelog-0.6.md), and versions 0.5.0 and earlier are in [docs/changelog/changelog-archive.md](docs/changelog/changelog-archive.md), so that this file stays under 300 lines.
 
 ## [Unreleased]
 

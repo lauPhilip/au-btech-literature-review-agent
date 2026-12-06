@@ -21,7 +21,9 @@ public class TestScopeTests
     }
 
     /// <summary>The script's answer for these changed paths, or null when it cannot run here.</summary>
-    private static string? Scope(params string[] paths)
+    private static string? Scope(params string[] paths) => ScopeWith(Array.Empty<string>(), paths);
+
+    private static string? ScopeWith(string[] options, string[] paths)
     {
         string? root = Root();
         if (root == null || OperatingSystem.IsWindows()) return null;
@@ -30,7 +32,7 @@ public class TestScopeTests
             WorkingDirectory = root, RedirectStandardInput = true, RedirectStandardOutput = true,
             RedirectStandardError = true, UseShellExecute = false,
         }.WithoutGitVariables();
-        foreach (string arg in new[] { "tools/test-scope.sh", "--paths" }) bash.ArgumentList.Add(arg);
+        foreach (string arg in new[] { "tools/test-scope.sh", "--paths" }.Concat(options)) bash.ArgumentList.Add(arg);
         try
         {
             using var process = Process.Start(bash)!;
@@ -62,12 +64,20 @@ public class TestScopeTests
 
     private static readonly string[] Always = { "ModuleKitTests", "FileLengthTests", "InjectionAttackSetTests" };
 
+    private static readonly string[] DocTests = { "DocPathsTests", "FileLengthTests", "WikiDocsTests", "WikiPagesTests", "LlmsTxtTests", "MetricsExportTests" };
+
     [Fact]
-    public void DocsAloneRunNoTests()
+    public void DocsAloneRunTheDocTestsAndNothingElse()
     {
-        string? scope = Scope("docs/wiki/07-extending-and-testing.md", "README.md", "AuBtechReviewAgent/Search/README.md", "LICENSE");
-        if (scope == null) return;
-        Assert.Equal("NONE", scope);
+        string[] docs = { "docs/wiki/07-extending-and-testing.md", "README.md", "AuBtechReviewAgent/Search/README.md", "LICENSE" };
+        string? scope = Scope(docs);
+        string? kind = ScopeWith(new[] { "--kind" }, docs);
+        string? none = ScopeWith(new[] { "--kind" }, Array.Empty<string>());
+        if (scope == null || kind == null || none == null) return;
+        Assert.Equal(DocTests.ToHashSet(), Classes(scope));
+        Assert.Equal("docs", kind);
+        Assert.Equal("none", none);
+        Assert.Equal("NONE", Scope());
     }
 
     [Theory]
@@ -140,15 +150,17 @@ public class TestScopeTests
     }
 
     [Fact]
-    public void WorkflowsRunOnlyTheAlwaysSetAndDocsWithCodeAddTheDocPathCheck()
+    public void WorkflowsRunOnlyTheAlwaysSetAndDocsWithCodeAddTheDocTests()
     {
         string? workflow = Scope(".github/workflows/ci.yml");
         string? mixed = Scope(".github/workflows/ci.yml", "docs/wiki/a.md");
-        if (workflow == null || mixed == null) return;
+        string? kind = ScopeWith(new[] { "--kind" }, new[] { ".github/workflows/ci.yml", "docs/wiki/a.md" });
+        if (workflow == null || mixed == null || kind == null) return;
 
+        Assert.Equal("code", kind);
         Assert.Superset(Always.ToHashSet(), Classes(workflow));
         Assert.DoesNotContain("DocPathsTests", Classes(workflow));
-        Assert.Contains("DocPathsTests", Classes(mixed));
+        Assert.Superset(DocTests.ToHashSet(), Classes(mixed));
     }
 
     /// <summary>Runs a program in a folder and returns its standard output; fails the test on a non-zero exit.</summary>

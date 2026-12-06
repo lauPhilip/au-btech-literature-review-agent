@@ -1,3 +1,88 @@
 # Report
 
-Everything the run hands over. `PrismaReviewEngine.Report.cs` fetches the full texts, extracts the studies and numbers the references, and `PrismaReviewEngine.ReportDraft.cs` writes the PRISMA 2020 report in named steps: the outline and first draft there, the synthesis and discussion in `PrismaReviewEngine.CitedSections.cs`, the front matter, artifact and closing sections in `PrismaReviewEngine.ReportFrontMatter.cs` (the closing sections beside the artifact, then the front matter, which gets their answers and conclusion), the answers the paper prints, one per research question, and the sentence that stands in for missing closing parts in `PrismaReviewEngine.ReportAnswers.cs` (issue #561: the closing step's answers, else the discussion's, else answers assembled in code from the verified findings by `AnswersFromEvidence.cs`), and the citation check, coverage (counted over the results and the discussion only) and report files in `PrismaReviewEngine.ReportCitations.cs`. `MethodsSectionWriter.cs` (PRISMA items 5 to 8) with `MethodsSectionWriter.Studies.cs` (the items on the included studies and the MMAT notes), `PrismaFlowDiagram.cs` (through retrieval and eligibility), `MethodsSectionWriter.NotAssessed.cs` (PRISMA items 12 to 14), `SearchStrategyTable.cs` (item 7), `SwimChecklist.cs` (the nine SWiM items as a table that maps them to where the paper reports them, with `SwimChecklist.Methods.cs` for the methods text that names each item), `Amstar2Checklist.cs` (the self-appraisal against AMSTAR 2 and ROBIS, where a reason that could have two causes names the true one, with `Amstar2Checklist.Latex.cs` for the table and the weaknesses named in the limitations), `PrismaChecklist.cs` (the PRISMA 2020 checklist that ends the appendix) and `AiUseStatement.cs` write the methods, the flow diagram and the statement on AI use in code, from what the run actually did, never by the model. `ApaCitationBuilder.cs` (the author part in `ApaCitationBuilder.Authors.cs`) and `JournalRankingMatcher.cs` build the references and venue ranks from the database metadata, with the volume, issue, pages, publisher and arXiv number held in `ReferenceDetails.cs`, and `BibliographyExporter.cs` writes BibTeX and RIS with the same details. `PrismaReviewEngine.References.cs` fills the gaps in the included studies' references before they are numbered: `ReferenceEnricher.cs` asks Crossref, OpenAlex or arXiv by DOI or arXiv number and saves each answer, `ReferenceAnswers.cs` reads them, and `ReferenceMerge.cs` fills the record and writes the reference again, with every filled field named in `reference-enrichment.json`. `ReferenceEnrichmentText` writes the methods sentence on that step from the file, for every kind of review. The reference list is sorted with `ApaCitationBuilder.ReferenceOrder`, which alphabetises as APA does, without case or accents. `CitationMarkers.cs` sets the in-text citations of main.tex sorted and ranged ("[1–4]"); the run's files keep one number per study. It also marks each sentence whose citation the check did not confirm (not supported or unverifiable) with a dagger and a footnote. `RunArchive.cs` builds the downloadable archive for every kind of review, the owner's archive: the files every run has, the source texts and answers, and the module's own files; `DepositArchive.cs` makes the archive to share on Zenodo or OSF from it, keeping only papers with an open licence on file (`DepositLicences.cs`) and the raw answers of open services, and `PublicCopy.cs` holds the rules every public copy follows, the deposit's and the gallery's (no abstracts from licensed databases, quotes of at most 50 words and 300 per source); `RunManifest.cs` fingerprints every file in it. `ReviewPaper.cs` is the paper of every kind of review in one shape (title, abstract, introduction, method, data, results by theme, discussion, declarations, references, and an optional appendix after them), and `PaperLatex` writes it as `main.tex`; a module fills the shape and puts its own parts (method sections, figures, tables, evidence map) into its LaTeX slots, drawn in code. `PrismaReviewEngine.Archive.cs` fills it for a systematic review and adds the bibliographies; its figures are drawn in `PrismaReviewEngine.ArchiveFigures.cs` and its evidence map, artifact and appendix tables in `PrismaReviewEngine.ArchiveTables.cs`. `ReportEdits.cs` puts the reviewer's checked sentence edits into a copy of the report, in code, for main.tex, the page and the API, and leaves a run without edits exactly as it was. `RunArchiveCache.cs` keeps a finished run's archive in its folder, so a repeat download does not build it again. `PaperSelfCheck.cs` checks a finished paper in code, without a model call: ten checks (the numbers of the abstract and conclusion, the answers, the closing parts, references per sentence, repeated result figures, coverage, the citation check, the reference list, key terms and readability, in `PaperSelfCheck.Numbers.cs`, `.Paper.cs`, `.Citations.cs` and `.Text.cs`), each with a pass, note or fault and its evidence, over one shape (`PaperCheckInput`) that any kind of review can fill; the systematic review fills it in `Modules/Systematic/SystematicSelfCheck.cs` and saves `self-check.json`.
+Everything a run hands over: the report and its paper, the methods text and the flow diagram written in code, the references, the checklists, the archive and the self-check. Rule 2 of `AGENTS.md` lives here: the method, the counts, the references and the statement on AI use are written by code from what the run did, never by the model. Most files serve every kind of review; the `PrismaReviewEngine.*.cs` parts are the systematic review's own. The tables group the files by job; each file's header says more.
+
+## The systematic report (parts of the engine)
+
+| File | What it does |
+|---|---|
+| `PrismaReviewEngine.Report.cs` | Fetches the full texts, extracts the studies and numbers the references |
+| `PrismaReviewEngine.ReportDraft.cs` | Writes the report in named steps, starting with the outline and first draft |
+| `PrismaReviewEngine.CitedSections.cs` | The synthesis and the discussion |
+| `PrismaReviewEngine.ReportFrontMatter.cs` | The front matter, the artifact and the closing sections |
+| `PrismaReviewEngine.ReportAnswers.cs` | The answer to each research question, and what stands in for missing closing parts |
+| `PrismaReviewEngine.ReportCitations.cs` | The citation check, coverage of the included studies, and the report files |
+| `PrismaReviewEngine.References.cs` | Fills the gaps in the references before they are numbered |
+| `PrismaReviewEngine.Retractions.cs` | Checks the included studies for retractions before their full texts are read |
+| `PrismaReviewEngine.ArtifactLinks.cs` | Puts the checked texts back into the artifact and checks its links |
+| `PrismaReviewEngine.Archive.cs` | Fills the shared paper shape for a systematic review and adds the bibliographies |
+| `PrismaReviewEngine.ArchiveFigures.cs`, `.ArchiveTables.cs` | The figures and tables of the systematic `main.tex` |
+| `PrismaReviewEngine.ArchiveWrite.cs` | Writes a systematic run's archive, or its `main.tex` alone |
+
+## Written in code, never by the model
+
+| File | What it writes |
+|---|---|
+| `MethodsSectionWriter.cs` | PRISMA items 5 to 8, with `.Screening.cs`, `.Studies.cs` and `.NotAssessed.cs` (items 12 to 14) |
+| `PrismaFlowDiagram.cs` | The PRISMA 2020 flow diagram, from the ledger |
+| `SearchStrategyTable.cs` | Every search string as sent to each database (item 7) |
+| `SourceCounts.cs` | The records per source (PRISMA-S items 15 and 16) |
+| `SeedStudiesTable.cs` | The seed studies of citation chaining |
+| `SearchAdequacy.cs` | The guard that marks a too-small search as a pilot |
+| `SummaryAgainstExtraction.cs` | Table A.1's summary of a study, checked against its extraction |
+| `AnswersFromEvidence.cs` | An answer to each question from the verified findings, when the model's failed |
+| `CertaintyLatex.cs` | The certainty of the evidence in `main.tex` |
+| `AiUseStatement.cs` | The statement on AI use, with `AiUseSteps.cs` and `AiUseOversight.cs` (RAISE 8a to 8e) |
+| `AiMarking.cs` | The machine-readable marks that a report is AI-generated |
+| `ReferenceEnrichmentText.cs`, `RetractionCheckText.cs` | What the report says about the reference enrichment and the retraction check |
+| `PaperDeclarations.cs` | The declarations the authors must fill in, as placeholders |
+
+## Checklists
+
+| File | Guideline |
+|---|---|
+| `PrismaChecklist.cs` | PRISMA 2020, which ends the appendix |
+| `PrismaSChecklist.cs` | PRISMA-S, for the search |
+| `SwimChecklist.cs` | SWiM, with `SwimChecklist.Methods.cs` for the methods text |
+| `Amstar2Checklist.cs` | AMSTAR 2 and ROBIS, the review's appraisal of itself, with `.Latex.cs` and `.Page.cs` |
+| `RaiseChecklist.cs` | RAISE and the 2025 joint position statement on AI in evidence synthesis |
+
+## References
+
+| File | What it does |
+|---|---|
+| `ApaCitationBuilder.cs` | APA 7 references from the source metadata, with `.Authors.cs` and `.Venue.cs`; `ReferenceOrder` sorts as APA does |
+| `ReferenceDetails.cs` | Volume, issue, pages, publisher and arXiv number |
+| `JournalRef.cs` | Reads an arXiv journal reference into its parts |
+| `JournalRankingMatcher.cs` | The SJR quartile of a venue, from the Scimago files |
+| `BibliographyExporter.cs` | BibTeX and RIS files |
+| `ReferenceEnricher.cs` | Asks Crossref, OpenAlex or arXiv to fill gaps; `ReferenceAnswers.cs` reads the answers and `ReferenceMerge.cs` fills the record |
+| `RetractionCheck.cs` | Checks DOIs for retractions, corrections and expressions of concern |
+| `CitationMarkers.cs` | Sorts and ranges the in-text citations of `main.tex`, and marks unconfirmed ones |
+
+## The paper and its LaTeX
+
+| File | What it does |
+|---|---|
+| `ReviewPaper.cs` | The paper of every kind of review in one shape |
+| `PaperLatex.cs` | Writes that shape as `main.tex`, with `.Preamble.cs` and `.Escape.cs` |
+| `LatexText.cs`, `LatexBreaks.cs` | Makes text safe for pdflatex, and lets long words break |
+| `TikzDiagram.cs` | Checks a diagram the model wrote before it reaches `main.tex` |
+| `ArticleInfo.cs`, `ArticleKeywords.cs`, `AbstractParts.cs` | The front page: facts, keywords and the abstract's parts |
+| `ReportEdits.cs` | Puts the reviewer's checked sentence edits into a copy of the report |
+
+## The self-check
+
+`PaperSelfCheck.cs` checks a finished paper in code, without a model call, over one shape (`PaperCheckInput`) that any kind of review can fill. Its checks are split over `PaperSelfCheck.Numbers.cs`, `.Paper.cs`, `.Citations.cs`, `.Text.cs`, `.Synthesis.cs`, `.Claims.cs` and `.EarlierReviews.cs`. The systematic review fills it in `Modules/Systematic/SystematicSelfCheck.cs`.
+
+## The archive
+
+| File | What it does |
+|---|---|
+| `RunArchive.cs` | The owner's archive of a run, for every kind of review |
+| `RunArchiveCache.cs` | Keeps a finished run's archive, so a repeat download does not build it again |
+| `RunManifest.cs` | `manifest.json`: the SHA-256 and size of every file in the archive |
+| `DepositArchive.cs` | The archive to share on Zenodo or OSF, with `DepositLicences.cs` for what may be shared |
+| `PublicCopy.cs` | The rules every public copy follows, the deposit's and the gallery's |
+
+How the paper is built is on [wiki page 15](../../docs/wiki/15-paper-and-latex.md), the archive on [wiki page 5](../../docs/wiki/05-ledger-and-archive.md), and the report as a whole on [wiki page 4](../../docs/wiki/04-evidence-and-report.md).
