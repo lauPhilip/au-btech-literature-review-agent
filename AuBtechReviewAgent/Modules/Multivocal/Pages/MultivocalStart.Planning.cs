@@ -4,8 +4,22 @@ using Microsoft.JSInterop;
 
 namespace AuBtechReviewAgent.Modules.Multivocal.Pages;
 
-// The planning form: its five steps, what is missing in each, the academic databases and their search strings, and
-// writing the protocol.
+// The planning form: its five steps, what is missing in each (worded for the link above the buttons), the academic
+// databases and their search strings, and writing the protocol. Instruction-like text in the plan (#365) is shown on
+// the last step, and the review starts only once the reviewer confirms exactly these flags; editing the plan so the
+// flags change asks again. Signs of broad criteria are checked in code (MultivocalCriteriaCheck) as a warning only,
+// never a problem. The academic databases that can be searched are the keyless ones always, and Scopus and IEEE when
+// the server has a key (decision 7); this is read once, and the key itself never reaches the page or the plan. A new
+// multivocal plan starts with every searchable database ticked, once, and ticking keeps the guidelines' order so the
+// protocol lists them the same way every time. The first grey and the first academic string start as the topic, so the
+// reviewer edits it instead of typing it again.
+//
+// Proposing search strings for the academic databases is one model call each, with the systematic review's preview: a
+// page gets five, which start again with a reload, while the limit per address (ActionLimiter) does not. Every proposal
+// is kept on the plan, so the protocol can say which the reviewer used and which not. The example (preview only) fills
+// every step, so the form and the protocol can be tried quickly. Once the protocol is written, the rest runs on the
+// server, one step after another, without a click. Only this browser keeps the run's edit key, as for a systematic
+// review; the run is written either way, and without the key this browser cannot change it later.
 public partial class MultivocalStart
 {
     internal sealed record Step(string Title, string Question, string Guideline, string NextLabel);
@@ -21,11 +35,8 @@ public partial class MultivocalStart
 
     internal IReadOnlyList<string> Problems => plan.Problems();
 
-    // Instruction-like text in the plan (#365): shown on the last step, and the review starts only once the reviewer
-    // confirms exactly these flags; editing the plan so the flags change asks again.
     internal IReadOnlyList<string> FlagLines => MultivocalPlanGuard.Lines(plan);
 
-    // Signs of broad criteria, checked in code (MultivocalCriteriaCheck); a warning only, never a problem.
     internal IReadOnlyList<string> CriteriaWarnings => MultivocalCriteriaCheck.Warnings(plan);
     private string? confirmedFlags;
     internal bool FlagsConfirmed => FlagLines.Count == 0 || confirmedFlags == string.Join("\n", FlagLines);
@@ -33,12 +44,10 @@ public partial class MultivocalStart
     internal string ProtocolPreview =>
         Planner.Protocol(plan, Guid.Empty, DateTime.UtcNow).Replace(Guid.Empty.ToString(), "assigned when the protocol is written");
 
-    // Which academic databases can be searched: the keyless ones always, Scopus and IEEE when the server has a key
-    // (decision 7). Read once; the key itself never reaches the page or the plan.
     private IReadOnlyDictionary<string, bool>? formalAvailability;
     private bool formalStarted;
     internal bool proposingStrings;
-    internal int proposalsLeft = 5; // each proposal is one model call; a page gets a few, as on the systematic form
+    internal int proposalsLeft = 5;
     internal string? proposalError;
 
     internal bool FormalAvailable(string key)
@@ -47,7 +56,6 @@ public partial class MultivocalStart
         return formalAvailability.TryGetValue(key, out bool usable) && usable;
     }
 
-    // A new multivocal plan starts with every database that can be searched ticked, once.
     private void StartFormalPool()
     {
         if (formalStarted || plan.IsGreyOnly) return;
@@ -61,13 +69,11 @@ public partial class MultivocalStart
 
     internal void AddSearchString()
     {
-        // The first string starts as the topic, so the reviewer edits it instead of typing it again.
         plan.GreySearchStrings.Add(plan.GreySearchStrings.Count == 0 ? plan.Topic.Trim() : "");
     }
 
     internal void AddFormalSearchString()
     {
-        // The first string starts as the topic, as for grey literature.
         plan.FormalSearchStrings.Add(plan.FormalSearchStrings.Count == 0 ? plan.Topic.Trim() : "");
     }
 
@@ -78,12 +84,9 @@ public partial class MultivocalStart
         if (plan.FormalSearchStrings.Count < MultivocalPlan.MaxSearchStrings) plan.FormalSearchStrings.Add(text);
     }
 
-    // Asks the model for search strings for the academic databases, with the systematic review's preview. Every
-    // proposal is kept on the plan, so the protocol can say which the reviewer used and which not.
     internal async Task ProposeFormalStrings()
     {
         if (proposingStrings || proposalsLeft <= 0 || string.IsNullOrWhiteSpace(plan.Topic)) return;
-        // The page's five start again with a reload; the limit per address does not.
         if (!Actions.TryTake(AuBtechReviewAgent.ActionLimiter.ProposeStrings, PrerenderClientAddress ?? "unknown", out string limited))
         {
             proposalError = limited;
@@ -112,7 +115,6 @@ public partial class MultivocalStart
         }
     }
 
-    // The first thing missing in a step, worded for the link above the buttons; null when the step is complete.
     internal string? StepProblem(int index)
     {
         switch (index)
@@ -173,7 +175,6 @@ public partial class MultivocalStart
         }
     }
 
-    // Ticks or unticks one key, keeping the guidelines' order so the protocol lists them the same way every time.
     internal static List<string> Toggle(List<string> list, string key, ChangeEventArgs e, IEnumerable<string> order)
     {
         bool on = e.Value is bool b && b;
@@ -181,7 +182,6 @@ public partial class MultivocalStart
         return order.Where(chosen.Contains).ToList();
     }
 
-    // Fills every step with a complete example (preview only), so the form and the protocol can be tried quickly.
     internal void FillExample()
     {
         plan = MultivocalPlan.Example(plan.Card);
@@ -220,13 +220,10 @@ public partial class MultivocalStart
         try
         {
             var (newRunId, newEditKey) = await Planner.CreateAsync(plan, FlagsConfirmed ? FlagLines : null);
-            // The protocol is written; the rest runs on the server, one step after another, without a click.
             Runner.Start(newRunId, newEditKey, PrerenderClientAddress);
-            // Only this browser keeps the run's edit key, as for a systematic review.
             try { await JS.InvokeVoidAsync("traceableReview.saveEditKey", newRunId.ToString(), newEditKey); }
             catch (Exception ex) when (ex is JSException or JSDisconnectedException or InvalidOperationException or TaskCanceledException)
             {
-                // The run is written either way; without the key this browser cannot change it later, as for a systematic review.
                 Logger.LogDebug("Could not keep the edit key in this browser: {Message}", ex.Message);
             }
             Nav.NavigateTo($"/mlr/{newRunId}");
