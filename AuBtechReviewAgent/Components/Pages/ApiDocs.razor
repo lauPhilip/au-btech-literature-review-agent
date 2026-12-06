@@ -11,7 +11,8 @@
    the reader wants: what you can do and the one thing you need, the first working call, then following, reading
    and cancelling, the AI assistant, what goes wrong, and the key's promise with the limits. Every paragraph scores
    60 or more on the Flesch Reading Ease (ReadingEase, checked in ApiDocsPageTests), and every example is
-   ApiDocExamples, checked against the real API. *@
+   ApiDocExamples, checked against the real API and written with this server's address (Site:PublicUrl, or the
+   address the page was asked on). *@
 
 @if (Api.Enabled)
 {
@@ -78,7 +79,6 @@
 @code {
     [CascadingParameter] private Microsoft.AspNetCore.Http.HttpContext? HttpContext { get; set; }
 
-    /// <summary>The page's sections, listed under it in the side list.</summary>
     internal static readonly IReadOnlyList<(string Id, string Label)> Sections = new[]
     {
         ("start", "Start a review"), ("follow", "Follow it"), ("report", "Read the report"), ("cancel", "Cancel it"),
@@ -117,7 +117,6 @@
         app.MapGet("/reviews/{id:guid}", (Guid id, CancellationToken cancel) => api.GetStatusAsync(id, cancel));
         """;
 
-    /// <summary>This server's address (Site:PublicUrl, or the address the page was asked on), for the examples.</summary>
     private string BaseUrl => AuBtechReviewAgent.SiteSeo.BaseUrl(Configuration, HttpContext?.Request) is { Length: > 0 } url
         ? url : Navigation.BaseUri.TrimEnd('/');
 

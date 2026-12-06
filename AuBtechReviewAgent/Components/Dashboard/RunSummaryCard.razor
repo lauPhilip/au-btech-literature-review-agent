@@ -1,8 +1,11 @@
 @* New review when a run is done (redesign step 7): the outcome first and the one next action. The main column has
-   "Review ready", the objective as the title, the studies and themes line, and a card with the citations checked,
-   the stacked verdict bar, the counts and the two ways into the report. The side column lists everything the run
-   produced, each with Open or Download. The page adds its own parts through Main (under the card) and Side (under
-   the file list). On a phone the buttons take the full width and the file list folds behind one line. *@
+   "Review ready", the objective as the title, the studies and themes line, and a card with the citations checked
+   (VerdictTally.ForRun, as the report shows them), the stacked verdict bar with one sentence for screen readers, the
+   self-check's counts (none for a run made before the self-check) and the two ways into the report. The side column
+   lists everything the run produced, each with Open or Download. The page adds its own parts through Main (under the
+   card) and Side (under the file list). On a phone the buttons take the full width, and the file list and the page's
+   own card fold behind one line, so a finished run fits 390 × 844 (issue #244); the inner card then drops its border
+   and padding, so it does not read as a card in a card. *@
 
 @{
     var s = Stats;
@@ -67,8 +70,6 @@
                 <h2 class="font-display text-base font-semibold text-heading">Everything from this run</h2>
                 @Files
             </div>
-            @* On a phone the files and the page's own card fold into one line, so a finished run fits 390 x 844
-               (issue #244); the inner card drops its border and padding there, so it does not read as a card in a card. *@
             <details class="ui-card p-4 sm:hidden">
                 <summary class="flex min-h-[44px] cursor-pointer items-center font-display text-sm font-semibold text-heading">@PhoneSummary</summary>
                 @Files
@@ -87,26 +88,20 @@
     [Parameter, EditorRequired] public AuBtechReviewAgent.ReviewStats Stats { get; set; } = new();
     [Parameter, EditorRequired] public Guid RunId { get; set; }
 
-    /// <summary>The citation counts as the report shows them (<see cref="AuBtechReviewAgent.VerdictTally.ForRun"/>); the run's figures when not given.</summary>
     [Parameter] public AuBtechReviewAgent.VerdictTally? Tally { get; set; }
 
-    /// <summary>The run's objective, shown as the title (the query when the run has no objective).</summary>
     [Parameter] public string? Objective { get; set; }
 
-    /// <summary>Shown under the citation card: the live log.</summary>
     [Parameter] public RenderFragment? Main { get; set; }
 
-    /// <summary>Shown under the file list: the run's link, its settings, Delete and the way to a new review.</summary>
     [Parameter] public RenderFragment? Side { get; set; }
 
     private string PhoneSummary => Side == null ? $"All {FileCount} files from this run" : $"This run and its {FileCount} files";
 
-    /// <summary>The files in "Everything from this run", in order.</summary>
     public const int FileCount = 5;
 
     private string Title => string.IsNullOrWhiteSpace(Objective) ? "Your review" : Objective!;
 
-    /// <summary>One line on what the review found: studies, records, themes and studies cited.</summary>
     public static string StudiesLine(AuBtechReviewAgent.ReviewStats s)
     {
         var parts = new List<string>
@@ -118,11 +113,9 @@
         return string.Join(" · ", parts);
     }
 
-    /// <summary>"8 checks passed, 2 notes, 1 fault" from the run's figures; null for a run made before the self-check, which has no figures to show.</summary>
     public static string? SelfCheckLine(AuBtechReviewAgent.ReviewStats s) =>
         s.SelfCheckPassed is int passed ? AuBtechReviewAgent.PaperSelfCheck.SummaryLine(passed, s.SelfCheckNotes ?? 0, s.SelfCheckFaults ?? 0) : null;
 
-    /// <summary>The bar as one sentence, for screen readers.</summary>
     public static string BarSentence(AuBtechReviewAgent.ReviewStats s) => AuBtechReviewAgent.VerdictTally.From(s).Sentence(s.CitationsChecked + s.CitationsRemoved);
 
     private RenderFragment Files => __builder =>

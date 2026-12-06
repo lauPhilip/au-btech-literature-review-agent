@@ -1,7 +1,9 @@
 @* The PRISMA funnel for one run, shown on the dashboard. Every identified record appears in exactly one row,
    so the numbers add up: identified = removed before screening + waiting + screened, and
    screened = excluded + included. The old four boxes (identified, screened, excluded, included) hid the
-   records removed in between, so 15 identified next to 8 screened looked like an error. *@
+   records removed in between, so 15 identified next to 8 screened looked like an error. When the ledger's removed
+   records are given, each removal row opens to list them; the excluded records are grouped by reason, and the
+   records found and new per search string, in the order they were run, give a hint of saturation. *@
 
 @{
     var s = Stats;
@@ -137,7 +139,6 @@
 @code {
     [Parameter, EditorRequired] public AuBtechReviewAgent.ReviewStats Stats { get; set; } = new();
 
-    /// <summary>The removed records from the ledger; when present, each removal row can be opened to list them.</summary>
     [Parameter] public IReadOnlyList<AuBtechReviewAgent.RemovedRecord>? Removed { get; set; }
 
     private RenderFragment RemovalRow(string label, string tooltip, int count, string reason) => __builder =>
@@ -168,9 +169,7 @@
     };
     [Parameter] public bool Running { get; set; }
 
-    /// <summary>Records found and new per search string, in the order they were run (saturation hint).</summary>
     [Parameter] public IReadOnlyList<AuBtechReviewAgent.SearchStringYield>? Yields { get; set; }
 
-    /// <summary>The excluded records grouped by reason.</summary>
     [Parameter] public IReadOnlyList<AuBtechReviewAgent.ExclusionReasons.Group>? ExclusionGroups { get; set; }
 }

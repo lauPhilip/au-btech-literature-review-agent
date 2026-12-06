@@ -1,5 +1,6 @@
-@* The versions of one review in the gallery, newest first, each at its own address, and a plain form (GET, no live
-   connection) that opens the comparison of two of them. Every value comes from entry.json and is shown as text. *@
+@* The versions of one review in the gallery, newest first, each at its own address, with the version the page shows
+   marked, and a plain form (GET, no live connection) that opens the comparison of two of them. Every value comes
+   from entry.json and is shown as text. *@
 
 <section class="mt-4 border border-line bg-page p-4 text-sm sm:p-5" aria-labelledby="versions-title" data-gallery-versions>
     <h2 id="versions-title" class="font-display text-base font-semibold text-heading">Versions</h2>
@@ -66,6 +67,5 @@
 @code {
     [Parameter, EditorRequired] public AuBtechReviewAgent.GalleryEntry Entry { get; set; } = default!;
 
-    /// <summary>The version the page shows.</summary>
     [Parameter] public int Current { get; set; }
 }

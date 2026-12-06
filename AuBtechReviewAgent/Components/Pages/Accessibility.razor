@@ -2,10 +2,12 @@
 @layout AppLayout
 
 @* The accessibility statement, in the order of Digitaliseringsstyrelsen's WAS-Tool statement: scope, compliance status,
-   what is not accessible, how the statement was prepared, feedback and enforcement. The gaps are real ones found in the
-   code and in the CI check (tools/a11y/axe-check.mjs, the accessibility job in .github/workflows/ci.yml); review the
-   statement when either changes, and at least once a year. If the site becomes an Aarhus University service, the
-   statement moves to was.digst.dk and this page links to it. *@
+   what is not accessible, how the statement was prepared, feedback and enforcement. Each known problem says what,
+   why and its WCAG 2.1 success criterion. The gaps are real ones found in the code and in the CI check
+   (tools/a11y/axe-check.mjs, the accessibility job in .github/workflows/ci.yml); review the statement when either
+   changes, and at least once a year. Enforcement links to Digitaliseringsstyrelsen's questions and answers, as
+   borger.dk does. If the site becomes an Aarhus University service, the statement moves to was.digst.dk and this
+   page links to it. *@
 
 <SeoHead Title="Accessibility statement" Path="/accessibility"
          Description="How accessible TraceableAI is, what is known not to be accessible, how that was checked, and where to send feedback or complain." />
@@ -102,11 +104,9 @@
 </DocPage>
 
 @code {
-    /// <summary>The site the statement covers.</summary>
     public const string SiteUrl = "https://au-btech-literature-review-agent.dk";
     private static string SiteHost => new Uri(SiteUrl).Host;
 
-    /// <summary>Digitaliseringsstyrelsen's questions and answers on web accessibility, linked from borger.dk's page on it.</summary>
     public const string EnforcementUrl = "https://digst.dk/digital-inklusion/webtilgaengelighed/spoergsmaal-og-svar-qa/";
 
     private const string Owner = "Department of Business Development and Technology (BTECH) at Aarhus University";
@@ -114,7 +114,6 @@
     private const string Reviewed = "28 November 2026";
     private static string ContactUrl => $"{AuBtechReviewAgent.SiteSeo.RepositoryUrl}/issues";
 
-    /// <summary>Known problems: what, why, and the WCAG 2.1 success criterion.</summary>
     public static readonly (string Content, string Problem, string Criterion)[] Gaps =
     {
         ("The diagram in a report", "The figure the model draws is a picture with no text description. Only its boxes that cite a study are repeated as text under it.", "1.1.1 Non-text content"),

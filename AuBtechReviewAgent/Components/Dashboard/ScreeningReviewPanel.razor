@@ -1,5 +1,10 @@
-@* Shown on the dashboard while a run waits for the user to confirm its screening decisions. *@
 @inject AuBtechReviewAgent.PrismaReviewEngine ReviewEngine
+
+@* Shown on the dashboard while a run waits for the user to confirm its screening decisions. The engine refuses the
+   confirmation without the run's edit key from this browser. The rows are built once per run, so a progress refresh
+   does not reset the user's choices, and uncertain decisions come first, so a reviewer with little time looks at
+   those; otherwise the ledger's order holds. When the screenings disagreed the ledger holds "Included" and the
+   reasoning names both decisions. Only strong prompt-injection mentions are flags (#472). *@
 
 <div class="flex flex-col min-h-0 h-full">
     <div class="px-4 py-3 border-b border-line bg-partly-fill flex-none">
@@ -93,7 +98,6 @@
     [Parameter, EditorRequired] public Guid RunId { get; set; }
     [Parameter, EditorRequired] public IReadOnlyList<AuBtechReviewAgent.ScreeningLog> Logs { get; set; } = Array.Empty<AuBtechReviewAgent.ScreeningLog>();
     [Parameter] public EventCallback OnSubmitted { get; set; }
-    /// <summary>The run's edit key from this browser; without it the engine refuses the review.</summary>
     [Parameter] public string? EditKey { get; set; }
 
     private List<Row> rows = new();
@@ -123,7 +127,6 @@
 
     protected override void OnParametersSet()
     {
-        // Build the rows once per run, so a progress refresh does not reset the user's choices.
         if (loadedFor == RunId && rows.Count > 0) return;
         loadedFor = RunId;
         rows = Logs
@@ -139,16 +142,14 @@
                 Decision = l.Decision,
                 Uncertain = l.Uncertain,
                 Confidence = l.Confidence,
-                // When the screenings disagreed the ledger holds "Included"; the reasoning names both decisions.
                 FirstDecision = l.SecondDecision != null && l.Reasoning.StartsWith("The two independent screenings disagreed", StringComparison.Ordinal)
                     ? (l.SecondDecision == "Included" ? "Excluded" : "Included") : l.Decision,
                 SecondDecision = l.SecondDecision,
                 SecondReasoning = l.SecondReasoning,
-                Flags = l.InjectionFlags?.Where(PromptSafety.IsStrong).ToList() ?? new List<string>(), // weak mentions are not flags (#472)
+                Flags = l.InjectionFlags?.Where(PromptSafety.IsStrong).ToList() ?? new List<string>(),
                 Origin = l.Origin ?? "database search",
                 CitedByCount = l.CitedByCount,
             })
-            // Uncertain decisions first, so a reviewer with little time looks at those; otherwise ledger order.
             .Select((r, i) => (r, i))
             .OrderBy(x => x.r.Uncertain ? 0 : 1).ThenBy(x => x.i)
             .Select(x => x.r)
