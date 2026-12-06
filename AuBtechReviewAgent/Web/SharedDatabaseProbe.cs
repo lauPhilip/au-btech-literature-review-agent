@@ -8,11 +8,12 @@ using System.Threading.Tasks;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// Whether this instance can use the shared database: it answers, and it is new enough for SKIP LOCKED. Readiness turns false
-/// when it does not, and one clear line says why. The answer is kept for 10 seconds, so a probe polled often, or called by
-/// anyone, reaches the database at most once in that time. The log line is written when the state changes, never on every probe.
-/// </summary>
+// Whether this instance can use the shared database: it answers, and it is new enough for SKIP LOCKED. Readiness
+// answers with the probe's status word, or is ready when the database is usable, and one clear line says why it is not.
+// The answer is kept for 10 seconds, so a probe polled often, or called by anyone, reaches the database at most once in
+// that time. The log line is written when the state changes, never on every probe. The probe and a first check at
+// start, in the background so a version that is too old shows in the log at once, are registered
+// (SharedDatabaseStartCheck) only when ConnectionStrings:Runs is set; nothing set, nothing added.
 public sealed class SharedDatabaseProbe(Func<string> serverVersion, Func<DateTime>? utcNow = null)
 {
     public const string Unreachable = "database-unreachable";
@@ -24,7 +25,6 @@ public sealed class SharedDatabaseProbe(Func<string> serverVersion, Func<DateTim
     private string? _problem;
     private bool _known;
 
-    /// <summary>The status word readiness answers with, or null when the database is usable.</summary>
     public string? Problem()
     {
         lock (_gate)
@@ -56,7 +56,6 @@ public sealed class SharedDatabaseProbe(Func<string> serverVersion, Func<DateTim
         else log.LogError("This instance is not ready: {Detail} Readiness stays false until it is fixed.", detail);
     }
 
-    /// <summary>Registers the shared database's probe and its first check at start, when ConnectionStrings:Runs is set. Nothing set, nothing added.</summary>
     public static IServiceCollection Add(IServiceCollection services, IConfiguration configuration)
     {
         if (SharedDatabase.FromConfiguration(configuration) == null) return services;
@@ -67,7 +66,6 @@ public sealed class SharedDatabaseProbe(Func<string> serverVersion, Func<DateTim
     }
 }
 
-/// <summary>Checks the shared database once at start, in the background, so a version that is too old shows in the log at once.</summary>
 public sealed class SharedDatabaseStartCheck(SharedDatabaseProbe probe) : IHostedService
 {
     public Task StartAsync(CancellationToken cancellationToken)
