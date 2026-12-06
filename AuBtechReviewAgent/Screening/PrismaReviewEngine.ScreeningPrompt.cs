@@ -175,7 +175,7 @@ public partial class PrismaReviewEngine
         }
         catch (Exception ex)
         {
-            _log.LogWarning("Peer-review check failed for '{Title}': {Message}", paper.Title, SanitizeLogMessage(ex.Message));
+            _log.LogWarning("Peer-review check failed for '{Title}': {Message}", paper.Title, LogText.Sanitize(ex.Message));
             return false;
         }
     }

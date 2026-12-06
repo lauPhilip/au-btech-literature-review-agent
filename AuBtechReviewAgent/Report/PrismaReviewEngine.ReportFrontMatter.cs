@@ -95,7 +95,7 @@ public partial class PrismaReviewEngine
                 FrontMatterFacts(finalState, useThematic ? thematic!.Codebook : null, includedFacts, screeningFacts) + EvidenceBaseFacts(useThematic ? thematic!.Evidence : null),
                 resultSections, discussionText, referenceListMapping, referenceCount, message =>
                 {
-                    _log.LogWarning("{Message}", SanitizeLogMessage(message));
+                    _log.LogWarning("{Message}", LogText.Sanitize(message));
                     if (thematic != null) lock (thematic.Codebook) (thematic.Codebook.WritingNotes ??= new()).Add(message);
                 },
                 abstractRule: text => AbstractCountsProblem(text, finalState.Stats) ?? AbstractUnplacedProblem(text, finalState.Stats.Included, useThematic ? thematic!.Codebook.Uncoded.Count : 0),
@@ -134,7 +134,7 @@ public partial class PrismaReviewEngine
                 FrontMatterFacts(finalState, thematic.Codebook, includedFacts, screeningFacts), resultSections, discussionText,
                 thematic.Evidence, referenceCount, message =>
                 {
-                    _log.LogWarning("{Message}", SanitizeLogMessage(message));
+                    _log.LogWarning("{Message}", LogText.Sanitize(message));
                     lock (thematic.Codebook) (thematic.Codebook.WritingNotes ??= new()).Add(message);
                 },
                 finalState.ResearchQuestions, thematic.Codebook.Unanswered?.Select(u => u.Question).ToList(), thematic.Answers,

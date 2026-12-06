@@ -160,8 +160,8 @@ public partial class SpecMatrix
     {
         var row = tableRecords.FirstOrDefault(t => t.ReferenceNumber == reference);
         if (row == null) return null;
-        if (fullTextUrls.TryGetValue(row.PaperId, out var pdf) && AuBtechReviewAgent.PrismaReviewEngine.IsWebAddress(pdf)) return pdf;
-        return DoiUrl(row.Doi) ?? (AuBtechReviewAgent.PrismaReviewEngine.IsWebAddress(row.Url) ? row.Url : null);
+        if (fullTextUrls.TryGetValue(row.PaperId, out var pdf) && AuBtechReviewAgent.WebAddress.IsHttp(pdf)) return pdf;
+        return DoiUrl(row.Doi) ?? (AuBtechReviewAgent.WebAddress.IsHttp(row.Url) ? row.Url : null);
     }
 
     internal string? pendingFocus;

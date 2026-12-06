@@ -61,7 +61,7 @@ public sealed partial class PageFetcher
                 if (status is >= 300 and < 400 && response.Headers.Location is Uri location)
                 {
                     robotsUri = Resolve(robotsUri, location);
-                    if (!PrismaReviewEngine.IsWebAddress(robotsUri.ToString())) break;
+                    if (!WebAddress.IsHttp(robotsUri.ToString())) break;
                     continue;
                 }
                 if (response.IsSuccessStatusCode)

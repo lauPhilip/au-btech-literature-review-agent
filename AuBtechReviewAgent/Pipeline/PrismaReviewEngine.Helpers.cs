@@ -8,11 +8,9 @@ namespace AuBtechReviewAgent;
 // Small helpers of the engine: which databases can be queried with the server's keys plus the caller's own (the
 // dashboard greys out a source without a key), the gateway for a SourceCatalog key (or the test hook's fake; arXiv may be
 // limited to categories), and a gateway with the server's own keys for another module's search, such as the multivocal
-// review's formal pool. A caller's key always wins over the server's. Error messages go to logs and ledgers on one line,
-// so a crafted value cannot add fake lines (log forging), and with anything that looks like a key redacted. Titles are
-// normalised (lower case, no punctuation) and DOIs reduced to the bare "10.x/y" form for duplicate detection. A paper's
-// chart category and platform come from the prefix of its source id; SCHOLAR_ and RG_ ids are from runs made before
-// OpenAlex.
+// review's formal pool. A caller's key always wins over the server's. Titles are normalised (lower case, no punctuation)
+// for duplicate detection. A paper's chart category and platform come from the prefix of its source id; SCHOLAR_ and
+// RG_ ids are from runs made before OpenAlex.
 public partial class PrismaReviewEngine
 {
     public IReadOnlyDictionary<string, bool> GetSourceAvailability(UserApiKeys? userKeys)
@@ -55,22 +53,8 @@ public partial class PrismaReviewEngine
         !string.IsNullOrWhiteSpace(userKeys?.IeeeApiKey) ? userKeys.IeeeApiKey : _globalIeeeKey,
         !string.IsNullOrWhiteSpace(userKeys?.ScholarApiKey) ? userKeys.ScholarApiKey : _globalScholarKey);
 
-    public static string SanitizeLogMessage(string message)
-    {
-        if (string.IsNullOrEmpty(message)) return string.Empty;
-        string oneLine = message.Replace("\r", " ").Replace("\n", " ");
-        return Regex.Replace(oneLine, @"([a-zA-Z0-9]{24,64})", "[REDACTED_API_CREDENTIAL]");
-    }
-
     public static string NormalizeTitle(string? title) =>
         Regex.Replace(Regex.Replace((title ?? "").ToLowerInvariant(), @"[^\p{L}\p{N}]+", " "), @"\s+", " ").Trim();
-
-    public static string? NormalizeDoi(string? doi)
-    {
-        if (string.IsNullOrWhiteSpace(doi)) return null;
-        string d = Regex.Replace(doi.Trim(), @"^(https?://(dx\.)?doi\.org/|doi:)", "", RegexOptions.IgnoreCase).ToLowerInvariant();
-        return Regex.IsMatch(d, @"^10\.\d{4,9}/\S+$") ? d : null;
-    }
 
     public static (string Category, string Platform) SourceOfPaper(string paperId) => paperId switch
     {

@@ -64,7 +64,7 @@ public class ReviewApiCancelTests
             await host.WaitForRunAsync(id, TimeSpan.FromSeconds(30));
 
             var status = await client.GetFromJsonAsync<JsonElement>($"/api/v1/reviews/{id}");
-            Assert.Equal(PrismaReviewEngine.StageCancelled, status.GetProperty("stage").GetString());
+            Assert.Equal(RunStages.StageCancelled, status.GetProperty("stage").GetString());
             Assert.Contains("Wrong question", status.GetProperty("failure").GetString());
             Assert.Equal("Wrong question", host.Engine.LoadState(id)!.CancelReason);
 
@@ -111,7 +111,7 @@ public class ReviewApiCancelTests
             Assert.Equal(PrismaReviewEngine.NoCancelReason, JsonDocument.Parse(Text(cancelled)).RootElement.GetProperty("reason").GetString());
             gate.Set();
             await host.WaitForRunAsync(Guid.Parse(id), TimeSpan.FromSeconds(30));
-            Assert.Equal(PrismaReviewEngine.StageCancelled, host.Engine.LoadState(Guid.Parse(id))!.Stats.ProcessingStage);
+            Assert.Equal(RunStages.StageCancelled, host.Engine.LoadState(Guid.Parse(id))!.Stats.ProcessingStage);
             Assert.DoesNotContain(editKey, host.Logs.All); // a tool's arguments are not logged
         }
         finally { gate.Set(); }

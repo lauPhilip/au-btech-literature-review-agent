@@ -22,8 +22,7 @@ namespace AuBtechReviewAgent;
 // reacts only to its own run. Its logger is a property, not a field, because the engine is created before Program.cs
 // sets AppLog.Factory. Without Report:SupportStatement the paper asks the authors for their funding; it never prints
 // configuration advice. ChatFactory and SourceFactory are test hooks for the model and the source gateways, and ModelId
-// is the default Mistral model, which Llm:Model overrides (kept for tools/ScreeningEval). The stage names are written to
-// ReviewStats.ProcessingStage and read by the dashboard.
+// is the default Mistral model, which Llm:Model overrides (kept for tools/ScreeningEval).
 //
 // A run keeps these rules. Every log line written while it works carries its run id, so a bug report can be matched to
 // the server log. Every caller gets the same input checks (ReviewInputGuard): text is normalised, a field that is too
@@ -90,17 +89,6 @@ public partial class PrismaReviewEngine
     }
 
     public const string ModelId = "mistral-large-latest";
-
-    public const string StageQueued = "Queued";
-    public const string StageScreening = "Screening";
-    public const string StageAwaitingReview = "AwaitingScreeningReview";
-    public const string StageSynthesizing = "Synthesizing";
-    public const string StageComplete = "Complete";
-    public const string StageFailed = "Failed";
-    public const string StageInterrupted = "Interrupted";
-    public const string StageCancelled = "Cancelled";
-
-    public static bool IsFinishedStage(string? stage) => stage is StageComplete or StageFailed or StageInterrupted or StageCancelled;
 
     public bool IsRunActive(Guid runId) => Coordinator.IsActive(runId);
 
@@ -174,19 +162,19 @@ public partial class PrismaReviewEngine
         }
 
         Directory.CreateDirectory(ctx.Workspace);
-        var header = new RunHeader(sessionId, ReviewModules.ForCard(ctx.State.Method).Key, ctx.State.Method, ctx.State.Stats.RunStartedUtc ?? DateTime.UtcNow, StageQueued);
+        var header = new RunHeader(sessionId, ReviewModules.ForCard(ctx.State.Method).Key, ctx.State.Method, ctx.State.Stats.RunStartedUtc ?? DateTime.UtcNow, RunStages.StageQueued);
         try
         {
             await RunHeader.WriteAsync(ctx.Workspace, header);
 
             await WriteProtocolAsync(ctx);
 
-            ctx.State.Stats.ProcessingStage = StageQueued;
+            ctx.State.Stats.ProcessingStage = RunStages.StageQueued;
             await PublishAsync(ctx);
 
             using (await AcquireSlotAsync(ctx))
             {
-                ctx.State.Stats.ProcessingStage = StageScreening;
+                ctx.State.Stats.ProcessingStage = RunStages.StageScreening;
                 await PublishAsync(ctx);
                 await SearchAndScreenAsync(ctx, yearFrom, yearTo);
                 Checkpoint(ctx);
@@ -204,7 +192,7 @@ public partial class PrismaReviewEngine
             using (await AcquireSlotAsync(ctx))
             {
                 stop.ThrowIfCancellationRequested();
-                ctx.State.Stats.ProcessingStage = StageSynthesizing;
+                ctx.State.Stats.ProcessingStage = RunStages.StageSynthesizing;
                 await PublishAsync(ctx);
                 await CheckRetractionsAsync(ctx);
                 await RetrieveFullTextsAsync(ctx);
@@ -215,7 +203,7 @@ public partial class PrismaReviewEngine
             Coordinator.Close(sessionId);
             stop.ThrowIfCancellationRequested();
 
-            ctx.State.Stats.ProcessingStage = StageComplete;
+            ctx.State.Stats.ProcessingStage = RunStages.StageComplete;
             ctx.State.Stats.ProgressStep = RunProgress.Done;
             ctx.State.Stats.ProgressFraction = 1;
             ctx.State.Stats.ProgressDetail = "";
@@ -230,13 +218,13 @@ public partial class PrismaReviewEngine
         catch (Exception ex)
         {
             _log.LogError(ex, "Run {RunId} failed during {Stage}", sessionId, ctx.State.Stats.ProcessingStage);
-            ctx.State.Stats.ProcessingStage = StageFailed;
+            ctx.State.Stats.ProcessingStage = RunStages.StageFailed;
             ctx.State.FailureMessage = FailureText(ctx, ex);
             ctx.State.CompletedUtc = DateTime.UtcNow;
             try { await PublishAsync(ctx); }
             catch (Exception publishEx)
             {
-                _log.LogWarning("Could not save the ledger of the failed run: {Message}", SanitizeLogMessage(publishEx.Message));
+                _log.LogWarning("Could not save the ledger of the failed run: {Message}", LogText.Sanitize(publishEx.Message));
             }
             throw;
         }
@@ -256,7 +244,7 @@ public partial class PrismaReviewEngine
             {
                 _log.LogWarning("Run {RunId}: could not write llm-calls.json: {Message}", sessionId, ex.Message);
             }
-            if (ctx.State.Stats.ProcessingStage == StageComplete)
+            if (ctx.State.Stats.ProcessingStage == RunStages.StageComplete)
                 await WriteRunMetricsAsync(ctx);
             Coordinator.Unregister(sessionId);
             _lastProgressTicks.TryRemove(sessionId, out _);

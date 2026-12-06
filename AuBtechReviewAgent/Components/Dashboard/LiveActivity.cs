@@ -35,10 +35,10 @@ public static class LiveActivity
 
     public static LiveLine? ForSystematic(ReviewStats stats, string stage, int queuePosition, string? queueText = null)
     {
-        if (PrismaReviewEngine.IsFinishedStage(stage) || stats.ProgressStep == RunProgress.Done) return null;
-        if (stage == PrismaReviewEngine.StageQueued)
+        if (RunStages.IsFinishedStage(stage) || stats.ProgressStep == RunProgress.Done) return null;
+        if (stage == RunStages.StageQueued)
             return Waiting(queueText, queuePosition);
-        if (stage == PrismaReviewEngine.StageAwaitingReview || stats.ProgressStep == RunProgress.Review)
+        if (stage == RunStages.StageAwaitingReview || stats.ProgressStep == RunProgress.Review)
             return Line("your-check", "Waiting for you to check the screening decisions", Counts(stats));
 
         string detail = stats.ProgressDetail ?? "";

@@ -92,7 +92,7 @@ public class RemovedRecordsTests : IDisposable
     [InlineData(null, null)]
     public void DoisAreNormalisedForDuplicateDetection(string? input, string? expected)
     {
-        Assert.Equal(expected, PrismaReviewEngine.NormalizeDoi(input));
+        Assert.Equal(expected, Doi.Normalize(input));
     }
 
     [Fact]

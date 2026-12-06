@@ -17,27 +17,27 @@ public class UnfinishedNoticeTests
     [Fact]
     public void AnInterruptedRunNamesTheStepItStoppedAt() =>
         Assert.Equal("This review did not finish. The run was interrupted at the Writing step, so the parts it did not reach read \"Pending\". This file is a record of the run, not a finished review.",
-            PrismaReviewEngine.UnfinishedNotice(State(PrismaReviewEngine.StageInterrupted, RunProgress.Synthesis)));
+            PrismaReviewEngine.UnfinishedNotice(State(RunStages.StageInterrupted, RunProgress.Synthesis)));
 
     [Fact]
     public void AFailedOrCancelledRunSaysHowItStoppedAndAStepIsLeftOutWhenNoneIsKnown()
     {
-        Assert.StartsWith("This review did not finish. The run stopped with an error at the Evidence step,", PrismaReviewEngine.UnfinishedNotice(State(PrismaReviewEngine.StageFailed, RunProgress.Extraction)));
-        Assert.StartsWith("This review did not finish. The run was cancelled, so", PrismaReviewEngine.UnfinishedNotice(State(PrismaReviewEngine.StageCancelled)));
+        Assert.StartsWith("This review did not finish. The run stopped with an error at the Evidence step,", PrismaReviewEngine.UnfinishedNotice(State(RunStages.StageFailed, RunProgress.Extraction)));
+        Assert.StartsWith("This review did not finish. The run was cancelled, so", PrismaReviewEngine.UnfinishedNotice(State(RunStages.StageCancelled)));
     }
 
     [Fact]
     public void AFinishedOrRunningRunHasNoNotice()
     {
-        Assert.Null(PrismaReviewEngine.UnfinishedNotice(State(PrismaReviewEngine.StageComplete, RunProgress.Done)));
-        Assert.Null(PrismaReviewEngine.UnfinishedNotice(State(PrismaReviewEngine.StageSynthesizing, RunProgress.Synthesis)));
+        Assert.Null(PrismaReviewEngine.UnfinishedNotice(State(RunStages.StageComplete, RunProgress.Done)));
+        Assert.Null(PrismaReviewEngine.UnfinishedNotice(State(RunStages.StageSynthesizing, RunProgress.Synthesis)));
         Assert.Null(PrismaReviewEngine.UnfinishedNotice(null));
     }
 
     [Fact]
     public void MainTexOpensWithTheNoticeBeforeTheTitleAndOnlyWhenThereIsOne()
     {
-        string notice = PrismaReviewEngine.UnfinishedNotice(State(PrismaReviewEngine.StageInterrupted, RunProgress.Synthesis))!;
+        string notice = PrismaReviewEngine.UnfinishedNotice(State(RunStages.StageInterrupted, RunProgress.Synthesis))!;
         string tex = PaperLatex.Build(new ReviewPaper { Title = "Agent safety", UnfinishedNotice = notice });
         int document = tex.IndexOf(@"\begin{document}", StringComparison.Ordinal);
         int box = tex.IndexOf(@"\fbox{", StringComparison.Ordinal);

@@ -21,14 +21,14 @@ public class RunViewTests
         ProgressStep = step,
         ProgressFraction = fraction,
         ProgressDetail = detail,
-        ProcessingStage = PrismaReviewEngine.StageSynthesizing,
+        ProcessingStage = RunStages.StageSynthesizing,
     };
 
     private static ReviewStats Finished() => new()
     {
         ProgressPlan = RunProgress.Plan(false, false),
         ProgressStep = RunProgress.Done,
-        ProcessingStage = PrismaReviewEngine.StageComplete,
+        ProcessingStage = RunStages.StageComplete,
         TotalIdentified = 412,
         Included = 14,
         ThemesIdentified = 4,
@@ -47,7 +47,7 @@ public class RunViewTests
         string html = await RenderAsync<RunProgressPanel>(new()
         {
             ["Stats"] = Running(RunProgress.Extraction, 0.5, "7 of 14 studies"),
-            ["Stage"] = PrismaReviewEngine.StageSynthesizing,
+            ["Stage"] = RunStages.StageSynthesizing,
             ["Objective"] = "Which safety mechanisms do agent frameworks use?",
             ["SourceCount"] = 4,
         });
@@ -76,7 +76,7 @@ public class RunViewTests
         string html = await RenderAsync<RunProgressPanel>(new()
         {
             ["Stats"] = Running(RunProgress.Search, 0.2),
-            ["Stage"] = PrismaReviewEngine.StageScreening,
+            ["Stage"] = RunStages.StageScreening,
             ["Running"] = true,
         });
 
@@ -96,7 +96,7 @@ public class RunViewTests
         string html = await RenderAsync<RunProgressPanel>(new()
         {
             ["Stats"] = Running(RunProgress.Screening, 0.4),
-            ["Stage"] = PrismaReviewEngine.StageFailed,
+            ["Stage"] = RunStages.StageFailed,
             ["Notice"] = notice,
         });
 
@@ -113,7 +113,7 @@ public class RunViewTests
         string html = await RenderAsync<RunProgressPanel>(new()
         {
             ["Stats"] = new ReviewStats(),
-            ["Stage"] = PrismaReviewEngine.StageQueued,
+            ["Stage"] = RunStages.StageQueued,
             ["QueuePosition"] = 2,
         });
 
@@ -127,7 +127,7 @@ public class RunViewTests
         string html = await RenderAsync<RunProgressPanel>(new()
         {
             ["Stats"] = Running(RunProgress.Screening, 0.4),
-            ["Stage"] = PrismaReviewEngine.StageCancelled,
+            ["Stage"] = RunStages.StageCancelled,
         });
 
         Assert.Contains("Review cancelled · step 3 of 7", html);

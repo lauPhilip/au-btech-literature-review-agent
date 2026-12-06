@@ -22,8 +22,8 @@ public sealed partial class ReviewApi
         if (header == null) return ApiProblems.NoRun();
         if (header.Module != ReviewMethod.SystematicKey) return ApiProblems.NotSystematic();
         var state = _engine.LoadState(runId);
-        string stage = state?.Stats.ProcessingStage ?? PrismaReviewEngine.StageQueued;
-        if (state == null || stage != PrismaReviewEngine.StageComplete) return ApiProblems.NotReady(stage);
+        string stage = state?.Stats.ProcessingStage ?? RunStages.StageQueued;
+        if (state == null || stage != RunStages.StageComplete) return ApiProblems.NotReady(stage);
 
         string folder = _engine.Store.FolderOf(runId);
         var report = Read<PrismaReport>(Path.Join(folder, "prisma-report.json"));
@@ -96,8 +96,8 @@ public sealed partial class ReviewApi
         .OrderBy(r => r.ReferenceNumber)
         .Select((r, i) =>
         {
-            string? doi = PrismaReviewEngine.NormalizeDoi(r.Doi);
-            string? link = doi != null ? "https://doi.org/" + doi : PrismaReviewEngine.IsWebAddress(r.Url) ? r.Url : null;
+            string? doi = Doi.Normalize(r.Doi);
+            string? link = doi != null ? "https://doi.org/" + doi : WebAddress.IsHttp(r.Url) ? r.Url : null;
             return new ApiReportReference(r.ReferenceNumber > 0 ? r.ReferenceNumber : i + 1, r.ApaCitation.Trim().TrimEnd('.'), doi, link);
         })
         .ToList();

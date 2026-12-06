@@ -30,7 +30,7 @@ public partial class PrismaReviewEngine
         }
         catch (Exception ex) when (ex is IOException or JsonException or InvalidOperationException)
         {
-            _log.LogWarning("Run {RunId}: reference check failed: {Message}", ctx.RunId, SanitizeLogMessage(ex.Message));
+            _log.LogWarning("Run {RunId}: reference check failed: {Message}", ctx.RunId, LogText.Sanitize(ex.Message));
             return null;
         }
     }

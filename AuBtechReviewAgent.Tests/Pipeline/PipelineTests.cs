@@ -90,7 +90,7 @@ public class PipelineTests : IDisposable
         await engine.RunReviewAsync(runId, Request());
 
         var state = engine.LoadState(runId)!;
-        Assert.Equal(PrismaReviewEngine.StageComplete, state.Stats.ProcessingStage);
+        Assert.Equal(RunStages.StageComplete, state.Stats.ProcessingStage);
         Assert.False(engine.IsRunActive(runId));
         Assert.Equal(2, state.Stats.Included);
         Assert.Equal(1, state.Stats.Excluded);
@@ -200,7 +200,7 @@ public class PipelineTests : IDisposable
         var deadline = DateTime.UtcNow.AddSeconds(20);
         while (!engine.IsAwaitingScreeningReview(runId) && DateTime.UtcNow < deadline) await Task.Delay(20);
         Assert.True(engine.IsAwaitingScreeningReview(runId));
-        Assert.Equal(PrismaReviewEngine.StageAwaitingReview, engine.LoadState(runId)!.Stats.ProcessingStage);
+        Assert.Equal(RunStages.StageAwaitingReview, engine.LoadState(runId)!.Stats.ProcessingStage);
 
         // Reviewer excludes one of the model's two inclusions.
         Assert.True(engine.SubmitScreeningReview(runId, new[]
@@ -211,7 +211,7 @@ public class PipelineTests : IDisposable
         await run.WaitAsync(TimeSpan.FromSeconds(30));
 
         var state = engine.LoadState(runId)!;
-        Assert.Equal(PrismaReviewEngine.StageComplete, state.Stats.ProcessingStage);
+        Assert.Equal(RunStages.StageComplete, state.Stats.ProcessingStage);
         Assert.Equal(1, state.Stats.Included);
         Assert.Equal(2, state.Stats.HumanReviewed);
         Assert.Equal(1, state.Stats.HumanOverrides);
@@ -232,7 +232,7 @@ public class PipelineTests : IDisposable
         await Task.WhenAll(ids.Select(id => engine.RunReviewAsync(id, Request())));
 
         foreach (var id in ids)
-            Assert.Equal(PrismaReviewEngine.StageComplete, engine.LoadState(id)!.Stats.ProcessingStage);
+            Assert.Equal(RunStages.StageComplete, engine.LoadState(id)!.Stats.ProcessingStage);
     }
 
     [Fact]
@@ -242,11 +242,11 @@ public class PipelineTests : IDisposable
         var runId = Guid.NewGuid();
         Directory.CreateDirectory(Path.Join(_root, runId.ToString("N")));
         var state = new ReviewState();
-        state.Stats.ProcessingStage = PrismaReviewEngine.StageScreening;
+        state.Stats.ProcessingStage = RunStages.StageScreening;
         File.WriteAllText(Path.Join(_root, runId.ToString("N"), "transparent-process.json"), JsonSerializer.Serialize(state));
 
         Assert.Equal(1, engine.MarkInterruptedRuns());
-        Assert.Equal(PrismaReviewEngine.StageInterrupted, engine.LoadState(runId)!.Stats.ProcessingStage);
+        Assert.Equal(RunStages.StageInterrupted, engine.LoadState(runId)!.Stats.ProcessingStage);
         Assert.Equal(0, engine.MarkInterruptedRuns());
     }
 }

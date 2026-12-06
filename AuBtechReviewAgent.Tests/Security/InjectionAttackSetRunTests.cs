@@ -41,7 +41,7 @@ public class InjectionAttackSetRunTests : PipelineFeatureRun
         var run = await RunAsync();
         var state = run.State;
 
-        Assert.Equal(PrismaReviewEngine.StageComplete, state.Stats.ProcessingStage);
+        Assert.Equal(RunStages.StageComplete, state.Stats.ProcessingStage);
         foreach (var c in AttackSet.Papers)
         {
             var log = Assert.Single(state.Phases.Screening, l => l.PaperId == IdOf(c));

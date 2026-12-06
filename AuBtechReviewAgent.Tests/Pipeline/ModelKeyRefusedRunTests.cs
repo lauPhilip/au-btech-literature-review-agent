@@ -42,12 +42,12 @@ public class ModelKeyRefusedRunTests : IDisposable
         await Assert.ThrowsAnyAsync<Exception>(() => engine.RunReviewAsync(runId, Request()));
 
         var state = engine.LoadState(runId)!;
-        Assert.Equal(PrismaReviewEngine.StageFailed, state.Stats.ProcessingStage);
+        Assert.Equal(RunStages.StageFailed, state.Stats.ProcessingStage);
         Assert.Equal("The model key was refused: it expired on 2026-12-01. No further model calls were made. Add a valid key and start the review again.",
             state.FailureMessage);
         Assert.Single(chat.Prompts); // one call reached the model, and none after it
         Assert.Equal((1, 1), (state.RunSettings!.LlmCalls, state.RunSettings.LlmFailures));
-        Assert.Equal(PrismaReviewEngine.StageFailed, engine.LoadHeader(runId)!.Stage);
+        Assert.Equal(RunStages.StageFailed, engine.LoadHeader(runId)!.Stage);
         Assert.Empty(engine.MetricsStore.ReadAll());
     }
 
@@ -61,7 +61,7 @@ public class ModelKeyRefusedRunTests : IDisposable
         await Assert.ThrowsAsync<AllModelCallsFailedException>(() => engine.RunReviewAsync(runId, Request()));
 
         var state = engine.LoadState(runId)!;
-        Assert.Equal(PrismaReviewEngine.StageFailed, state.Stats.ProcessingStage);
+        Assert.Equal(RunStages.StageFailed, state.Stats.ProcessingStage);
         int calls = state.RunSettings!.LlmCalls;
         Assert.True(calls > 1, "the run went on after one failed call, as before");
         Assert.Equal(calls, state.RunSettings.LlmFailures);
@@ -77,7 +77,7 @@ public class ModelKeyRefusedRunTests : IDisposable
 
         await engine.RunReviewAsync(runId, Request());
 
-        Assert.Equal(PrismaReviewEngine.StageComplete, engine.LoadState(runId)!.Stats.ProcessingStage);
+        Assert.Equal(RunStages.StageComplete, engine.LoadState(runId)!.Stats.ProcessingStage);
         Assert.Single(engine.MetricsStore.ReadAll()); // the store the failed runs leave empty does record a finished one
     }
 }

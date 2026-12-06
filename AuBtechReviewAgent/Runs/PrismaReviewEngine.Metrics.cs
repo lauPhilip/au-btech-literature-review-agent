@@ -52,7 +52,7 @@ public partial class PrismaReviewEngine
         }
         catch (Exception ex)
         {
-            _log.LogWarning("Run {RunId}: run metrics not written: {Message}", ctx.RunId, SanitizeLogMessage(ex.Message));
+            _log.LogWarning("Run {RunId}: run metrics not written: {Message}", ctx.RunId, LogText.Sanitize(ex.Message));
         }
     }
 }

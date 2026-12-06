@@ -11,7 +11,7 @@ public class RunStoreTests : IDisposable
     public void Dispose() => TestFolders.TryDelete(_root);
 
     private static RunHeader Header(Guid runId) =>
-        new(runId, "systematic", "systematic", DateTime.UtcNow, PrismaReviewEngine.StageComplete, DateTime.UtcNow);
+        new(runId, "systematic", "systematic", DateTime.UtcNow, RunStages.StageComplete, DateTime.UtcNow);
 
     private async Task<Guid> StartedRunAsync(RunStore store, Guid? id = null)
     {

@@ -17,7 +17,7 @@ public class InterruptedStepTests : IDisposable
     private static readonly List<string> Plan = RunProgress.Plan(false, false);
 
     private static ReviewStats Stats(string step, double fraction = 0) =>
-        new() { ProcessingStage = PrismaReviewEngine.StageSynthesizing, ProgressPlan = Plan, ProgressStep = step, ProgressFraction = fraction };
+        new() { ProcessingStage = RunStages.StageSynthesizing, ProgressPlan = Plan, ProgressStep = step, ProgressFraction = fraction };
 
     [Fact]
     public void TheSavedStepReplacesAStepTheLedgerHasNotCaughtUpWith()
@@ -28,7 +28,7 @@ public class InterruptedStepTests : IDisposable
         var ledger = Stats(RunProgress.Extraction, 1);
         Assert.True(RunStepFile.ApplyTo(_root, ledger));
         Assert.Equal((RunProgress.Synthesis, 0.6), (ledger.ProgressStep, ledger.ProgressFraction));
-        Assert.Equal("Writing", RunStepFile.StepTitle(ledger, PrismaReviewEngine.StageSynthesizing));
+        Assert.Equal("Writing", RunStepFile.StepTitle(ledger, RunStages.StageSynthesizing));
 
         // A ledger that is further along keeps its own step.
         var ahead = Stats(RunProgress.Checking, 0.1);
@@ -46,7 +46,7 @@ public class InterruptedStepTests : IDisposable
         File.WriteAllText(Path.Join(_root, RunStepFile.FileName), "{ not json");
         Assert.False(RunStepFile.ApplyTo(_root, stats));
         Assert.Equal(RunProgress.Extraction, stats.ProgressStep);
-        Assert.Null(RunStepFile.StepTitle(new ReviewStats(), PrismaReviewEngine.StageSynthesizing));
+        Assert.Null(RunStepFile.StepTitle(new ReviewStats(), RunStages.StageSynthesizing));
     }
 
     [Fact]
@@ -62,7 +62,7 @@ public class InterruptedStepTests : IDisposable
         Assert.Equal(1, engine.MarkInterruptedRuns());
 
         var marked = engine.LoadState(runId)!;
-        Assert.Equal(PrismaReviewEngine.StageInterrupted, marked.Stats.ProcessingStage);
+        Assert.Equal(RunStages.StageInterrupted, marked.Stats.ProcessingStage);
         Assert.Equal(RunProgress.Synthesis, marked.Stats.ProgressStep);
         Assert.Equal(ReviewSteps.Writing, ReviewSteps.Current(marked.Stats, marked.Stats.ProcessingStage));
         Assert.Equal("The server restarted while this run was in progress, so it could not finish. Please start it again. It stopped at the Writing step.", marked.FailureMessage);

@@ -48,7 +48,7 @@ public class LiveActivityLineTests
     public async Task WithoutALineNothingIsShownAndAWaitDoesNotPulse()
     {
         Assert.DoesNotContain("ui-live", await RenderAsync(null, false));
-        string queued = await RenderAsync(LiveActivity.ForSystematic(new ReviewStats(), PrismaReviewEngine.StageQueued, 2), false);
+        string queued = await RenderAsync(LiveActivity.ForSystematic(new ReviewStats(), RunStages.StageQueued, 2), false);
         Assert.Contains("ui-live-dot-wait", queued);
         Assert.DoesNotContain("aria-live", queued);
     }

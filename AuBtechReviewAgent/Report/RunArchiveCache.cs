@@ -27,7 +27,7 @@ public static class RunArchiveCache
 
     public static bool IsFinished(RunHeader? header, bool active) =>
         header != null && !active &&
-        (header.Module == "multivocal" ? header.Stage == MultivocalWriter.StageChecked : PrismaReviewEngine.IsFinishedStage(header.Stage));
+        (header.Module == "multivocal" ? header.Stage == MultivocalWriter.StageChecked : RunStages.IsFinishedStage(header.Stage));
 
     public static Stream? GetOrBuild(string folder, RunFolderStamp stamp, bool finished, Func<Stream, bool> write)
     {

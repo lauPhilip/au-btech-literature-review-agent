@@ -19,7 +19,7 @@ public partial class PrismaReviewEngine
         var builtOut = await ChainFromSeedsAsync(ctx, graph, yearFrom, yearTo);
 
         var seeds = ctx.State.Phases.Screening
-            .Where(l => l.Decision == "Included" && l.Origin == OriginDatabase && NormalizeDoi(l.Doi) != null && !builtOut.Contains(l.PaperId))
+            .Where(l => l.Decision == "Included" && l.Origin == OriginDatabase && Doi.Normalize(l.Doi) != null && !builtOut.Contains(l.PaperId))
             .ToList();
         if (seeds.Count == 0) return;
 
@@ -30,8 +30,8 @@ public partial class PrismaReviewEngine
         async Task<(ScreeningLog Seed, CitationNeighbours? Result, string? Error)> LookUp(ScreeningLog seed)
         {
             await throttle.WaitAsync();
-            try { return (seed, await graph.GetCitationNeighboursAsync(NormalizeDoi(seed.Doi)!, perDirection), null); }
-            catch (Exception ex) { return (seed, null, SanitizeLogMessage(ex.Message)); }
+            try { return (seed, await graph.GetCitationNeighboursAsync(Doi.Normalize(seed.Doi)!, perDirection), null); }
+            catch (Exception ex) { return (seed, null, LogText.Sanitize(ex.Message)); }
             finally { throttle.Release(); }
         }
         ReportProgress(ctx.RunId, ctx.State, RunProgress.Chaining, 0, $"Looking up references and citing papers of {seeds.Count} included stud{(seeds.Count == 1 ? "y" : "ies")}");
@@ -46,7 +46,7 @@ public partial class PrismaReviewEngine
             {
                 SourceName = sourceName,
                 Timestamp = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss UTC"),
-                QueryUsed = $"references of and citations to doi:{NormalizeDoi(seed.Doi)}",
+                QueryUsed = $"references of and citations to doi:{Doi.Normalize(seed.Doi)}",
                 Status = error == null ? "Completed Successfully" : "Faulted / Refused Connection",
                 ErrorMessage = error ?? "None",
             };

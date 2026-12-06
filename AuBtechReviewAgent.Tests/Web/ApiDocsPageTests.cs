@@ -114,7 +114,7 @@ public partial class ApiDocsPageTests(ITestOutputHelper output)
         var id = startAnswer.GetProperty("id").GetGuid();
         await host.WaitForFinishedStatusAsync(client, id);
         var status = await client.GetFromJsonAsync<JsonElement>($"/api/v1/reviews/{id}");
-        Assert.Equal(PrismaReviewEngine.StageComplete, status.GetProperty("stage").GetString());
+        Assert.Equal(RunStages.StageComplete, status.GetProperty("stage").GetString());
         AssertSameShape(ApiDocExamples.Status("http://localhost"), status);
         AssertSameShape(ApiDocExamples.Report, await client.GetFromJsonAsync<JsonElement>($"/api/v1/reviews/{id}/report"));
         AssertSameShape(ApiDocExamples.Evidence, await client.GetFromJsonAsync<JsonElement>($"/api/v1/reviews/{id}/evidence"));

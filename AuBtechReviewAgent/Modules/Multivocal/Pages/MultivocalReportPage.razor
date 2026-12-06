@@ -95,7 +95,7 @@
                                                 @foreach (var cell in row)
                                                 {
                                                     <td class="px-2 py-1.5 text-ink break-words">
-                                                        @if (AuBtechReviewAgent.PrismaReviewEngine.IsWebAddress(cell))
+                                                        @if (AuBtechReviewAgent.WebAddress.IsHttp(cell))
                                                         {
                                                             <a href="@cell" target="_blank" rel="noopener noreferrer" class="text-heading underline underline-offset-2 break-all">@cell</a>
                                                         }

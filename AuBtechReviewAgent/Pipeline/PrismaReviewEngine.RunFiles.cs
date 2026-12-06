@@ -58,10 +58,10 @@ public partial class PrismaReviewEngine
         while (!acquire.IsCompleted)
         {
             int position = Coordinator.QueuePosition(ctx.RunId);
-            if (position > 0 && (position != ctx.State.Stats.QueuePosition || ctx.State.Stats.ProcessingStage != StageQueued))
+            if (position > 0 && (position != ctx.State.Stats.QueuePosition || ctx.State.Stats.ProcessingStage != RunStages.StageQueued))
             {
                 ctx.State.Stats.QueuePosition = position;
-                ctx.State.Stats.ProcessingStage = StageQueued;
+                ctx.State.Stats.ProcessingStage = RunStages.StageQueued;
                 await PublishAsync(ctx);
             }
             await Task.WhenAny(acquire, Task.Delay(1000));
@@ -90,12 +90,12 @@ public partial class PrismaReviewEngine
     public bool MarkInterrupted(Guid runId, string message)
     {
         var state = LoadState(runId);
-        if (state == null || IsFinishedStage(state.Stats.ProcessingStage) || state.Stats.ProcessingStage == "Idle") return false;
+        if (state == null || RunStages.IsFinishedStage(state.Stats.ProcessingStage) || state.Stats.ProcessingStage == "Idle") return false;
         RunStepFile.ApplyTo(GetWorkspaceFolderPath(runId), state.Stats);
         if (RunStepFile.LastMemory(GetWorkspaceFolderPath(runId)) is { } memory && !state.MemoryReadings.Contains(memory))
             state.MemoryReadings = MemoryReading.Append(state.MemoryReadings, memory);
-        string? step = state.Stats.ProcessingStage == StageQueued ? null : RunStepFile.StepTitle(state.Stats, state.Stats.ProcessingStage);
-        state.Stats.ProcessingStage = StageInterrupted;
+        string? step = state.Stats.ProcessingStage == RunStages.StageQueued ? null : RunStepFile.StepTitle(state.Stats, state.Stats.ProcessingStage);
+        state.Stats.ProcessingStage = RunStages.StageInterrupted;
         state.Stats.QueuePosition = 0;
         state.FailureMessage = step == null ? message : $"{message} It stopped at the {step} step.";
         state.CompletedUtc = DateTime.UtcNow;
@@ -105,12 +105,12 @@ public partial class PrismaReviewEngine
             string dir = Path.Join(WorkspaceRoot, runId.ToString("N"));
             string headerPath = Path.Join(dir, RunHeader.FileName);
             if (File.Exists(headerPath) && RunHeader.Read(dir, runId) is { } header)
-                File.WriteAllText(headerPath, (header with { Stage = StageInterrupted, CompletedUtc = state.CompletedUtc }).ToJson());
+                File.WriteAllText(headerPath, (header with { Stage = RunStages.StageInterrupted, CompletedUtc = state.CompletedUtc }).ToJson());
             return true;
         }
         catch (Exception ex)
         {
-            _log.LogWarning("Could not mark an interrupted run: {Message}", SanitizeLogMessage(ex.Message));
+            _log.LogWarning("Could not mark an interrupted run: {Message}", LogText.Sanitize(ex.Message));
             return false;
         }
     }

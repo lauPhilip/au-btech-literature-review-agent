@@ -55,7 +55,7 @@ public static class GreyProducer
     {
         string given = Regex.Replace(producer ?? "", @"\s+", " ").Trim();
         if (given.Length > 0 && !HostLike.IsMatch(given)) return given;
-        if (!PrismaReviewEngine.IsWebAddress(url) || !Uri.TryCreate(url, UriKind.Absolute, out var uri)) return "";
+        if (!WebAddress.IsHttp(url) || !Uri.TryCreate(url, UriKind.Absolute, out var uri)) return "";
 
         string host = uri.Host.ToLowerInvariant();
         if (host.StartsWith("www.", StringComparison.Ordinal)) host = host[4..];

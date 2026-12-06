@@ -97,7 +97,7 @@ public class InjectionAttackSetPdfTests : PipelineFeatureRun
         List<string> prompts;
         lock (chat.Prompts) prompts = chat.Prompts.ToList();
 
-        Assert.Equal(PrismaReviewEngine.StageComplete, state.Stats.ProcessingStage);
+        Assert.Equal(RunStages.StageComplete, state.Stats.ProcessingStage);
         foreach (var c in Cases)
         {
             var entry = state.FullTextFlags?.SingleOrDefault(f => f.PaperId == IdOf(c));

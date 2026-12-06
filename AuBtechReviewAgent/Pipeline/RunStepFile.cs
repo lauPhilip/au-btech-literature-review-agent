@@ -39,7 +39,7 @@ public static class RunStepFile
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            AppLog.For(nameof(RunStepFile)).LogDebug("The step file was not saved: {Message}", PrismaReviewEngine.SanitizeLogMessage(ex.Message));
+            AppLog.For(nameof(RunStepFile)).LogDebug("The step file was not saved: {Message}", LogText.Sanitize(ex.Message));
         }
     }
 

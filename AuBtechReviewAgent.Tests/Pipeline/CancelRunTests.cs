@@ -63,16 +63,16 @@ public class CancelRunTests : IDisposable
         Assert.Equal(0, engine.Coordinator.QueuePosition(b));
         Assert.False(engine.IsRunActive(b));
         var state = engine.LoadState(b)!;
-        Assert.Equal(PrismaReviewEngine.StageCancelled, state.Stats.ProcessingStage);
+        Assert.Equal(RunStages.StageCancelled, state.Stats.ProcessingStage);
         Assert.Equal("Wrong question", state.CancelReason);
         Assert.NotNull(state.CancelledUtc);
         var header = engine.LoadHeader(b)!;
-        Assert.Equal((PrismaReviewEngine.StageCancelled, "Wrong question"), (header.Stage, header.CancelReason));
+        Assert.Equal((RunStages.StageCancelled, "Wrong question"), (header.Stage, header.CancelReason));
         Assert.True(Directory.Exists(Path.Join(_root, b.ToString("N"))), "the folder is kept until the normal clean-up");
 
         _open.Set();
         await runA.WaitAsync(TimeSpan.FromSeconds(30));
-        Assert.Equal(PrismaReviewEngine.StageComplete, engine.LoadState(a)!.Stats.ProcessingStage);
+        Assert.Equal(RunStages.StageComplete, engine.LoadState(a)!.Stats.ProcessingStage);
     }
 
     [Fact]
@@ -96,7 +96,7 @@ public class CancelRunTests : IDisposable
         var ended = await Assert.ThrowsAsync<RunCancelledException>(() => runA.WaitAsync(TimeSpan.FromSeconds(30)));
 
         var state = engine.LoadState(a)!;
-        Assert.Equal(PrismaReviewEngine.StageCancelled, state.Stats.ProcessingStage);
+        Assert.Equal(RunStages.StageCancelled, state.Stats.ProcessingStage);
         Assert.Equal("Started it by mistake", state.CancelReason);
         Assert.InRange(state.CancelledUtc!.Value, asked, state.CompletedUtc!.Value);
         Assert.Contains("Started it by mistake", state.FailureMessage);
@@ -105,7 +105,7 @@ public class CancelRunTests : IDisposable
 
         // The slot is free again: the run that waited in line finishes.
         await runB.WaitAsync(TimeSpan.FromSeconds(30));
-        Assert.Equal(PrismaReviewEngine.StageComplete, engine.LoadState(b)!.Stats.ProcessingStage);
+        Assert.Equal(RunStages.StageComplete, engine.LoadState(b)!.Stats.ProcessingStage);
 
         Assert.True(quota.GiveBackAfter(lease!, ended, engine.LoadState(a)!.RunSettings!.LlmCalls));
         Assert.Equal(1, quota.GetStatus("1.2.3.4", QuotaTier.Free).Remaining);
@@ -133,7 +133,7 @@ public class CancelRunTests : IDisposable
         await Assert.ThrowsAsync<RunCancelledException>(() => run.WaitAsync(TimeSpan.FromSeconds(20)));
 
         var state = engine.LoadState(runId)!;
-        Assert.Equal(PrismaReviewEngine.StageCancelled, state.Stats.ProcessingStage);
+        Assert.Equal(RunStages.StageCancelled, state.Stats.ProcessingStage);
         Assert.Empty(state.FullTextSources);
         Assert.False(File.Exists(Path.Join(_root, runId.ToString("N"), "prisma-report.json")));
     }
@@ -152,7 +152,7 @@ public class CancelRunTests : IDisposable
         await Assert.ThrowsAsync<RunCancelledException>(() => run.WaitAsync(TimeSpan.FromSeconds(20)));
 
         var state = engine.LoadState(runId)!;
-        Assert.Equal(PrismaReviewEngine.StageCancelled, state.Stats.ProcessingStage);
+        Assert.Equal(RunStages.StageCancelled, state.Stats.ProcessingStage);
         Assert.Equal(PrismaReviewEngine.NoCancelReason, state.CancelReason);
         Assert.Null(state.HumanScreeningReviewOutcome); // no claim that the wait timed out
     }
@@ -167,7 +167,7 @@ public class CancelRunTests : IDisposable
         await engine.RunReviewAsync(runId, Request());
 
         Assert.False(engine.CancelRun(runId, key, "Too late"));
-        Assert.Equal(PrismaReviewEngine.StageComplete, engine.LoadState(runId)!.Stats.ProcessingStage);
+        Assert.Equal(RunStages.StageComplete, engine.LoadState(runId)!.Stats.ProcessingStage);
         string folder = Path.Join(_root, runId.ToString("N"));
         Assert.DoesNotContain("Cancel", File.ReadAllText(Path.Join(folder, "transparent-process.json")));
         Assert.DoesNotContain("Cancel", File.ReadAllText(Path.Join(folder, RunHeader.FileName)));
@@ -188,7 +188,7 @@ public class CancelRunTests : IDisposable
         await run.WaitAsync(TimeSpan.FromSeconds(30));
 
         var state = engine.LoadState(runId)!;
-        Assert.Equal(PrismaReviewEngine.StageComplete, state.Stats.ProcessingStage);
+        Assert.Equal(RunStages.StageComplete, state.Stats.ProcessingStage);
         Assert.Null(state.CancelReason);
     }
 

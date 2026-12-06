@@ -51,15 +51,15 @@ public class ReviewStepsTests
     [InlineData(RunProgress.Checking, 0.3, ReviewSteps.Checking)]
     public void EveryStepOfAPlanFallsIntoOneOfTheSeven(string step, double fraction, int expected)
     {
-        Assert.Equal(expected, ReviewSteps.Current(At(step, fraction), PrismaReviewEngine.StageScreening));
-        Assert.Equal(expected, ReviewSteps.Current(At(step, fraction, chaining: false, review: false), PrismaReviewEngine.StageScreening));
+        Assert.Equal(expected, ReviewSteps.Current(At(step, fraction), RunStages.StageScreening));
+        Assert.Equal(expected, ReviewSteps.Current(At(step, fraction, chaining: false, review: false), RunStages.StageScreening));
     }
 
     [Fact]
     public void TheProtocolIsCurrentBeforeTheFirstStepAndNothingRunsInTheQueue()
     {
-        Assert.Equal(ReviewSteps.Protocol, ReviewSteps.Current(At(""), PrismaReviewEngine.StageScreening));
-        Assert.Equal(-1, ReviewSteps.Current(At(""), PrismaReviewEngine.StageQueued));
+        Assert.Equal(ReviewSteps.Protocol, ReviewSteps.Current(At(""), RunStages.StageScreening));
+        Assert.Equal(-1, ReviewSteps.Current(At(""), RunStages.StageQueued));
         Assert.Equal(1, ReviewSteps.Number(-1));
         Assert.All(Enumerable.Range(0, ReviewSteps.Count), i => Assert.Equal("pending", ReviewSteps.StateOf(i, -1)));
     }
@@ -67,8 +67,8 @@ public class ReviewStepsTests
     [Fact]
     public void AFinishedRunHasEveryStepDone()
     {
-        Assert.Equal(ReviewSteps.Count, ReviewSteps.Current(At(RunProgress.Done), PrismaReviewEngine.StageSynthesizing));
-        Assert.Equal(ReviewSteps.Count, ReviewSteps.Current(At(RunProgress.Checking, 0.4), PrismaReviewEngine.StageComplete));
+        Assert.Equal(ReviewSteps.Count, ReviewSteps.Current(At(RunProgress.Done), RunStages.StageSynthesizing));
+        Assert.Equal(ReviewSteps.Count, ReviewSteps.Current(At(RunProgress.Checking, 0.4), RunStages.StageComplete));
         Assert.Equal(ReviewSteps.Count, ReviewSteps.Number(ReviewSteps.Count));
         Assert.All(Enumerable.Range(0, ReviewSteps.Count), i => Assert.Equal("done", ReviewSteps.StateOf(i, ReviewSteps.Count)));
     }
@@ -76,7 +76,7 @@ public class ReviewStepsTests
     [Fact]
     public void StepsBeforeTheCurrentOneAreDoneAndTheOnesAfterWait()
     {
-        int current = ReviewSteps.Current(At(RunProgress.Extraction, 0.5), PrismaReviewEngine.StageScreening);
+        int current = ReviewSteps.Current(At(RunProgress.Extraction, 0.5), RunStages.StageScreening);
         Assert.Equal(new[] { "done", "done", "done", "current", "pending", "pending", "pending" },
             Enumerable.Range(0, ReviewSteps.Count).Select(i => ReviewSteps.StateOf(i, current)));
         Assert.Equal(4, ReviewSteps.Number(current));

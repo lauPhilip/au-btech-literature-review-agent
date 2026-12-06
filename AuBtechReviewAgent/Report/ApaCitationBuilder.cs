@@ -192,7 +192,7 @@ public static partial class ApaCitationBuilder
             string doi = Regex.Replace(paper.Doi.Trim(), @"^(https?://(dx\.)?doi\.org/|doi:)", "", RegexOptions.IgnoreCase);
             if (Regex.IsMatch(doi, @"^10\.\d{4,9}/\S+$")) return $"https://doi.org/{doi}";
         }
-        if (PrismaReviewEngine.IsWebAddress(paper.Url?.Trim()))
+        if (WebAddress.IsHttp(paper.Url?.Trim()))
             return paper.Url!.Trim();
         return "";
     }

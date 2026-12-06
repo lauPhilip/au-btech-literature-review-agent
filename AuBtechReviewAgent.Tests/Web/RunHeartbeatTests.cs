@@ -103,7 +103,7 @@ public sealed class RunHeartbeatTests : IDisposable
         Directory.CreateDirectory(_root);
         var engine = new PrismaReviewEngine("test-key", "", null, null, null, new RunsOptions()) { WorkspaceRoot = _root };
         Guid working = Guid.NewGuid(), finished = Guid.NewGuid();
-        foreach (var (id, stage) in new[] { (working, PrismaReviewEngine.StageScreening), (finished, PrismaReviewEngine.StageComplete) })
+        foreach (var (id, stage) in new[] { (working, RunStages.StageScreening), (finished, RunStages.StageComplete) })
         {
             Directory.CreateDirectory(Path.Join(_root, id.ToString("N")));
             var state = new ReviewState();
@@ -115,9 +115,9 @@ public sealed class RunHeartbeatTests : IDisposable
         Assert.False(engine.MarkInterrupted(finished, RunHeartbeat.TakeoverMessage));
         Assert.False(engine.MarkInterrupted(Guid.NewGuid(), RunHeartbeat.TakeoverMessage));
         var ended = engine.LoadState(working)!;
-        Assert.Equal(PrismaReviewEngine.StageInterrupted, ended.Stats.ProcessingStage);
+        Assert.Equal(RunStages.StageInterrupted, ended.Stats.ProcessingStage);
         Assert.Equal(RunHeartbeat.TakeoverMessage, ended.FailureMessage);
-        Assert.Equal(PrismaReviewEngine.StageComplete, engine.LoadState(finished)!.Stats.ProcessingStage);
+        Assert.Equal(RunStages.StageComplete, engine.LoadState(finished)!.Stats.ProcessingStage);
     }
 
     [Fact]
@@ -130,11 +130,11 @@ public sealed class RunHeartbeatTests : IDisposable
         Guid running = Guid.NewGuid();
         Directory.CreateDirectory(Path.Join(_root, running.ToString("N")));
         var state = new ReviewState();
-        state.Stats.ProcessingStage = PrismaReviewEngine.StageScreening;
+        state.Stats.ProcessingStage = RunStages.StageScreening;
         File.WriteAllText(Path.Join(_root, running.ToString("N"), "transparent-process.json"), JsonSerializer.Serialize(state));
         index.Upsert(running, "A", T0);
 
         Assert.Equal(0, engine.MarkInterruptedRuns());
-        Assert.Equal(PrismaReviewEngine.StageScreening, engine.LoadState(running)!.Stats.ProcessingStage);
+        Assert.Equal(RunStages.StageScreening, engine.LoadState(running)!.Stats.ProcessingStage);
     }
 }

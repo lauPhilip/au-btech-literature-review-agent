@@ -99,7 +99,7 @@ public static class ModuleKit
                 ("data and appraisal", Item("BiasAssessmentItem"), MethodsSectionWriter.DataAndAppraisal(state.Extractions ?? new(), model)),
                 ("protocol", Item("ProtocolItem"), MethodsSectionWriter.Protocol(state.ProtocolSha256, state.Timestamp, state.ResearchQuestions is { Count: > 0 })),
             },
-            PrismaReviewEngine.StageComplete);
+            RunStages.StageComplete);
     }
 
     private const string PageWords = "We keep a running summary of the conversation. Retrieval brings in only the documents the agent needs.";

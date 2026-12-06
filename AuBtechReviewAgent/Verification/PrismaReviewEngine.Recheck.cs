@@ -61,7 +61,7 @@ public partial class PrismaReviewEngine
         {
             if (Coordinator.ActiveRunIds.Contains(runId)) throw new RecheckException("The run is still going; citations can be checked again once it has finished.");
             var state = LoadState(runId) ?? throw new RecheckException("This run could not be found. It may have expired and been deleted.");
-            if (state.Stats.ProcessingStage != StageComplete) throw new RecheckException("Only citations of a finished run can be checked again.");
+            if (state.Stats.ProcessingStage != RunStages.StageComplete) throw new RecheckException("Only citations of a finished run can be checked again.");
 
             string workspace = GetWorkspaceFolderPath(runId);
             string auditPath = Path.Join(workspace, "citation-audit.json");
@@ -92,13 +92,13 @@ public partial class PrismaReviewEngine
             }
             catch (Exception ex)
             {
-                _log.LogInformation("Run {RunId}: full text for the re-check not available: {Message}", runId, SanitizeLogMessage(ex.Message));
+                _log.LogInformation("Run {RunId}: full text for the re-check not available: {Message}", runId, LogText.Sanitize(ex.Message));
                 fullText = new FullTextResult(Array.Empty<DocumentChunk>(), "none", null);
             }
             if (fullText.Chunks.Count > 0 && (!state.FullTextSources.TryGetValue(record.PaperId, out var had) || had.StartsWith("none", StringComparison.Ordinal)))
             {
                 state.FullTextSources[record.PaperId] = $"{fullText.Source} (fetched for a re-check after the run)";
-                if (IsWebAddress(fullText.Url)) state.FullTextUrls[record.PaperId] = fullText.Url!;
+                if (WebAddress.IsHttp(fullText.Url)) state.FullTextUrls[record.PaperId] = fullText.Url!;
             }
 
             var referenced = new ReferencedPaper(reference, record.PaperId, record.Title, paper.Abstract, HiddenText.CleanChunks(fullText.Chunks).Chunks);
@@ -169,7 +169,7 @@ public partial class PrismaReviewEngine
         }
         catch (Exception ex) when (ex is IOException or JsonException or InvalidOperationException or UnauthorizedAccessException)
         {
-            _log.LogWarning("Could not update the citation-check sentence after a re-check: {Message}", SanitizeLogMessage(ex.Message));
+            _log.LogWarning("Could not update the citation-check sentence after a re-check: {Message}", LogText.Sanitize(ex.Message));
         }
     }
 }

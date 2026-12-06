@@ -143,10 +143,10 @@ public partial class PrismaReviewEngine
             var failureReport = new PrismaReport
             {
                 GeneratedAt = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss UTC"),
-                TitleItem = $"Checklist Synthesis generation completely faulted: {SanitizeLogMessage(fatalEx.Message)}"
+                TitleItem = $"Checklist Synthesis generation completely faulted: {LogText.Sanitize(fatalEx.Message)}"
             };
             await File.WriteAllTextAsync(GetReportFilePath(sessionId), JsonSerializer.Serialize(failureReport, new JsonSerializerOptions { WriteIndented = true }));
-            finalState.FailureMessage = $"The report could not be generated: {SanitizeLogMessage(fatalEx.Message)}";
+            finalState.FailureMessage = $"The report could not be generated: {LogText.Sanitize(fatalEx.Message)}";
         }
     }
 
@@ -156,7 +156,7 @@ public partial class PrismaReviewEngine
         string groundedOutline;
         using (LlmStage.Begin("outline"))
             groundedOutline = await ReviewWriter.WriteOutlineAsync(chat, WritingProfile.Systematic, query, explicitObjective, groundedChunksText, referenceListMapping,
-                message => _log.LogWarning("{Message}", SanitizeLogMessage(message)));
+                message => _log.LogWarning("{Message}", LogText.Sanitize(message)));
         if (!string.IsNullOrWhiteSpace(groundedOutline))
         {
             try
@@ -166,7 +166,7 @@ public partial class PrismaReviewEngine
             }
             catch (Exception ex)
             {
-                _log.LogWarning("Could not save grounded-outline.txt: {Message}", SanitizeLogMessage(ex.Message));
+                _log.LogWarning("Could not save grounded-outline.txt: {Message}", LogText.Sanitize(ex.Message));
             }
         }
         return groundedOutline;

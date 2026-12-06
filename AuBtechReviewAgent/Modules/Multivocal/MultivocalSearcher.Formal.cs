@@ -27,9 +27,9 @@ public sealed partial class MultivocalSearcher
     public const string NoWebAddress = "No web address";
 
     public static string FormalAddress(AcademicPaper paper) =>
-        PrismaReviewEngine.NormalizeDoi(paper.Doi) is { } doi ? $"https://doi.org/{doi}"
-        : PrismaReviewEngine.IsWebAddress(paper.Url) ? paper.Url!.Trim()
-        : PrismaReviewEngine.IsWebAddress(paper.PdfUrl) ? paper.PdfUrl!.Trim()
+        Doi.Normalize(paper.Doi) is { } doi ? $"https://doi.org/{doi}"
+        : WebAddress.IsHttp(paper.Url) ? paper.Url!.Trim()
+        : WebAddress.IsHttp(paper.PdfUrl) ? paper.PdfUrl!.Trim()
         : "";
 
     private async Task SearchFormalPoolAsync(Guid runId, string rawFolder, MultivocalPlan plan, int perSearch, MultivocalLedger ledger,
@@ -68,7 +68,7 @@ public sealed partial class MultivocalSearcher
                     string foundBy = $"{key}: {text}";
                     foreach (var paper in papers)
                     {
-                        string doi = PrismaReviewEngine.NormalizeDoi(paper.Doi) ?? "";
+                        string doi = Doi.Normalize(paper.Doi) ?? "";
                         string title = PrismaReviewEngine.NormalizeTitle(paper.Title);
                         string address = FormalAddress(paper);
                         var first = seenIds.GetValueOrDefault(paper.Id)
@@ -98,7 +98,7 @@ public sealed partial class MultivocalSearcher
                 }
                 catch (Exception ex) when (ex is not OutOfMemoryException)
                 {
-                    log.Error = PrismaReviewEngine.SanitizeLogMessage($"{ex.GetType().Name}: {ex.Message}");
+                    log.Error = LogText.Sanitize($"{ex.GetType().Name}: {ex.Message}");
                     _log.LogWarning("Run {RunId}: academic search {Source} failed: {Message}", runId, key, log.Error);
                 }
 
@@ -126,7 +126,7 @@ public sealed partial class MultivocalSearcher
 
     internal static RemovedRecord Removed(AcademicPaper paper, string database, string query, string reason, string? duplicateOf = null) =>
         new(paper.Id, paper.Title ?? "", database, query, ApaCitationBuilder.ExtractYear(paper.PublishedDate), reason, duplicateOf,
-            PrismaReviewEngine.NormalizeDoi(paper.Doi));
+            Doi.Normalize(paper.Doi));
 
     internal static async Task SaveFormalRawAsync(string rawFolder, string baseName, IReadOnlyList<string> raw, GreySearchLog log)
     {

@@ -47,7 +47,7 @@ public static partial class GreyReferences
             ReferenceNumber = number,
             PaperId = paper.Id,
             Authors = paper.Authors ?? new List<string>(),
-            Doi = PrismaReviewEngine.NormalizeDoi(paper.Doi),
+            Doi = Doi.Normalize(paper.Doi),
             Url = url,
             Details = apa.Details,
         };
@@ -71,7 +71,7 @@ public static partial class GreyReferences
 
     private static string FormalScreenedRis(GreyScreening s, (AcademicPaper Paper, ReferenceDetails? Details) formal, IReadOnlyDictionary<string, int>? numbers)
     {
-        string record = BibliographyExporter.ToRis(new[] { Row(formal.Paper, formal.Details, 0, PrismaReviewEngine.IsWebAddress(s.Url) ? s.Url : "") });
+        string record = BibliographyExporter.ToRis(new[] { Row(formal.Paper, formal.Details, 0, WebAddress.IsHttp(s.Url) ? s.Url : "") });
         int end = record.IndexOf("N1  - Reference [", StringComparison.Ordinal);
         var sb = new StringBuilder(end < 0 ? record : record[..end]);
         sb.AppendLine("KW  - TraceableAI");

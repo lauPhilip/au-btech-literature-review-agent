@@ -29,7 +29,7 @@ public partial class PrismaReviewEngine
         if (record.Seeds.Count == 0) return done;
 
         ReportProgress(ctx.RunId, ctx.State, RunProgress.Chaining, 0, $"Building out from the {record.Seeds.Count} most-cited included stud{(record.Seeds.Count == 1 ? "y" : "ies")}");
-        var results = await CitationSeeds.BuildOutAsync(graph, record, SanitizeLogMessage,
+        var results = await CitationSeeds.BuildOutAsync(graph, record, LogText.Sanitize,
             n => ReportProgress(ctx.RunId, ctx.State, RunProgress.Chaining, 0.3 * n / record.Seeds.Count, Of(n, record.Seeds.Count, "seed studies")));
 
         string sourceName = $"{graph.SourceName} (seed chaining)";

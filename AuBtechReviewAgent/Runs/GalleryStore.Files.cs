@@ -136,7 +136,7 @@ public sealed partial class GalleryStore
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
                 _log.LogWarning("Gallery entry {Folder} not moved into versions: {Message}",
-                    PrismaReviewEngine.SanitizeLogMessage(Path.GetFileName(folder)), PrismaReviewEngine.SanitizeLogMessage(ex.Message));
+                    LogText.Sanitize(Path.GetFileName(folder)), LogText.Sanitize(ex.Message));
             }
         }
         MakeOlderCopiesPublic();
@@ -151,7 +151,7 @@ public sealed partial class GalleryStore
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            _log.LogWarning("Gallery: older copies not made public: {Message}", PrismaReviewEngine.SanitizeLogMessage(ex.Message));
+            _log.LogWarning("Gallery: older copies not made public: {Message}", LogText.Sanitize(ex.Message));
         }
     }
 
@@ -175,7 +175,7 @@ public sealed partial class GalleryStore
         catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException)
         {
             _log.LogWarning("Gallery entry {Folder} unreadable: {Message}",
-                PrismaReviewEngine.SanitizeLogMessage(Path.GetFileName(folder)), PrismaReviewEngine.SanitizeLogMessage(ex.Message));
+                LogText.Sanitize(Path.GetFileName(folder)), LogText.Sanitize(ex.Message));
             return null;
         }
     }

@@ -33,7 +33,7 @@ public sealed partial class MultivocalPages
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            fullText = new FullTextResult(Array.Empty<DocumentChunk>(), $"none (download failed: {PrismaReviewEngine.SanitizeLogMessage(ex.Message)})", null);
+            fullText = new FullTextResult(Array.Empty<DocumentChunk>(), $"none (download failed: {LogText.Sanitize(ex.Message)})", null);
         }
 
         string fullTextText = string.Join(ChunkBreak, fullText.Chunks.Select(c => c.Text.Trim()).Where(t => t.Length > 0));
@@ -43,7 +43,7 @@ public sealed partial class MultivocalPages
         var snapshot = new PageSnapshot
         {
             Url = record.Url,
-            FinalUrl = full && PrismaReviewEngine.IsWebAddress(fullText.Url) ? fullText.Url! : record.Url,
+            FinalUrl = full && WebAddress.IsHttp(fullText.Url) ? fullText.Url! : record.Url,
             AccessedUtc = accessed,
             ContentType = full ? "application/pdf" : "text/plain",
             Title = record.Title,

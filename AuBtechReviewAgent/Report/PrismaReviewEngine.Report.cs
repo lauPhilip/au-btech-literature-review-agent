@@ -57,7 +57,7 @@ public partial class PrismaReviewEngine
             }
             catch (Exception ex) when (ex is not OperationCanceledException || !ctx.Stop.IsCancellationRequested)
             {
-                return new FullTextResult(Array.Empty<DocumentChunk>(), $"none (download failed: {SanitizeLogMessage(ex.Message)})", null);
+                return new FullTextResult(Array.Empty<DocumentChunk>(), $"none (download failed: {LogText.Sanitize(ex.Message)})", null);
             }
             finally { throttle.Release(); }
         }).ToList();
@@ -74,7 +74,7 @@ public partial class PrismaReviewEngine
                 (removed, hidden) = (HiddenTextRemoved.Of(removed?.InvisibleCharacters ?? 0, result.HiddenParts), hidden + result.Hidden);
             ctx.Chunks[included[i].Id] = chunks;
             ctx.State.FullTextSources[included[i].Id] = result.Source;
-            if (IsWebAddress(result.Url)) ctx.State.FullTextUrls[included[i].Id] = result.Url!;
+            if (WebAddress.IsHttp(result.Url)) ctx.State.FullTextUrls[included[i].Id] = result.Url!;
             if (result.Chunks.Count > 0) ctx.State.Stats.FullTextRetrieved++;
             ctx.State.FullTextFlags?.RemoveAll(f => f.PaperId == included[i].Id);
             var flags = HiddenText.Flags(string.Join("\n", chunks.Select(c => c.Text)), hidden);
@@ -208,8 +208,8 @@ public partial class PrismaReviewEngine
         }
         catch (Exception ex)
         {
-            _log.LogWarning("Thematic synthesis failed, falling back to the single-pass synthesis: {Message}", SanitizeLogMessage(ex.Message));
-            return new ThematicResult { Codebook = new ThematicCodebook { FallbackReason = $"the thematic synthesis failed ({SanitizeLogMessage(ex.Message)})" } };
+            _log.LogWarning("Thematic synthesis failed, falling back to the single-pass synthesis: {Message}", LogText.Sanitize(ex.Message));
+            return new ThematicResult { Codebook = new ThematicCodebook { FallbackReason = $"the thematic synthesis failed ({LogText.Sanitize(ex.Message)})" } };
         }
     }
 }

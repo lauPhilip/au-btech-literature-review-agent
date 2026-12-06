@@ -22,7 +22,7 @@
     else
     {
         bool stopped = State == "stopped";
-        <RunProgressPanel Stats="Going" Stage="@(stopped ? AuBtechReviewAgent.PrismaReviewEngine.StageFailed : AuBtechReviewAgent.PrismaReviewEngine.StageSynthesizing)"
+        <RunProgressPanel Stats="Going" Stage="@(stopped ? AuBtechReviewAgent.RunStages.StageFailed : AuBtechReviewAgent.RunStages.StageSynthesizing)"
                           Running="!stopped" Objective="@Objective" SourceCount="4">
             <Notice>
                 @if (stopped)
@@ -52,7 +52,7 @@
         TotalIdentified = 412,
         Screened = 398,
         Included = 14,
-        ProcessingStage = AuBtechReviewAgent.PrismaReviewEngine.StageSynthesizing,
+        ProcessingStage = AuBtechReviewAgent.RunStages.StageSynthesizing,
         RunStartedUtc = DateTime.UtcNow.AddMinutes(-6),
     };
 
@@ -60,7 +60,7 @@
     {
         ProgressPlan = AuBtechReviewAgent.RunProgress.Plan(false, false),
         ProgressStep = AuBtechReviewAgent.RunProgress.Done,
-        ProcessingStage = AuBtechReviewAgent.PrismaReviewEngine.StageComplete,
+        ProcessingStage = AuBtechReviewAgent.RunStages.StageComplete,
         TotalIdentified = 412,
         Included = 14,
         ThemesIdentified = 4,

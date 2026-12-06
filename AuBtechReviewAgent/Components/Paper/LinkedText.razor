@@ -19,7 +19,7 @@
         {
             string address = m.Value.TrimEnd('.', ',', ';', ':', ')', ']', '*', '\'');
             if (m.Value.Length > address.Length && m.Value[address.Length] == ')' && address.Count(c => c == '(') > address.Count(c => c == ')')) address += ")";
-            if (!AuBtechReviewAgent.PrismaReviewEngine.IsWebAddress(address)) continue;
+            if (!AuBtechReviewAgent.WebAddress.IsHttp(address)) continue;
             if (m.Index > at) parts.Add((s[at..m.Index], false));
             parts.Add((address, true));
             at = m.Index + address.Length;

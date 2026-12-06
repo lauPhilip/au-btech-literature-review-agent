@@ -77,7 +77,7 @@ public partial class PrismaReviewEngine
             }
             catch (Exception ex)
             {
-                _log.LogWarning("Archive: could not read prisma-report.json: {Message}", SanitizeLogMessage(ex.Message));
+                _log.LogWarning("Archive: could not read prisma-report.json: {Message}", LogText.Sanitize(ex.Message));
             }
         }
 
@@ -98,7 +98,7 @@ public partial class PrismaReviewEngine
         }
         catch (Exception ex) when (ex is JsonException or IOException)
         {
-            _log.LogWarning("Archive: could not read citation-audit.json: {Message}", SanitizeLogMessage(ex.Message));
+            _log.LogWarning("Archive: could not read citation-audit.json: {Message}", LogText.Sanitize(ex.Message));
             return new();
         }
     }

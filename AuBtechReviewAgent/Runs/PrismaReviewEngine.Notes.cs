@@ -7,8 +7,7 @@ namespace AuBtechReviewAgent;
 // A reviewer's own note on one citation or one included study, written on the Review Output page. Notes are the
 // reviewer's record of what they checked and decided; they are never sent to the model. RunStore keeps them in
 // reviewer-notes.json in the run folder, part of the run archive; the engine's members here only pass through to it so
-// existing callers keep working. Only http(s) addresses are linked from the report, so a source cannot inject a
-// javascript: link.
+// existing callers keep working.
 public sealed record ReviewerNote(string Kind, int Reference, string Field, int SentenceIndex, string Text, DateTime UpdatedUtc)
 {
     public const string Citation = "citation";
@@ -21,9 +20,6 @@ public sealed record ReviewerNote(string Kind, int Reference, string Field, int 
 public partial class PrismaReviewEngine
 {
     public const string NotesFile = RunStore.NotesFile;
-
-    public static bool IsWebAddress(string? url) =>
-        Uri.TryCreate(url, UriKind.Absolute, out var u) && (u.Scheme == Uri.UriSchemeHttps || u.Scheme == Uri.UriSchemeHttp);
 
     public const int MaxNoteLength = RunStore.MaxNoteLength;
     public const int MaxNotesPerRun = RunStore.MaxNotesPerRun;

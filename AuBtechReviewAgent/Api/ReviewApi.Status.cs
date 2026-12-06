@@ -14,14 +14,14 @@ public sealed partial class ReviewApi
         if (header.Module != ReviewMethod.SystematicKey) return ApiProblems.NotSystematic();
 
         var state = _engine.LoadState(runId);
-        var stats = _engine.LiveStats(runId) ?? state?.Stats ?? new ReviewStats { ProcessingStage = PrismaReviewEngine.StageQueued };
+        var stats = _engine.LiveStats(runId) ?? state?.Stats ?? new ReviewStats { ProcessingStage = RunStages.StageQueued };
         ReviewStatus status;
         lock (stats)
         {
             string stage = string.IsNullOrEmpty(stats.ProcessingStage) || stats.ProcessingStage == "Idle"
-                ? PrismaReviewEngine.StageQueued : stats.ProcessingStage;
+                ? RunStages.StageQueued : stats.ProcessingStage;
             int current = ReviewSteps.Current(stats, stage);
-            bool done = stage == PrismaReviewEngine.StageComplete;
+            bool done = stage == RunStages.StageComplete;
             status = new ReviewStatus(
                 runId,
                 stage,
@@ -34,7 +34,7 @@ public sealed partial class ReviewApi
                 new ReviewCounts(stats.TotalIdentified, stats.Screened, stats.Excluded, stats.Included),
                 done ? new ReviewVerdicts(stats.CitationsChecked, stats.CitationsSupported, stats.CitationsPartiallySupported,
                     stats.CitationsNotSupported, stats.CitationsUnverifiable) : null,
-                PrismaReviewEngine.IsFinishedStage(stage) ? state?.FailureMessage : null,
+                RunStages.IsFinishedStage(stage) ? state?.FailureMessage : null,
                 stats.RunStartedUtc ?? header.StartedUtc,
                 state?.CompletedUtc,
                 LinksFor(runId, baseUrl),
@@ -46,7 +46,7 @@ public sealed partial class ReviewApi
     private static string StepName(int current, string stage)
     {
         if (current < 0) return "Queued";
-        if (current >= ReviewSteps.Count) return stage == PrismaReviewEngine.StageComplete ? "Done" : ReviewSteps.All[ReviewSteps.Count - 1].Title;
+        if (current >= ReviewSteps.Count) return stage == RunStages.StageComplete ? "Done" : ReviewSteps.All[ReviewSteps.Count - 1].Title;
         return ReviewSteps.All[current].Title;
     }
 

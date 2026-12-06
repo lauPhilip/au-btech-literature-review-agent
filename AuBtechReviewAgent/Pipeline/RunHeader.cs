@@ -53,7 +53,7 @@ public sealed record RunHeader(
             catch (Exception ex) when (ex is JsonException or IOException)
             {
                 AppLog.For(nameof(RunHeader)).LogDebug("The run.json of {RunId} could not be read ({Message}); it reads as an older run.",
-                    runId, PrismaReviewEngine.SanitizeLogMessage(ex.Message));
+                    runId, LogText.Sanitize(ex.Message));
             }
         }
         return new RunHeader(runId, ReviewModules.Default.Key, ReviewMethod.SystematicKey, Directory.GetCreationTimeUtc(runFolder));

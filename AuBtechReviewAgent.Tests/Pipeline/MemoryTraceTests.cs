@@ -49,7 +49,7 @@ public class MemoryTraceTests : IDisposable
         var earlier = new MemoryReading(RunProgress.Extraction, Writing.Utc.AddMinutes(-3), 900, 400, 950);
         var state = new ReviewState
         {
-            Stats = new ReviewStats { ProcessingStage = PrismaReviewEngine.StageSynthesizing, ProgressPlan = RunProgress.Plan(false, false), ProgressStep = RunProgress.Extraction },
+            Stats = new ReviewStats { ProcessingStage = RunStages.StageSynthesizing, ProgressPlan = RunProgress.Plan(false, false), ProgressStep = RunProgress.Extraction },
             MemoryReadings = { earlier },
         };
         File.WriteAllText(Path.Join(folder, "transparent-process.json"), JsonSerializer.Serialize(state));

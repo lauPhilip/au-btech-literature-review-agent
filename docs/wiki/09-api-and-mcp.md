@@ -76,7 +76,7 @@ A queued review leaves the line at once. A running one stops at its next safe po
 | `title`, `abstract` | As on the page |
 | `sections` | Every section in the order of `ReportOutline.Systematic`: id, heading, level (2 for a theme under section 4) and text. The included studies and the appendix are tables on the page, so their text is empty and their data is in `references` and `prisma`. Methodology holds the SWiM methods text after the synthesis methods, as `main.tex` prints it ([page 12](12-thematic-synthesis.md)) |
 | `citations` | Every checked citation: reference number, section, sentence index, sentence, verdict, reason, `evidenceBasis` (what the check could see), the quote only when found word for word (`quoteVerified`), and the source's link |
-| `references` | The reference list as numbered on the page: APA citation, DOI and web address (`http` or `https` only, `IsWebAddress`) |
+| `references` | The reference list as numbered on the page: APA citation, DOI and web address (`http` or `https` only, `WebAddress.IsHttp`) |
 | `prisma` | The PRISMA 2020 flow counts (`PrismaFlowCounts`), with records per source and exclusions per reason |
 | `appVersion`, `protocolFingerprint`, `protocolSha256`, `completedUtc` | The app version, the protocol's fingerprints and when the run finished |
 | `futureResearchPoints` | Each EPICOT point: sentence, evidence, population, intervention, comparison, outcome and time frame (null where it does not apply). Only points the Discussion still holds after the citation check and the reviewer's edits; empty for a run with one paragraph or from an older version ([page 18](18-discussion-and-answers.md)) |
@@ -253,7 +253,7 @@ On 2 December 2026 the API and MCP server were checked against the OWASP API Sec
 | API4 Resource consumption | Partly met | A key Mistral could not judge may hold a place until its first model call, and starts racing on two instances can overshoot a shared limit by the few that raced |
 | API5 Function authorisation | Met | The only changing call, cancel, checks the edit key in `PrismaReviewEngine.CancelRun` |
 | API6 Business flows | Met | A start spends only the caller's own key |
-| API7 SSRF | Met | Source links are http(s) only (`IsWebAddress`) |
+| API7 SSRF | Met | Source links are http(s) only (`WebAddress.IsHttp`) |
 | API8 Misconfiguration | Met | No CORS, `no-store` everywhere (the limiter's 429 too), the site's security headers |
 | API9 Inventory | Partly met | One version, `/api/v1`; no deprecation policy yet |
 | API10 Unsafe consumption | Met | Output from papers is flagged (above) |

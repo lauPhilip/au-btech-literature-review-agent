@@ -119,7 +119,7 @@ public partial class PrismaReviewEngine
         {
             if (Coordinator.ActiveRunIds.Contains(runId)) throw new ReportEditException("The run is still going; its report can be edited once it has finished.");
             var state = LoadState(runId) ?? throw new ReportEditException("This run could not be found. It may have expired and been deleted.");
-            if (state.Stats.ProcessingStage != StageComplete) throw new ReportEditException("Only the report of a finished run can be edited.");
+            if (state.Stats.ProcessingStage != RunStages.StageComplete) throw new ReportEditException("Only the report of a finished run can be edited.");
             string path = GetReportFilePath(runId);
             PrismaReport? report = null;
             try { if (File.Exists(path)) report = JsonSerializer.Deserialize<PrismaReport>(await File.ReadAllTextAsync(path), new JsonSerializerOptions { PropertyNameCaseInsensitive = true }); }
@@ -165,7 +165,7 @@ public partial class PrismaReviewEngine
             }
             catch (Exception ex)
             {
-                _log.LogInformation("Kept full text for an edit check not readable: {Message}", SanitizeLogMessage(ex.Message));
+                _log.LogInformation("Kept full text for an edit check not readable: {Message}", LogText.Sanitize(ex.Message));
             }
         }
         return new ReferencedPaper(reference, record.PaperId, record.Title, paper.Abstract, chunks);

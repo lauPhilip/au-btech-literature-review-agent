@@ -163,7 +163,7 @@ public sealed partial class MultivocalReporter
             {
                 string kind = records.TryGetValue(s.Address, out var r) ? r.Kind : "";
                 var page = pages.GetValueOrDefault(s.Address);
-                string url = PrismaReviewEngine.IsWebAddress(s.Url) ? s.Url : "";
+                string url = WebAddress.IsHttp(s.Url) ? s.Url : "";
                 var cells = kind == MultivocalSearcher.FormalKind
                     ? MultivocalFormalText.RepositoryCells(input.Quality.Sources.FirstOrDefault(q => q.Address == s.Address), page)
                     : (MultivocalGuidelines.GreyTypes.FirstOrDefault(t => t.Key == kind).Label ?? kind, Ordinal(MultivocalSynthesiser.TierOf(kind)),
@@ -171,7 +171,7 @@ public sealed partial class MultivocalReporter
                 return new[]
                 {
                     $"S{numbers[s.Address]}", s.Title, cells.Item1, cells.Item2, cells.Item3,
-                    url, page != null ? page.AccessedUtc.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) : "", page != null && PrismaReviewEngine.IsWebAddress(page.WaybackUrl) ? page.WaybackUrl : "",
+                    url, page != null ? page.AccessedUtc.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) : "", page != null && WebAddress.IsHttp(page.WaybackUrl) ? page.WaybackUrl : "",
                 };
             })));
         return section;

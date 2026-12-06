@@ -84,7 +84,7 @@ public partial class PrismaReviewEngine
         }
         catch (Exception ex)
         {
-            _log.LogWarning("Cited sections: falling back to the base draft: {Message}", SanitizeLogMessage(ex.Message));
+            _log.LogWarning("Cited sections: falling back to the base draft: {Message}", LogText.Sanitize(ex.Message));
             return (string.Empty, string.Empty);
         }
     }
@@ -142,7 +142,7 @@ public partial class PrismaReviewEngine
         }
         catch (Exception ex)
         {
-            _log.LogWarning("Peer-review critique skipped: {Message}", SanitizeLogMessage(ex.Message));
+            _log.LogWarning("Peer-review critique skipped: {Message}", LogText.Sanitize(ex.Message));
         }
 
         log.Comments = comments;
@@ -191,7 +191,7 @@ public partial class PrismaReviewEngine
         }
         catch (Exception ex)
         {
-            _log.LogWarning("Peer-review revision skipped: {Message}", SanitizeLogMessage(ex.Message));
+            _log.LogWarning("Peer-review revision skipped: {Message}", LogText.Sanitize(ex.Message));
             log.Verdict = "Reviewer produced comments but the revision step failed; original text retained";
         }
 
@@ -237,7 +237,7 @@ public partial class PrismaReviewEngine
         }
         catch (Exception ex)
         {
-            _log.LogWarning("Could not save peer-review-feedback.json: {Message}", SanitizeLogMessage(ex.Message));
+            _log.LogWarning("Could not save peer-review-feedback.json: {Message}", LogText.Sanitize(ex.Message));
         }
     }
 }

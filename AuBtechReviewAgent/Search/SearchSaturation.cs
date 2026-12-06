@@ -48,7 +48,7 @@ public static class SearchSaturation
     private static IEnumerable<string> Keys(AcademicPaper paper)
     {
         if (!string.IsNullOrWhiteSpace(paper.Id)) yield return "id:" + paper.Id;
-        if (PrismaReviewEngine.NormalizeDoi(paper.Doi) is { } doi) yield return "doi:" + doi;
+        if (Doi.Normalize(paper.Doi) is { } doi) yield return "doi:" + doi;
         string title = PrismaReviewEngine.NormalizeTitle(paper.Title);
         if (title.Length > 0) yield return "title:" + title;
     }

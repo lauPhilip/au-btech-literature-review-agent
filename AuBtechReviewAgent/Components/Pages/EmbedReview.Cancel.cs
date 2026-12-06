@@ -9,7 +9,7 @@ public partial class EmbedReview
     private string? stopProblem;
     private string stopReason = "";
 
-    private bool CanStop => runId != Guid.Empty && !string.IsNullOrEmpty(editKey) && !PrismaReviewEngine.IsFinishedStage(stage);
+    private bool CanStop => runId != Guid.Empty && !string.IsNullOrEmpty(editKey) && !RunStages.IsFinishedStage(stage);
 
     private void AskToStop()
     {

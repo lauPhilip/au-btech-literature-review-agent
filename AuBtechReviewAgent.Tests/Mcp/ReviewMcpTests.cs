@@ -148,7 +148,7 @@ public class ReviewMcpTests
 
         string stage = "";
         var until = DateTime.UtcNow.AddSeconds(90);
-        while (DateTime.UtcNow < until && !PrismaReviewEngine.IsFinishedStage(stage))
+        while (DateTime.UtcNow < until && !RunStages.IsFinishedStage(stage))
         {
             await Task.Delay(ApiTestHost.PollInterval);
             (error, text) = await CallAsync(client, "get_review_status", new() { ["id"] = id.ToString() });
@@ -156,7 +156,7 @@ public class ReviewMcpTests
             stage = JsonDocument.Parse(text).RootElement.GetProperty("stage").GetString()!;
         }
         await host.WaitForRunAsync(id, TimeSpan.FromSeconds(30));
-        Assert.Equal(PrismaReviewEngine.StageComplete, stage);
+        Assert.Equal(RunStages.StageComplete, stage);
 
         (error, text) = await CallAsync(client, "get_review_report", new() { ["id"] = id.ToString() });
         Assert.False(error, text);

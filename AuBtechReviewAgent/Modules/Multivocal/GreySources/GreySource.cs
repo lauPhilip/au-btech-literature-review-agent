@@ -71,7 +71,7 @@ public static class GreySourceHttp
         return text.Length <= maxLength ? text : text[..maxLength].TrimEnd() + "…";
     }
 
-    public static string WebAddress(string? url) => PrismaReviewEngine.IsWebAddress(url) ? url!.Trim() : "";
+    public static string WebAddress(string? url) => AuBtechReviewAgent.WebAddress.IsHttp(url) ? url!.Trim() : "";
 
     public static string HostOf(string url) => Uri.TryCreate(url, UriKind.Absolute, out var u) ? u.Host.ToLowerInvariant() : "";
 

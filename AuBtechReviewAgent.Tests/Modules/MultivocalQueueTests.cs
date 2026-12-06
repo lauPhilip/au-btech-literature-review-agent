@@ -68,7 +68,7 @@ public class MultivocalQueueTests : IDisposable
 
         Assert.True(engine.CancelRun(runId, key, "Too long a wait"));
         await WaitUntil(() => runner.StatusOf(runId)?.Running == false);
-        Assert.Equal(PrismaReviewEngine.StageCancelled, runner.StatusOf(runId)!.Step);
+        Assert.Equal(RunStages.StageCancelled, runner.StatusOf(runId)!.Step);
         Assert.Equal(0, engine.Coordinator.Queued);
         Assert.Equal(MultivocalPlanner.StagePlanned, engine.Store.LoadHeader(runId)!.Stage);
 

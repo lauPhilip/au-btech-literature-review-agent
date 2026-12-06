@@ -32,7 +32,7 @@ public class EmbedPageTests
         while (DateTime.UtcNow < until)
         {
             string stage = host.Engine.LiveStats(id)?.ProcessingStage ?? host.Engine.LoadState(id)?.Stats.ProcessingStage ?? "";
-            if (PrismaReviewEngine.IsFinishedStage(stage)) break;
+            if (RunStages.IsFinishedStage(stage)) break;
             await Task.Delay(ApiTestHost.PollInterval);
         }
         await host.WaitForRunAsync(id, TimeSpan.FromSeconds(30));

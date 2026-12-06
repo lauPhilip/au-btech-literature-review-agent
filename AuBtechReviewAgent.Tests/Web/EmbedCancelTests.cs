@@ -39,7 +39,7 @@ public class EmbedCancelTests
             await host.WaitForRunAsync(started.Id, TimeSpan.FromSeconds(30));
 
             var state = host.Engine.LoadState(started.Id)!;
-            Assert.Equal(PrismaReviewEngine.StageCancelled, state.Stats.ProcessingStage);
+            Assert.Equal(RunStages.StageCancelled, state.Stats.ProcessingStage);
             Assert.Equal("Wrong search words", state.CancelReason);
             Assert.False(starter.Cancel(started.Id, started.EditKey, null, "http://localhost"), "an ended review cannot be stopped again");
             Assert.DoesNotContain(started.EditKey, host.Logs.All);
@@ -62,7 +62,7 @@ public class EmbedCancelTests
         Assert.Contains("@if (CanStop)", widget);
 
         string code = File.ReadAllText(Path.Join(pages, "EmbedReview.Cancel.cs"));
-        Assert.Contains("!PrismaReviewEngine.IsFinishedStage(stage)", code);
+        Assert.Contains("!RunStages.IsFinishedStage(stage)", code);
         Assert.Contains("Starter.Cancel(runId, editKey,", code);
 
         string card = File.ReadAllText(Path.Join(root, "AuBtechReviewAgent", "Components", "Dashboard", "CancelRunCard.razor"));
