@@ -9,7 +9,17 @@ namespace AuBtechReviewAgent;
 
 // The gallery's folders: writing a version's copy and entry.json, removing versions, the cap, and moving an entry
 // written before versions into v/1. Every write goes to a temporary name first and is moved into place, so a reader
-// never sees half a version or half an entry.json.
+// never sees half a version or half an entry.json. Swap puts a new folder in place of an old one with two renames,
+// never a delete first: the old copy is moved aside, the new one moved in, and only then is the old one removed. If the
+// new one cannot be moved in, the old one goes back, so a failed write leaves what was published as it was. A left-over
+// copy that cannot be removed is by its name neither a version nor an entry and is never shown.
+//
+// The cap takes history before any review leaves: the oldest version of the review with the most versions is dropped
+// first (the one changed longest ago when two have as many), so one review run many times cannot push the others out.
+// Only when no review has two versions does the review changed longest ago go, never the one just added. An entry
+// written before versions kept its files next to entry.json and one owner token; it becomes version 1 of itself, with
+// the citation verdicts read from its copied ledger, so its address and its owner's right to withdraw stay as they
+// were.
 public sealed partial class GalleryStore
 {
     private void CopyVersion(string entryId, int number, string source, IReadOnlyList<string> files)
@@ -28,11 +38,6 @@ public sealed partial class GalleryStore
         Swap(temp, target);
     }
 
-    /// <summary>
-    /// Puts a new folder in place of an old one with two renames, never a delete first: the old copy is moved aside,
-    /// the new one moved in, and only then is the old one removed. If the new one cannot be moved in, the old one goes
-    /// back, so a failed write leaves what was published as it was instead of losing it.
-    /// </summary>
     public static void Swap(string temp, string target, Action<string, string>? move = null)
     {
         move ??= Directory.Move;
@@ -52,7 +57,6 @@ public sealed partial class GalleryStore
         try { Directory.Delete(aside, recursive: true); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            // The folder is replaced; a left-over copy is not a version or an entry (its name is neither) and is never shown.
             _log.LogWarning("Gallery: the replaced copy could not be removed: {Message}", ex.GetType().Name);
         }
     }
@@ -66,7 +70,6 @@ public sealed partial class GalleryStore
         File.Move(path + ".tmp", path, overwrite: true);
     }
 
-    /// <summary>Deletes these versions; the entry then shows its newest remaining version, or goes when none is left.</summary>
     private void RemoveVersions(GalleryEntry entry, IReadOnlyCollection<GalleryVersion> remove)
     {
         var numbers = remove.Select(v => v.Number).ToHashSet();
@@ -90,12 +93,6 @@ public sealed partial class GalleryStore
         }
     }
 
-    /// <summary>
-    /// Keeps the gallery at MaxEntries versions. History goes before any review leaves: the oldest version of the review
-    /// with the most versions is dropped first (the one changed longest ago when two have as many), so one review run
-    /// many times cannot push the others out. Only when no review has two versions does the review changed longest ago
-    /// go, never the one just added.
-    /// </summary>
     private void DropOverCap(string keep)
     {
         while (true)
@@ -118,11 +115,6 @@ public sealed partial class GalleryStore
         }
     }
 
-    /// <summary>
-    /// An entry written before versions kept its files next to entry.json and one owner token. It becomes version 1 of
-    /// itself, with the citation verdicts read from its copied ledger, so its address and its owner's right to withdraw
-    /// stay as they were.
-    /// </summary>
     private void MoveOldEntriesIntoVersions()
     {
         if (!Directory.Exists(Root)) return;
@@ -150,7 +142,6 @@ public sealed partial class GalleryStore
         MakeOlderCopiesPublic();
     }
 
-    // Copies taken before the public-copy rules (Report/PublicCopy.cs) are made public once, when the gallery starts.
     private void MakeOlderCopiesPublic()
     {
         try

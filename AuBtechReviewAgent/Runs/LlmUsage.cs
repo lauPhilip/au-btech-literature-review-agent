@@ -5,13 +5,18 @@ using System.Text.Json;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// The tokens of one model call, read from the usage the provider reported (<see cref="LlmCallRecord.Usage"/>). The
-/// recorder stores the usage as JSON text, and for the Mistral connector that text is itself a JSON string holding the
-/// object (double-encoded), so up to three levels of string are unwrapped. Names are read in Mistral and OpenAI style
-/// (prompt_tokens) and in .NET style (PromptTokens). Reasoning tokens are a part of the output tokens, and cached
-/// tokens a part of the input tokens, as the providers count them.
-/// </summary>
+// The tokens of one model call, read from the usage the provider reported (LlmCallRecord.Usage), and the effort of a
+// group of calls. The recorder stores the usage as JSON text, and for the Mistral connector that text is itself a JSON
+// string holding the object (double-encoded), so up to three levels of string are unwrapped. Names are read in Mistral
+// and OpenAI style (prompt_tokens) and in .NET style (PromptTokens). Reasoning tokens are a part of the output tokens,
+// and cached tokens a part of the input tokens, as the providers count them.
+//
+// StageCost is the effort of one stage, one model or the whole run: calls, tokens (input plus output), retries,
+// failures and the summed time of the calls in seconds, retries and waits included. Calls run side by side, so the
+// seconds can exceed the run's minutes. Calls with no usage reported (failed calls, or a provider that sends none) are
+// counted apart, and their tokens are not counted. Calls, Seconds and Tokens were the only fields before issue #414;
+// the others are null in older metrics lines, where they were never counted. The property names are those of the
+// metrics store and must not change.
 public readonly record struct LlmUsage(long Input, long Output, long Reasoning, long CachedInput, long Total, bool Known)
 {
     public static readonly LlmUsage None = new(0, 0, 0, 0, 0, false);
@@ -59,30 +64,21 @@ public readonly record struct LlmUsage(long Input, long Output, long Reasoning, 
     }
 }
 
-/// <summary>
-/// The effort of a group of model calls (one stage, one model or the whole run): calls, tokens, retries, failures and
-/// the summed time of the calls. Calls, Seconds and Tokens were the only fields before issue #414; the others are
-/// null in older metrics lines, where they were never counted.
-/// </summary>
 public class StageCost
 {
     public int Calls { get; set; }
 
-    /// <summary>The summed duration of the calls, retries and waits included, in seconds. Calls run side by side, so this can exceed the run's minutes.</summary>
     public double Seconds { get; set; }
 
-    /// <summary>Input plus output tokens.</summary>
     public long Tokens { get; set; }
     public long? InputTokens { get; set; }
     public long? CachedInputTokens { get; set; }
     public long? OutputTokens { get; set; }
 
-    /// <summary>The part of <see cref="OutputTokens"/> the model spent reasoning.</summary>
     public long? ReasoningTokens { get; set; }
     public int? Retries { get; set; }
     public int? Failures { get; set; }
 
-    /// <summary>Calls with no usage reported (failed calls, or a provider that sends none); their tokens are not counted.</summary>
     public int? CallsWithoutUsage { get; set; }
 
     public static StageCost Of(IEnumerable<LlmCallRecord> calls)

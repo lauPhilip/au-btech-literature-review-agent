@@ -11,21 +11,22 @@ using Microsoft.Extensions.Logging;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>What happened when an owner asked to add a report to the gallery; Entry is set when it was added or updated.</summary>
+// The gallery of example reports: finished runs whose owners said yes to publishing them. Each review is a folder,
+// App_Data/gallery/{entry id}/, holding entry.json and one sub-folder per version, v/{n}/, with a copy of that run's
+// report files (GallerySnapshot). It lives outside the run folders, as the metrics store does, so it is not removed by
+// the run clean-up. An entry id is checked before it becomes a folder, so a folder can never resolve outside the
+// gallery.
+//
+// The rules: nothing is added without the owner's explicit consent and edit key, and never for a run that is still
+// going, the example run, or a run that did not finish with a report; one review has one entry, and a new consent for
+// the same fingerprint adds a version to it, so earlier versions keep their addresses; the gallery keeps at most
+// Gallery:MaxEntries versions in all (GalleryStore.Files.cs says which go first); whoever holds the edit key of a
+// version's run can withdraw the entry at any time, which removes every version; and an administrator hides an entry
+// with Gallery:HiddenIds. The key of one version is enough to withdraw, because removing never publishes anything and a
+// person who re-ran a review holds a different key for each run, and may no longer hold the oldest (browsers keep a key
+// for 30 days). Keys are compared in constant time.
 public sealed record GalleryResult(bool Ok, string Message, GalleryEntry? Entry = null, bool Updated = false);
 
-/// <summary>
-/// The gallery of example reports: finished runs whose owners said yes to publishing them. Each review is a folder,
-/// App_Data/gallery/{entry id}/, holding entry.json and one sub-folder per version, v/{n}/, with a copy of that run's
-/// report files (GallerySnapshot). It lives outside the run folders, as the metrics store does, so it is not removed by
-/// the run clean-up.
-///
-/// The rules: nothing is added without the owner's explicit consent and edit key; one review has one entry, and a new
-/// consent for the same fingerprint adds a version to it, so earlier versions keep their addresses; the gallery keeps
-/// at most Gallery:MaxEntries versions in all (GalleryStore.Files.cs says which go first); whoever holds the edit key
-/// of a version's run can withdraw the entry at any time, which removes every version; and an administrator hides an
-/// entry with Gallery:HiddenIds.
-/// </summary>
 public sealed partial class GalleryStore
 {
     private static readonly SemaphoreSlim Gate = new(1, 1);
@@ -49,40 +50,29 @@ public sealed partial class GalleryStore
     public bool Enabled => _options.Enabled;
     public int MaxEntries => Math.Max(1, _options.MaxEntries);
 
-    /// <summary>The entry's folder; only for a well-formed id, so it can never resolve outside the gallery.</summary>
     public string FolderOf(string entryId)
     {
         if (!GalleryFingerprint.IsEntryId(entryId)) throw new ArgumentException("Not a gallery entry id.", nameof(entryId));
         return Path.Join(Root, entryId);
     }
 
-    /// <summary>The folder of one version's copy: {entry}/v/{number}.</summary>
     public string VersionFolderOf(string entryId, int number)
     {
         if (number < 1) throw new ArgumentOutOfRangeException(nameof(number), "Versions are numbered from 1.");
         return Path.Join(FolderOf(entryId), "v", number.ToString(System.Globalization.CultureInfo.InvariantCulture));
     }
 
-    /// <summary>Every entry the site shows, as its newest version, the most recently changed first; hidden ones are left out.</summary>
     public IReadOnlyList<GalleryEntry> List() =>
         !Enabled ? Array.Empty<GalleryEntry>() : AllStored().Where(e => !_hidden.Contains(e.Id)).OrderByDescending(e => e.LastChangedUtc).ToList();
 
-    /// <summary>One entry the site shows, as its newest version, or null (unknown, hidden or badly formed id).</summary>
     public GalleryEntry? Find(string? entryId) =>
         Enabled && GalleryFingerprint.IsEntryId(entryId) && !_hidden.Contains(entryId!) ? ReadEntry(Path.Join(Root, entryId!)) : null;
 
-    /// <summary>One version of an entry the site shows, or null when the entry or the version is not there.</summary>
     public GalleryEntry? Find(string? entryId, int version) =>
         Find(entryId) is { } entry && entry.VersionOf(version) is { } v ? entry.ForVersion(v) : null;
 
-    /// <summary>The shown entry with a version made from this run, so its report page can say it is in the gallery.</summary>
     public GalleryEntry? ForRun(Guid runId) => List().FirstOrDefault(e => e.Versions.Any(v => v.RunId == runId));
 
-    /// <summary>
-    /// Adds the run's report to the gallery, as a new entry or as the newest version of the same review. Refused without
-    /// consent, without the run's edit key, for a run that is still going, the example run, or a run that did not
-    /// finish with a report.
-    /// </summary>
     public async Task<GalleryResult> AddAsync(Guid runId, string? editKey, bool consent)
     {
         if (!Enabled) return new(false, "The gallery is switched off on this site.");
@@ -138,11 +128,6 @@ public sealed partial class GalleryStore
         }
     }
 
-    /// <summary>
-    /// Removes the entry and every one of its versions for good, with the edit key of the run of any of its versions.
-    /// Removing never publishes anything, so the key of one version is enough: a person who re-ran a review holds a
-    /// different key for each run, and may no longer hold the oldest (browsers keep a key for 30 days).
-    /// </summary>
     public async Task<bool> WithdrawAsync(string? entryId, string? editKey)
     {
         if (!GalleryFingerprint.IsEntryId(entryId) || string.IsNullOrWhiteSpace(editKey) || editKey.Length > 100) return false;
@@ -166,7 +151,6 @@ public sealed partial class GalleryStore
         }
     }
 
-    /// <summary>True when the key is the edit key of a run one of the entry's versions was made from.</summary>
     public static bool CanWithdraw(GalleryEntry entry, string? editKey) => entry.Versions.Any(v => OwnsVersion(v, editKey));
 
     private static bool OwnsVersion(GalleryVersion version, string? editKey) =>

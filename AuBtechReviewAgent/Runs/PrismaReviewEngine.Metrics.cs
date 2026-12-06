@@ -7,12 +7,11 @@ using Microsoft.Extensions.Logging;
 
 namespace AuBtechReviewAgent;
 
+// Writes a finished systematic run's run-metrics.json, computed in code from the run's own files (the report,
+// citation-audit.json and the call log), and appends it to the metrics store. It never fails the run: metrics are a
+// by-product, so a problem is logged and the run goes on.
 public partial class PrismaReviewEngine
 {
-    /// <summary>
-    /// Computes run-metrics.json from the run's own files and appends it to the metrics store. Never fails
-    /// the run: metrics are a by-product.
-    /// </summary>
     private async Task WriteRunMetricsAsync(RunContext ctx)
     {
         try
