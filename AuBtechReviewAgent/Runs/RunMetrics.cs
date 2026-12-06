@@ -82,6 +82,8 @@ public partial class RunMetrics
 
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public int? FlaggedNotLookedAt { get; set; }
+    public int? ScreenedTwice { get; set; }
+    public int? ScreeningAgreed { get; set; }
     public int FullTextRetrieved { get; set; }
     public double FullTextShare { get; set; }
 

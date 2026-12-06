@@ -26,7 +26,8 @@ public static class MetricsExport
     private static Column C(string name, Func<RunMetrics, object?> value) => new(name, value);
 
     public static IReadOnlyList<Column> Columns(MetricsPrices? prices = null) => RunColumns
-        .Concat(new[] { C("estimated_cost", r => (prices ?? MetricsPrices.None).Cost(r)), C("cost_currency", r => (prices ?? MetricsPrices.None).Cost(r) == null ? null : prices!.Currency) })
+        .Concat(new[] { C("estimated_cost", r => (prices ?? MetricsPrices.None).Cost(r)), C("cost_currency", r => (prices ?? MetricsPrices.None).Cost(r) == null ? null : prices!.Currency),
+            C("cost_per_included", r => RunInsights.CostPerIncluded(r, prices ?? MetricsPrices.None)) })
         .Concat(PoolColumns("grey", r => r.GreyPool)).Concat(PoolColumns("formal", r => r.FormalPool)).ToList();
 
     private static readonly Column[] RunColumns =
@@ -37,7 +38,9 @@ public static class MetricsExport
         C("settings", r => string.Join(";", r.Settings.OrderBy(kv => kv.Key, StringComparer.Ordinal).Select(kv => $"{kv.Key}={kv.Value}"))),
         C("identified", r => r.Identified), C("duplicates_removed", r => r.DuplicatesRemoved), C("screened", r => r.Screened), C("included", r => r.Included),
         C("screening_kappa", r => r.ScreeningKappa), C("screening_kappa_basis", r => r.ScreeningKappa == null ? null : r.ScreeningKappaBasis),
-        C("uncertain_decisions", r => r.UncertainDecisions), C("full_text_retrieved", r => r.FullTextRetrieved), C("full_text_share", r => r.FullTextShare),
+        C("uncertain_decisions", r => r.UncertainDecisions),
+        C("screened_twice", r => r.ScreenedTwice), C("screening_agreed", r => r.ScreeningAgreed), C("screening_pabak", r => RunInsights.Pabak(r)),
+        C("full_text_retrieved", r => r.FullTextRetrieved), C("full_text_share", r => r.FullTextShare),
         C("key_findings", r => r.KeyFindings), C("verified_finding_share", r => r.VerifiedFindingShare), C("extraction_errors", r => r.ExtractionErrors),
         C("values_rejected", r => r.ValuesRejected), C("mean_quality_points", r => r.MeanQualityPoints), C("max_quality_points", r => r.MaxQualityPoints),
         C("thematic_synthesis_used", r => r.ThematicSynthesisUsed), C("themes", r => r.Themes), C("codes", r => r.Codes),
@@ -46,6 +49,7 @@ public static class MetricsExport
         C("citations_initial", r => r.CitationsInitial.Total), C("initial_supported", r => r.CitationsInitial.Supported),
         C("initial_partly_supported", r => r.CitationsInitial.PartiallySupported), C("initial_not_supported", r => r.CitationsInitial.NotSupported),
         C("initial_insufficient_evidence", r => r.CitationsInitial.InsufficientEvidence), C("initial_unverifiable", r => r.CitationsInitial.Unverifiable),
+        C("initial_supported_share", r => RunInsights.FirstSupportedShare(r)),
         C("citations", r => r.CitationsFinal.Total), C("supported", r => r.CitationsFinal.Supported), C("partly_supported", r => r.CitationsFinal.PartiallySupported),
         C("not_supported", r => r.CitationsFinal.NotSupported), C("insufficient_evidence", r => r.CitationsFinal.InsufficientEvidence),
         C("unverifiable", r => r.CitationsFinal.Unverifiable), C("supported_share", r => r.CitationsFinal.SupportedShare),
@@ -58,6 +62,8 @@ public static class MetricsExport
         C("duration_minutes", r => r.DurationMinutes), C("llm_minutes", r => r.LlmMinutes), C("llm_calls", r => r.LlmCalls), C("llm_retries", r => r.LlmRetries),
         C("llm_failures", r => r.LlmFailures), C("calls_without_usage", r => r.CallsWithoutUsage), C("tokens", r => r.Tokens), C("input_tokens", r => r.InputTokens),
         C("cached_input_tokens", r => r.CachedInputTokens), C("output_tokens", r => r.OutputTokens), C("reasoning_tokens", r => r.ReasoningTokens),
+        C("cached_input_share", r => RunInsights.CachedInputShare(r)), C("busiest_stage", r => RunInsights.BusiestStage(r)?.Stage),
+        C("busiest_stage_seconds", r => RunInsights.BusiestStage(r)?.Seconds),
     };
 
     private static IEnumerable<Column> PoolColumns(string prefix, Func<RunMetrics, PoolMetrics?> pool)

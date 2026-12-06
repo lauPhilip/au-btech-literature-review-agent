@@ -33,6 +33,8 @@ public partial class RunMetrics
         m.ScreeningKappa = s.ScreeningKappa;
         m.ScreeningKappaBasis = s.ScreeningKappa == null ? null : "all records";
         m.UncertainDecisions = s.UncertainDecisions;
+        m.ScreenedTwice = s.DualScreened > 0 ? s.DualScreened : null;
+        m.ScreeningAgreed = s.DualScreened > 0 ? s.DualScreened - s.ScreeningDisagreements : null;
         m.FullTextRetrieved = s.FullTextRetrieved;
         m.FullTextShare = s.Included == 0 ? 0 : Math.Round((double)s.FullTextRetrieved / s.Included, 4);
 

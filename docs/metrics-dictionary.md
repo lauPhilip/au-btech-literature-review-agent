@@ -32,6 +32,9 @@ The JSON has the same fields with their types, plus three objects the CSV leaves
 | `screening_kappa` | κ, −1 to 1 | Cohen's kappa between two independent screenings by the model, over the basis in the next column. For a multivocal run, both pools together. |
 | `screening_kappa_basis` | text | `all records` (systematic, every record screened twice); `audit sample` (multivocal from 23 Nov 2026: a seeded random 20% of each pool's first decisions, at least 10; the targeted second screenings are not in it); `all sources` (an older multivocal run, every source screened twice). |
 | `uncertain_decisions` | records | Systematic: screening decisions the model was unsure of or the two screenings disagreed on. |
+| `screened_twice` | records | Systematic: records screened by both independent screenings. Empty when the run screened once, for a multivocal run and for a run recorded before 6 December 2026. |
+| `screening_agreed` | records | Systematic: of `screened_twice`, the records on which the two screenings agreed. Empty as above. |
+| `screening_pabak` | −1 to 1 | Systematic: prevalence- and bias-adjusted kappa (PABAK, Byrt, Bishop and Carlin, 1993), 2 × `screening_agreed` / `screened_twice` − 1. Kappa drops when nearly every record is excluded, even if the two screenings almost always agree; PABAK does not, so the two are read together. Empty as above. |
 | `full_text_retrieved` | studies | Included studies (kept sources) whose full text was read. |
 | `full_text_share` | share | `full_text_retrieved` over `included`. |
 | `key_findings` | values | Systematic: key findings extracted (not "not reported"). Multivocal: extracted values that passed the support check. |
@@ -55,6 +58,7 @@ The JSON has the same fields with their types, plus three objects the CSV leaves
 | `initial_not_supported` | citations | First verdict not supported. |
 | `initial_insufficient_evidence` | citations | First verdict insufficient evidence: the abstract alone (systematic) or the kept page (multivocal) was not enough to judge. |
 | `initial_unverifiable` | citations | First check could not be done: no text, or the quote was not found in it. |
+| `initial_supported_share` | share | `initial_supported` over `citations_initial`: the share supported before the repair. Compare with `supported_share` to see what the repair and the second check gained. Empty when the first check was not recorded. |
 | `citations` | citations | Citations in the final text, each checked against the cited source. |
 | `supported` | citations | Final verdict supported. |
 | `partly_supported` | citations | Final verdict partly supported. |
@@ -89,8 +93,12 @@ The JSON has the same fields with their types, plus three objects the CSV leaves
 | `cached_input_tokens` | tokens | The part of `input_tokens` the provider served from its prompt cache. |
 | `output_tokens` | tokens | Completion tokens, the reasoning tokens included. |
 | `reasoning_tokens` | tokens | The part of `output_tokens` the model spent reasoning. |
+| `cached_input_share` | share | `cached_input_tokens` over `input_tokens`: how much of the input the provider served from its prompt cache, which it bills at a lower price. Empty when the input tokens were not counted. |
+| `busiest_stage` | text | The stage whose model calls took the most time added up, named as in `llm-calls.json`. Calls run side by side, so this is call time, not wall-clock time. Empty when no stage recorded any time. |
+| `busiest_stage_seconds` | seconds | The summed call time of `busiest_stage`. |
 | `estimated_cost` | money | Worked out at download time from `cost_by_model` and the price table (`Metrics:Prices`, which the repository sets to Mistral's list prices in USD), so at today's prices, not the price on the day of the run; reasoning tokens are billed as output. Empty when the table is empty, the run did not count its tokens by model, or any model that used tokens has no price. The Metrics page shows the same figure. |
 | `cost_currency` | ISO 4217 | The currency of `estimated_cost`. |
+| `cost_per_included` | money | `estimated_cost` over `included`: what each included study (kept source) cost, in `cost_currency`. Empty when there is no estimated cost or nothing was included. |
 
 The multivocal review's two pools follow, first the grey pool (`grey_…`) and then the formal pool of academic records (`formal_…`). They are empty for a systematic run, and the formal columns are empty for a run with grey sources only. Both pools have these columns.
 

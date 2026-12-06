@@ -154,7 +154,7 @@
     .ui-label { @apply block text-sm font-medium text-ink mb-1; }
     /* A term with a plain-language explanation on hover and keyboard focus (Components/Layout/Term.razor). */
     .ui-term { @apply relative inline cursor-help underline decoration-dotted decoration-muted underline-offset-2; }
-    .ui-term-tip { @apply invisible opacity-0 absolute left-0 bottom-full z-50 w-64 max-w-[80vw] max-sm:fixed max-sm:inset-x-4 max-sm:bottom-4 max-sm:w-auto max-sm:max-w-none bg-gray-900 bg-clip-padding border-b-[6px] border-transparent text-white text-xs font-normal normal-case tracking-normal leading-snug text-left px-3 py-2 shadow-lift transition-opacity; }
+    .ui-term-tip { @apply invisible opacity-0 absolute left-0 bottom-full z-50 whitespace-normal w-64 max-w-[80vw] max-sm:fixed max-sm:inset-x-4 max-sm:bottom-4 max-sm:w-auto max-sm:max-w-none bg-gray-900 bg-clip-padding border-b-[6px] border-transparent text-white text-xs font-normal normal-case tracking-normal leading-snug text-left px-3 py-2 shadow-lift transition-opacity; }
     /* 16 px to look at, 24 px to hit (WCAG 2.5.8): the ::after box widens the target without moving the text. */
     .ui-term-icon { @apply no-underline inline-flex items-center justify-center w-4 h-4 ml-1 align-text-top rounded-full border border-line-field text-[10px] font-semibold text-muted hover:border-heading hover:text-heading after:absolute after:-inset-1 after:content-['']; }
     .ui-term-tip-below { @apply bottom-auto top-full border-b-0 border-t-[6px] max-sm:top-auto max-sm:bottom-4; }
