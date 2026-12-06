@@ -2,18 +2,15 @@ using System.Text.RegularExpressions;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>One paragraph of an abstract: its heading ("Background", "Methods", ...) when the abstract is structured, and its text.</summary>
+// Splits an abstract into the paragraphs the front page shows (Components/Paper/ArticleFront.razor), each an
+// AbstractPart with its heading when the abstract is structured. A structured abstract, with at least two of the usual
+// headings (the forms PRISMA 2020 item 2 and the journals use) and one at the very start, gives one part per heading,
+// the heading without its colon or full stop. Any other abstract keeps its own paragraphs, without headings. Blank
+// lines and spaces at the ends are dropped, so no paragraph is empty and the gaps between them are all the same.
 public sealed record AbstractPart(string? Heading, string Text);
 
-/// <summary>
-/// Splits an abstract into the paragraphs the front page shows (Components/Paper/ArticleFront.razor). A structured
-/// abstract, with at least two of the usual headings and one at the very start, gives one part per heading, the
-/// heading without its colon or full stop. Any other abstract keeps its own paragraphs, without headings. Blank lines
-/// and spaces at the ends are dropped, so no paragraph is empty and the gaps between them are all the same.
-/// </summary>
 public static partial class AbstractParts
 {
-    /// <summary>The headings of a structured abstract, in the forms PRISMA 2020 (item 2) and the journals use.</summary>
     [GeneratedRegex(@"(?:^|(?<=[.!?]\s+)|(?<=\n))\s*(Background|Objectives?|Aims?|Purpose|Methods|Design|Results|Findings|Limitations|Interpretation|Conclusions?|Discussion|Implications|Funding|Registration)\s*[:.]\s+",
         RegexOptions.CultureInvariant)]
     private static partial Regex Heading();

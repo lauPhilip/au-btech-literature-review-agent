@@ -3,16 +3,14 @@ using System.Text;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// What a person did or did not check, how each step was validated and what its known limits are, for the statement on
-/// AI use (RAISE 8c and 8e, Flemyng et al. 2025). Written in code from the run's ledger. A run nobody watched says so.
-/// </summary>
+// What a person did or did not check, how each step was validated and what its known limits are, for the statement on
+// AI use (RAISE 8c and 8e, Flemyng et al. 2025). Written in code from the run's ledger. A run nobody watched says so:
+// the human check of screening decisions is optional and an API run never has it. The sentence on screening and the
+// citation counts are the statement's own, so they are not repeated here.
 public static class AiUseOversight
 {
-    /// <summary>True when a person confirmed or changed screening decisions inside the tool; the check is optional and an API run never has it.</summary>
     public static bool HumanChecked(ReviewState state) => state.HumanScreeningReviewRequested && state.Stats.HumanReviewed > 0;
 
-    /// <summary>Who checked what. The sentence on screening is the statement's own, so it is not repeated here.</summary>
     public static string Humans(ReviewState state)
     {
         var sb = new StringBuilder();
@@ -23,7 +21,6 @@ public static class AiUseOversight
         return sb.ToString();
     }
 
-    /// <summary>How each step was validated, with the figures the run has and a plain note where it has none. The citation counts are in the statement's own sentence.</summary>
     public static string Validation(ReviewState state)
     {
         var inv = CultureInfo.InvariantCulture;
@@ -38,7 +35,6 @@ public static class AiUseOversight
         return sb.ToString();
     }
 
-    /// <summary>The known limits of using the model in this review, stated as they are.</summary>
     public static string Limits() =>
         "The known limits are these. A model can misread a paper, and the quote rule catches a quote that is not in the text but not a true quote read the wrong way. " +
         "The screening uses titles and abstracts only. The tool was not compared with a review made by people in this run, so its errors are not measured against a human standard. " +
