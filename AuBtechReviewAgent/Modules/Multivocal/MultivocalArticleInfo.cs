@@ -1,9 +1,10 @@
 namespace AuBtechReviewAgent;
 
-/// <summary>The front page of a printed multivocal paper (<see cref="ArticleInfo"/>), from the run's files.</summary>
+// The front page of a printed multivocal paper (ArticleInfo), from the run's files: the models that wrote, screened,
+// synthesised and checked the run, each named once (the paper's when there is one). A multivocal run keeps no
+// systematic ledger; its decisions are its screened sources (screened.ris).
 public static class MultivocalArticleInfo
 {
-    /// <summary>The models that wrote, screened, synthesised and checked the run, each named once; the paper's when there is one.</summary>
     public static IReadOnlyList<string> ModelsOf(MultivocalReportInput? input, MultivocalPaperFile? paper) =>
         AiMarking.Clean(new[] { paper?.Model, input?.Screening.Model, paper?.CheckModel, input?.Synthesis.Model });
 
@@ -33,7 +34,6 @@ public static class MultivocalArticleInfo
             Keywords = ArticleKeywords.From(plan.Topic, strings, input.Synthesis.Themes.Select(t => t.Name)),
             ReportPath = $"mlr-paper/{input.Planned.RunId}",
             HasProtocol = hasProtocol,
-            // A multivocal run keeps no systematic ledger; its decisions are its screened sources (screened.ris).
             DecisionLogFile = GreyReferences.ScreenedFile,
             DecisionLogTitle = "Every screened source with its decision and the reason, as RIS",
         };

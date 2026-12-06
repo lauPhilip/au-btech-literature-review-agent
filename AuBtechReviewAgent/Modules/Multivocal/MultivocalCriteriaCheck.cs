@@ -5,24 +5,21 @@ using System.Text.RegularExpressions;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// Checks the plan's selection criteria in code for signs that they are broad, and warns on the last planning step. It
-/// never blocks a plan and never changes it. A live run with the old example's criteria (a list of subjects, then "with
-/// practical experience, guidance, an evaluation or a tool", and a short exclusion) included 282 of 431 sources, and
-/// every included source costs a page fetch, a quality call, an extraction and a second screening.
-/// </summary>
+// Checks the plan's selection criteria in code for signs that they are broad, and warns in plain English on the last
+// planning step, in the order the form shows them. It never blocks a plan and never changes it. An inclusion criterion
+// reads as a list when it is mostly separators (commas, semicolons, slashes and "or") with few words between each; an
+// exclusion criterion of very few words is very short; some phrases let almost any source on the topic in. A live run
+// with the old example's criteria (a list of subjects, then "with practical experience, guidance, an evaluation or a
+// tool", and a short exclusion) included 282 of 431 sources, and every included source costs a page fetch, a quality
+// call, an extraction and a second screening.
 public static class MultivocalCriteriaCheck
 {
-    /// <summary>The fewest separators (commas, semicolons, slashes and "or") for an inclusion criterion to read as a list.</summary>
     public const int ListSeparators = 5;
 
-    /// <summary>The most words per alternative, on average, for an inclusion criterion to read as a list.</summary>
     public const double ListWordsPerItem = 5.0;
 
-    /// <summary>Fewer words than this make an exclusion criterion very short.</summary>
     public const int ShortExclusionWords = 8;
 
-    /// <summary>Phrases that let almost any source on the topic in.</summary>
     public static readonly IReadOnlyList<string> CatchAllPhrases = new[]
     {
         "any source", "any kind of", "anything", "or a tool", "practical experience", "or similar", "and so on", "etc",
@@ -30,7 +27,6 @@ public static class MultivocalCriteriaCheck
 
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(1);
 
-    /// <summary>The warnings for a plan's criteria, in plain English, in the order the form shows them; empty when none applies.</summary>
     public static IReadOnlyList<string> Warnings(MultivocalPlan plan) => Warnings(plan.InclusionCriteria, plan.ExclusionCriteria);
 
     public static IReadOnlyList<string> Warnings(string? inclusion, string? exclusion)
@@ -53,7 +49,6 @@ public static class MultivocalCriteriaCheck
         return warnings;
     }
 
-    /// <summary>Whether a criterion is mostly separators: many of them, with few words between each.</summary>
     public static bool ReadsAsList(string text)
     {
         int separators = Regex.Matches(text, @"[,;/]|\bor\b", RegexOptions.IgnoreCase, Timeout).Count;
