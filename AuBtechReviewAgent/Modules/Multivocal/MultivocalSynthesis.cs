@@ -101,10 +101,10 @@ public sealed partial class MultivocalSynthesiser
             var checkQuote = _pages.QuoteChecker(runId);
             var checkedFindings = extracted.Where(f => checkQuote(f.Address, f.Quote) == "found").ToList();
             if (checkedFindings.Count < extracted.Count)
-                file.Notes.Add($"{extracted.Count - checkedFindings.Count} extracted value(s) were left out because their quote is no longer in the kept page text.");
+                file.Notes.Add(OfValues(extracted.Count - checkedFindings.Count, "was left out because its quote is no longer in the kept page text.", "were left out because their quotes are no longer in the kept page text."));
             file.Findings = checkedFindings.Where(f => !IsNotStated(f.Value)).ToList();
             if (file.Findings.Count < checkedFindings.Count)
-                file.Notes.Add($"{checkedFindings.Count - file.Findings.Count} extracted value(s) only say the source does not address the question, so they are not findings.");
+                file.Notes.Add(OfValues(checkedFindings.Count - file.Findings.Count, "only says the source does not address the question, so it is not a finding.", "only say the source does not address the question, so they are not findings."));
             var open = fixedMap.Attributes.Where(a => a.Open).Select(a => a.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
 
             var chat = _chat();
@@ -113,9 +113,9 @@ public sealed partial class MultivocalSynthesiser
             file.Findings = supported;
             file.Unsupported = unsupported;
             if (unsupported.Count > 0)
-                file.Notes.Add($"{unsupported.Count} extracted value(s) were left out because their quote does not support the value; they are listed with the reason.");
+                file.Notes.Add(OfValues(unsupported.Count, "was left out because its quote does not support the value; it is listed with the reason.", "were left out because their quotes do not support the value; they are listed with the reason."));
             if (uncheckedCount > 0)
-                file.Notes.Add($"The support of {uncheckedCount} extracted value(s) could not be checked (the model's answer failed); they are kept.");
+                file.Notes.Add($"The support of {PaperSelfCheck.Plural(uncheckedCount, "extracted value", "extracted values")} could not be checked (the model's answer failed); {(uncheckedCount == 1 ? "it is" : "they are")} kept.");
             foreach (var (question, q) in planned.Plan.Numbered())
             {
                 var findings = file.Findings.Where(f => f.Question == question).ToList();
@@ -207,4 +207,6 @@ public sealed partial class MultivocalSynthesiser
             : "grey literature only";
         return theme;
     }
+
+    public static string OfValues(int n, string one, string many) => $"Of the extracted values, {PaperSelfCheck.Plural(n, one, many)}";
 }
