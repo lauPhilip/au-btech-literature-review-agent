@@ -8,9 +8,12 @@ using System.Text.Json;
 
 namespace AuBtechReviewAgent;
 
-// Where the counters live: this instance's JSON file, or, with ConnectionStrings:Runs set (issue #851), the shared limit store, so
-// every instance counts the same events. Every method is called under _gate, which orders the calls of this instance only; across instances
-// a start takes its place with TryAddEvent, which checks the limit and adds in one step, so racing starts cannot overshoot a limit.
+// Where the counters live: this instance's JSON file, or, with ConnectionStrings:Runs set (issue #851), the shared
+// limit store, so every instance counts the same events. Every method is called under _gate, which orders the calls of
+// this instance only; across instances a start takes its place with TryAddEvent, which checks the limit and adds in one
+// step, so racing starts cannot overshoot a limit. Oldest gives the present time when a bucket has no event. Only the
+// last two days are ever needed, so older events are purged and the file stays small. When the file cannot be written,
+// counting still works in memory; it just would not survive a restart.
 public partial class RunQuotaService
 {
     private readonly ILimitStore? _shared;
@@ -19,7 +22,6 @@ public partial class RunQuotaService
         _shared != null ? _shared.Count(bucket, since)
         : _data.Events.TryGetValue(bucket, out var list) ? list.Count(t => t > since) : 0;
 
-    /// <summary>The oldest event after <paramref name="since"/>, or the present time when there is none.</summary>
     private DateTime Oldest(string bucket, DateTime since) =>
         _shared != null ? _shared.Oldest(bucket, since) ?? _utcNow()
         : _data.Events.TryGetValue(bucket, out var events) && events.Any(t => t > since) ? events.Where(t => t > since).Min() : _utcNow();
@@ -31,7 +33,6 @@ public partial class RunQuotaService
         list.Add(at);
     }
 
-    /// <summary>Adds the event only while the bucket has fewer than <paramref name="limit"/> after <paramref name="since"/>. False when it is full.</summary>
     private bool TryAddEvent(string bucket, DateTime at, DateTime since, int limit)
     {
         if (_shared != null) return _shared.TryAdd(bucket, at, since, limit);
@@ -71,12 +72,11 @@ public partial class RunQuotaService
     {
         if (_shared != null)
         {
-            try { _shared.Purge(_utcNow().AddDays(-2)); } // only the last two days are ever needed
+            try { _shared.Purge(_utcNow().AddDays(-2)); }
             catch (Exception ex) { AppLog.For<RunQuotaService>().LogWarning("Could not purge old limit events ({Error}).", SharedDatabase.Describe(ex)); }
             return;
         }
 
-        // Only the last two days are ever needed; drop the rest so the file stays small.
         DateTime cutoff = _utcNow().AddDays(-2);
         foreach (var key in _data.Events.Keys.ToList())
         {
@@ -93,7 +93,6 @@ public partial class RunQuotaService
         }
         catch (Exception ex)
         {
-            // Counting still works in memory; it just would not survive a restart.
             AppLog.For<RunQuotaService>().LogWarning("Could not write {Path}: {Message}", _storagePath, ex.Message);
         }
     }

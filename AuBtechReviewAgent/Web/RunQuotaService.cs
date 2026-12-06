@@ -11,59 +11,59 @@ using System.Text.Json;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>Settings bound from the "Quota" section of appsettings.json / user secrets.</summary>
+// Daily run quota per client address, replacing the ASP.NET rate-limiter policy that was defined but never attached
+// (and could not have worked anyway: in Blazor Server a button click travels over the SignalR circuit, not as an HTTP
+// request the middleware sees). Settings come from the "Quota" section (QuotaOptions): runs per address per UTC day on
+// the server's own Mistral key; a ceiling on server-key runs per UTC day across everyone, because a per-address limit
+// is easy to get around (VPN, phone hotspot) and this is what actually caps the Mistral bill (0 = no ceiling); runs per
+// address per hour with the user's own key (0 = no limit); the highest "max results per source" on the free tier, the
+// main cost driver; a developer access token, kept in user secrets or the server environment, never in git; whether
+// every run is unlimited in Development; and where the counters are stored, relative to the content root.
+//
+// The tier is chosen in this order: developer token (or the Development environment), then the user's own key, then the
+// free tier. The token is compared as fixed-length hashes in constant time, so the check does not leak it by timing. A
+// run is counted as soon as it is allowed, so a double click cannot start two runs on one slot; a developer run is not
+// counted. The status check only decides the message: the place itself is taken with TryAdd, which checks the limit and
+// adds in one step, so two instances that start together cannot both take the last place, and a start that loses the
+// last place to another instance is refused. A reserved run (QuotaLease) is handed back with Refund when the run never
+// started. For an hourly limit, the oldest run in the last hour drops out of the window first. The time until the next
+// run ("in 5 h 12 min", "in 12 min" or "in less than a minute") is rounded up, so it is never too early.
+//
+// Counters are written to a small JSON file so a restart or redeploy does not reset everyone's quota. With a shared
+// limit store (issue #851, RunQuotaService.Counters.cs) every instance counts in the same place and the file keeps only
+// the secret. Client addresses are never stored: each is replaced by an HMAC with Limits:HmacSecret (LimitSecret), so
+// every instance names an address's counter alike, or else with a random per-install secret; that is enough to count
+// runs but cannot be turned back into an IP address. The global bucket is named by an HMAC too, so the shared table
+// holds no readable bucket names. The address is normalised first: IPv4-mapped IPv6 becomes plain IPv4, and IPv6 is cut
+// to its /64 prefix, because one household or phone typically gets a whole /64 and can rotate within it.
 public class QuotaOptions
 {
-    /// <summary>Runs per client address per UTC day on the server's own Mistral key.</summary>
     public int FreeRunsPerDay { get; set; } = 3;
 
-    /// <summary>
-    /// Ceiling on server-key runs per UTC day across everyone. A per-address limit is easy to get around
-    /// (VPN, phone hotspot); this is what actually caps the Mistral bill. 0 = no global ceiling.
-    /// </summary>
     public int GlobalFreeRunsPerDay { get; set; } = 50;
 
-    /// <summary>Runs per client address per hour when the user brings their own Mistral key. 0 = no limit.</summary>
     public int OwnKeyRunsPerHour { get; set; } = 10;
 
-    /// <summary>Highest "max results per source" allowed on the free tier (the main cost driver).</summary>
     public int FreeTierMaxResults { get; set; } = 5;
 
-    /// <summary>Developer access token. Keep it in user secrets / server environment, never in git.</summary>
     public string? AdminToken { get; set; }
 
-    /// <summary>When true, every run is unlimited while ASPNETCORE_ENVIRONMENT is Development.</summary>
     public bool UnlimitedInDevelopment { get; set; } = true;
 
-    /// <summary>Where the run counters are stored (relative paths are resolved against the content root).</summary>
     public string StoragePath { get; set; } = Path.Join("App_Data", "run-quota.json");
 }
 
 public enum QuotaTier { Free, OwnKey, Developer }
 
-/// <summary>Whether a new run is allowed for this browser, how many are used and left, and what to tell the reviewer.</summary>
-/// <param name="ResetsUtc">When the next run becomes available again, if the limit is reached (shown as "in 5 h 12 min").</param>
 public record QuotaStatus(QuotaTier Tier, bool Allowed, int Used, int Limit, string Message, DateTime? ResetsUtc = null)
 {
     public int Remaining => Math.Max(0, Limit - Used);
 }
 
-/// <summary>A reserved run. Hand it back with <see cref="RunQuotaService.Refund"/> if the run never started.</summary>
 public record QuotaLease(string Bucket, DateTime ReservedAtUtc, bool CountsTowardsGlobal);
 
-/// <summary>
-/// Daily run quota per client address, replacing the ASP.NET rate-limiter policy that was defined but
-/// never attached (and could not have worked anyway: in Blazor Server a button click travels over the
-/// SignalR circuit, not as an HTTP request the middleware sees).
-///
-/// Counters are written to a small JSON file so a restart or redeploy does not reset everyone's quota. With a shared limit store
-/// (issue #851, RunQuotaService.Counters.cs) every instance counts in the same place and the file keeps only the secret.
-/// Client addresses are never stored: each is replaced by an HMAC with Limits:HmacSecret or else a random per-install secret, which
-/// is enough to count runs but cannot be turned back into an IP address.
-/// </summary>
 public partial class RunQuotaService
 {
-    // Named by an HMAC like the address buckets, so the shared table holds no readable bucket names.
     private string GlobalFreeBucket => _globalFreeBucket ??= "global:" + Digest("global-free");
     private string? _globalFreeBucket;
 
@@ -83,13 +83,11 @@ public partial class RunQuotaService
         _utcNow = utcNow ?? (() => DateTime.UtcNow);
         _storagePath = Path.IsPathRooted(options.StoragePath) ? options.StoragePath : Path.Join(contentRoot, options.StoragePath);
         _data = Load();
-        // Limits:HmacSecret (LimitSecret) when set, so every instance names an address's counter alike; else the install's own secret.
         _hmacKey = hmacSecret ?? Convert.FromBase64String(_data.Secret);
     }
 
     public QuotaOptions Options => _options;
 
-    /// <summary>Developer token (or Development environment) beats own key, which beats the free tier.</summary>
     public QuotaTier ResolveTier(bool hasOwnMistralKey, string? adminToken)
     {
         if (_isDevelopment && _options.UnlimitedInDevelopment) return QuotaTier.Developer;
@@ -100,13 +98,11 @@ public partial class RunQuotaService
     public bool IsValidAdminToken(string? token)
     {
         if (string.IsNullOrWhiteSpace(_options.AdminToken) || string.IsNullOrWhiteSpace(token)) return false;
-        // Compare fixed-length hashes in constant time so the check does not leak the token by timing.
         byte[] expected = SHA256.HashData(Encoding.UTF8.GetBytes(_options.AdminToken.Trim()));
         byte[] actual = SHA256.HashData(Encoding.UTF8.GetBytes(token.Trim()));
         return CryptographicOperations.FixedTimeEquals(expected, actual);
     }
 
-    /// <summary>Largest "max results per source" this tier may use.</summary>
     public int MaxResultsFor(QuotaTier tier, int requested)
     {
         int clamped = Math.Clamp(requested, 1, 50);
@@ -121,7 +117,6 @@ public partial class RunQuotaService
         }
     }
 
-    /// <summary>Checks the quota and, if a run is allowed, counts it straight away (so a double click cannot start two runs on one slot).</summary>
     public bool TryReserve(string clientAddress, QuotaTier tier, out QuotaStatus status, out QuotaLease? lease)
     {
         lock (_gate)
@@ -129,13 +124,11 @@ public partial class RunQuotaService
             status = Evaluate(clientAddress, tier);
             lease = null;
             if (!status.Allowed) return false;
-            if (tier == QuotaTier.Developer) return true; // not counted
+            if (tier == QuotaTier.Developer) return true;
 
             DateTime now = _utcNow();
             string bucket = BucketFor(clientAddress, tier);
             bool global = tier == QuotaTier.Free;
-            // The look above only decides the message. The place itself is taken with TryAdd, which checks the limit and adds in one
-            // step, so two instances that start together cannot both take the last place (issue: quota overshoot).
             DateTime since = global ? now.Date.AddTicks(-1) : now.AddHours(-1);
             int limit = global ? Math.Max(0, _options.FreeRunsPerDay) : _options.OwnKeyRunsPerHour > 0 ? _options.OwnKeyRunsPerHour : int.MaxValue;
             bool taken = TryAddEvent(bucket, now, since, limit);
@@ -147,7 +140,7 @@ public partial class RunQuotaService
             if (!taken)
             {
                 status = Evaluate(clientAddress, tier);
-                if (status.Allowed) status = status with { Allowed = false }; // the last place went to a start on another instance
+                if (status.Allowed) status = status with { Allowed = false };
                 return false;
             }
             Save();
@@ -158,7 +151,6 @@ public partial class RunQuotaService
         }
     }
 
-    /// <summary>Gives a reserved run back, e.g. when the run failed before doing any work.</summary>
     public void Refund(QuotaLease lease)
     {
         lock (_gate)
@@ -169,10 +161,6 @@ public partial class RunQuotaService
         }
     }
 
-    /// <summary>
-    /// Normalises the address used as the quota key. IPv4-mapped IPv6 becomes plain IPv4, and IPv6 is cut
-    /// to its /64 prefix because one household or phone typically gets a whole /64 and can rotate within it.
-    /// </summary>
     public static string NormalizeClientAddress(IPAddress? address)
     {
         if (address == null) return "unknown";
@@ -185,8 +173,6 @@ public partial class RunQuotaService
         }
         return address.ToString();
     }
-
-    // ── internals ──────────────────────────────────────────────────────────────────────────────
 
     private QuotaStatus Evaluate(string clientAddress, QuotaTier tier)
     {
@@ -202,7 +188,6 @@ public partial class RunQuotaService
                 if (limit <= 0) return new QuotaStatus(tier, true, 0, int.MaxValue, "Own Mistral key: no run limit.");
                 int used = Count(BucketFor(clientAddress, tier), now.AddHours(-1));
                 if (used < limit) return new QuotaStatus(tier, true, used, limit, $"Own Mistral key: {limit - used} of {limit} runs left this hour.");
-                // The oldest run in the last hour drops out of the window first.
                 DateTime frees = Oldest(BucketFor(clientAddress, tier), now.AddHours(-1)).AddHours(1);
                 return new QuotaStatus(tier, false, used, limit,
                     $"Own Mistral key: all {limit} runs for this hour are used. The next one is available {ResetText(frees - now)}.", frees);
@@ -237,7 +222,6 @@ public partial class RunQuotaService
         return Convert.ToHexString(hmac.ComputeHash(Encoding.UTF8.GetBytes(text)))[..24];
     }
 
-    /// <summary>"in 5 h 12 min", "in 12 min" or "in less than a minute", rounded up so it is never too early.</summary>
     public static string ResetText(TimeSpan wait)
     {
         int minutes = (int)Math.Ceiling(Math.Max(0, wait.TotalMinutes));
