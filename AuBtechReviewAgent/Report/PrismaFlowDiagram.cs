@@ -6,13 +6,26 @@ using System.Text;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>The numbers behind the PRISMA 2020 flow diagram, taken from the run ledger.</summary>
+// The PRISMA 2020 flow diagram (identification, screening, retrieval, eligibility, included): the numbers behind it,
+// taken from the run ledger, and the TikZ for main.tex. Every identified record must end up in exactly one box; a false
+// balance check means the counters disagree. Records found by other methods are counted as citation chaining, split
+// into those found by building out from the most-cited included studies (the seeds) and the rest; those lines are
+// shared with the multivocal flow diagram. Screening exclusions (not the peer-review filter) are given by reason when
+// the run recorded reasons, and studies included at screening and then excluded because they were retracted are counted
+// among the screening exclusions.
+//
+// The tool judges eligibility once, on title and abstract (PRISMA 2020 item 16a), so a study whose full text could not
+// be read is kept and read from its abstract, and none is excluded on its full text; the retrieval and eligibility
+// boxes say so rather than show an assessment that did not happen. The reasons a full text could not be read come from
+// the run's FullTextSources ("none (download failed: 403)"), grouped and counted, the most frequent first, and are
+// printed under "Reports not retrieved" only when they add up to the count. Source names and exclusion reasons come
+// from the run and are escaped as all text is (#538).
 public class PrismaFlowCounts
 {
     public List<(string Source, int Count)> IdentifiedBySource { get; set; } = new();
     public int Identified { get; set; }
-    public int IdentifiedViaCitations { get; set; }  // PRISMA "other methods": citation chaining
-    public int IdentifiedViaSeedChaining { get; set; }  // ...of which by building out from the most-cited included studies
+    public int IdentifiedViaCitations { get; set; }
+    public int IdentifiedViaSeedChaining { get; set; }
     public int DuplicatesRemoved { get; set; }
     public int OutsideDateRange { get; set; }
     public int CappedBeyondMax { get; set; }
@@ -20,9 +33,7 @@ public class PrismaFlowCounts
     public int ScreeningErrors { get; set; }
     public int ExcludedPeerReview { get; set; }
     public int ExcludedAtScreening { get; set; }
-    /// <summary>Of <see cref="ExcludedAtScreening"/>: studies included at screening, then excluded because they were retracted.</summary>
     public int ExcludedRetracted { get; set; }
-    /// <summary>The screening exclusions (not the peer-review filter) by reason, when the run recorded reasons.</summary>
     public List<(string Reason, int Count)> ExcludedByReason { get; set; } = new();
     public int HumanOverrides { get; set; }
     public bool HumanReviewed { get; set; }
@@ -30,13 +41,8 @@ public class PrismaFlowCounts
     public int FullTextRetrieved { get; set; }
     public int AbstractOnly => Math.Max(0, Included - FullTextRetrieved);
 
-    /// <summary>
-    /// Why the full texts of included studies could not be read, from the run's FullTextSources ("none (reason)"), grouped
-    /// and counted. Those studies are kept and read from the abstract only.
-    /// </summary>
     public List<(string Reason, int Count)> NotRetrievedByReason { get; set; } = new();
 
-    /// <summary>The reasons in FullTextSources values such as "none (download failed: 403)", grouped and counted, the most frequent first.</summary>
     public static List<(string Reason, int Count)> NotRetrievedReasons(IEnumerable<string> sources) =>
         sources.Where(v => v.StartsWith("none", StringComparison.Ordinal))
             .Select(v =>
@@ -50,11 +56,9 @@ public class PrismaFlowCounts
             .GroupBy(r => r).OrderByDescending(g => g.Count()).ThenBy(g => g.Key, StringComparer.Ordinal)
             .Select(g => (g.Key, g.Count())).ToList();
 
-    /// <summary>The lines under "Reports not retrieved": each reason with its count, only when they add up to the count.</summary>
     public List<string> NotRetrievedLines() =>
         NotRetrievedByReason.Sum(r => r.Count) == AbstractOnly ? NotRetrievedByReason.Select(r => $"{r.Reason} (n = {r.Count})").ToList() : new();
 
-    /// <summary>Every identified record must end up in exactly one box. False means the counters disagree.</summary>
     public bool IsConsistent =>
         Identified == DuplicatesRemoved + OutsideDateRange + CappedBeyondMax + Screened + ScreeningErrors
         && Screened == ExcludedPeerReview + ExcludedAtScreening + Included;
@@ -93,7 +97,6 @@ public class PrismaFlowCounts
     }
 }
 
-/// <summary>Renders the PRISMA 2020 flow diagram (identification, screening, retrieval, eligibility, included) as TikZ for main.tex.</summary>
 public static class PrismaFlowDiagram
 {
     public static string ToTikz(PrismaFlowCounts c)
@@ -128,9 +131,6 @@ public static class PrismaFlowDiagram
         sb.AppendLine($"\\node[sidebox, right=of id] (removed) {{Records removed before screening:\\\\ {string.Join("\\\\ ", removed)}}};");
         sb.AppendLine(Box("screened", ", below=of id", $"Records screened (n = {c.Screened})"));
         sb.AppendLine($"\\node[sidebox, right=of screened] (excluded) {{Records excluded:\\\\ {string.Join("\\\\ ", excluded)}}};");
-        // The retrieval and eligibility boxes of PRISMA 2020 (item 16a). The tool judges eligibility once, on title and
-        // abstract, so a study whose full text was not found is kept and read from its abstract, and none is excluded on
-        // its full text; the boxes say so rather than show an assessment that did not happen.
         sb.AppendLine(Box("sought", ", below=of screened", $"Reports sought for retrieval (n = {c.Included})"));
         var notRetrieved = c.NotRetrievedLines().Select(Escape).Append("Kept and read from the abstract only");
         sb.AppendLine($"\\node[sidebox, right=of sought] (notretrieved) {{Reports not retrieved (n = {c.AbstractOnly}):\\\\ {string.Join("\\\\ ", notRetrieved)}}};");
@@ -149,10 +149,6 @@ public static class PrismaFlowDiagram
         return sb.ToString();
     }
 
-    /// <summary>
-    /// The "other methods" lines of the identification box: citation chaining, split into the most-cited seeds and the
-    /// other included studies when the seed step found records. Shared with the multivocal flow diagram.
-    /// </summary>
     public static string OtherMethods(int viaCitations, int viaSeeds)
     {
         if (viaCitations <= 0) return "";
@@ -162,7 +158,5 @@ public static class PrismaFlowDiagram
         return other > 0 ? lines + $"\\\\ Other methods: citation chaining from the other included studies (n = {other})" : lines;
     }
 
-    // Source names and exclusion reasons come from the run; they are escaped as all text is (issue #538). The old
-    // hand-written escape left a backslash, a brace, "^" and "~" as LaTeX.
     private static string Escape(string s) => PaperLatex.Escape(s);
 }
