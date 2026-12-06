@@ -10,13 +10,24 @@ using Microsoft.SemanticKernel.ChatCompletion;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// The synthesis of a multivocal run (MLR block F, G13): for each research question, the extracted findings are
-/// grouped into themes by the model; every finding goes into a theme or is listed as unassigned with a reason, and
-/// the tensions between sources are named. What each theme rests on (how many sources, of which outlet tiers and
-/// quality, grey or formal) is counted in code, never by the model, so each theme says whether it rests on grey
-/// literature, formal literature or both (block I-5). The run goes from "Extracted" to "Synthesised".
-/// </summary>
+// The synthesis of a multivocal run (MLR block F, G13): for each research question, the extracted findings are grouped
+// into themes by the model; every finding goes into a theme or is listed as unassigned with a reason, and the tensions
+// between sources are named. What each theme rests on (how many sources, of which outlet tiers and quality, grey or
+// formal) is counted from its findings' sources in code, never by the model, so each theme says whether it rests on
+// grey literature, formal literature or both (block I-5). The run goes from "Extracted" to "Synthesised" and needs the
+// run's edit key.
+//
+// Every extracted value with its quote becomes a finding, numbered by source ("F3.2") and labelled in code with its
+// source's kind, outlet tier (1, 2 or 3, from the score of checklist item 8.1) and quality points. A formal source has
+// no outlet tier or Table 7 points (it is appraised with MMAT), and its quote was checked against its full text or
+// abstract (decision 8). Every quote is checked again against the kept page text before it is used; one that is no
+// longer there is left out, and the note says how many. A value that only says the source does not state it ("Not
+// addressed") is not a finding, and the map's "Other" is not themed. A quote can be on the page without saying what its
+// value claims (seen in a live run: a forecast of cancelled projects coded as evidence on retrieval), so every value is
+// checked against its quote, one call per source, and a value judged not supported is left out and listed with the
+// reason. A question answered by another question's attribute (alsoFor), or about frequency or existence, is answered
+// by counting, in code, and gets no themes (#462): a real run formed six themes for one, which the paper never showed
+// but still counted.
 public sealed partial class MultivocalSynthesiser
 {
     public const string SynthesisFile = "multivocal-synthesis.json";
@@ -37,7 +48,6 @@ public sealed partial class MultivocalSynthesiser
     private readonly Func<IChatCompletionService> _chat;
     private readonly string _model;
 
-    /// <summary>A synthesiser that asks <paramref name="chat"/>'s model to group the findings of each question.</summary>
     private readonly ReviewCache _cache;
 
     public MultivocalSynthesiser(RunStore runs, MultivocalPlanner planner, MultivocalSearcher searcher, MultivocalQualityAssessor quality,
@@ -65,7 +75,6 @@ public sealed partial class MultivocalSynthesiser
 
     public static bool IsRunning(Guid runId) => Running.ContainsKey(runId);
 
-    /// <summary>Synthesises an extracted run. Needs the run's edit key.</summary>
     public async Task<MultivocalSynthesisFile> SynthesiseAsync(Guid runId, string? editKey, IProgress<string>? progress = null)
     {
         if (!_runs.CanEdit(runId, editKey)) throw new InvalidOperationException("Only the browser that planned this run can synthesise it.");
@@ -88,23 +97,17 @@ public sealed partial class MultivocalSynthesiser
                 PromptVersion = PromptVersion,
                 Model = _model,
             };
-            // Every quote is checked again against the kept page text before it is used; one that is no longer there
-            // (the kept text was changed or removed) is left out, and the note says how many.
             var extracted = Findings(extraction, fixedMap, records, points);
             var checkQuote = _pages.QuoteChecker(runId);
             var checkedFindings = extracted.Where(f => checkQuote(f.Address, f.Quote) == "found").ToList();
             if (checkedFindings.Count < extracted.Count)
                 file.Notes.Add($"{extracted.Count - checkedFindings.Count} extracted value(s) were left out because their quote is no longer in the kept page text.");
-            // A value that only says the source does not state it ("Not addressed") is not a finding.
             file.Findings = checkedFindings.Where(f => !IsNotStated(f.Value)).ToList();
             if (file.Findings.Count < checkedFindings.Count)
                 file.Notes.Add($"{checkedFindings.Count - file.Findings.Count} extracted value(s) only say the source does not address the question, so they are not findings.");
             var open = fixedMap.Attributes.Where(a => a.Open).Select(a => a.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
 
             var chat = _chat();
-            // A quote can be on the page without saying what its value claims (seen in a live run: a forecast of
-            // cancelled projects coded as evidence on retrieval). Every value is checked against its quote, one call
-            // per source; a value judged not supported is left out of the findings and listed with the reason.
             progress?.Report($"Checking that each of {file.Findings.Count} quotes supports its value");
             var (supported, unsupported, uncheckedCount) = await CheckSupportAsync(chat, file.Findings, open, _cache, _model);
             file.Findings = supported;
@@ -118,7 +121,6 @@ public sealed partial class MultivocalSynthesiser
                 var findings = file.Findings.Where(f => f.Question == question).ToList();
                 if (findings.Count == 0)
                 {
-                    // A question answered by another question's attribute (alsoFor) is answered by counting its values.
                     bool countedElsewhere = fixedMap.Attributes.Any(a => a.AlsoFor.Contains(question) && file.Findings.Any(f => f.Attribute == a.Name));
                     if (!countedElsewhere) file.Unanswered.Add(question);
                     continue;
@@ -127,8 +129,6 @@ public sealed partial class MultivocalSynthesiser
                 file.NotCoded.AddRange(groups.Where(IsOther).Select(g => new NotCodedValue { Question = question, Attribute = g.Attribute, Findings = g.Findings, Sources = g.Sources }));
                 groups = groups.Where(g => !IsOther(g)).ToList();
                 if (groups.Count == 0) continue;
-                // A question about frequency or existence is answered by counting, in code, so it gets no themes (#462):
-                // a real run formed six themes for one, which the paper never showed but still counted.
                 if (MultivocalPaperParts.AnsweredInCode(q.Type)) continue;
                 progress?.Report($"{question}: {findings.Count} findings in {groups.Count} values; naming the themes");
                 await SynthesiseQuestionAsync(chat, planned.Plan.Topic, question, q.Text, groups, findings, open, file, progress);
@@ -145,10 +145,6 @@ public sealed partial class MultivocalSynthesiser
         }
     }
 
-    /// <summary>
-    /// Every extracted value with its quote becomes a finding, numbered by source ("F3.2"), labelled in code with
-    /// its source's kind, outlet tier and quality points.
-    /// </summary>
     public static List<SynthesisFinding> Findings(MultivocalExtractionFile extraction, MapVersion map,
         IReadOnlyDictionary<string, GreyRecord> records, IReadOnlyDictionary<string, double> points)
     {
@@ -174,8 +170,6 @@ public sealed partial class MultivocalSynthesiser
                         Address = source.Address,
                         Title = source.Title,
                         Kind = kind,
-                        // A formal source has no outlet tier or Table 7 points (it is appraised with MMAT), and its quote
-                        // was checked against its full text or abstract (decision 8).
                         Literature = formal ? "formal" : "grey",
                         Tier = formal ? 0 : TierOf(kind),
                         QualityPoints = formal ? 0 : points.GetValueOrDefault(source.Address),
@@ -186,20 +180,16 @@ public sealed partial class MultivocalSynthesiser
         return findings;
     }
 
-    /// <summary>Whether a value only says the source does not state it, such as "Not addressed".</summary>
     public static bool IsNotStated(string value)
     {
         string v = value.Trim().TrimEnd('.');
         return MultivocalMapper.NotStatedValues.Contains(v) || v.Equals("not addressed", StringComparison.OrdinalIgnoreCase) || v.Equals("not discussed", StringComparison.OrdinalIgnoreCase);
     }
 
-    /// <summary>Whether a value group is the map's "Other", which the model does not theme.</summary>
     public static bool IsOther(ValueGroup group) => group.Value.Equals("Other", StringComparison.OrdinalIgnoreCase);
 
-    /// <summary>The outlet tier (1, 2 or 3) of a kind of source, from the score of checklist item 8.1.</summary>
     public static int TierOf(string kind) => GreyQualityChecklist.OutletTier(kind).Score switch { 1 => 1, 0.5 => 2, _ => 3 };
 
-    /// <summary>What a theme rests on, counted from its findings' sources; the model's counts are never used.</summary>
     public static SynthesisTheme Count(SynthesisTheme theme, IReadOnlyList<SynthesisFinding> findings)
     {
         var sources = findings.Where(f => theme.Findings.Contains(f.Id)).GroupBy(f => f.Address).Select(g => g.First()).ToList();
@@ -209,7 +199,6 @@ public sealed partial class MultivocalSynthesiser
         theme.FirstTier = sources.Count(s => s.Literature == "grey" && s.Tier == 1);
         theme.SecondTier = sources.Count(s => s.Literature == "grey" && s.Tier == 2);
         theme.ThirdTier = sources.Count(s => s.Literature == "grey" && s.Tier == 3);
-        // Table 7 points are for grey sources only; a formal source is appraised with MMAT and has none.
         var grey = sources.Where(s => s.Literature == "grey").ToList();
         theme.MeanQuality = grey.Count == 0 ? 0 : Math.Round(grey.Average(s => s.QualityPoints), 1);
         theme.EvidenceLabel = theme.FormalSources > 0 && theme.GreySources > 0 ? "grey and formal literature"
