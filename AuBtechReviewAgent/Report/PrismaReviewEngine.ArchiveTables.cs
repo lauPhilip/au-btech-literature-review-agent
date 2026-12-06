@@ -5,76 +5,72 @@ using System.Text;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>The tables of the systematic review's main.tex: the evidence map, the artifact and the appendix.</summary>
+// The tables of the systematic review's main.tex: the evidence map (which studies contribute to which theme), the
+// artifact as a TikZ figure, table or list outside the two columns (shrunk only when too wide or tall for the page,
+// never blown up, #684), and the appendix after the references (#139). Section 3 keeps its text, flow diagram and
+// charts and points to the appendix. NamesFor decides which appendix tables a run has, in order: A.1 the included
+// studies, then the extraction (A.2, with a mark where the supporting quote was found) and appraisal (A.3, MMAT)
+// tables, the seed studies, the search strategy per source (PRISMA 2020 item 7, from the search log) and the records
+// per source (PRISMA-S items 15 and 16). The report page calls it too, so a pointer names the same table on the page
+// and in the paper, and the names go to the PRISMA 2020 checklist.
+//
+// Columns are ragged right (Y), since justified text in a narrow column left gaps; titles are in sentence case as in
+// the reference list (#567), with a short title whose key is in the note (#145); a database is named by its display
+// name (#133); Table A.1 notes the venue's SJR quartile, or "not in SJR". A row ends with no space before it, so chktex
+// does not read a full stop inside a sentence, and the reference numbers in a cell are one braced \cite, which Build
+// resolves. The appendix is set in \small and each note returns to \small, so the tables match; the note explains the
+// dagger only when a value carries one (#168). A run made before protocols were written says so in its declarations.
 public partial class PrismaReviewEngine
 {
-    /// <summary>What the declarations say for a run made before protocols were written, on the report page and in main.tex.</summary>
     public const string NoProtocolText = "No protocol was recorded for this run (it was made before protocols were written).";
 
-    /// <summary>The key to Table A.3, printed in the note under the table.</summary>
     public const string AppraisalTableKey =
         "Columns 1 to 5 are the five MMAT 2018 criteria for the study's category, answered Yes, No or ? (can't tell). Met is the number answered Yes; it is not an overall score.";
 
-    /// <summary>
-    /// The tables of the included studies, in the appendix after the references as Tables A.1 to A.3 (issue #139).
-    /// Section 3 keeps its text, flow diagram and charts and points to them (AppendixPointer). The seed studies and the
-    /// search strategy per source follow; <paramref name="names"/> gives their names to the PRISMA 2020 checklist.
-    /// </summary>
     private string AppendixLatex(List<IncludedPaperMetricRow> records, ReviewState? state, out AppendixTableNames names)
     {
         var ab = new StringBuilder();
         ab.AppendLine(@"\small");
-        // Ragged-right columns (Y): justified text in a narrow column left gaps between words.
         ab.AppendLine(@"\begin{tabularx}{\textwidth}{>{\hsize=0.3\hsize}Y >{\hsize=0.7\hsize}Y >{\hsize=1.5\hsize}Y >{\hsize=1.2\hsize}Y >{\hsize=0.6\hsize}Y >{\hsize=1.7\hsize}Y}");
         ab.Append(PaperLatex.TableHead("Included studies", "tab:A.1", @"\textbf{Ref.} & \textbf{Paper Name} & \textbf{Executive Summary} & \textbf{Inclusion Rationale} & \textbf{Source} & \textbf{Citation (APA 7th)}"));
         foreach (var row in records)
         {
-            // In sentence case, as in the reference list (issue #567).
             string title = EscapeLatexText(ApaCitationBuilder.TitleAsGiven(row.Title))
                 + (string.IsNullOrEmpty(row.IntegrityNote) ? "" : $"\\newline\\textit{{{EscapeLatexText(row.IntegrityNote)}}}");
             string summary = EscapeLatexText(row.Summary);
             string rationale = EscapeLatexText(row.InclusionRationale);
-            // The database by its display name, as on the paper page (issue #133).
             string source = EscapeLatexText(CategoryLabel(row.Category) + "; " + VenueRank(row));
             string citation = EscapeLatexText(row.ApaCitation);
-            // No space before the row's end: chktex reads "Agents}. \\" as a full stop inside a sentence.
             ab.AppendLine($"{Cite(new[] { row.ReferenceNumber })} & {title} & {summary} & {rationale} & {source} & {citation}\\\\ \\addlinespace");
         }
         ab.AppendLine(@"\bottomrule");
         ab.AppendLine(@"\end{tabularx}");
         ab.AppendLine(@"\vspace{4pt}\noindent Table~\ref{tab:A.1} lists each included study with a short summary, the reason it was included, the database it came from with its venue's rank, and its reference.\par");
         ab.AppendLine(@"\noindent{\small " + EscapeLatexText(VenueRankNote) + @"\par}");
-        // The numbers come from NamesFor, so the report page names the same tables as main.tex does.
         names = NamesFor(state);
         if (state?.Extractions is { Count: > 0 } extractions)
         {
             ab.AppendLine(@"\vspace{10pt}");
             ab.Append(ExtractionTables(extractions));
         }
-        else ab.AppendLine(@"\vspace{10pt}"); // the extraction tables end with this space already
+        else ab.AppendLine(@"\vspace{10pt}");
         if (names.Seed != null)
             ab.Append(SeedStudiesTable.Latex(state!.SeedChaining, LabelOf(names.Seed), EscapeLatexText));
-        // The full search strategy per source (PRISMA 2020 item 7), written from the search log.
         if (names.Search != null) ab.Append(SearchStrategy(state!, LabelOf(names.Search)));
-        // The records per source (PRISMA-S items 15 and 16), counted from the search log and the records removed before screening.
         if (names.Counts != null) ab.Append(SourceCounts.Latex(SourceCounts.From(state!), LabelOf(names.Counts), EscapeLatexText));
         return ab.ToString();
     }
 
-    /// <summary>The note under Table A.2 when it lists a secondary study.</summary>
     public const string SecondaryNote =
         "A secondary study is a review of other studies (a systematic, scoping or literature review, a meta-analysis or a literature survey). It summarises the work of others and adds no new evidence, so an answer that rests on it is marked.";
 
-    /// <summary>The note under Table A.1 on the venue ranks.</summary>
     public const string VenueRankNote =
         "The rank is the venue's SCImago Journal Rank (SJR) quartile, matched on the exact title. A venue marked not in SJR was not found in the SJR data: it may be a conference, a preprint server or an unlisted journal, and its standing was not checked. The Directory of Open Access Journals (DOAJ) was not checked.";
 
-    /// <summary>The venue's SJR quartile as Table A.1 prints it ("SJR Q1"), or "not in SJR" (a preprint says so).</summary>
     public static string VenueRank(IncludedPaperMetricRow row) =>
         System.Text.RegularExpressions.Regex.IsMatch(row.Quartile ?? "", "^Q[1-4]$") ? $"SJR {row.Quartile}"
             : row.VenueType == "Preprints" ? "preprint, not in SJR" : "not in SJR";
 
-    /// <summary>The artifact as a TikZ figure, a table or a list, outside the two-column layout.</summary>
     private string ArtifactLatex(ReviewArtifact artifact)
     {
         var sb = new StringBuilder();
@@ -84,7 +80,6 @@ public partial class PrismaReviewEngine
         {
             sb.AppendLine(@"\begin{figure}[H]");
             sb.AppendLine(@"\centering");
-            // Shrunk only when it is too wide or too tall for the page, never blown up (issue #684).
             sb.AppendLine(@"\adjustbox{max width=\linewidth, max totalheight=0.8\textheight}{%");
             sb.Append(ArtifactBuilder.ToTikz(artifact, EscapeLatexText));
             sb.AppendLine(@"}");
@@ -116,11 +111,8 @@ public partial class PrismaReviewEngine
         return sb.ToString();
     }
 
-    // The reference numbers as one citation, which Build resolves to the references' keys.
-    // Braced, since it starts a table cell: chktex asks for a tie before a bare \cite.
     private static string Cite(IEnumerable<int> numbers) => @"{\cite{" + string.Join(",", numbers.Select(n => "ref" + n)) + "}}";
 
-    /// <summary>Evidence map: which studies contribute to which theme of the thematic synthesis.</summary>
     private string EvidenceMapTable(ThematicCodebook book)
     {
         var sb = new StringBuilder();
@@ -138,14 +130,11 @@ public partial class PrismaReviewEngine
             notes.Add("Not placed in a theme: " + string.Join("; ", book.Uncoded.Select(u => $"[{u.Reference}] {u.Reason.TrimEnd('.')}")) + ".");
         if (notes.Count > 0)
             sb.AppendLine(@"\vspace{2pt}\noindent{\scriptsize " + EscapeLatexText(string.Join(" ", notes)) + @"\par}");
-        // The text after the map was set in \normalsize since the note switched back to it; it still is.
         if (notes.Count > 0) sb.AppendLine(@"\normalsize");
         sb.AppendLine(@"\vspace{10pt}");
         return sb.ToString();
     }
 
-    /// <summary>Table A.2 (extracted data, with a mark where the supporting quote was found) and Table A.3 (MMAT), in the appendix.</summary>
-    /// <remarks>The appendix is set in \small; each note returns to \small, not \normalsize, so A.3 matches A.1 and A.2.</remarks>
     private string ExtractionTables(IReadOnlyList<StudyExtraction> extractions)
     {
         static bool Unverified(EvidencedValue v) => !v.QuoteVerified && !v.Value.Equals("not reported", StringComparison.OrdinalIgnoreCase);
@@ -167,7 +156,6 @@ public partial class PrismaReviewEngine
         }
         sb.AppendLine(@"\bottomrule");
         sb.AppendLine(@"\end{tabularx}");
-        // The note explains the dagger only when a value in the table carries one (issue #168).
         if (extractions.Any(HasUnverifiedValue))
             sb.AppendLine(@"\vspace{2pt}\noindent{\scriptsize $^{\dagger}$ The supporting quote given by the model was not found in the paper's text; treat the value with caution.\par}");
         if (extractions.Any(e => SecondaryStudy.KindOf(e) != null))
@@ -179,7 +167,6 @@ public partial class PrismaReviewEngine
         if (appraised.Count > 0)
         {
             sb.AppendLine(@"\begin{tabularx}{\textwidth}{>{\hsize=0.4\hsize}Y >{\hsize=1.6\hsize}Y c c c c c c}");
-            // A short title; the key is in the note under the table (issue #145).
             sb.AppendLine(PaperLatex.TableHead("Quality Appraisal (MMAT 2018)", "tab:A.3", @"\textbf{Ref.} & \textbf{Category} & \textbf{1} & \textbf{2} & \textbf{3} & \textbf{4} & \textbf{5} & \textbf{Met}").TrimEnd());
             foreach (var e in appraised)
             {
@@ -205,11 +192,6 @@ public partial class PrismaReviewEngine
         SearchStrategyTable.Latex(state.SearchLogs, label, EscapeLatexText, state.MaxResultsPerSource,
             Math.Max(1, state.SearchPerspectives.Count), state.YearFrom, state.YearTo, state.PeerReviewOnlyToggle, state.ArxivCategories);
 
-    /// <summary>
-    /// Which appendix tables a run's main.tex has, in order: A.1 the included studies, then the extraction and appraisal tables,
-    /// the seed studies, the search strategy and the records per source. The report page calls this too, so a pointer to a
-    /// table names the same one on the page and in the paper.
-    /// </summary>
     internal static AppendixTableNames NamesFor(ReviewState? state)
     {
         int next = 2;
@@ -226,6 +208,5 @@ public partial class PrismaReviewEngine
         return new AppendixTableNames(extraction, appraisal, search, $"A.{next}", counts, seed);
     }
 
-    /// <summary>The names of the appendix tables a paper has ("Table A.2"), null for one it has not, and the next free number.</summary>
     internal sealed record AppendixTableNames(string? Extraction, string? Appraisal, string? Search, string Next, string? Counts = null, string? Seed = null);
 }

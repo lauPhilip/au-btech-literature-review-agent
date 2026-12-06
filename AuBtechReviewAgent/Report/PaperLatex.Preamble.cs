@@ -3,17 +3,19 @@ using System.Text;
 namespace AuBtechReviewAgent;
 
 // The top of main.tex (issue #537): a header comment that says what the file is and how it was made, then the preamble,
-// grouped and commented, so a researcher who opens it in Overleaf can find what to change.
+// grouped and commented, so a researcher who opens it in Overleaf can find what to change. The AI-generated mark comes
+// first, so a reader of the source sees it at once, and hyperref writes the PDF's document info that marks it as
+// AI-generated (EU AI Act Art. 50(2), AiMarking). The fonts use T1, the encoding the TeX Gyre fonts are made for: in
+// the default OT1 encoding "<", ">" and "|" print as other characters in running text (#482). AuFontsUrl is where
+// Aarhus University documents its fonts for LaTeX; the fonts themselves are only shared from there.
 public static partial class PaperLatex
 {
-    /// <summary>Where Aarhus University documents its fonts for LaTeX; the fonts themselves are only shared from there.</summary>
     public const string AuFontsUrl = "https://math.medarbejdere.au.dk/latex/au-fonts-for-latex";
 
     private static void Header(StringBuilder sb, ReviewPaper paper)
     {
         var a = paper.Article;
         static string Comment(string text) => Metadata(text);
-        // The AI-generated mark comes first, so a reader of the source sees it at once (AiMarking).
         sb.Append(AiMarking.LatexComment(paper.Models));
         sb.AppendLine("% " + new string('-', 76));
         sb.AppendLine("% main.tex: " + (a == null ? "a literature review" : $"{Comment(a.Kind)} ({Comment(a.Guideline)})") + " written by TraceableAI.");
@@ -46,8 +48,6 @@ public static partial class PaperLatex
         sb.AppendLine(@"\documentclass[10pt,a4paper]{article}");
         sb.AppendLine();
         sb.AppendLine("%% Encoding and fonts");
-        // T1, the encoding the TeX Gyre fonts are made for: in the default OT1 encoding "<", ">" and "|" print as "¡",
-        // "¿" and "—" in running text (#482).
         sb.AppendLine(@"\usepackage[T1]{fontenc}");
         sb.AppendLine(@"\usepackage[utf8]{inputenc}");
         sb.AppendLine(@"\usepackage{tgtermes}");
@@ -92,7 +92,6 @@ public static partial class PaperLatex
         sb.AppendLine("%% Citations, links and the PDF's metadata (hyperref comes last)");
         sb.AppendLine(@"\usepackage{cite} % sorts and ranges the numbers: [1--4]");
         sb.AppendLine(@"\usepackage{xurl} % a web address may break anywhere");
-        // hyperref with the PDF's document info that marks it as AI-generated (EU AI Act Art. 50(2), AiMarking).
         sb.Append(AiMarking.LatexMetadata(Metadata(paper.Title), paper.Models));
         sb.AppendLine(@"\urlstyle{same} % links in the text face, as APA sets them");
         sb.AppendLine();

@@ -14,13 +14,27 @@ using Microsoft.SemanticKernel.Connectors.MistralAI;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>The systematic report, step by step: the outline, the first PRISMA draft, then the steps that write and check the report.</summary>
+// The systematic report, step by step: the outline, the first PRISMA draft, then the steps that write and check the
+// report, in the order GeneratePrismaChecklistReportWithRAGAsync calls them; they share the run, its model and
+// reference list, and what each step has written so far. The outline is STORM-style: before any prose, the model maps
+// which specific, grounded claims the sources support and which reference numbers back each, saved as
+// grounded-outline.txt and fed to the draft and the synthesis. The first draft is one JSON object (JSON mode) with
+// every free-text item; its title, abstract, rationale and objectives are used only when the front matter step fails,
+// and its synthesis and discussion only when the cited pass returns nothing. Both are written the first time a step
+// needs them, so a run whose thematic synthesis and front matter succeed never writes them (about 6 % of a run's tokens
+// once went to them for nothing).
+//
+// The thematic synthesis reads neither, so it starts at once; it is awaited where its result is used and on every way
+// out, and it must not outlive a step that failed. Only free prose is copy-edited, and text is turned into plain prose
+// (ProseCleaner) with every change kept for citation-audit.json. The title is left alone (the refiner once made it a
+// five-sentence paragraph), the methods items are generated from run data (rewriting them once shortened a search
+// string), and the results and discussion (items 20a and 23a) skip the generic refiner, which drops [n] markers: the
+// thematic synthesis writes them, or a single citation-mandatory pass when it is off or fails, and both are peer
+// reviewed. Checked theme subsections are kept when the discussion was not written, and the paper says so (#723).
+// Diagram labels such as "Recovery (+20%) [4]" are quoted so Mermaid can read them, and the draft's first complete JSON
+// object is taken with hidden control characters cleaned and line breaks inside quotes kept (LlmJson.ExtractObject).
 public partial class PrismaReviewEngine
 {
-    /// <summary>
-    /// What the steps of one systematic report share: the run, its model and reference list, and what each step has
-    /// written so far. The steps run in the order GeneratePrismaChecklistReportWithRAGAsync calls them.
-    /// </summary>
     private sealed class ReportRun
     {
         public Guid SessionId { get; init; }
@@ -35,14 +49,8 @@ public partial class PrismaReviewEngine
         public string IncludedFacts { get; init; } = "";
         public string ScreeningFacts { get; init; } = "";
 
-        /// <summary>
-        /// The grounded outline and the first PRISMA draft, written the first time a step needs them: the fallback
-        /// writer, or the front matter when its own step failed. A run whose thematic synthesis and front matter succeed
-        /// never writes them (about 6 % of a run's tokens went to them for nothing).
-        /// </summary>
         public Lazy<Task<FallbackDraft>> Fallback { get; init; } = null!;
 
-        /// <summary>The first draft when it was written and succeeded, otherwise null.</summary>
         public ReportDraft? DraftIfWritten => Fallback.IsValueCreated && Fallback.Value.IsCompletedSuccessfully ? Fallback.Value.Result.Draft : null;
         public SystematicMethods Methods { get; init; } = null!;
         public ThematicResult? Thematic { get; init; }
@@ -53,7 +61,6 @@ public partial class PrismaReviewEngine
         public string DiscussionText { get; set; } = "";
         public ReviewArtifact? Artifact { get; set; }
         public ClosingSections? Closing { get; set; }
-        /// <summary>The answers the paper prints, one per research question (issue #561), and whether they were assembled in code.</summary>
         public IReadOnlyList<string>? Answers { get; set; }
         public bool AnswersFromEvidence { get; set; }
         public string Title { get; set; } = "";
@@ -63,7 +70,6 @@ public partial class PrismaReviewEngine
         public List<StyleDeltaLog> Deltas { get; } = new();
         public List<FormattingChange> FormattingChanges { get; } = new();
 
-        /// <summary>The text as plain prose (ProseCleaner), with every change kept for citation-audit.json.</summary>
         public string Plain(string text, string field)
         {
             var (clean, changes) = ProseCleaner.Clean(text, field);
@@ -72,10 +78,8 @@ public partial class PrismaReviewEngine
         }
     }
 
-    /// <summary>The grounded outline and the first PRISMA draft written from it.</summary>
     private sealed record FallbackDraft(string Outline, ReportDraft Draft);
 
-    /// <summary>The fields of the first PRISMA draft, and the diagram blocks taken out of it.</summary>
     private sealed record ReportDraft(string MermaidBlock, string TikzBlock, string Title, string Abstract, string Rationale,
         string Objectives, string Discussion, string SynthesisText);
 
@@ -87,8 +91,6 @@ public partial class PrismaReviewEngine
             : "(none - single literal query only)";
 
         ReportProgress(sessionId, finalState, RunProgress.Synthesis, 0, "Outline and report draft");
-        // The thematic synthesis reads neither the outline nor the first draft (the draft is only its fallback), so it
-        // starts now; it is awaited where its result is used, and on every way out.
         var papersForCheck = referencedPapers ?? Array.Empty<ReferencedPaper>();
         Task<ThematicResult>? thematicTask = Synthesis.ThematicSynthesis && papersForCheck.Count > 0
             ? ThematicOrFallbackAsync(sessionId, chat, query, explicitObjective, finalState, papersForCheck, referenceCount)
@@ -108,20 +110,12 @@ public partial class PrismaReviewEngine
         {
             var methods = MethodsFromLedger(finalState, query, inc, exc, effectivePerspectives);
 
-            // Only free prose is copy-edited. The title is left alone (the refiner once turned it into a
-            // five-sentence paragraph), and the methods items are generated from run data so there is nothing
-            // to copy-edit - rewriting them is how a search string got silently shortened in the report.
-            // The Results & Synthesis (20a) and Discussion (23a) sections are NOT run through the generic
-            // stylistic refiner - that rewrite step tends to drop the inline [n] citation markers. They are
-            // written by the thematic synthesis (one cited subsection per theme, then the discussion), or, when
-            // that is switched off or fails, by a single citation-mandatory pass; both are then peer reviewed.
             ThematicResult? thematic = null;
             if (thematicTask != null)
             {
                 thematic = await thematicTask;
                 finalState.ThematicSynthesis = thematic.Codebook;
             }
-            // Checked theme subsections are kept when the discussion was not written; the paper says so (issue #723).
             bool useThematic = thematic != null && thematic.Sections.Count > 0;
             if (useThematic && string.IsNullOrWhiteSpace(thematic!.Discussion))
                 (thematic.Codebook.WritingNotes ??= new()).Add(DiscussionUnwrittenNote);
@@ -144,7 +138,6 @@ public partial class PrismaReviewEngine
         }
         catch (Exception fatalEx)
         {
-            // The thematic synthesis may still be running beside a step that failed; it must not outlive the report.
             if (thematicTask != null) await thematicTask;
             _log.LogError(fatalEx, "Run {RunId}: report generation failed", sessionId);
             var failureReport = new PrismaReport
@@ -157,11 +150,6 @@ public partial class PrismaReviewEngine
         }
     }
 
-    /// <summary>
-    /// STORM-style outline stage: before writing prose, the model maps out which specific, grounded claims the
-    /// sources actually support and which reference numbers back each one. It is saved as grounded-outline.txt and
-    /// fed to the draft and the synthesis, so they are written against a pre-checked claim map instead of free-associating.
-    /// </summary>
     private async Task<string> WriteGroundedOutlineAsync(Guid sessionId, IChatCompletionService chat, string query, string explicitObjective,
         string groundedChunksText, string referenceListMapping)
     {
@@ -236,14 +224,8 @@ public partial class PrismaReviewEngine
         return reportPrompt;
     }
 
-    /// <summary>
-    /// The first PRISMA draft: one JSON object with every free-text item. Its title, abstract, rationale and
-    /// objectives are used only when the front matter step fails, and its synthesis and discussion only when the
-    /// cited pass returns nothing.
-    /// </summary>
     private static async Task<ReportDraft> WriteReportDraftAsync(IChatCompletionService chat, string reportPrompt)
     {
-        // JSON mode, so the answer is one JSON object.
         var structuralSettings = new MistralAIPromptExecutionSettings
         {
             Temperature = 0.2
@@ -260,7 +242,6 @@ public partial class PrismaReviewEngine
         var mermaidMatch = Regex.Match(rawResponse, @"\[MERMAID_START\](.*?)\[MERMAID_END\]", RegexOptions.Singleline);
         if (mermaidMatch.Success)
         {
-            // Labels like "Recovery (+20%) [4]" break Mermaid unless quoted; repair before storing.
             string cleanMermaid = MermaidSanitizer.Sanitize(mermaidMatch.Groups[1].Value);
             if (cleanMermaid.Length > 0) mermaidBlock = "\n\n[MERMAID_START]\n" + cleanMermaid + "\n[MERMAID_END]\n";
         }
@@ -276,10 +257,8 @@ public partial class PrismaReviewEngine
         jsonSearchText = Regex.Replace(jsonSearchText, @"\[MERMAID_START\].*?\[MERMAID_END\]", "", RegexOptions.Singleline);
         jsonSearchText = Regex.Replace(jsonSearchText, @"\[TIKZ_START\].*?\[TIKZ_END\]", "", RegexOptions.Singleline);
 
-        // The first complete object, with line breaks inside quotes kept as \n (see LlmJson.ExtractObject).
         string jsonPart = jsonSearchText.Contains('{') ? LlmJson.ExtractObject(jsonSearchText) : "{}";
 
-        // CLEANING PASS: Clean hidden ASCII control characters and wrap unescaped path backslashes
         jsonPart = Regex.Replace(jsonPart, "[\x00-\x1F]", " "); 
         jsonPart = Regex.Replace(jsonPart, @"\\(?![""\\/bfnrtu])", @"\\");
 

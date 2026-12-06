@@ -5,27 +5,28 @@ using System.Text;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>What a PRISMA 2020 checklist row says of an item: done, done in part, not done, not applicable, or left to the authors.</summary>
+// The PRISMA 2020 checklist (Page et al., 2021) for a systematic review's main.tex, written in code: every item and
+// sub-item, the section, table or figure that reports it by name, and an honest status (done, done in part, not done,
+// not applicable, or left to the authors) with its reason after a colon. An item the tool does not carry out is marked
+// so with the reason, never claimed; an item only the authors can give is left to them.
+//
+// What the paper holds, as the checklist needs it (which optional parts are there, whether it is a pilot run, and the
+// names of its appendix tables), is filled in code from the run's report and ledger (PrismaReviewEngine.Archive.cs).
+// The appendix table escapes all text and links a named table or figure to its label ("Table A.4" to tab:A.4), so the
+// reader can follow the reference.
 public enum ChecklistStatus { Reported, InPart, NotDone, NotApplicable, Authors }
 
-/// <summary>One row of the PRISMA 2020 checklist: the item, its topic, where the paper reports it and an honest status with its reason.</summary>
 public sealed record ChecklistRow(string Item, string Topic, string Where, ChecklistStatus Status, string Reason = "");
 
-/// <summary>
-/// What a systematic review's main.tex holds, as the checklist needs it: which optional parts are there and the names of
-/// its appendix tables. Filled in code from the run's report and ledger (Report/PrismaReviewEngine.Archive.cs).
-/// </summary>
 public sealed record PrismaChecklistFacts
 {
     public string Title { get; init; } = "";
-    /// <summary>True for a pilot run, whose line above the title reads "AI-GENERATED PILOT SYSTEMATIC SEARCH".</summary>
     public bool IsPilot { get; init; }
     public bool HasResearchQuestions { get; init; }
     public bool HasSynthesisMethods { get; init; }
     public bool HasCertainty { get; init; }
     public int IncludedStudies { get; init; }
     public bool HasEvidenceMap { get; init; }
-    /// <summary>The names of the appendix tables, such as "Table A.2", or null when the paper has none.</summary>
     public string? ExtractionTable { get; init; }
     public string? AppraisalTable { get; init; }
     public string? SearchTable { get; init; }
@@ -37,16 +38,10 @@ public sealed record PrismaChecklistFacts
     public bool HasFutureResearch { get; init; }
 }
 
-/// <summary>
-/// The PRISMA 2020 checklist (Page et al., 2021) for a systematic review's main.tex, written in code: every item and
-/// sub-item, the section, table or figure that reports it by name, and an honest status. An item the tool does not
-/// carry out is marked so with the reason, never claimed; an item only the authors can give is left to them.
-/// </summary>
 public static class PrismaChecklist
 {
     private const string NoStatistics = "the findings were synthesised in words, without a meta-analysis";
 
-    // The names of the paper's figures and tables, which the LaTeX table links to their labels.
     private const string EvidenceMap = "Evidence Map of the Thematic Synthesis";
     private const string FlowDiagram = "PRISMA 2020 flow diagram";
     private const string CertaintyTable = "Certainty of the Evidence for Each Answer";
@@ -141,7 +136,6 @@ public static class PrismaChecklist
     private static ChecklistRow Optional(string item, string topic, string where, bool present) =>
         present ? new(item, topic, where, ChecklistStatus.Reported) : new(item, topic, "", ChecklistStatus.NotDone, "the run wrote no such section");
 
-    /// <summary>The status as the table prints it, with its reason after a colon.</summary>
     public static string StatusText(ChecklistRow row)
     {
         string label = row.Status switch
@@ -155,10 +149,6 @@ public static class PrismaChecklist
         return string.IsNullOrEmpty(row.Reason) ? label : $"{label}: {row.Reason}";
     }
 
-    /// <summary>
-    /// The checklist as an appendix table in LaTeX, with the label <paramref name="label"/>, all text escaped. A named table
-    /// or figure is linked to it ("Table A.4" to tab:A.4), so the reader can follow the reference.
-    /// </summary>
     public static string Latex(IReadOnlyList<ChecklistRow> rows, string label, Func<string, string> escape)
     {
         var sb = new StringBuilder();

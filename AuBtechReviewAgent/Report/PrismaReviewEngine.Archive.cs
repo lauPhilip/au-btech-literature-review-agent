@@ -16,15 +16,35 @@ using Microsoft.SemanticKernel.ChatCompletion;
 using Microsoft.SemanticKernel.Connectors.MistralAI;
 
 namespace AuBtechReviewAgent;
-/// <summary>The downloadable archive: main.tex, bibliography, ledgers, manifest and source files.</summary>
+
+// The systematic review's downloadable archive: main.tex, the bibliography (references.bib and references.ris for the
+// included studies, screened.ris for every screened record with its decision), ledgers and the files only this review
+// generates; the core (RunArchive.cs) adds the run folder's files, the source texts and answers, and manifest.json with
+// the SHA-256 of everything. It is called with the invariant culture. main.tex is built in memory and written straight
+// into the zip; it used to go through a temporary file that every download deleted, so two people downloading at once
+// could delete each other's main.tex.
+//
+// The paper fills the shared ReviewPaper with the systematic review's own parts, all drawn in code: its PRISMA method
+// items, data figures and tables, the evidence map and the artifact (a diagram the model wrote is checked and drawn
+// again in code, and one that fails is left out, #538). Table A.1 and the bibliography follow the reference numbers the
+// synthesis cites; older runs have reference number 0 everywhere and keep their order. The reviewer's research
+// questions open the method; the citation check sits with the other methods, not in the discussion (#679); PRISMA 2020
+// items 12 to 14 say plainly what the tool does not do; the certainty of each answer is rated in code (items 15 and
+// 22), and items 23b to 23d follow the general interpretation under their own headings. The declarations follow the
+// order and headings of the report page (#169), then the statement on AI use and the declarations only the authors can
+// make. Before the PRISMA 2020 checklist, which ends the paper, come RAISE, the PRISMA-S checklist, the nine SWiM items
+// mapped to where they are reported, and the review's own appraisal against AMSTAR 2 and ROBIS.
+//
+// The Conclusion answers the research questions in turn as prose (#968); a run made before that, or whose closing could
+// not be written, prints each question and its answer. The prose ends on the certainty sentence written in code from
+// certainty.json (#987), with a certainty phrase after each answer and a sentence when it cites a secondary study; the
+// sensitivity sentences are repeated only when an answer names no certainty of its own, since the results already print
+// them (#811). A run that was interrupted, failed or was cancelled opens main.tex with a notice naming the step it
+// stopped at (#981).
 public partial class PrismaReviewEngine
 {
     private static string EscapeLatexText(string input) => PaperLatex.Escape(input);
 
-    /// <summary>
-    /// references.bib / references.ris (the included studies) or screened.ris (every screened record, tagged with
-    /// its decision) for a run, or null if the run does not exist.
-    /// </summary>
     public string? ExportReferences(Guid sessionId, string format)
     {
         var state = LoadState(sessionId);
@@ -38,26 +58,16 @@ public partial class PrismaReviewEngine
         };
     }
 
-    /// <summary>The files only a systematic review generates for its archive, main.tex first. Called with the invariant culture.</summary>
     private List<(string Path, byte[] Content)> BuildGeneratedFiles(Guid sessionId, PrismaReport report, List<IncludedPaperMetricRow> records, ReviewState? state)
     {
-        // main.tex is built in memory and written straight into the zip. It used to go through a temporary
-        // manuscript_*.tex file in the project folder, and every download first deleted all such files - so
-        // two people downloading at the same moment could delete each other's main.tex.
-
-        // Table A.1 and the bibliography must follow the reference numbers the synthesis cites.
-        // (Older runs have ReferenceNumber = 0 everywhere; OrderBy is stable, so they keep their order.)
         records = records.OrderBy(r => r.ReferenceNumber).ToList();
 
         string rawSynthesis = report.SynthesisResultsItem ?? "";
         string textSynthesisOnly = Regex.Replace(rawSynthesis, @"\[MERMAID_START\].*?\[MERMAID_END\]", "", RegexOptions.Singleline);
         textSynthesisOnly = Regex.Replace(textSynthesisOnly, @"\[TIKZ_START\].*?\[TIKZ_END\]", "", RegexOptions.Singleline).Trim();
 
-        // A diagram the model wrote is checked in code and drawn again in code (issue #538); one that fails is left out.
         var (tikzDiagram, tikzProblem) = TikzDiagram.BlockIn(rawSynthesis) is string tikzCode ? TikzDiagram.Check(tikzCode) : (null, null);
 
-        // The systematic review's own parts of the shared paper (Report/ReviewPaper.cs): its PRISMA method items,
-        // its data figures and tables, and the evidence map and artifact. All of it is drawn in code.
         var methods = new List<PaperSection>
         {
             new("Eligibility Criteria", report.EligibilityItem ?? ""),
@@ -67,14 +77,10 @@ public partial class PrismaReviewEngine
             new("Data Collection and Quality Appraisal", report.BiasAssessmentItem ?? ""),
         };
         if (!string.IsNullOrWhiteSpace(report.SynthesisMethodsItem)) methods.Add(new("Synthesis Methods", report.SynthesisMethodsItem));
-        // The citation check is a method, so it sits with the other methods and not in the discussion (issue #679).
         if (!string.IsNullOrWhiteSpace(report.CitationCheckSummary)) methods.Add(new("Automated Citation Check", report.CitationCheckSummary));
-        // The certainty of each answer is rated in code from the run's files (PRISMA 2020 items 15 and 22).
         var certainty = SystematicCertainty.Assess(report, state?.ThematicSynthesis, state?.Extractions);
         if (certainty != null) methods.Add(new("Certainty of the Evidence", certainty.Method));
-        // PRISMA 2020 items 12 to 14: what the tool does not do, said plainly in code.
         methods.Add(new(MethodsSectionWriter.NotAssessedHeading, MethodsSectionWriter.NotAssessed(certainty != null)));
-        // The reviewer's research questions come first in the method, as published reviews list them.
         var questions = state?.ResearchQuestions ?? new List<string>();
         if (questions.Count > 0)
             methods.Insert(0, new PaperSection("Research Questions", "", string.Join("", questions.Select((q, i) =>
@@ -88,7 +94,6 @@ public partial class PrismaReviewEngine
             resultsLatex.Add(EvidenceMapTable(book));
         if (report.Artifact is { Error: null } artifact)
             resultsLatex.Add(ArtifactLatex(artifact));
-        // The certainty table is numbered by LaTeX after the evidence map and a table artifact.
         if (certainty != null) resultsLatex.Add(CertaintyLatex.Table(certainty));
         if (tikzDiagram != null)
             resultsLatex.Add(string.Join("", new[]
@@ -99,7 +104,6 @@ public partial class PrismaReviewEngine
         else if (tikzProblem != null)
             resultsLatex.Add("% A diagram the model wrote was left out: it did not pass the check in code (diagram-check.json)." + Environment.NewLine);
 
-        // PRISMA 2020 items 23b to 23d after the general interpretation (23a), as published reviews give them their own headings.
         var discussionNotes = new List<PaperSection>();
         void Note(string heading, string? text) { if (!string.IsNullOrWhiteSpace(text)) discussionNotes.Add(new(heading, text)); }
         Note("Limitations of the Evidence", report.EvidenceLimitationsItem);
@@ -108,8 +112,6 @@ public partial class PrismaReviewEngine
         Note("Directions for Future Research", report.FutureResearchItem);
         if (!string.IsNullOrWhiteSpace(state?.HumanScreeningReviewOutcome)) discussionNotes.Add(new("Human Screening Review", state!.HumanScreeningReviewOutcome!));
 
-        // The declarations in the order and with the headings of the report page (issue #169), then the statement on AI
-        // use (7.4 on the page) and the declarations only the authors can make (the publisher audit, batch A).
         var declarations = new List<PaperSection>
         {
             new("Registration and Protocol", string.IsNullOrWhiteSpace(report.ProtocolItem) ? NoProtocolText : report.ProtocolItem),
@@ -128,8 +130,6 @@ public partial class PrismaReviewEngine
             appendixLatex += PaperDeclarations.PublisherVariantsLatex(AiUseStatement.Used(state), AiUseStatement.Purpose, AiUseStatement.Short(state), AiUseStatement.Methods(state, sessionId, LoadReportEdits(sessionId), report.Artifact) + AiUseStatement.StepsPointer);
 
         string title = (report.TitleItem ?? "Systematic Review Manuscript").Replace("[Source Context Anchor 1]", "").Trim();
-        // Before the PRISMA 2020 checklist, which ends the paper: what RAISE expects of evidence synthesists, and the PRISMA-S
-        // checklist for the search and the SWiM items for the synthesis, each against where this paper reports it, then the review's own appraisal against AMSTAR 2 and ROBIS.
         int nextTable = int.Parse(appendixTables.Next[2..]);
         if (state != null)
         {
@@ -137,7 +137,6 @@ public partial class PrismaReviewEngine
                 !string.IsNullOrWhiteSpace(report.ReviewLimitationsItem))), $"tab:A.{nextTable++}", EscapeLatexText);
             appendixLatex += PrismaSChecklist.Latex(PrismaSChecklist.Rows(PrismaSFacts.From(state, appendixTables.Search, appendixTables.Counts, appendixTables.Seed)),
                 $"tab:A.{nextTable++}", EscapeLatexText);
-            // The synthesis in words is reported to SWiM: the nine items named in the methods, and mapped to where they are reported.
             var swim = SwimFacts.ForReport(state.ThematicSynthesis, report, records.Count, certainty != null, appendixTables.Extraction, appendixTables.Appraisal);
             int at = methods.FindIndex(m => m.Heading == "Synthesis Methods");
             if (at >= 0) methods.Insert(at + 1, new(SwimChecklist.Heading, SwimChecklist.Methods(swim)));
@@ -146,7 +145,6 @@ public partial class PrismaReviewEngine
                 PaperDeclarations.Funding(report.SupportItem) != PaperDeclarations.ToComplete, appendixTables.Search, appendixTables.Extraction, appendixTables.Appraisal);
             appendixLatex += Amstar2Checklist.Latex(Amstar2Checklist.Rows(amstarFacts), amstarFacts, $"tab:A.{nextTable++}", EscapeLatexText);
         }
-        // The paper ends with the PRISMA 2020 checklist, written in code from what this paper holds.
         appendixLatex += PrismaChecklist.Latex(PrismaChecklist.Rows(new PrismaChecklistFacts
         {
             Title = title,
@@ -202,8 +200,6 @@ public partial class PrismaReviewEngine
             Article = ArticleInfo.ForSystematic(sessionId, state, report, title, report.AbstractItem ?? "", hasProtocol),
         };
 
-        // The files only a systematic review generates; the core (Report/RunArchive.cs) adds the run folder's
-        // files, the source texts and answers, and manifest.json with the SHA-256 of everything.
         var generated = new List<(string Path, byte[] Content)>();
         void AddText(string name, string content) => generated.Add((name, new UTF8Encoding(false).GetBytes(content)));
 
@@ -217,29 +213,18 @@ public partial class PrismaReviewEngine
         return generated;
     }
 
-    /// <summary>
-    /// The Conclusion: the conclusion text, which answers the research questions in turn as prose (issue #968). A run made
-    /// before #968, or whose closing could not be written, prints the answer to each research question first ("RQ1.
-    /// question" then its answer). The prose ends on the certainty sentence written in code (issue #987). Null when the run wrote no conclusion.
-    /// </summary>
     private PaperSection? ConclusionSection(PrismaReport report, CertaintyFile? certainty = null)
     {
         if (string.IsNullOrWhiteSpace(report.ConclusionItem)) return null;
-        // Issue #987: the certainty of the answers follows the prose as its own sentence, written in code from certainty.json.
         if (report.ConclusionAnswersQuestions) return new PaperSection("Conclusion", EvidenceCertainty.AfterConclusion(report.ConclusionItem, certainty));
         if (report.ResearchAnswers is not { Count: > 0 } answers) return new PaperSection("Conclusion", report.ConclusionItem);
         var latex = new StringBuilder();
         foreach (var a in answers)
         {
-            // The certainty phrase follows the answer, e.g. "(low certainty: 3 studies, two read from the abstract only)".
             string phrase = certainty?.Answers.FirstOrDefault(c => c.Number == a.Number)?.Phrase is { } p ? " " + EscapeLatexText(p) : "";
             latex.AppendLine($"\\noindent\\textbf{{RQ{a.Number}. {EscapeLatexText(a.Question)}}} {EscapeLatexText(a.Answer)}{phrase}\\par\\smallskip");
-            // Written in code when the answer cites a secondary study.
             if (!string.IsNullOrWhiteSpace(a.Note)) latex.AppendLine($"\\noindent{{\\small\\itshape {EscapeLatexText(a.Note)}}}\\par\\smallskip");
         }
-        // Whether the answers hold without the weakest evidence, in plain sentences (the sensitivity check). The results
-        // print the same sentences above the certainty table, so the Conclusion repeats them only when an answer names
-        // no certainty of its own (#811).
         bool eachNamesCertainty = certainty != null && answers.All(a => !string.IsNullOrEmpty(certainty.Answers.FirstOrDefault(c => c.Number == a.Number)?.Phrase));
         if (certainty != null && !eachNamesCertainty && EvidenceCertainty.Summary(certainty.Answers, certainty.Rule) is { Length: > 0 } held)
             latex.AppendLine($"\\noindent {EscapeLatexText(held)}\\par\\smallskip");
@@ -247,10 +232,6 @@ public partial class PrismaReviewEngine
         return new PaperSection("Conclusion", report.ConclusionItem, latex.ToString());
     }
 
-    /// <summary>
-    /// The notice that opens main.tex when the run was interrupted, failed or was cancelled, naming the step it stopped
-    /// at (issue #981); null for a run that is finished or still going.
-    /// </summary>
     public static string? UnfinishedNotice(ReviewState? state)
     {
         string? stage = state?.Stats.ProcessingStage;

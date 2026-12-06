@@ -2,15 +2,13 @@ using System.Linq;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// Check 13 (issue #850): whether the discussion sets the findings against the earlier reviews the run included. A study that
-/// is itself a review of other studies (<see cref="SecondaryStudy"/>) is evidence of a different kind: the discussion should
-/// say how this review's findings agree or disagree with it, naming it as an earlier review. The check is a note, never a
-/// fault: it looks only for a citation of any of them in the discussion, and the writer's prompt carries the rule.
-/// </summary>
+// Check 13 of the paper's self-check (issue #850): whether the discussion sets the findings against the earlier reviews
+// the run included. A study that is itself a review of other studies (SecondaryStudy) is evidence of a different kind:
+// the discussion should say how this review's findings agree or disagree with it, naming it as an earlier review. The
+// check is a note, never a fault: it looks only for a citation of any of them in the discussion, and the writer's
+// prompt carries the rule.
 public static partial class PaperSelfCheck
 {
-    /// <summary>Check 13: the run found secondary studies and the discussion cites none of them.</summary>
     public static PaperCheck EarlierReviewsCheck(PaperCheckInput input)
     {
         var check = new PaperCheck

@@ -17,17 +17,27 @@ using Microsoft.SemanticKernel.ChatCompletion;
 using Microsoft.SemanticKernel.Connectors.MistralAI;
 
 namespace AuBtechReviewAgent;
-/// <summary>Synthesis stage: full texts, extraction and appraisal, outline, cited sections, peer review and the report.</summary>
+
+// The synthesis stage of the systematic review: full texts, extraction and appraisal, the outline, the cited sections,
+// the peer review and the report. Full texts are downloaded and chunked a few at a time (by default from arXiv, the
+// source's open-access link, then Unpaywall; tests replace the download through a hook), and where each text came from,
+// or why there is none, is written to the ledger. A cancelled run stops at once (#588) instead of finishing every
+// download, and the live line names the paper waited for, built in code. Text a reader never sees, including letters a
+// PDF hides (#534), is taken out before anything reads it, and what was removed is on file (#369).
+//
+// Extraction and MMAT appraisal run for every included study, a few at a time, and go to extraction.json and the
+// ledger; each value carries a quote checked against the paper's text. With research questions the extraction looks for
+// what answers them (#430), and an identical earlier extraction is reused. Gaps in the references are filled before
+// they are numbered, since a fuller author list can change the order, and that one ordering numbers the list shown to
+// the model, its [n] markers, the extraction table and the LaTeX bibliography. The outline takes about two excerpts per
+// study (at least 40, at most 120). Venue type, name and year come from the source metadata, with older runs parsed
+// from the citation string; the quartile comes only from an exact Scimago title match, and no conference rating is
+// claimed, since no ranking source is wired in. The thematic synthesis never throws: it returns a result that names why
+// it failed, so it can run beside other steps.
 public partial class PrismaReviewEngine
 {
-
-    /// <summary>Test hook: replaces the full-text download (default: arXiv, the source's open-access link, then Unpaywall).</summary>
     public Func<AcademicPaper, string, Task<FullTextResult>>? FullTextFetcher { get; init; }
 
-    /// <summary>
-    /// Downloads and chunks the full text of every included paper, a few at a time. Where each text came
-    /// from (or why there is none) is written to the ledger.
-    /// </summary>
     private async Task RetrieveFullTextsAsync(RunContext ctx)
     {
         var included = ctx.State.Phases.Screening
@@ -45,7 +55,6 @@ public partial class PrismaReviewEngine
                     ? await FullTextFetcher(paper, ctx.Workspace)
                     : await DocumentRAGUtility.IngestAndChunkPaperAsync(paper, ctx.Workspace, OpenSources.ContactEmail, ctx.Stop);
             }
-            // A cancelled run stops here (#588) instead of finishing every download first.
             catch (Exception ex) when (ex is not OperationCanceledException || !ctx.Stop.IsCancellationRequested)
             {
                 return new FullTextResult(Array.Empty<DocumentChunk>(), $"none (download failed: {SanitizeLogMessage(ex.Message)})", null);
@@ -56,14 +65,12 @@ public partial class PrismaReviewEngine
         ReportProgress(ctx.RunId, ctx.State, RunProgress.FullText, 0, $"Fetching open-access full texts of {included.Count} studies");
         for (int i = 0; i < included.Count; i++)
         {
-            // The live line names the paper waited for now ("Reading the full text of Doe et al., 2025"), built in code.
             ReportProgress(ctx.RunId, ctx.State, RunProgress.FullText, (double)i / included.Count, Of(i, included.Count, "papers"),
                 LiveActivity.ShortCite(included[i].Authors, included[i].PublishedDate, included[i].Title));
             var result = await downloads[i].WaitAsync(ctx.Stop);
             ReportProgress(ctx.RunId, ctx.State, RunProgress.FullText, (double)(i + 1) / included.Count, Of(i + 1, included.Count, "papers"));
-            // Text a reader never sees is taken out before anything reads it (#369); what was removed is on file below.
             var (chunks, removed, hidden) = HiddenText.CleanChunks(result.Chunks);
-            if (result.HiddenParts > 0) // letters the PDF hides were already taken out of the chunks (#534)
+            if (result.HiddenParts > 0)
                 (removed, hidden) = (HiddenTextRemoved.Of(removed?.InvisibleCharacters ?? 0, result.HiddenParts), hidden + result.Hidden);
             ctx.Chunks[included[i].Id] = chunks;
             ctx.State.FullTextSources[included[i].Id] = result.Source;
@@ -77,16 +84,11 @@ public partial class PrismaReviewEngine
         await PublishAsync(ctx);
     }
 
-    /// <summary>
-    /// Structured data extraction and MMAT appraisal for every included study, a few at a time. Written to
-    /// extraction.json and the ledger; each value carries a quote that was checked against the paper's text.
-    /// </summary>
     private async Task ExtractStudiesAsync(RunContext ctx, IReadOnlyList<ReferencedPaper> papers)
     {
         using var throttle = new SemaphoreSlim(Math.Max(1, Llm.QualityParallelism));
         int extracted = 0;
         ReportProgress(ctx.RunId, ctx.State, RunProgress.Extraction, 0, $"Extracting and appraising {papers.Count} studies");
-        // With research questions the extraction looks for what answers them (issue #430); every run reuses an identical earlier extraction.
         var focus = new ExtractionFocus(ctx.State.ResearchQuestions, ctx.Request.Objective, Cache, Llm.ModelFor("extraction"));
         var work = papers.Select(async p =>
         {
@@ -118,11 +120,8 @@ public partial class PrismaReviewEngine
         var reviewState = ctx.State;
         var request = ctx.Request;
 
-        // Gaps in the references are filled before they are numbered, since a fuller author list can change the order.
         await EnrichReferencesAsync(ctx);
 
-        // One ordering for the whole report. The reference list shown to the model, the [n] markers it
-        // writes, the extraction table and the LaTeX bibliography are all numbered from this list.
         var includedPapers = reviewState.Phases.Screening
             .Where(p => p.Decision.Equals("Included", StringComparison.OrdinalIgnoreCase))
             .OrderBy(p => p.ApaCitation ?? "", ApaCitationBuilder.ReferenceOrder)
@@ -153,8 +152,6 @@ public partial class PrismaReviewEngine
             sbReferences.AppendLine($"[{i + 1}] - {includedPapers[i].ApaCitation}");
         }
 
-        // About two excerpts per study (at least 40, at most 120), so a large review does not leave most
-        // studies with a single excerpt or none.
         string groundedContext = GroundingContextBuilder.Build(referencedPapers, $"{request.Query} {request.Objective}",
             Math.Clamp(2 * referencedPapers.Count, 40, 120));
 
@@ -165,20 +162,16 @@ public partial class PrismaReviewEngine
 
     private static IncludedPaperMetricRow BuildRecord(ScreeningLog log, int referenceNumber)
     {
-        // Venue type, venue name and year come from the source metadata (ApaCitationBuilder). Runs from
-        // before that change only have the citation string, so fall back to parsing it.
         string venue = !string.IsNullOrEmpty(log.VenueType) ? log.VenueType : ClassifyVenueFromCitation(log.ApaCitation);
         int parsedYear = log.Year > 0 ? log.Year : ExtractYearFromCitation(log.ApaCitation);
 
         var (cleanCategory, platformFull) = SourceOfPaper(log.PaperId);
 
-        // Quartile only from an exact Scimago title match; no default.
         string quartile = "N/A";
         if (venue is "Journals" or "Transactions" && !string.IsNullOrWhiteSpace(log.VenueName))
         {
             quartile = JournalRankingMatcher.LookupQuartile(log.VenueName, parsedYear);
         }
-
 
         return new IncludedPaperMetricRow
         {
@@ -193,7 +186,7 @@ public partial class PrismaReviewEngine
                 : log.Reasoning,
             Category = cleanCategory,
             Quartile = quartile,
-            ConferenceRating = "N/A", // no conference-ranking data source is wired in, so no rating is claimed
+            ConferenceRating = "N/A",
             ReferenceNumber = referenceNumber,
             PaperId = log.PaperId,
             Authors = log.Authors ?? new List<string>(),
@@ -204,7 +197,6 @@ public partial class PrismaReviewEngine
         };
     }
 
-    /// <summary>The thematic synthesis, or a result that names why it failed; never throws, so it can run beside other steps.</summary>
     private async Task<ThematicResult> ThematicOrFallbackAsync(Guid sessionId, IChatCompletionService chat, string query, string explicitObjective,
         ReviewState finalState, IReadOnlyList<ReferencedPaper> papers, int referenceCount)
     {

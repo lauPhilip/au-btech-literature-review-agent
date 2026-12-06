@@ -6,10 +6,15 @@ using System.Text;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>The figures of the systematic review's main.tex: the flow diagram, papers per year, platforms and venues.</summary>
+// The figures of section 3 of the systematic review's main.tex, drawn in code from the included papers and the run's
+// counters: the flow diagram, papers per year, platforms and venues. The platform pie has one slice per source that
+// contributed papers, including sources added later; a single slice is drawn as a full circle, since a 0-360 degree arc
+// renders as a line. The year axis is built from the included papers themselves (it used to be fixed at 2023-2026, so
+// papers from other years or with no year disappeared), plotted at x = 1..n with the years as tick labels because
+// pgfplots symbolic coordinates cannot hold "n.d.". The \small that came with the tables of the studies stays with
+// them, so the rest of the paper keeps its text size.
 public partial class PrismaReviewEngine
 {
-    /// <summary>Section 3's figures, drawn in code from the included papers and the run's counters.</summary>
     private static string DataFiguresLatex(List<IncludedPaperMetricRow> records, ReviewState? state)
     {
         int journalCount = records.Count(r => r.VenueType.Equals("Journals", StringComparison.OrdinalIgnoreCase));
@@ -19,21 +24,17 @@ public partial class PrismaReviewEngine
         int preprintCount = records.Count(r => r.VenueType.Equals("Preprints", StringComparison.OrdinalIgnoreCase) || r.VenueType.Equals("Other", StringComparison.OrdinalIgnoreCase));
         int bookCount = records.Count(r => r.VenueType.Equals(ApaCitationBuilder.BookChapters, StringComparison.OrdinalIgnoreCase));
 
-        // One slice per source that actually contributed papers (any source, including ones added later).
         var platformSlices = records
             .GroupBy(r => string.IsNullOrWhiteSpace(r.Category) ? "Other" : r.Category)
             .OrderByDescending(g => g.Count()).ThenBy(g => g.Key, StringComparer.Ordinal)
             .Select((g, i) => (Label: CategoryLabel(g.Key), Count: g.Count(), Color: PieColors[i % PieColors.Length]))
             .ToList();
 
-        // Year axis built from the included papers themselves. It used to be fixed at 2023-2026, so papers
-        // from other years (or with no year) silently disappeared from the chart.
         var publicationsByYear = records
             .GroupBy(r => r.Year > 0 ? r.Year.ToString() : "nodate")
             .OrderBy(g => g.Key == "nodate" ? "9999" : g.Key, StringComparer.Ordinal)
             .ToDictionary(g => g.Key, g => g.Count());
         if (publicationsByYear.Count == 0) publicationsByYear[DateTime.UtcNow.Year.ToString()] = 0;
-        // Plotted at x = 1..n with the years as tick labels. (pgfplots symbolic coords cannot hold "n.d.".)
         var yearKeys = publicationsByYear.Keys.ToList();
         string yearTicks = string.Join(",", Enumerable.Range(1, yearKeys.Count));
         string yearLabels = string.Join(",", yearKeys.Select(k => k == "nodate" ? "n.d." : k));
@@ -90,7 +91,6 @@ public partial class PrismaReviewEngine
         sb.AppendLine(@"\end{minipage}");
         sb.AppendLine(@"\end{figure}");
         sb.AppendLine(@"\vspace{10pt}");
-        // \small used to come with the tables of the studies and stays here, so the rest of the paper keeps its text size.
         sb.AppendLine(@"\small");
         sb.AppendLine(@"\vspace{10pt}");
         return sb.ToString();
@@ -98,7 +98,6 @@ public partial class PrismaReviewEngine
 
     private static readonly string[] PieColors = { "teal!40", "orange!40", "blue!30", "yellow!40", "purple!30", "red!30", "green!30", "gray!30" };
 
-    /// <summary>TikZ pie with a legend. A single slice is drawn as a full circle (a 0-360 degree arc renders as a line).</summary>
     public static string LatexPie(IReadOnlyList<(string Label, int Count, string Color)> slices)
     {
         var sb = new StringBuilder();

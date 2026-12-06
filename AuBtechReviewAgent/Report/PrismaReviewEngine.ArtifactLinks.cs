@@ -6,15 +6,13 @@ using Microsoft.Extensions.Logging;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>The artifact after the citation check: its checked texts put back, its links checked and the diagram drawn.</summary>
+// The artifact after the citation check: its checked (or repaired) texts are put back and what the repair deleted is
+// dropped, then each remaining link is checked against the studies both of its boxes cite (issue #571),
+// artifact-links.json is written and the diagram is drawn. The links are checked after the boxes, so a link is judged
+// on the boxes as the reader sees them. A link that could not be checked is not a finding: when the check fails, every
+// link is drawn as the review's reading. A concept map with too few linked boxes is then shown as a list (ArtifactMap).
 public partial class PrismaReviewEngine
 {
-    /// <summary>
-    /// Puts the checked (or repaired) texts back into the artifact and drops what the repair deleted, then checks each
-    /// remaining link against the studies both of its boxes cite (issue #571), writes artifact-links.json and draws the
-    /// diagram. The links are checked after the boxes, so a link is judged on the boxes as the reader sees them. A concept
-    /// map with too few linked boxes is then shown as a list (<see cref="ArtifactMap"/>).
-    /// </summary>
     private async Task FinishArtifactAsync(ReportRun run, IReadOnlyDictionary<string, string> textOf)
     {
         var artifact = run.Artifact;
@@ -33,7 +31,6 @@ public partial class PrismaReviewEngine
         }
         catch (Exception ex)
         {
-            // A link that could not be checked is not a finding: every link is drawn as the review's reading.
             foreach (var edge in artifact.Edges) edge.Check = ArtifactLinks.Reading;
             _log.LogWarning("Run {RunId}: the artifact's links could not be checked: {Message}", run.SessionId, SanitizeLogMessage(ex.Message));
         }

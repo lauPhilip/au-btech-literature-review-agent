@@ -7,15 +7,14 @@ using Microsoft.Extensions.Logging;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>The retraction check of a systematic review: before the full texts are read, the included studies' DOIs are checked.</summary>
+// The retraction check of a systematic review: before the full texts are read, the included studies' DOIs are checked
+// at Crossref (RetractionCheck.cs). A retracted study is excluded, with the notice as its reason in the screening
+// ledger ("Excluded after screening: Crossref lists a retraction of this DOI (notice ..., Retraction Watch, date)."); a
+// correction, an expression of concern or a registered published version of a preprint is kept for Table A.1. It uses
+// the reference enrichment's fetch, so a run with fake sources checks nothing unless a test sets ReferenceLookup. A
+// failure leaves the studies as they are and the run goes on.
 public partial class PrismaReviewEngine
 {
-    /// <summary>
-    /// Checks the included studies at Crossref (Report/RetractionCheck.cs). A retracted study is excluded, with the notice
-    /// as its reason in the screening ledger; a correction, an expression of concern or a registered published version of
-    /// a preprint is kept for Table A.1. Uses the reference enrichment's fetch, so a run with fake sources checks nothing
-    /// unless a test sets <see cref="ReferenceLookup"/>. A failure leaves the studies as they are and the run goes on.
-    /// </summary>
     private async Task CheckRetractionsAsync(RunContext ctx)
     {
         if (ReferenceLookup == null && SourceFactory != null) return;
@@ -50,7 +49,6 @@ public partial class PrismaReviewEngine
         }
     }
 
-    /// <summary>"Excluded after screening: Crossref lists a retraction of this DOI (notice 10.1/r, Retraction Watch, 2010-02-06)."</summary>
     internal static string RetractionCheckReason(RetractionCheckEntry entry)
     {
         var notice = entry.Notices.First(n => RetractionCheck.StatusOf(new[] { n }) == RetractionStatus.Retracted);

@@ -8,28 +8,27 @@ using Microsoft.Extensions.Logging;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// Writes a systematic run's archive from its folder, and builds its main.tex alone. The archive goes to a stream,
-/// a file for a download, one file at a time (<see cref="RunArchive.Write"/>), so the source PDFs are never all in
-/// memory at once.
-/// </summary>
+// Writes a systematic run's archive from its folder, and builds its main.tex alone (without reading the source texts or
+// making a zip). The archive goes to a stream, a file for a download, one file at a time (RunArchive.Write), so the
+// source PDFs are never all in memory at once; it is served from a plain HTTP endpoint instead of the Blazor
+// connection, whose small message size fails once real source PDFs are included. A run with no systematic review state
+// gets no archive. The in-memory build is kept for tests and the MCP server; it was once named GenerateManuscriptPdf,
+// but it never compiled a PDF.
+//
+// The LaTeX interpolates decimals (pie-slice angles, axis limits), which a comma-decimal culture such as Danish wrote
+// as "51,43" and broke the TikZ, so the document is always written with the invariant culture. When the saved report
+// cannot be read, the archive is still built from the ledger without the report section. The reviewer's checked edits
+// (report-edits.json) go into main.tex, and a run without edits is written as before; then each sentence whose citation
+// the check did not confirm gets a dagger and a footnote, from the final verdicts in citation-audit.json for the text
+// as it reads now.
 public partial class PrismaReviewEngine
 {
-    /// <summary>
-    /// Loads the persisted report and synthesized records of a run straight off disk and builds the archive in
-    /// memory. Kept for tests and the MCP server; a download uses <see cref="WriteWorkspaceArchive"/>.
-    /// </summary>
     public byte[] GenerateWorkspaceArchiveFromDisk(Guid sessionId)
     {
         using var memory = new MemoryStream();
         return WriteWorkspaceArchive(sessionId, memory) ? memory.ToArray() : Array.Empty<byte>();
     }
 
-    /// <summary>
-    /// Writes the archive of a run to <paramref name="output"/>. Served from a plain HTTP endpoint instead of the
-    /// Blazor connection, whose small message size fails once real source PDFs are included. False when the run
-    /// has no systematic review state; nothing is written then.
-    /// </summary>
     public bool WriteWorkspaceArchive(Guid sessionId, Stream output)
     {
         var state = LoadState(sessionId);
@@ -41,10 +40,6 @@ public partial class PrismaReviewEngine
         return true;
     }
 
-    /// <summary>
-    /// The main.tex the archive holds, built on its own: the source texts are not read, and no zip is made.
-    /// Null when the run has no systematic review state.
-    /// </summary>
     public string? MainTexFromDisk(Guid sessionId)
     {
         var state = LoadState(sessionId);
@@ -53,8 +48,6 @@ public partial class PrismaReviewEngine
         return new UTF8Encoding(false).GetString(mainTex.Content);
     }
 
-    // NOTE: historically named GenerateManuscriptPdf, but it never compiled a PDF - it always returned a
-    // zip bundle (LaTeX source + JSON ledger + source PDFs). Renamed to match what it actually produces.
     public byte[] GenerateWorkspaceArchive(Guid sessionId, PrismaReport report, List<IncludedPaperMetricRow> records, ReviewState? state = null)
     {
         var generated = GeneratedFiles(sessionId, report, records, state);
@@ -65,16 +58,12 @@ public partial class PrismaReviewEngine
 
     private List<(string Path, byte[] Content)> GeneratedFiles(Guid sessionId, PrismaReport report, List<IncludedPaperMetricRow> records, ReviewState? state)
     {
-        // The LaTeX interpolates decimals (pie-slice angles, axis limits). On a machine with a Danish (or any
-        // comma-decimal) culture those came out as "51,43", which breaks the TikZ syntax, so the document is
-        // always written with the invariant culture.
         var previousCulture = System.Globalization.CultureInfo.CurrentCulture;
         System.Globalization.CultureInfo.CurrentCulture = System.Globalization.CultureInfo.InvariantCulture;
         try { return BuildGeneratedFiles(sessionId, report, records, state); }
         finally { System.Globalization.CultureInfo.CurrentCulture = previousCulture; }
     }
 
-    /// <summary>The run's saved report with the reviewer's checked edits applied, as main.tex shows it.</summary>
     private PrismaReport LoadArchiveReport(Guid sessionId)
     {
         var report = new PrismaReport();
@@ -88,19 +77,14 @@ public partial class PrismaReviewEngine
             }
             catch (Exception ex)
             {
-                // The archive is still built from the ledger; only the report section is missing.
                 _log.LogWarning("Archive: could not read prisma-report.json: {Message}", SanitizeLogMessage(ex.Message));
             }
         }
 
-        // The reviewer's checked edits (report-edits.json) go into main.tex; a run without edits is written as before.
-        // Then each sentence whose citation the check did not confirm gets a dagger and a footnote, from the verdicts of
-        // the text as it reads now.
         var edits = LoadReportEdits(sessionId);
         return CitationMarkers.MarkUnconfirmed(ReportEdits.Apply(report, edits), ReportEdits.Checks(LoadSupportChecks(sessionId), edits));
     }
 
-    /// <summary>The final verdicts of citation-audit.json; none when the file is missing or cannot be read.</summary>
     private List<CitationSupportResult> LoadSupportChecks(Guid sessionId)
     {
         string path = Path.Join(GetWorkspaceFolderPath(sessionId), "citation-audit.json");

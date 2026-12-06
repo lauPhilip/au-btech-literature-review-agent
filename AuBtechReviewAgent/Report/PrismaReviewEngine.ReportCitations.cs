@@ -8,13 +8,31 @@ using Microsoft.Extensions.Logging;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>The citation check of a systematic report, its coverage of the included studies, and the files the report is written to.</summary>
+// The citation check of a systematic report, its coverage of the included studies, and the files the report is written
+// to. Every cited text (the synthesis overview, the theme subsections, the discussion, the cited elements of the
+// artifact, the closing sections, and one field per answer, so each is checked and repaired on its own and kept when
+// the closing step fails, #561) is first turned from any Markdown back into plain prose, so the checked sentences are
+// exactly those shown on the page and in main.tex; each change is listed under FormattingChanges in
+// citation-audit.json. The limitations of the review processes are written in code and cite nothing, so they are not
+// checked.
+//
+// Every [n] marker must resolve to an entry in the run's reference list (a STORM-style guardrail): an invented or
+// miscounted number is stripped by CitationValidator and the removal is logged on disk. The support check then asks
+// whether the cited paper says what the sentence claims, with the verified extraction quotes as evidence too. Sentences
+// whose citation was rejected are rewritten from the cited paper's evidence or lose the citation, and checked again; a
+// second pass removes what is still not supported (#135). The check and repair are shared by every kind of review
+// (Verification/Grounding.cs), and the counts go to the run's stats. A theme subsection that cites a study not coded
+// under its theme is flagged, not removed, in a sentence singular or plural by the count (#119).
+//
+// The coverage sentence counts only the results and the discussion, so a study cited only in the rationale or the
+// closing sections is not synthesised (#447). The checked texts are put back, diagram blocks are re-appended only when
+// they pass the check in code, written to diagram-check.json (#538), and citation-audit.json, the style ledger and
+// prisma-report.json are written. The methods paragraph gives the steps in the order they ran with counts that add up
+// (#679); items 9 to 11 come from the extraction and appraisal the run produced, with the reference completion as part
+// of data collection; a pilot search is not called a systematic review in its title (#554); and the conclusion answers
+// the questions (#968).
 public partial class PrismaReviewEngine
 {
-    /// <summary>
-    /// The sentence of the citation check about citations in a theme subsection to a study not coded under that
-    /// theme, singular or plural by the count (issue #119).
-    /// </summary>
     public static string OutsideThemeSentence(int count) => count switch
     {
         0 => "In the theme subsections, no citation refers to a study not coded under that theme.",
@@ -28,10 +46,6 @@ public partial class PrismaReviewEngine
 
     private sealed record CoverageResult(Dictionary<string, string> TextOf, SortedSet<int> Cited, List<UncodedStudy> NotCited, string Sentence);
 
-    /// <summary>
-    /// Every cited text of the report as plain prose, its citation markers checked against the reference list, its
-    /// citations checked against the cited papers and repaired once, and the counts written to the run's stats.
-    /// </summary>
     private async Task<CitationCheck> CheckCitationsAsync(ReportRun run)
     {
         var sessionId = run.SessionId;
@@ -46,17 +60,9 @@ public partial class PrismaReviewEngine
         string cleanRationale = run.Rationale, synthesisProse = run.SynthesisProse, discussionText = run.DiscussionText;
         string Plain(string text, string field) => run.Plain(text, field);
 
-        // The model sometimes writes Markdown (headings, lists, tables, **emphasis**); turn it back into plain
-        // prose before the citation check, so the checked sentences are exactly the ones shown on the page
-        // and in main.tex. Every change is listed under FormattingChanges in citation-audit.json.
-        // Fields are kept in report order: the synthesis overview, the theme subsections, the discussion.
-        // The artifact the reviewer asked for was built from the finished results above; its cited elements go
-        // through the same range check, support check and repair as the prose.
         var fields = new List<(string Field, string Text)> { ("rationaleItem", Plain(cleanRationale, "rationaleItem")), ("synthesisResultsItem", Plain(synthesisProse, "synthesisResultsItem")) };
         fields.AddRange(sections.Select(s => (s.Field, Plain(s.Text, s.Field))));
         fields.Add(("discussionItem", Plain(discussionText, "discussionItem")));
-        // The closing sections are checked like the discussion; the limitations of the review processes are written in
-        // code and cite nothing, so they are not checked.
         if (closing != null)
         {
             fields.Add(("evidenceLimitationsItem", Plain(closing.EvidenceLimitations, "evidenceLimitationsItem")));
@@ -64,18 +70,10 @@ public partial class PrismaReviewEngine
             fields.Add(("futureResearchItem", Plain(closing.FutureResearch, "futureResearchItem")));
             fields.Add(("conclusionItem", Plain(closing.Conclusion, "conclusionItem")));
         }
-        // One field per answer to a research question, so each is checked and repaired on its own; the answers are kept
-        // when the closing step fails (issue #561).
         for (int i = 0; i < (run.Answers?.Count ?? 0); i++)
             fields.Add(($"researchAnswer{i + 1}", Plain(run.Answers![i], $"researchAnswer{i + 1}")));
         if (artifact is { Error: null }) fields.AddRange(artifact.CitableTexts().ToList());
 
-        // STORM-style traceability guardrail: every [n] citation marker the model writes must resolve to
-        // an entry that actually exists in the run's reference list. The model occasionally invents or
-        // miscounts numbers (e.g. citing [56] against a 53-entry list); strip those instead of shipping
-        // a report whose citations don't trace back to a real source, and log every removal to an
-        // on-disk audit artifact so the discrepancy itself stays visible rather than silently vanishing.
-        // The stripping logic lives in CitationValidator so it can be unit-tested in isolation.
         var citationStrips = new List<StrippedCitation>();
         for (int i = 0; i < fields.Count; i++)
         {
@@ -85,14 +83,8 @@ public partial class PrismaReviewEngine
         }
         finalState.Stats.InvalidCitationsStripped += citationStrips.Count;
 
-        // Citation SUPPORT check: does the cited paper actually say what the sentence claims? The range
-        // check above cannot catch a valid-looking [n] that points at the wrong paper. The verified
-        // extraction quotes are given to the check as evidence too: they are what the synthesis was written from.
         var verifiedFindings = (finalState.Extractions ?? new List<StudyExtraction>())
             .ToDictionary(e => e.ReferenceNumber, e => (IReadOnlyList<string>)ThematicSynthesis.VerifiedFindings(e).Select(f => f.Finding.Quote).ToList());
-        // Repair: sentences whose citation was rejected are rewritten from the cited paper's evidence (or lose that
-        // citation) and checked again; a second pass removes what is still not supported (issue #135). Before and after go into citation-audit.json. The check
-        // and the repair are shared by every kind of review (Verification/Grounding.cs).
         var grounding = await Grounding.CheckAndRepairAsync(chat, fields, papersForCheck, verifiedFindings, referenceCount,
             new GroundingOptions(Llm.ParallelismFor("citation-check"), Synthesis.SecondCitationCheck, Synthesis.RepairCitations),
             checking: count => ReportProgress(sessionId, finalState, RunProgress.Checking, 0, $"Checking {count} citations"),
@@ -107,7 +99,6 @@ public partial class PrismaReviewEngine
         var repairs = grounding.Repairs;
         finalState.Stats.CitationsRepaired = repairs.Count(r => r.Pass == 1 && r.Action is ("rewrite" or "drop_citation" or "delete"));
 
-        // Theme consistency: a subsection citing a study that was not coded under its theme is flagged (not removed).
         var themeOfField = sections.ToDictionary(s => s.Field, s => thematic?.Codebook.Themes.FirstOrDefault(t => t.Id == s.ThemeId));
         foreach (var check in supportChecks)
         {
@@ -129,7 +120,6 @@ public partial class PrismaReviewEngine
         return new CitationCheck(fields, citationStrips, supportChecks, initialSummary, supportSummary, repairs, grounding.Removed, grounding.Sense ?? new(), grounding.Steps);
     }
 
-    /// <summary>Which included studies the synthesis and discussion cite, and why the others are not cited; saved with the codebook.</summary>
     private async Task<CoverageResult> RecordCoverageAsync(ReportRun run, List<(string Field, string Text)> fields)
     {
         var sessionId = run.SessionId;
@@ -139,8 +129,6 @@ public partial class PrismaReviewEngine
         int referenceCount = run.ReferenceCount;
 
         var textOf = fields.ToDictionary(f => f.Field, f => f.Text);
-        // The coverage sentence says what "the synthesis and discussion" cite, so it counts only the results and the
-        // discussion; a study cited only in the rationale or the closing sections is not synthesised (issue #447).
         var resultFields = run.Sections.Select(x => x.Field).Append("synthesisResultsItem").Append("discussionItem").ToHashSet(StringComparer.Ordinal);
         var citedStudies = new SortedSet<int>(fields.Where(f => resultFields.Contains(f.Field)).SelectMany(f => ThematicSynthesis.CitedIn(f.Text)).Where(r => r >= 1 && r <= referenceCount));
         var notCited = new List<UncodedStudy>();
@@ -184,7 +172,6 @@ public partial class PrismaReviewEngine
         return new CoverageResult(textOf, citedStudies, notCited, coverageSentence);
     }
 
-    /// <summary>The checked texts put back in place, then citation-audit.json, the style ledger and prisma-report.json.</summary>
     private async Task WriteReportFilesAsync(ReportRun run, CitationCheck check, CoverageResult coverage)
     {
         var sessionId = run.SessionId;
@@ -199,8 +186,6 @@ public partial class PrismaReviewEngine
         var (citationStrips, supportChecks, initialSummary, supportSummary, repairs) = (check.Strips, check.Checks, check.Initial, check.Summary, check.Repairs);
         string Plain(string text, string field) => run.Plain(text, field);
 
-        // Re-append the isolated diagram blocks to the overview field; a TikZ block only when it passes the check in code,
-        // which writes its decision to diagram-check.json (issue #538).
         string tikzBlock = TikzDiagram.Checked(run.DraftIfWritten?.TikzBlock, GetWorkspaceFolderPath(sessionId));
         string fullSynthesisField = textOf["synthesisResultsItem"] + run.DraftIfWritten?.MermaidBlock + tikzBlock;
         string cleanDiscussionValidated = textOf["discussionItem"];
@@ -233,7 +218,6 @@ public partial class PrismaReviewEngine
             _log.LogWarning("Could not save citation-audit.json: {Message}", SanitizeLogMessage(ex.Message));
         }
 
-        // One paragraph for the methods, in the order the steps ran, with counts that add up (issue #679).
         string checkSentence = check.Steps?.Paragraph(supportSummary) ?? supportSummary.ToSentence();
         if (finalState.Stats.CitationsOutsideTheme > 0)
             checkSentence += " " + OutsideThemeSentence(finalState.Stats.CitationsOutsideTheme);
@@ -242,7 +226,6 @@ public partial class PrismaReviewEngine
         var reportObj = new PrismaReport
         {
             GeneratedAt = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss UTC"),
-            // A pilot search is not called a systematic review in its title (issue #554), decided in code.
             TitleItem = SearchAdequacy.Title(run.Title, finalState),
             AbstractItem = Plain(run.Abstract, "abstractItem"),
             RationaleItem = textOf["rationaleItem"],
@@ -267,14 +250,12 @@ public partial class PrismaReviewEngine
             ImplicationsItem = closing == null ? "" : textOf["implicationsItem"],
             FutureResearchItem = closing == null ? "" : textOf["futureResearchItem"],
             FutureResearchPoints = closing == null ? new() : ReviewWriter.PointsIn(closing.FuturePoints, textOf["futureResearchItem"]),
-            ConclusionAnswersQuestions = closing != null && WritingProfile.Systematic.ConclusionAnswersQuestions, // issue #968
+            ConclusionAnswersQuestions = closing != null && WritingProfile.Systematic.ConclusionAnswersQuestions,
             ConclusionItem = closing == null ? ClosingUnwrittenText(run.UseThematic && thematic?.Evidence != null, run.Answers != null, run.AnswersFromEvidence) : textOf["conclusionItem"],
             ResearchAnswers = run.Answers == null ? new List<ResearchAnswer>() : finalState.ResearchQuestions
                 .Select((question, i) => new ResearchAnswer { Number = i + 1, Question = question, Answer = textOf[$"researchAnswer{i + 1}"],
                     Note = SecondaryStudy.AnswerNote(textOf[$"researchAnswer{i + 1}"], secondary) })
                 .ToList(),
-            // Items 9-11 from the extraction and MMAT appraisal the run actually produced.
-            // The references were completed before they were numbered; that step is part of the data collection (rules 2 and 3).
             BiasAssessmentItem = (MethodsSectionWriter.DataAndAppraisal(finalState.Extractions ?? new List<StudyExtraction>(), Llm.DisplayName) + " " +
                 ReferenceEnrichmentText.Sentence(ReferenceEnrichmentText.Load(GetWorkspaceFolderPath(sessionId)), "included study", "included studies") + " " +
                 SecondaryStudy.MethodsSentence(secondary)).Trim(),
