@@ -4,7 +4,15 @@ using Microsoft.JSInterop;
 
 namespace AuBtechReviewAgent.Modules.Multivocal.Pages;
 
-// The paper page's state: the run's files, the open citation, and stepping through the citations to look at.
+// The paper page's state: the run's files, the open citation, and stepping through the citations to look at. A run made
+// by another kind of review is sent to its own page. Only for display, a question answered in code is shown by its
+// answer in code (issue #458). The line under the title says what the review rests on and what was checked, all counted
+// in code, and the heading of the citation-check card gives the citations checked, the same number as that line and the
+// check note, with the removed ones on their own (#467: the card said 1419 where the rest of the page said 1283). The
+// citation-check panel (from 1500 px) steps through the citations that need attention in the paper's reading order.
+// Moving focus and scrolling are conveniences: the citation is open and the bar shows which one it is, so the page
+// works without them, and a failure is only logged at debug level. Tier 0 is an academic source, which has no outlet
+// tier.
 public partial class MultivocalPaperPage
 {
     [Parameter] public Guid RunId { get; set; }
@@ -30,7 +38,6 @@ public partial class MultivocalPaperPage
         }
         input = Reporter.LoadInput(RunId);
         paper = Writer.Load(RunId);
-        // Only for display: a question answered in code is shown by its answer in code (issue #458).
         if (paper != null && input != null) paper.Results = MultivocalPaper.ShownResults(input, paper);
         audit = Writer.LoadAudit(RunId);
         checks = audit?.SupportChecks ?? new List<CitationSupportResult>();
@@ -46,12 +53,13 @@ public partial class MultivocalPaperPage
         {
             pendingFocus = null;
             try { await JS.InvokeAsync<bool>("traceableReview.focus", focusId); }
-            catch (JSException) { /* moving focus is a convenience; the page works without it */ }
-            catch (JSDisconnectedException) { /* the tab was closed */ }
+            catch (Exception ex) when (ex is JSException or JSDisconnectedException)
+            {
+                Logger.LogDebug("Could not move the focus: {Message}", ex.Message);
+            }
         }
     }
 
-    // The reading order of the paper's fields, for stepping through the citations that need attention.
     private int FieldRank(string field)
     {
         if (field == MultivocalWriter.RationaleField) return -1;
@@ -74,7 +82,6 @@ public partial class MultivocalPaperPage
 
     private List<OutlineEntry> Outline => ReportOutline.Multivocal(paper!);
 
-    // The line under the title: what the review rests on and what was checked, all counted in code.
     private string RunLine
     {
         get
@@ -84,10 +91,6 @@ public partial class MultivocalPaperPage
         }
     }
 
-    /// <summary>
-    /// The heading of the citation-check card: the citations checked, the same number as the line under the title and the
-    /// check note, and the removed ones on their own (#467: the card said 1419 where the rest of the page said 1283).
-    /// </summary>
     public static string CheckedHeading(VerdictTally counts)
     {
         int checkedCount = counts.Total - counts.Removed;
@@ -95,7 +98,6 @@ public partial class MultivocalPaperPage
         return counts.Removed == 0 ? text : $"{text}, and {counts.Removed} removed";
     }
 
-    // The citation-check panel (from 1500 px): which citations it steps through, and where it is.
     private string checkFilter = ReportOutline.Flagged;
     private int checkIndex = -1;
 
@@ -140,7 +142,6 @@ public partial class MultivocalPaperPage
         try { await JS.InvokeAsync<bool>("traceableReview.scrollTo", CitationView.CiteId(c.Field, c.SentenceIndex, c.Reference)); }
         catch (Exception ex) when (ex is JSException or JSDisconnectedException or InvalidOperationException or TaskCanceledException)
         {
-            // Scrolling is a convenience: the citation is open and the bar shows which one it is, so the page works without it.
             Logger.LogDebug("Could not scroll to the citation: {Message}", ex.Message);
         }
     }
@@ -160,6 +161,5 @@ public partial class MultivocalPaperPage
 
     private static string ReferenceLine(GreyReference r) => GreyReferences.Line(r).Replace("*", "");
 
-    // Tier 0 is an academic source, which has no outlet tier.
     private static string Ordinal(int n) => n switch { 0 => "none (academic)", 1 => "1st", 2 => "2nd", 3 => "3rd", _ => $"{n}th" };
 }
