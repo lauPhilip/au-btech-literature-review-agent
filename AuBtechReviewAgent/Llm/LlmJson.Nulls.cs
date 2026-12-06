@@ -8,11 +8,15 @@ using Microsoft.Extensions.Logging;
 namespace AuBtechReviewAgent;
 
 // A null from the model is read as a missing value, never a crash (audit C2): one null used to end a whole step with a
-// NullReferenceException instead of getting a repair round. Whether a missing value is acceptable is decided in code, by the
-// answer type's validator, exactly as for a value the model left out; the model's own null is never trusted to mean anything.
+// NullReferenceException instead of getting a repair round. Whether a missing value is acceptable is decided in code, by
+// the answer type's validator, exactly as for a value the model left out; the model's own null is never trusted to mean
+// anything. A null where the type allows none keeps the property's default (an empty list, an empty object), and text
+// reads as empty text, which the validators check with IsNullOrWhiteSpace, so the model gets their exact send-back. A
+// field the type marks optional (string?, List?) stays null. A null entry in a list is dropped as a missing entry; only a
+// required field with no default, or a null entry in a fixed array, is sent back. A validator that throws on the answer
+// is logged and sent back too.
 public static partial class LlmJson
 {
-    /// <summary>The send-back when a validator itself failed on the answer (it met a value it did not expect).</summary>
     public const string ValidatorFailedProblem =
         "a field of the answer was missing or null where a value is required; give every field of the required structure a value.";
 
@@ -22,11 +26,6 @@ public static partial class LlmJson
         TypeInfoResolver = new DefaultJsonTypeInfoResolver { Modifiers = { NullIsMissing } },
     };
 
-    /// <summary>
-    /// A null where the answer type allows none is read as if the field were missing: the property keeps its default (an empty
-    /// list, an empty object), and text reads as empty text, which the validators already check with IsNullOrWhiteSpace, so the
-    /// model gets their own exact send-back ("every theme needs a name"). A field the type marks optional (string?, List?) stays null.
-    /// </summary>
     private static void NullIsMissing(JsonTypeInfo info)
     {
         if (info.Kind != JsonTypeInfoKind.Object) return;
@@ -44,7 +43,6 @@ public static partial class LlmJson
 
     private static string JsonProblem(Exception ex) => $"The answer was not valid JSON ({ex.Message.Split('.')[0]}).";
 
-    /// <summary>The validator's problem ("" when there is none); a validator that throws on the answer is a send-back, logged.</summary>
     private static string Check<T>(TryValidator<T> validate, T value, bool lastTry)
     {
         try { return validate(value, lastTry) ?? ""; }
@@ -55,11 +53,6 @@ public static partial class LlmJson
         }
     }
 
-    /// <summary>
-    /// Tidies a parsed answer so no null is left where its type allows none: a null entry in a list ("themes":[null]) is
-    /// dropped as a missing entry, anywhere in the answer. Returns a send-back only for what cannot be read as missing: a
-    /// required field with no default that is still null, or a null entry in a fixed array. Null when the answer is clean.
-    /// </summary>
     public static string? NullProblem(object value) => NullProblem(value, new NullabilityInfoContext(), 0);
 
     private static string? NullProblem(object value, NullabilityInfoContext context, int depth)

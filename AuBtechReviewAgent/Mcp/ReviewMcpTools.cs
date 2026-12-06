@@ -8,13 +8,14 @@ using ModelContextProtocol.Server;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// The tools of the MCP server at /mcp. Each one calls <see cref="ReviewApi"/>, the same methods as the REST API, so
-/// the checks, the limits and the caller's own key work the same way through both. The caller's MCP client sends its
-/// Mistral key in the X-Mistral-Key header, as for the API. Every tool has an output schema and returns structured
-/// content with the same field names as the REST answer (the SDK adds the same JSON as text for older clients); a
-/// problem is a tool error with the same plain-English title and detail the API sends.
-/// </summary>
+// The tools of the MCP server at /mcp. Each one calls ReviewApi, the same methods as the REST API, so the checks, the
+// limits and the caller's own key work the same way through both. The caller's MCP client sends its Mistral key in the
+// X-Mistral-Key header, as for the API. Every tool has an output schema and returns structured content with the same
+// field names as the REST answer (the SDK adds the same JSON as text for older clients); a problem is a tool error with
+// the same plain-English title and detail the API sends, and its list (the fields to change, or the flagged phrases) as
+// extra lines. A start's answer carries the edit key, so McpSetup keeps every /mcp answer uncompressed. A run id must be a
+// GUID; anything else never reaches a path. The [Description] attributes are what MCP clients show, not comments: the
+// clients under clients/ and the OpenAPI snapshot tests depend on them.
 [McpServerToolType]
 public sealed class ReviewMcpTools(ReviewApi reviews, IHttpContextAccessor http, IConfiguration configuration)
 {
@@ -39,7 +40,6 @@ public sealed class ReviewMcpTools(ReviewApi reviews, IHttpContextAccessor http,
         [Description("True to start even when a field reads like an instruction to the model; the phrases are recorded in the protocol.")] bool acceptFlaggedInput = false)
     {
         var context = Context;
-        // The answer carries the edit key; McpSetup keeps every /mcp answer uncompressed.
         var body = new StartReviewBody
         {
             SearchWords = searchWords, Inclusion = inclusion, Objective = objective, Exclusion = exclusion,
@@ -134,14 +134,12 @@ public sealed class ReviewMcpTools(ReviewApi reviews, IHttpContextAccessor http,
         [Description("Why it is cancelled, in one line; it is kept on file.")] string? reason = null) =>
         Answer(reviews.Cancel(RunId(id), editKey, reason, BaseUrl));
 
-    /// <summary>A run id is a GUID; anything else never reaches a path.</summary>
     private static Guid RunId(string? id) =>
         Guid.TryParse(id, out var runId) ? runId : throw new McpException("The run id is not valid. Use the id that start_literature_review returned.");
 
     private static T Answer<T>(ApiResult<T> result) =>
         result.Problem is { } p ? throw new McpException($"{p.Title}. {p.Detail}{Details(p)}") : result.Value!;
 
-    /// <summary>The list that goes with a problem (the fields to change, or the flagged phrases), as extra lines.</summary>
     private static string Details(ApiProblem problem) =>
         problem.Extensions == null ? "" : string.Concat(problem.Extensions.Values
             .OfType<System.Collections.Generic.IEnumerable<string>>().SelectMany(list => list).Select(line => "\n- " + line));

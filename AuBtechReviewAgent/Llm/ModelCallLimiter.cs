@@ -9,31 +9,24 @@ using Microsoft.SemanticKernel.ChatCompletion;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// One limit on the calls in flight to one model with one key, shared by every run on the server. The stage widths
-/// (Llm:QualityParallelism, Llm:FastParallelism) count items in one run; this caps the calls all runs make together,
-/// so several runs at once cannot add up past what the model's rate limit was sized for.
-/// </summary>
+// One limit on the calls in flight to one model with one key, shared by every run on the server. The stage widths
+// (Llm:QualityParallelism, Llm:FastParallelism) count items in one run; this caps the calls all runs make together, so
+// several runs at once cannot add up past what the model's rate limit was sized for. The capacity is the stage width
+// times the runs that may run at once, and never less than two widths, because one run can make two calls per item (the
+// two screenings, dual coding). A gate is shared per endpoint, model and key; the key is only hashed, never kept.
+// LimitedChatService holds a place in the gate for the length of one call. A retry waits outside the gate (the retry is
+// in RecordingChatCompletionService), so a call that waits out a 429 does not block others.
 public static class ModelCallLimiter
 {
     private static readonly ConcurrentDictionary<string, SemaphoreSlim> Gates = new(StringComparer.Ordinal);
 
-    /// <summary>
-    /// The calls in flight that one model may have on the server: the stage width times the runs that may run at once,
-    /// and never less than two widths, because one run can make two calls per item (the two screenings, dual coding).
-    /// </summary>
     public static int CapacityFor(int width, int concurrentRuns) => Math.Max(1, width) * Math.Max(2, concurrentRuns);
 
-    /// <summary>The shared gate of an endpoint, model and key. The key is only hashed, never kept.</summary>
     public static SemaphoreSlim GateFor(string endpoint, string model, string apiKey, int capacity) =>
         Gates.GetOrAdd($"{endpoint}|{model}|{RecordingChatCompletionService.Sha256(apiKey ?? "")}|{capacity}",
             _ => new SemaphoreSlim(Math.Max(1, capacity)));
 }
 
-/// <summary>
-/// Holds a place in a <see cref="ModelCallLimiter"/> gate for the length of one call. A retry waits outside the gate
-/// (the retry is in <see cref="RecordingChatCompletionService"/>), so a call that waits out a 429 does not block others.
-/// </summary>
 public sealed class LimitedChatService : IChatCompletionService
 {
     private readonly IChatCompletionService _inner;

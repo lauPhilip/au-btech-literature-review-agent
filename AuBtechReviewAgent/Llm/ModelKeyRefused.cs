@@ -5,27 +5,25 @@ using Microsoft.SemanticKernel;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// The model server refused the run's key (HTTP 401 or 403). Issue #983: runs 6a2ef2d5, af89469e and cdcc827d were
-/// started with a key that had expired; every one of their 17 to 22 calls was refused, each step swallowed its own
-/// failure, and the page said "The review is complete. The report is ready". A refused key does not get better
-/// within a run, so the first refusal stops every later call (<see cref="RecordingChatCompletionService"/>) and the
-/// run ends Failed with <see cref="PlainMessage"/>.
-/// </summary>
+// The two ways a run's model calls end it as Failed (#983). ModelKeyRefusedException: the model server refused the
+// run's key (HTTP 401 or 403). Runs 6a2ef2d5, af89469e and cdcc827d were started with a key that had expired; every one
+// of their 17 to 22 calls was refused, each step swallowed its own failure, and the page said "The review is complete.
+// The report is ready". A refused key does not get better within a run, so the first refusal stops every later call
+// (RecordingChatCompletionService) and the run ends Failed with the plain message, which gives the expiry date when the
+// server names one (Mistral: "Your API key expired on 2026-12-01."). The refusal is looked for in the exception and its
+// inner exceptions. AllModelCallsFailedException: every model call of a run failed, so nothing in its report came from
+// the model.
 public sealed class ModelKeyRefusedException(HttpStatusCode status, string? expiredOn, Exception? inner = null)
     : Exception($"The model server refused the key ({(int)status}).", inner)
 {
     public HttpStatusCode Status { get; } = status;
 
-    /// <summary>The date the server says the key expired on ("2026-12-01"), or null when it gives none.</summary>
     public string? ExpiredOn { get; } = expiredOn;
 
-    /// <summary>What the run page and the ledger say, in plain words, with the date when the server gave one.</summary>
     public string PlainMessage => ExpiredOn != null
         ? $"The model key was refused: it expired on {ExpiredOn}. No further model calls were made. Add a valid key and start the review again."
         : "The model key was refused or has expired. No further model calls were made. Check the key and start the review again.";
 
-    /// <summary>The refusal in <paramref name="ex"/> or its inner exceptions, or null when it is not a 401 or 403.</summary>
     public static ModelKeyRefusedException? From(Exception ex)
     {
         for (var e = ex; e != null; e = e.InnerException)
@@ -43,7 +41,6 @@ public sealed class ModelKeyRefusedException(HttpStatusCode status, string? expi
         return null;
     }
 
-    /// <summary>"2026-12-01" from Mistral's "Your API key expired on 2026-12-01.", or null.</summary>
     public static string? ExpiryDate(string? text)
     {
         var match = Regex.Match(text ?? "", @"expired\s+(?:on\s+)?(\d{4}-\d{2}-\d{2})", RegexOptions.IgnoreCase, TimeSpan.FromSeconds(1));
@@ -51,7 +48,6 @@ public sealed class ModelKeyRefusedException(HttpStatusCode status, string? expi
     }
 }
 
-/// <summary>Every model call of a run failed, so nothing in its report came from the model (issue #983).</summary>
 public sealed class AllModelCallsFailedException(int calls)
     : Exception($"All {calls} model calls failed.")
 {
