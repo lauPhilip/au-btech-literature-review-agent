@@ -80,8 +80,16 @@ When a sentence opens with a claim and a colon, and then cites two or more paper
 - A new setting, `Llm:StageReasoningEffort`, sets the reasoning effort for single stages, such as `style` (#1036). It is empty for now, so runs do not change.
 - A model that rejects one effort now loses only that effort, not the setting for every stage.
 
+#### Bookkeeping tests
+
+> The counts, themes and citations of a review were checked on a few fixed examples. Random ones find the cases nobody writes by hand.
+
+- Property tests now run the flow diagram, the screening methods, the codebook and the citation checks on many random ledgers (#1016). They check that the flow balances, that each study sits in a theme or is listed with a reason, and that every citation points at a reference.
+
 ### 🐛 Bug fixes
 
+- Fixed a bug where the range check let a citation range such as [2–60] through in a list of ten references (#1016).
+- Fixed a bug where the methods said "Of 1 records screened, 1 were included".
 - Fixed a bug where the paged report could end a sheet on the heading of the certainty table, with the table on the next sheet.
 
 ## [0.9.3] - 2026-12-05
