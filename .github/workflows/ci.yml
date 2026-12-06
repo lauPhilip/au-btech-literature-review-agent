@@ -144,6 +144,17 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0   # the pull request's commits, for the house rules below
+
+      # The house rules for commits (tools/ReleaseCheck/commit_rules.py): a prefix, at most three files and the
+      # co-author line on each commit, at most nine commits; merges are exempt. Dependabot's pull requests are not checked.
+      - name: Check the house rules for commits
+        if: github.event_name == 'pull_request' && github.event.pull_request.user.login != 'dependabot[bot]'
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: python3 tools/ReleaseCheck/commit_rules.py "$BASE..$HEAD_SHA"
 
       # The tests of tools/ReleaseCheck/release_check.py, which release.yml runs before it publishes a version. They
       # also check that CHANGELOG.md and CITATION.cff are well formed, so a mistake shows here and not on the
