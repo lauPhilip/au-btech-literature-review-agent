@@ -1,6 +1,6 @@
 # 10. Limits against overload and abuse
 
-TraceableAI runs as one IIS process on shared hosting, with no proxy in front of it. Everything that keeps a crowd or a bot from breaking it therefore lives in the app. This page describes those limits: what one network address may do per minute and per hour, how live connections and uploads are capped, the hidden field that stops simple form bots, and what is logged when something is refused. The one fair line that every review waits in, and the free quota, are on the [operations page](06-web-app-and-operations.md#limits-quota-slots-cache). The options for a CAPTCHA, which is not added, close the page.
+TraceableAI runs as one IIS process on shared hosting, with no proxy in front of it. Everything that keeps a crowd or a bot from breaking it therefore lives in the app. This page describes those limits: what one network address may do per minute and per hour, how live connections and uploads are capped, the hidden field that stops simple form bots, and what is logged when something is refused. The one fair line that every review waits in, and the free quota, are on the [operations page](17-operations-and-deployment.md#limits-quota-slots-cache). The options for a CAPTCHA, which is not added, close the page.
 
 ## One address, many kinds of request
 
@@ -52,7 +52,7 @@ Both forms that start a review carry a field no person sees: `Components/Layout/
 
 ## What is logged
 
-A refusal writes one warning line, at most once a minute per kind and address, so a flood of refusals cannot flood the log: "Refused probes from one address over its limit (fingerprint d6581aaf68)." The fingerprint is an HMAC of the address with a key that is made new on every start of the app, unless `Limits:HmacSecret` gives one shared by every instance (issue #851, wiki page 06), so lines can be matched within one run of the app but never turned back into an address. A refused run start logs only that it was refused and how full the line is. The privacy page says what is counted and that none of it is written to disk.
+A refusal writes one warning line, at most once a minute per kind and address, so a flood of refusals cannot flood the log: "Refused probes from one address over its limit (fingerprint d6581aaf68)." The fingerprint is an HMAC of the address with a key that is made new on every start of the app, unless `Limits:HmacSecret` gives one shared by every instance (issue #851, wiki page 17), so lines can be matched within one run of the app but never turned back into an address. A refused run start logs only that it was refused and how full the line is. The privacy page says what is counted and that none of it is written to disk.
 
 ## Measured
 
