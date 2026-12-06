@@ -1,7 +1,8 @@
 @* The stacked bar of citation verdicts, shared by the Done card on New review and the report (its summary box and
    its citation-check panel): green, orange, red, then abstract only, could not be verified and removed (navy, the
-   heading colour, which reads in both themes). The bar is one
-   image with a sentence for screen readers; the legend under it gives the same counts in words. *@
+   heading colour, which reads in both themes). The bar is out of the run's own total when that differs from the sum
+   of the counts. It is one image with a sentence for screen readers; the legend under it (Legend) gives the same
+   counts in words. Thin gives a slimmer bar and smaller legend for a side panel. *@
 
 @{
     var c = Counts;
@@ -42,13 +43,10 @@
 @code {
     [Parameter, EditorRequired] public AuBtechReviewAgent.VerdictTally Counts { get; set; }
 
-    /// <summary>The number the bar is out of, when it differs from the sum of the counts (the run's own total).</summary>
     [Parameter] public int? Total { get; set; }
 
-    /// <summary>Show the counts in words under the bar.</summary>
     [Parameter] public bool Legend { get; set; } = true;
 
-    /// <summary>A slimmer bar and smaller legend, for a side panel.</summary>
     [Parameter] public bool Thin { get; set; }
 
     private static RenderFragment Segment(int count, int total, string color) => __builder =>

@@ -1,12 +1,26 @@
 @* Text of a paper with every [n] as a button (module design M9, shared by every kind of review). Clicking a number
-   opens what the citation check found for that sentence and source: its verdict, the quote and where it was found.
-   Sentences are split exactly as the check split them. The page owns which citation is open; this component shows
-   it, and the page adds its own extras to the open panel (notes, a re-check) through PanelExtras. A click outside the
-   open panel, or Escape anywhere, presses its Close button (wwwroot/js/review-output.js, found by data-citation-close). With the checked
-   editor on (Editable), each sentence can be clicked, or its Edit button pressed, to open the page's edit box. *@
+   opens what the citation check found for that sentence and source: its verdict, the quote and where it was found,
+   with the source's title, kind ("paper", "page") and link (open-access copy, DOI or page; only http(s) addresses).
+   Sentences are split exactly as the check split them, within the field the check named (e.g. "synthesis-2"). The
+   page owns which citation is open; this component shows it, and the page adds its own extras to the open panel
+   (notes, a re-check) through PanelExtras. Opening a citation moves focus into the panel; Escape or Close returns it
+   to the citation number (WCAG 2.4.3). A click outside the open panel, or Escape anywhere, presses its Close button
+   (wwwroot/js/review-output.js, found by data-citation-close). The numbers of one citation are one unbreakable group,
+   so a line never ends between "[" and its first number; it may break after a comma.
 
-@* One <p> per paragraph of the model's text, so each is its own block for the page layout and the print (paged-fit.js
-   breaks paragraphs, not runs of <br>). A paragraph starts where the whitespace between two sentences holds a blank line. *@
+   One <p> per paragraph of the model's text, so each is its own block for the page layout and the print (paged-fit.js
+   breaks paragraphs, not runs of <br>). A paragraph starts where the whitespace between two sentences holds a blank
+   line.
+
+   The checked editor (Editable: owner only, edit mode on, a field the reviewer may edit) is off by default, so a page
+   without it renders as before. With it on, each sentence opens the page's edit box on a click, and its Edit button
+   (labelled with the text's name, e.g. "Discussion") does so from the keyboard; focus goes back to that button when
+   the box closes. The page renders the box (Editor) under the sentence whose box is open. Every reader sees an
+   "edited" mark on a sentence the reviewer changed, with the number of the edit in force, linking to its entry in the
+   history of edits on the page's own address. With MarkUnconfirmed on (off by default), each sentence whose citation
+   the check did not confirm gets a dagger and a footnote under the text, as main.tex does; only a sentence that still
+   reads as the check read it is marked. *@
+
 @for (int p = 0; p < paragraphs.Count; p++)
 {
     var paragraph = paragraphs[p];
@@ -16,7 +30,6 @@
         int sentenceIndex = i;
         if (Editable)
         {
-            @* The checked editor (owner only): the sentence opens the edit box on a click, and its Edit button does so from the keyboard. *@
             <span class="@(Editing == sentenceIndex ? "bg-active outline outline-1 outline-heading" : "cursor-text hover:bg-active")" @onclick="() => OnEdit.InvokeAsync(sentenceIndex)">@Sentence(sentenceIndex)</span>
             <button type="button" id="@EditButtonId(Field, sentenceIndex)" class="ml-1 inline-flex h-6 items-center rounded-btn border border-line-field bg-page px-1.5 align-middle font-sans text-xs font-semibold text-heading hover:border-heading focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand print:hidden"
                     aria-label="@($"Edit sentence {sentenceIndex + 1} of {EditName}")" aria-expanded="@(Editing == sentenceIndex ? "true" : "false")"
@@ -51,7 +64,6 @@
 @if (Open is { } open && open.Field == Field)
 {
     var check = FindCheck(open.Field, open.Sentence, open.Reference);
-    @* Opening a citation moves focus here; Escape or Close returns it to the citation number (WCAG 2.4.3). *@
     <div id="@($"verdict-{Field}")" data-citation-panel tabindex="-1" role="region" aria-label="@($"What the check found for reference {open.Reference}")"
          class="mt-3 space-y-2 rounded-card border border-line bg-page p-4 font-sans text-[15px] leading-relaxed text-ink shadow-card focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand print:hidden" @onkeydown="KeyDown">
         <div class="flex items-start justify-between gap-3">
@@ -107,54 +119,35 @@
 }
 
 @code {
-    /// <summary>The field the text belongs to, as the citation check named it (e.g. "synthesis-2").</summary>
     [Parameter, EditorRequired] public string Field { get; set; } = "";
     [Parameter] public string? Text { get; set; }
 
-    /// <summary>Every verdict of the run's citation check.</summary>
     [Parameter] public IReadOnlyList<AuBtechReviewAgent.CitationSupportResult> Checks { get; set; } = Array.Empty<AuBtechReviewAgent.CitationSupportResult>();
 
-    /// <summary>The citation the page has open, if any.</summary>
     [Parameter] public (string Field, int Sentence, int Reference)? Open { get; set; }
     [Parameter] public EventCallback<(string Field, int Sentence, int Reference)> OnToggle { get; set; }
     [Parameter] public EventCallback OnClose { get; set; }
 
-    /// <summary>The title of a source by its reference number, for the open panel.</summary>
     [Parameter] public Func<int, string?> SourceTitle { get; set; } = _ => null;
 
-    /// <summary>A link to the source by its reference number (open-access copy, DOI or page), or null; only http(s) addresses.</summary>
     [Parameter] public Func<int, string?> SourceLink { get; set; } = _ => null;
 
-    /// <summary>What a source is, e.g. "paper" or "page".</summary>
     [Parameter] public string SourceNoun { get; set; } = "paper";
 
-    /// <summary>What the page adds to an open citation's panel, such as reviewer notes and a re-check.</summary>
     [Parameter] public RenderFragment<AuBtechReviewAgent.CitationSupportResult>? PanelExtras { get; set; }
 
-    /// <summary>
-    /// The checked editor (owner only, edit mode on, a field the reviewer may edit): every sentence gets an Edit button
-    /// and opens the edit box when clicked. Off by default, so a page without the editor renders as before.
-    /// </summary>
     [Parameter] public bool Editable { get; set; }
 
-    /// <summary>The sentence whose edit box is open, if it is in this text; the page renders the box in <see cref="Editor"/>.</summary>
     [Parameter] public int? Editing { get; set; }
     [Parameter] public EventCallback<int> OnEdit { get; set; }
     [Parameter] public RenderFragment? Editor { get; set; }
 
-    /// <summary>The name of this text for the Edit buttons' labels, e.g. "Discussion".</summary>
     [Parameter] public string EditName { get; set; } = "this section";
 
-    /// <summary>Sentences the reviewer edited, with the number of the edit in force; each gets an "edited" mark for every reader.</summary>
     [Parameter] public IReadOnlyDictionary<int, int>? Edited { get; set; }
 
-    /// <summary>The page's own address without a fragment, for the "edited" mark's link to the history.</summary>
     [Parameter] public string HistoryHref { get; set; } = "";
 
-    /// <summary>
-    /// Marks each sentence whose citation the check did not confirm with a dagger and a footnote under the text, as
-    /// main.tex does (CitationMarkers). Off by default, so a page that does not ask renders as before.
-    /// </summary>
     [Parameter] public bool MarkUnconfirmed { get; set; }
 
     private string text = "";
@@ -167,13 +160,11 @@
         text = Text ?? "";
         sentences = AuBtechReviewAgent.CitationSupportChecker.SplitSentences(text);
         paragraphs = Paragraphs(text, sentences);
-        // Only a sentence that still reads as the check read it is marked.
         unconfirmed = MarkUnconfirmed && AuBtechReviewAgent.CitationMarkers.Unconfirmed(Checks).TryGetValue(Field, out var marked)
             ? marked.Where(m => m.Key < sentences.Count && sentences[m.Key].Trim() == m.Value.Trim()).Select(m => m.Key).ToHashSet()
             : new();
     }
 
-    /// <summary>The sentences of each paragraph, by index; a blank line between two sentences starts a new one.</summary>
     public static List<List<int>> Paragraphs(string text, IReadOnlyList<string> sentences)
     {
         var all = new List<List<int>>();
@@ -199,13 +190,10 @@
 
     private static string Chip(string? verdict) => AuBtechReviewAgent.CitationView.Chip(verdict);
 
-    /// <summary>The id of a sentence's Edit button, where focus goes back when its edit box closes.</summary>
     public static string EditButtonId(string field, int sentence) => $"edit-{field}-{sentence}";
 
-    /// <summary>The id of an edit's entry in the history of edits.</summary>
     public static string EditHistoryId(int number) => $"report-edit-{number}";
 
-    // One sentence as the check split it, with every [n] as a button.
     private RenderFragment Sentence(int sentenceIndex) => __builder =>
     {
         foreach (var (part, isMarker) in AuBtechReviewAgent.CitationSupportChecker.SplitMarkers(sentences[sentenceIndex]))
@@ -223,7 +211,6 @@
                 }
                 continue;
             }
-            @* One unbreakable group, so a line never ends between "[" and its first number; it may break after a comma. *@
             var refs = AuBtechReviewAgent.CitationSupportChecker.ReferencesIn(part);
             <span class="whitespace-nowrap"><span class="text-muted">[</span>@for (int r = 0; r < refs.Count; r++)
             {
