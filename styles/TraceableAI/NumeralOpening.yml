@@ -1,4 +1,4 @@
-# Mirrors NumeralOpeningProblem in AuBtechReviewAgent/Synthesis/ReviewWriter.Wording.cs (issue #746): no sentence
+# Mirrors NumeralOpeningProblem in AuBtechReviewAgent/Synthesis/ReviewWriter/ReviewWriter.Wording.cs (issue #746): no sentence
 # opens on a numeral. Only a numeral followed by a word counts, so the numbers alone in a table cell do not.
 extends: existence
 message: "The sentence opens on a numeral ('%s'); spell it out or reword."

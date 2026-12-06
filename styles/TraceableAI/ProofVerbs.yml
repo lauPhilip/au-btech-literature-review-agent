@@ -1,4 +1,4 @@
-# Mirrors ProofVerbs in AuBtechReviewAgent/Synthesis/ReviewWriter.ClaimStrength.cs: "prove" and "establish" are the two
+# Mirrors ProofVerbs in AuBtechReviewAgent/Synthesis/ReviewWriter/ReviewWriter.ClaimStrength.cs: "prove" and "establish" are the two
 # verbs an answer rated moderate certainty may not use. Vale cannot see the rating, so every use is shown.
 extends: existence
 message: "'%s' states a claim as settled; a review of studies rarely proves or establishes."

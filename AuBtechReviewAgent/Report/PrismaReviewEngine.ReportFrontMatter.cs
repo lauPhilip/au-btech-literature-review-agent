@@ -12,7 +12,7 @@ namespace AuBtechReviewAgent;
 // The front matter, artifact and closing sections of a systematic report, and the facts about the run they may use.
 // PRISMA items 5 to 8 describe what the run did, so they are written in code from its configuration and ledger, not by
 // the model (see MethodsSectionWriter). The title, abstract, rationale and objectives are written by the step every
-// kind of review shares (Synthesis/ReviewWriter.cs), after the closing sections, and get the answers and the conclusion
+// kind of review shares (Synthesis/ReviewWriter/ReviewWriter.cs), after the closing sections, and get the answers and the conclusion
 // as checked text, so the abstract states the review's reading as they do (#446). The abstract may only use numbers
 // counted in code or stated in the results, and the rationale's citations are checked later like every other sentence;
 // the first draft is written only when that step fails. The artifact and the closing sections (limitations of the
