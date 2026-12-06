@@ -9,15 +9,17 @@ using System.Threading.Tasks;
 
 namespace AuBtechReviewAgent;
 
-// robots.txt, read once per site and kept for a day. One fetcher serves every run, so a read that failed is kept for
-// a short time only (a site that was down for a minute is not closed to every run for a day), and parallel requests to
-// one site share one read.
+// robots.txt, read once per site and kept for a day (RobotsLifetime). One fetcher serves every run, so a read that
+// failed (5xx, no answer, too slow) keeps its site closed for a short time only (RobotsRetryAfter): a site that was
+// down for a minute is not closed to every run for a day. Parallel requests to one site share one read; a read that
+// throws is removed so the next request reads it again, and an expired entry is removed only for this read, not a newer
+// one. A 4xx answer means no robots.txt, so everything may be fetched (RFC 9309, 2.3.1.3); a 5xx answer means nothing
+// may be fetched (2.3.1.4). The deadline of one fetch starts with the first request, so time spent waiting for the
+// site's turn does not count, and redirects share it.
 public sealed partial class PageFetcher
 {
-    /// <summary>How long a robots.txt that was read is kept.</summary>
     public static readonly TimeSpan RobotsLifetime = TimeSpan.FromHours(24);
 
-    /// <summary>How long a robots.txt that could not be read (5xx, no answer, too slow) keeps its site closed.</summary>
     public static readonly TimeSpan RobotsRetryAfter = TimeSpan.FromMinutes(10);
 
     private sealed record RobotsEntry(RobotsRules Rules, DateTime Expires);
@@ -37,11 +39,11 @@ public sealed partial class PageFetcher
             }
             catch
             {
-                _robots.TryRemove(new KeyValuePair<string, Lazy<Task<RobotsEntry>>>(origin, read)); // the next request reads it again
+                _robots.TryRemove(new KeyValuePair<string, Lazy<Task<RobotsEntry>>>(origin, read));
                 throw;
             }
             if (_clock() < entry.Expires) return entry.Rules;
-            _robots.TryRemove(new KeyValuePair<string, Lazy<Task<RobotsEntry>>>(origin, read)); // only this read, not a newer one
+            _robots.TryRemove(new KeyValuePair<string, Lazy<Task<RobotsEntry>>>(origin, read));
         }
     }
 
@@ -69,8 +71,8 @@ public sealed partial class PageFetcher
                         await DocumentRAGUtility.CopyWithLimitAsync(input, buffer, RobotsRules.MaxLength, deadline.Token);
                     rules = RobotsRules.Parse(Encoding.UTF8.GetString(buffer.ToArray()));
                 }
-                else if (status is >= 400 and < 500) rules = RobotsRules.AllowAll; // no robots.txt (RFC 9309, 2.3.1.3)
-                break; // 5xx: assume nothing may be fetched (2.3.1.4)
+                else if (status is >= 400 and < 500) rules = RobotsRules.AllowAll;
+                break;
             }
         }
         catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException or UriFormatException or IOException)
@@ -81,10 +83,6 @@ public sealed partial class PageFetcher
         return new RobotsEntry(rules, _clock() + (failed ? RobotsRetryAfter : RobotsLifetime));
     }
 
-    /// <summary>
-    /// The deadline of one fetch: it starts with the first request, so time spent waiting for the site's turn does not
-    /// count, and redirects share it.
-    /// </summary>
     private sealed class FetchDeadline : IDisposable
     {
         private readonly CancellationTokenSource _source = new();
