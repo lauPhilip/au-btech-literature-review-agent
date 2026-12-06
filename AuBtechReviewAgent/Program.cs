@@ -161,7 +161,7 @@ var multivocalScreener = new AuBtechReviewAgent.MultivocalScreener(reviewEngine.
 };
 builder.Services.AddSingleton(multivocalScreener);
 var multivocalPages = new AuBtechReviewAgent.MultivocalPages(reviewEngine.Store, multivocalSearcher, new AuBtechReviewAgent.PageFetcher(),
-    (paper, folder) => AuBtechReviewAgent.DocumentRAGUtility.IngestAndChunkPaperAsync(paper, folder, openSources.ContactEmail));
+    (paper, folder) => AuBtechReviewAgent.FullTextDownloader.IngestAndChunkPaperAsync(paper, folder, openSources.ContactEmail));
 builder.Services.AddSingleton(multivocalPages);
 var multivocalQuality = new AuBtechReviewAgent.MultivocalQualityAssessor(reviewEngine.Store, multivocalPlanner, multivocalSearcher, multivocalScreener,
     multivocalPages, multivocalChat, reviewEngine.Cache, llmOptions.Model, llmOptions.QualityParallelism);

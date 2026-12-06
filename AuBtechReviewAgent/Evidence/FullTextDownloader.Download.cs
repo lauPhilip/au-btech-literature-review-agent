@@ -14,7 +14,7 @@ namespace AuBtechReviewAgent;
 // checked again. The download is streamed with a hard size limit and kept only if it really is a PDF ("%PDF" header), so
 // an HTML login page or an oversized file never reaches the PDF parser. A cancelled run, or the web page fetcher's
 // deadline, stops it; a partial file that cannot be deleted goes with the run folder. The test client is a parameter.
-public static partial class DocumentRAGUtility
+public static partial class FullTextDownloader
 {
     public const int MaxPdfRedirects = 5;
 

@@ -26,7 +26,7 @@ public class DepositArchiveTests : IDisposable
         File.WriteAllText(Path.Join(_folder, "llm-calls.json"), "[{\"Prompt\":\"full text of a paper\"}]");
         File.WriteAllText(Path.Join(_folder, "protocol.md"), "# Review protocol");
         foreach (var title in new[] { "Closed paper", "Open paper as Scopus titles it", "Paper Unpaywall knows" })
-            File.WriteAllText(Path.Join(_folder, DocumentRAGUtility.PdfFileName(title)), "%PDF-1.4 " + title);
+            File.WriteAllText(Path.Join(_folder, FullTextDownloader.PdfFileName(title)), "%PDF-1.4 " + title);
         // Named by key since #587, with its record beside it: an open paper with a DOI, and a closed one.
         foreach (var (id, doi) in new[] { ("SCOPUS_ID:3", "10.1/keyed-open"), ("SCOPUS_ID:4", "10.1/keyed-closed") })
         {
@@ -66,9 +66,9 @@ public class DepositArchiveTests : IDisposable
     {
         var (files, record, _) = Deposit();
 
-        Assert.Contains("SourcePapers/" + DocumentRAGUtility.PdfFileName("Open paper as Scopus titles it"), files.Keys); // by its DOI in the ledger
-        Assert.Contains("SourcePapers/" + DocumentRAGUtility.PdfFileName("Paper Unpaywall knows"), files.Keys); // by Unpaywall's licence
-        Assert.DoesNotContain("SourcePapers/" + DocumentRAGUtility.PdfFileName("Closed paper"), files.Keys);
+        Assert.Contains("SourcePapers/" + FullTextDownloader.PdfFileName("Open paper as Scopus titles it"), files.Keys); // by its DOI in the ledger
+        Assert.Contains("SourcePapers/" + FullTextDownloader.PdfFileName("Paper Unpaywall knows"), files.Keys); // by Unpaywall's licence
+        Assert.DoesNotContain("SourcePapers/" + FullTextDownloader.PdfFileName("Closed paper"), files.Keys);
         Assert.Contains("SourcePapers/" + FullTextFile.PdfName("SCOPUS_ID:3", "10.1/keyed-open"), files.Keys); // named by its DOI (#587)
         Assert.Contains("SourcePapers/" + FullTextFile.RecordName("SCOPUS_ID:3", "10.1/keyed-open"), files.Keys);
         Assert.DoesNotContain(files.Keys, k => k.Contains(FullTextFile.PdfName("SCOPUS_ID:4", "10.1/keyed-closed")[..^4]));

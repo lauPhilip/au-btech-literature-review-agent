@@ -54,7 +54,7 @@ public class PdfDownloadTests : IDisposable
         web.Answers["https://repo.example.org/files/x"] = () => Web.Redirect("/download/x.pdf");
         web.Answers["https://repo.example.org/download/x.pdf"] = () => Web.File(Pdf);
 
-        Assert.True(await DocumentRAGUtility.TryDownloadPdfAsync("https://doi.example.org/10.1/x", Target, client: Client(web)));
+        Assert.True(await FullTextDownloader.TryDownloadPdfAsync("https://doi.example.org/10.1/x", Target, client: Client(web)));
         Assert.Equal(Pdf, File.ReadAllBytes(Target));
         Assert.Equal(3, web.Asked.Count);
     }
@@ -72,7 +72,7 @@ public class PdfDownloadTests : IDisposable
         web.Answers["https://repo.example.org/x.pdf"] = () => Web.Redirect(inside);
         web.Answers[new Uri(inside).ToString()] = () => Web.File(Pdf);
 
-        Assert.False(await DocumentRAGUtility.TryDownloadPdfAsync("https://repo.example.org/x.pdf", Target, client: Client(web)));
+        Assert.False(await FullTextDownloader.TryDownloadPdfAsync("https://repo.example.org/x.pdf", Target, client: Client(web)));
         Assert.Equal(new[] { "https://repo.example.org/x.pdf" }, web.Asked);
         Assert.False(File.Exists(Target));
     }
@@ -81,7 +81,7 @@ public class PdfDownloadTests : IDisposable
     public async Task ALinkThatPointsInsideTheNetworkIsNeverAsked()
     {
         var web = new Web();
-        Assert.False(await DocumentRAGUtility.TryDownloadPdfAsync("http://10.0.0.8/x.pdf", Target, client: Client(web)));
+        Assert.False(await FullTextDownloader.TryDownloadPdfAsync("http://10.0.0.8/x.pdf", Target, client: Client(web)));
         Assert.Empty(web.Asked);
     }
 
@@ -96,11 +96,11 @@ public class PdfDownloadTests : IDisposable
         }
         web.Answers["https://repo.example.org/6"] = () => Web.File(Pdf);
 
-        Assert.False(await DocumentRAGUtility.TryDownloadPdfAsync("https://repo.example.org/0", Target, client: Client(web)));
-        Assert.Equal(DocumentRAGUtility.MaxPdfRedirects + 1, web.Asked.Count);
+        Assert.False(await FullTextDownloader.TryDownloadPdfAsync("https://repo.example.org/0", Target, client: Client(web)));
+        Assert.Equal(FullTextDownloader.MaxPdfRedirects + 1, web.Asked.Count);
 
         web.Asked.Clear();
-        Assert.True(await DocumentRAGUtility.TryDownloadPdfAsync("https://repo.example.org/1", Target, client: Client(web)));
+        Assert.True(await FullTextDownloader.TryDownloadPdfAsync("https://repo.example.org/1", Target, client: Client(web)));
     }
 
     [Fact]
@@ -110,8 +110,8 @@ public class PdfDownloadTests : IDisposable
         web.Answers["https://repo.example.org/big.pdf"] = () => Web.File(Pdf.Concat(new byte[4096]).ToArray());
         web.Answers["https://repo.example.org/login.pdf"] = () => Web.File(Encoding.ASCII.GetBytes("<html>Sign in</html>"));
 
-        Assert.False(await DocumentRAGUtility.TryDownloadPdfAsync("https://repo.example.org/big.pdf", Target, maxBytes: 1024, client: Client(web)));
-        Assert.False(await DocumentRAGUtility.TryDownloadPdfAsync("https://repo.example.org/login.pdf", Target, client: Client(web)));
+        Assert.False(await FullTextDownloader.TryDownloadPdfAsync("https://repo.example.org/big.pdf", Target, maxBytes: 1024, client: Client(web)));
+        Assert.False(await FullTextDownloader.TryDownloadPdfAsync("https://repo.example.org/login.pdf", Target, client: Client(web)));
         Assert.Empty(Directory.GetFiles(_folder));
     }
 
@@ -123,7 +123,7 @@ public class PdfDownloadTests : IDisposable
         var started = DateTime.UtcNow;
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
-            DocumentRAGUtility.TryDownloadPdfAsync("https://repo.example.org/slow.pdf", Target, cancel: stop.Token, client: Client(web)));
+            FullTextDownloader.TryDownloadPdfAsync("https://repo.example.org/slow.pdf", Target, cancel: stop.Token, client: Client(web)));
         Assert.True(DateTime.UtcNow - started < TimeSpan.FromSeconds(10));
         Assert.Empty(Directory.GetFiles(_folder));
     }

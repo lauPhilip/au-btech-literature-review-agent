@@ -127,7 +127,7 @@ public sealed partial class PageFetcher
         using var buffer = new MemoryStream();
         await using (var input = await response.Content.ReadAsStreamAsync(cancel))
         {
-            if (!await DocumentRAGUtility.CopyWithLimitAsync(input, buffer, MaxBytes, cancel))
+            if (!await FullTextDownloader.CopyWithLimitAsync(input, buffer, MaxBytes, cancel))
                 return NotFetched(url, finalUrl, status, "larger than 10 MB");
         }
         byte[] bytes = buffer.ToArray();

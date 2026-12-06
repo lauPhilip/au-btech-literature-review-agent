@@ -53,7 +53,7 @@ public partial class PrismaReviewEngine
             {
                 return FullTextFetcher != null
                     ? await FullTextFetcher(paper, ctx.Workspace)
-                    : await DocumentRAGUtility.IngestAndChunkPaperAsync(paper, ctx.Workspace, OpenSources.ContactEmail, ctx.Stop);
+                    : await FullTextDownloader.IngestAndChunkPaperAsync(paper, ctx.Workspace, OpenSources.ContactEmail, ctx.Stop);
             }
             catch (Exception ex) when (ex is not OperationCanceledException || !ctx.Stop.IsCancellationRequested)
             {

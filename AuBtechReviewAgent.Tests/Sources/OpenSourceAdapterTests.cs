@@ -175,9 +175,9 @@ public class OpenSourceAdapterTests
     [Fact]
     public void UnpaywallPdfLinkIsTakenFromTheBestOrAnyOpenLocation()
     {
-        Assert.Equal("https://a.org/x.pdf", DocumentRAGUtility.ParseUnpaywallPdfUrl("""{"best_oa_location":{"url_for_pdf":"https://a.org/x.pdf"}}"""));
-        Assert.Equal("https://b.org/y.pdf", DocumentRAGUtility.ParseUnpaywallPdfUrl("""{"best_oa_location":{"url_for_pdf":null},"oa_locations":[{"url_for_pdf":null},{"url_for_pdf":"https://b.org/y.pdf"}]}"""));
-        Assert.Null(DocumentRAGUtility.ParseUnpaywallPdfUrl("""{"best_oa_location":null,"oa_locations":[]}"""));
+        Assert.Equal("https://a.org/x.pdf", FullTextDownloader.ParseUnpaywallPdfUrl("""{"best_oa_location":{"url_for_pdf":"https://a.org/x.pdf"}}"""));
+        Assert.Equal("https://b.org/y.pdf", FullTextDownloader.ParseUnpaywallPdfUrl("""{"best_oa_location":{"url_for_pdf":null},"oa_locations":[{"url_for_pdf":null},{"url_for_pdf":"https://b.org/y.pdf"}]}"""));
+        Assert.Null(FullTextDownloader.ParseUnpaywallPdfUrl("""{"best_oa_location":null,"oa_locations":[]}"""));
     }
 
     [Fact]
@@ -187,8 +187,8 @@ public class OpenSourceAdapterTests
         using var small = new MemoryStream(new byte[1000]);
         using var output1 = new MemoryStream();
         using var output2 = new MemoryStream();
-        Assert.False(await DocumentRAGUtility.CopyWithLimitAsync(tooBig, output1, maxBytes: 4096));
-        Assert.True(await DocumentRAGUtility.CopyWithLimitAsync(small, output2, maxBytes: 4096));
+        Assert.False(await FullTextDownloader.CopyWithLimitAsync(tooBig, output1, maxBytes: 4096));
+        Assert.True(await FullTextDownloader.CopyWithLimitAsync(small, output2, maxBytes: 4096));
     }
 
     private class RateLimitedHandler : HttpMessageHandler

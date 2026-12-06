@@ -68,7 +68,7 @@ public sealed partial class PageFetcher
                 {
                     using var buffer = new MemoryStream();
                     await using (var input = await response.Content.ReadAsStreamAsync(deadline.Token))
-                        await DocumentRAGUtility.CopyWithLimitAsync(input, buffer, RobotsRules.MaxLength, deadline.Token);
+                        await FullTextDownloader.CopyWithLimitAsync(input, buffer, RobotsRules.MaxLength, deadline.Token);
                     rules = RobotsRules.Parse(Encoding.UTF8.GetString(buffer.ToArray()));
                 }
                 else if (status is >= 400 and < 500) rules = RobotsRules.AllowAll;

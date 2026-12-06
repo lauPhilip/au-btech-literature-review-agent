@@ -59,7 +59,7 @@ public sealed class DepositLicences
             }
             if (Str(work, "id") is { } id && id.Contains("openalex.org/", StringComparison.OrdinalIgnoreCase)) _ids.Add("OPENALEX_" + id.Split('/').Last());
             foreach (var title in new[] { Str(work, "display_name"), Str(work, "title") })
-                if (!string.IsNullOrWhiteSpace(title)) _papers.TryAdd(DocumentRAGUtility.PdfFileName(title), evidence);
+                if (!string.IsNullOrWhiteSpace(title)) _papers.TryAdd(FullTextDownloader.PdfFileName(title), evidence);
         }
     }
 
@@ -93,7 +93,7 @@ public sealed class DepositLicences
             if (open)
             {
                 const string why = "open licence of its DOI on file (SourceResponses/)";
-                _papers.TryAdd(DocumentRAGUtility.PdfFileName(title), why);
+                _papers.TryAdd(FullTextDownloader.PdfFileName(title), why);
                 if (paperId != null) AddKeyed(paperId, Str(obj, "Doi"), why);
             }
         }

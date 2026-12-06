@@ -18,7 +18,7 @@ namespace AuBtechReviewAgent;
 // A 404 is normal and logged at debug level. The answer a PDF was found through is kept in SourceResponses/, as every
 // source's answer is: it records the paper's licence, which decides whether the deposit may share the PDF
 // (Report/DepositLicences.cs).
-public static partial class DocumentRAGUtility
+public static partial class FullTextDownloader
 {
     private static readonly string[] DataCitePrefixes = { "10.5281/", "10.6084/", "10.48550/", "10.31219/", "10.17605/", "10.5061/" };
 

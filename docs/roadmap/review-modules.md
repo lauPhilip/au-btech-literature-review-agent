@@ -13,7 +13,7 @@ The table below sorts the code by how tied it is to the systematic review. The l
 | `Sources/` (`IAcademicSource`, `SourceCatalog`) | Run folder, loading and saving the ledger (`Pipeline/PrismaReviewEngine.cs`) | The order of stages in `RunReviewAsync` and the stage names |
 | `Llm/` (`LlmJson`, `PromptSafety`, the call recorder) | Edit keys, reviewer notes, deleting a run (`Runs/PrismaReviewEngine.*.cs`) | `ReviewState` and `ReviewStats` as they are |
 | `Verification/CitationSupportChecker` (a static service) | Re-checking a citation (`Verification/PrismaReviewEngine.Recheck.cs`) | `PrismaFlowDiagram`, `MethodsSectionWriter` (PRISMA and MMAT wording) |
-| `Evidence/DocumentRAGUtility`, `StudyExtractor` | Screening one record with a prompt (`ScreenPaperAsync` is already static) | The LaTeX report and the PRISMA checklist in `Report/` |
+| `Evidence/FullTextDownloader`, `StudyExtractor` | Screening one record with a prompt (`ScreenPaperAsync` is already static) | The LaTeX report and the PRISMA checklist in `Report/` |
 | `RunCoordinator`, `ReviewCache`, `RunMetricsStore` | The citation repair loop (`Synthesis/PrismaReviewEngine.Thematic.cs`; moved to `Verification/` in M3) | `PrismaFunnel`, `ScreeningReviewPanel` |
 | `RunManifest`, `ApaCitationBuilder`, `BibliographyExporter` | Building the archive: zip, manifest, hashes (`Report/PrismaReviewEngine.Archive.cs`; moved to `Report/RunArchive.cs` in M4) | `Home.razor` (1,579 lines) and `SpecMatrix.razor` (1,258 lines) |
 
