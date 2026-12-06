@@ -6,12 +6,11 @@ using Microsoft.AspNetCore.Http;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// The Metrics page's figures as files (issue #416): /metrics/runs.csv, /metrics/runs.json and /metrics/stages.csv
-/// (<see cref="MetricsExport"/>). Public, like the page: they hold what the page shows and more of the same kind,
-/// never a research question, paper text or a whole run id. Multivocal runs are in them only while that review is shown
-/// on the site, as on the page. The services are passed in here, not taken as handler parameters (see WorkspaceDownloads).
-/// </summary>
+// The Metrics page's figures as files (issue #416): /metrics/runs.csv, /metrics/runs.json and /metrics/stages.csv
+// (MetricsExport). Public, like the page: they hold what the page shows and more of the same kind, never a research
+// question, paper text or a whole run id. They cover the finished runs of every kind the site shows: the systematic
+// ones, and the multivocal ones only while that review is shown on the site, as on the page. The services are passed in
+// here, not taken as handler parameters (see WorkspaceDownloads).
 public static class MetricsDownloads
 {
     public const string RunsCsv = "/metrics/runs.csv", RunsJson = "/metrics/runs.json", StagesCsv = "/metrics/stages.csv";
@@ -23,7 +22,6 @@ public static class MetricsDownloads
         app.MapGet(StagesCsv, (HttpContext http) => File(http, MetricsExport.StagesCsv(Runs(store, modules)), "text/csv", "traceableai-stages.csv"));
     }
 
-    /// <summary>The finished runs of every kind the site shows: the systematic ones, and the multivocal ones while that review is shown.</summary>
     public static IReadOnlyList<RunMetrics> Runs(RunMetricsStore store, ReviewModulesOptions modules) =>
         store.ReadAll().Concat(modules.Shows("grey") ? store.ReadAll(multivocal: true) : Enumerable.Empty<RunMetrics>()).ToList();
 

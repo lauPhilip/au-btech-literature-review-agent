@@ -5,11 +5,14 @@ using System.Globalization;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// The limit counters in the shared MySQL tables limit_events(bucket, at) and limit_counters(bucket, count, window_start).
-/// A bucket is an HMAC name; no address, key or account is stored. Each call is one short statement or transaction, so the
-/// instances never wait on each other for long.
-/// </summary>
+// The limit counters in the shared MySQL tables limit_events(bucket, at) and limit_counters(bucket, count,
+// window_start). A bucket is an HMAC name; no address, key or account is stored. Each call is one short statement or
+// transaction, so the instances never wait on each other for long.
+//
+// TryAdd counts the event in one step, so two instances cannot both take the last place: the bucket's row in
+// limit_counters is locked first, which holds other instances back until commit, and the new row is inserted only while
+// the bucket's count is under the limit. In Hit's update the assignments run left to right, so count still sees the old
+// window_start when it decides whether to start again at 1.
 public sealed class MySqlLimitStore(SharedDatabase database) : ILimitStore
 {
     public int Count(string bucket, DateTime since)
@@ -33,10 +36,6 @@ public sealed class MySqlLimitStore(SharedDatabase database) : ILimitStore
         command.ExecuteNonQuery();
     }
 
-    /// <summary>
-    /// Counts the event in one statement, so two instances cannot both take the last place: the new row is inserted only while the
-    /// bucket's count is under the limit. The bucket's row in limit_counters is locked first, to make the count and the insert one step.
-    /// </summary>
     public bool TryAdd(string bucket, DateTime at, DateTime since, int limit)
     {
         if (limit <= 0) return false;
@@ -45,7 +44,7 @@ public sealed class MySqlLimitStore(SharedDatabase database) : ILimitStore
         using (var gate = SharedDatabase.Command(connection, "INSERT INTO limit_counters (bucket, `count`, window_start) VALUES (@b, 0, @at) ON DUPLICATE KEY UPDATE `count` = `count`", ("b", "gate:" + bucket), ("at", SharedDatabase.Utc(at))))
         {
             gate.Transaction = transaction;
-            gate.ExecuteNonQuery(); // takes the row lock that holds other instances back until commit
+            gate.ExecuteNonQuery();
         }
         using var insert = SharedDatabase.Command(connection,
             "INSERT INTO limit_events (bucket, `at`) SELECT @b, @at FROM DUAL WHERE (SELECT COUNT(*) FROM limit_events WHERE bucket = @b AND `at` > @since) < @limit",
@@ -67,7 +66,6 @@ public sealed class MySqlLimitStore(SharedDatabase database) : ILimitStore
     {
         using var connection = database.Open();
         using var transaction = connection.BeginTransaction(IsolationLevel.ReadCommitted);
-        // Assignments run left to right, so `count` still sees the old window_start when it decides whether to start again at 1.
         using (var upsert = SharedDatabase.Command(connection,
             "INSERT INTO limit_counters (bucket, `count`, window_start) VALUES (@b, 1, @w) ON DUPLICATE KEY UPDATE `count` = IF(window_start = @w, `count` + 1, 1), window_start = @w",
             ("b", bucket), ("w", SharedDatabase.Utc(windowStart))))

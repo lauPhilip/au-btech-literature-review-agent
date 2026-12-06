@@ -4,7 +4,8 @@ using System.Collections.Generic;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>The key ring in the shared MySQL table data_protection_keys(id, xml, created). Holds keys only: no visitor data, no model keys.</summary>
+// The Data Protection key ring in the shared MySQL table data_protection_keys(id, xml, created). Holds keys only: no
+// visitor data, no model keys. The first instance to write a key wins; a second write of the same id changes nothing.
 public sealed class MySqlKeyRingStore(SharedDatabase database) : IKeyRingStore
 {
     public IReadOnlyList<(string Id, string Xml)> GetAll()
@@ -22,7 +23,6 @@ public sealed class MySqlKeyRingStore(SharedDatabase database) : IKeyRingStore
     {
         using var connection = database.Open();
         using var command = connection.CreateCommand();
-        // The first instance to write a key wins; a second write of the same id changes nothing.
         command.CommandText = "INSERT INTO data_protection_keys (id, xml, created) VALUES (@id, @xml, @created) ON DUPLICATE KEY UPDATE id = id";
         command.Parameters.AddWithValue("id", id);
         command.Parameters.AddWithValue("xml", xml);
