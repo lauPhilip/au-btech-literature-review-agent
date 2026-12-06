@@ -10,7 +10,7 @@ namespace AuBtechReviewAgent;
 // rate-limited"), the note on a database's chip in New review (issue #731) and /health. Every request through
 // OpenSourceHttp is recorded per host: when it last worked, the last problem and how long it took. An answer slower than
 // SlowAnswer counts as slow, a request that got through only after retries counts as rate-limited, and problems older than
-// RecentWindow are no longer shown. Kept in memory only; it says nothing about who asked. UtcNow and Reset are test hooks.
+// RecentWindow are no longer shown. Kept in memory only; it says nothing about who asked. UtcNow is a test hook.
 public static class SourceStatus
 {
     public static readonly TimeSpan SlowAnswer = TimeSpan.FromSeconds(10);
