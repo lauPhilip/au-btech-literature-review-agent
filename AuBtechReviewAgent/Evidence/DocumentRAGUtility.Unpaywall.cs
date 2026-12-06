@@ -11,35 +11,28 @@ using Microsoft.Extensions.Logging;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>Unpaywall, the last place a legal full text is looked for, and the file name a downloaded PDF is saved under.</summary>
+// Unpaywall, the last place a legal full text is looked for, and the file name runs before #587 saved a PDF under (its
+// title in letters and digits, at most 50 characters; still read and matched in the deposit, never written). Unpaywall
+// covers only Crossref DOIs, so DataCite DOIs (Zenodo, figshare, arXiv, OSF, Dryad) are not looked up, and a DOI it
+// did not know is not asked again in this process, since extraction and the citation check both ask for the full text.
+// A 404 is normal and logged at debug level. The answer a PDF was found through is kept in SourceResponses/, as every
+// source's answer is: it records the paper's licence, which decides whether the deposit may share the PDF
+// (Report/DepositLicences.cs).
 public static partial class DocumentRAGUtility
 {
-    // DOI prefixes registered with DataCite rather than Crossref. Unpaywall only covers Crossref DOIs, so it
-    // answers 404 for these every time: Zenodo, figshare, arXiv, OSF, Dryad.
     private static readonly string[] DataCitePrefixes = { "10.5281/", "10.6084/", "10.48550/", "10.31219/", "10.17605/", "10.5061/" };
 
-    /// <summary>False for DOIs Unpaywall cannot know (DataCite DOIs such as Zenodo's), so they are not looked up.</summary>
     public static bool UnpaywallKnows(string doi) =>
         !DataCitePrefixes.Any(p => doi.Trim().StartsWith(p, StringComparison.OrdinalIgnoreCase));
 
-    // DOIs Unpaywall did not know in this process, so the same paper is not looked up again (extraction and
-    // the citation check both ask for the full text).
     private static readonly ConcurrentDictionary<string, bool> UnpaywallMisses = new(StringComparer.OrdinalIgnoreCase);
 
-    /// <summary>
-    /// The file name runs before #587 saved a paper's PDF under: its title in letters and digits, at most 50 characters.
-    /// Still read and still matched in the deposit, never written: new copies are named by <see cref="FullTextFile"/>.
-    /// </summary>
     public static string PdfFileName(string? title)
     {
         string name = Regex.Replace(title ?? "paper", @"[^a-zA-Z0-9]", "_", RegexOptions.None, TimeSpan.FromSeconds(1));
         return (name.Length > 50 ? name[..50] : name) + ".pdf";
     }
 
-    /// <summary>
-    /// Keeps the Unpaywall answer a PDF was found through in SourceResponses/, as every source's answer is kept: it
-    /// records the paper's licence, which decides whether the deposit archive may share the PDF (Report/DepositLicences.cs).
-    /// </summary>
     private static void SaveUnpaywallAnswer(string runFolder, string doi, string json)
     {
         try
@@ -64,7 +57,6 @@ public static partial class DocumentRAGUtility
         }
         catch (HttpRequestException ex) when (ex.StatusCode == System.Net.HttpStatusCode.NotFound)
         {
-            // Normal: Unpaywall does not have every DOI. Not worth a line in the log at the default level.
             UnpaywallMisses.TryAdd(doi.Trim(), true);
             _log.LogDebug("Unpaywall does not know {Doi}", doi);
             return null;
