@@ -6,7 +6,7 @@
     { "want": "The screening prompt or decisions", "look_in": ["Screening/PrismaReviewEngine.ScreeningPrompt.cs"], "wiki": "docs/wiki/03-search-and-screening.md" },
     { "want": "Full texts, extraction, MMAT", "look_in": ["Evidence/"], "wiki": "docs/wiki/04-evidence-and-report.md" },
     { "want": "Themes, the written sections, the artifact", "look_in": ["Synthesis/"], "wiki": "docs/wiki/12-thematic-synthesis.md" },
-    { "want": "How citations are checked or repaired", "look_in": ["Verification/"], "wiki": "docs/wiki/04-evidence-and-report.md" },
+    { "want": "How citations are checked or repaired", "look_in": ["Verification/"], "wiki": "docs/wiki/16-citation-checks.md" },
     { "want": "The methods text, flow diagram, references, archive", "look_in": ["Report/"], "wiki": "docs/wiki/04-evidence-and-report.md" },
     { "want": "Edit keys, notes, metrics, clean-up", "look_in": ["Runs/"], "wiki": "docs/wiki/05-ledger-and-archive.md" },
     { "want": "A kind of review, or its cards on the start page", "look_in": ["Modules/<Name>/<Name>Module.cs", "Pipeline/ReviewModule.cs"], "wiki": "docs/wiki/07-extending-and-testing.md" },

@@ -39,7 +39,7 @@ The protocol is written and fingerprinted before anything is searched, so its ti
 
 A paper written by TraceableAI is not trusted because a model wrote it carefully. It is trusted where code has checked it. Four rules hold for every run, and they are tested in code on every change.
 
-First, **a citation verdict needs a quote.** Each cited sentence is compared with the paper it cites. The verdict (supported, partly supported or not supported) only counts when its supporting quote is found word for word in that paper. A sentence that claims more than its source is rewritten to fit the quote and checked again. A citation the source does not back at all is removed. Every change is kept in `citation-audit.json`. The details are on [the evidence and report page](04-evidence-and-report.md#the-citation-checks).
+First, **a citation verdict needs a quote.** Each cited sentence is compared with the paper it cites. The verdict (supported, partly supported or not supported) only counts when its supporting quote is found word for word in that paper. A sentence that claims more than its source is rewritten to fit the quote and checked again. A citation the source does not back at all is removed. Every change is kept in `citation-audit.json`. The details are on [the citation checks page](16-citation-checks.md).
 
 Second, **the method is written by code, not by the model.** The methods section, the counts, the PRISMA flow diagram and the reference list are built from what the run actually did. They cannot describe a database that was not searched or a step that did not happen.
 
@@ -82,7 +82,7 @@ The rest of the wiki is written for people who change the code, and most pages n
 | You are | Read next |
 |---|---|
 | A researcher who wants to run a review | Try the [live site](https://au-btech-literature-review-agent.dk), or run it yourself with [setup and configuration](08-setup-and-configuration.md). Then read [what the checks do and do not catch](08-setup-and-configuration.md#what-the-checks-do-and-do-not-catch) before you use a result |
-| A reader or reviewer of a paper the tool wrote | The two sections above, then [the citation checks](04-evidence-and-report.md#the-citation-checks), [the downloadable archive](05-ledger-and-archive.md#the-downloadable-archive) and [the self-check](15-paper-and-latex.md#the-self-check-of-a-finished-paper) |
+| A reader or reviewer of a paper the tool wrote | The two sections above, then [the citation checks](16-citation-checks.md), [the downloadable archive](05-ledger-and-archive.md#the-downloadable-archive) and [the self-check](15-paper-and-latex.md#the-self-check-of-a-finished-paper) |
 | A manager, student or other non-technical reader | This page is enough to explain the tool. [Compliance](11-compliance.md) says how every report states that it was written with AI, and [accessibility](13-accessibility.md) what the site does for every user |
 | A software developer or engineer | [System overview](01-system-overview.md), then [the review pipeline](02-review-pipeline.md), then the page for the part you change. [Extending and testing](07-extending-and-testing.md) has the tests and rules, and `AGENTS.md` and `ARCHITECTURE.md` at the root of the repository have the map of the code |
 | Building another tool on top of it | [The API and the MCP server](09-api-and-mcp.md) |
