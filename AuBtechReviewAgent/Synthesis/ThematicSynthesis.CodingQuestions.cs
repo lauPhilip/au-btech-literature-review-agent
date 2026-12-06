@@ -4,14 +4,14 @@ using System.Linq;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// The research questions and eligibility criteria in the coding prompt (issue #430). The coding saw only the objective,
-/// so a code that bore on a research question could be dropped as "not bearing on the objective". Without research
-/// questions every part is empty and the coding prompt is as before.
-/// </summary>
+// The research questions and eligibility criteria in the coding prompt (#430). The coding saw only the objective, so a
+// code that bore on a research question could be dropped as "not bearing on the objective". The prompt parts carry the
+// aim, the task's wording, the rules and the answer field; a finding's research question is shown to the coding model
+// ("" when it bears on none), the questions a code names are checked and put in canonical form in question order, and
+// an unusable one is rejected with the reason. Without research questions every part is empty and the coding prompt is
+// as before.
 public static partial class ThematicSynthesis
 {
-    /// <summary>The prompt parts for the research questions and criteria: the aim, the task's wording, the rules and the answer field.</summary>
     private static (string Aim, string BearsOn, string Rules, string Field) CodingQuestionPrompt(string objective, IReadOnlyList<string> questions, string criteria)
     {
         string aim = ReviewWriter.AimBlock(objective, questions);
@@ -26,11 +26,9 @@ public static partial class ThematicSynthesis
         return (aim, " or on any of the research questions", rules, ",\"questions\":[\"RQ1\"]");
     }
 
-    /// <summary>A finding's research question, as shown to the coding model ("" when the run has none or the finding bears on none).</summary>
     private static string QuestionTag(EvidencedValue finding) =>
         finding.Question is { } q && q != StudyExtractor.NoQuestion ? $" [{q}]" : "";
 
-    /// <summary>Why the questions named by the codes cannot be used, or null.</summary>
     private static string? CodeQuestionProblem(IEnumerable<(int Ref, List<string>? Questions)> codes, IReadOnlyList<string> questions)
     {
         if (questions.Count == 0) return null;
@@ -44,7 +42,6 @@ public static partial class ThematicSynthesis
         return null;
     }
 
-    /// <summary>The questions of a code in canonical form, in question order; null for a run without research questions.</summary>
     private static List<string>? CodeQuestions(List<string>? named, IReadOnlyList<string> questions)
     {
         if (questions.Count == 0) return null;

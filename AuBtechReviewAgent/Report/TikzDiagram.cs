@@ -9,17 +9,18 @@ using System.Text.RegularExpressions;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// A diagram the model wrote in TikZ (a [TIKZ_START] block of the first report draft), checked in code before any of it
-/// reaches main.tex (issue #538, rule 1 of AGENTS.md). Only boxes and the arrows between them are kept: an id, a label,
-/// a place, and which box an arrow joins. The picture, its styles and the arrows are written again in code, and every
-/// label goes through <see cref="PaperLatex.Escape"/>. A command that reads or writes a file, defines a macro or
-/// changes how TeX reads characters, or anything else that is not a box or an arrow, rejects the whole diagram, which
-/// is then left out of the paper.
-/// </summary>
+// A diagram the model wrote in TikZ (the first [TIKZ_START] block of the first report draft), checked in code before
+// any of it reaches main.tex (#538, rule 1 of AGENTS.md). Only boxes and the arrows between them are kept: an id, a
+// label, a place, and which box an arrow joins; a box placed next to another must come after it, as TikZ reads them in
+// order. The picture, its fixed styles and the arrows are written again in code with invariant numbers, and every label
+// goes through PaperLatex.Escape (characters a label escaped itself are escaped again with the rest). A command that
+// reads or writes a file, runs a program, defines a macro or changes how TeX reads characters, or anything else that is
+// not a box or an arrow, rejects the whole diagram, which is then left out of the paper; the forbidden commands are
+// listed by name although the grammar rejects them too, so the reason is on file. "-->" and a mangled "-¿" are read as
+// "->". The check is pure; the decision, with the reason for a rejection, is written to the audit file in the run
+// folder whenever the model wrote a block (rule 3).
 public sealed class TikzDiagram
 {
-    /// <summary>The audit file of the check, in the run folder (rule 3).</summary>
     public const string FileName = "diagram-check.json";
     public const int MaxNodes = 30, MaxEdges = 60, MaxLabel = 160, MaxCode = 8000;
 
@@ -34,8 +35,6 @@ public sealed class TikzDiagram
     private const string Id = @"[A-Za-z][A-Za-z0-9_-]{0,31}";
     private const string Opts = @"\[(?<opts>(?:[^\[\]{}]|\{[^{}]*\}|\[[^\[\]{}]*\])*)\]";
 
-    // Commands that read or write files, run programs, define or redefine macros or change how characters are read.
-    // The grammar below rejects them too; naming them here puts the reason on file.
     private static readonly Regex Forbidden = new(@"\\(input|include|InputIfFileExists|IfFileExists|openin|openout|read|readline|write|immediate|" +
         @"catcode|lccode|uccode|def|edef|gdef|xdef|let|futurelet|newcommand|renewcommand|providecommand|DeclareRobustCommand|csname|endcsname|" +
         @"expandafter|noexpand|scantokens|usepackage|RequirePackage|documentclass|directlua|latelua|special|pdfshellescape|ShellEscape|" +
@@ -52,12 +51,10 @@ public sealed class TikzDiagram
     private static readonly Regex Placement = new(@"^(?<place>above left|above right|below left|below right|above|below|left|right)\s*=\s*" +
         @"(?:-?\d+(?:\.\d+)?\s*(?:cm|mm|pt|em)\s*)?of\s+(?<of>" + Id + ")$", Options, Timeout);
 
-    /// <summary>The diagram in a model's code, or the reason it was rejected. Pure: nothing is written.</summary>
     public static (TikzDiagram? Diagram, string? Problem) Check(string? code)
     {
         if (string.IsNullOrWhiteSpace(code)) return (null, "the block is empty");
         if (code.Length > MaxCode) return (null, $"the block is longer than {MaxCode} characters");
-        // "-->" is not a TikZ arrow tip; some answers hold a mangled "-¿" for "->".
         code = code.Replace("-¿", "->").Replace("\r", "");
         if (code.Contains("^^", StringComparison.Ordinal)) return (null, "it holds a ^^ character code");
         if (Forbidden.Match(code) is { Success: true } bad) return (null, $"it holds the command \\{bad.Groups[1].Value}");
@@ -75,7 +72,6 @@ public sealed class TikzDiagram
         return diagram.Problem() is string p ? (null, p) : (diagram, null);
     }
 
-    // The statements, split at ";" outside braces and brackets.
     private static List<string> Statements(string code, out string? problem)
     {
         var list = new List<string>();
@@ -135,7 +131,6 @@ public sealed class TikzDiagram
         return "a statement is neither a box nor an arrow";
     }
 
-    // The characters a label may escape itself; they are escaped again, with the rest, by PaperLatex.Escape.
     private static string Unescape(string label) =>
         label.Replace(@"\%", "%").Replace(@"\&", "&").Replace(@"\_", "_").Replace(@"\#", "#").Replace(@"\$", "$");
 
@@ -155,13 +150,11 @@ public sealed class TikzDiagram
         if (Edges.Count > MaxEdges) return $"it has more than {MaxEdges} arrows";
         var ids = Nodes.Select(n => n.Id).ToHashSet(StringComparer.Ordinal);
         if (Edges.Any(e => !ids.Contains(e.From) || !ids.Contains(e.To))) return "an arrow joins a box that is not drawn";
-        // A box placed next to another must come after it, as TikZ reads them in order.
         for (int i = 0; i < Nodes.Count; i++)
             if (Nodes[i].Of is string of && !Nodes.Take(i).Any(n => n.Id == of)) return "a box is placed next to a box drawn after it";
         return null;
     }
 
-    /// <summary>The picture, written in code: fixed styles, the boxes in order, then the arrows. Numbers are invariant.</summary>
     public string ToLatex()
     {
         static string Num(double v) => v.ToString("0.###", CultureInfo.InvariantCulture);
@@ -191,13 +184,8 @@ public sealed class TikzDiagram
 
     private static readonly Regex Block = new(@"\[TIKZ_START\](.*?)\[TIKZ_END\]", RegexOptions.Singleline | Options, Timeout);
 
-    /// <summary>The code of the first [TIKZ_START] block in a text, or null.</summary>
     public static string? BlockIn(string? text) => Block.Match(text ?? "") is { Success: true } m ? m.Groups[1].Value.Trim() : null;
 
-    /// <summary>
-    /// The model's block when its diagram passes the check, otherwise "". The decision, with the reason for a rejection,
-    /// is written to <see cref="FileName"/> in the run folder whenever the model wrote a block (rule 3).
-    /// </summary>
     public static string Checked(string? block, string runFolder)
     {
         string? code = BlockIn(block);

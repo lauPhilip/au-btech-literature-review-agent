@@ -6,11 +6,17 @@ using System.Text;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>What the SWiM text and table need to know of a run's synthesis: which of its parts are on file. Filled in code from the ledger.</summary>
+// SWiM, Synthesis Without Meta-analysis (Campbell et al., 2020), for a systematic review that synthesises in words: the
+// methods text that names each of its nine items, and an appendix table that maps each item to where the paper reports
+// it, as PrismaChecklist does for PRISMA 2020. Both are written in code from the run, with the same honest statuses: an
+// item the tool does not carry out (a standardised metric, an investigation of heterogeneity) is said so. The facts
+// come from the ledger, codebook and report (0 descriptive themes means a narrative synthesis from an outline), read
+// the same way for main.tex, the Review output page and the API, so the three print the same SWiM text; a report with
+// no synthesis methods gets none, as main.tex then has none. All text in the LaTeX table is escaped and the reference
+// is in its note.
 public sealed record SwimFacts
 {
     public int Included { get; init; }
-    /// <summary>The descriptive themes of the thematic coding; 0 when the run wrote a narrative synthesis from an outline instead.</summary>
     public int Themes { get; init; }
     public int CodedStudies { get; init; }
     public int Uncoded { get; init; }
@@ -19,14 +25,9 @@ public sealed record SwimFacts
     public bool HasCertainty { get; init; }
     public bool HasEvidenceLimitations { get; init; }
     public bool HasReviewLimitations { get; init; }
-    /// <summary>The names of the appendix tables ("Table A.2"), or null when the paper has none.</summary>
     public string? ExtractionTable { get; init; }
     public string? AppraisalTable { get; init; }
 
-    /// <summary>
-    /// The facts of a finished systematic review from its codebook and report, read the same way for main.tex, the Review
-    /// output page and the API, so the three print the same SWiM text.
-    /// </summary>
     public static SwimFacts ForReport(ThematicCodebook? book, PrismaReport report, int included, bool hasCertainty,
         string? extractionTable = null, string? appraisalTable = null) => new()
     {
@@ -42,7 +43,6 @@ public sealed record SwimFacts
         ExtractionTable = extractionTable, AppraisalTable = appraisalTable,
     };
 
-    /// <summary>The SWiM methods text of a finished run, or null when the report has no synthesis methods for it to follow, as main.tex then has none.</summary>
     public static string? MethodsText(ThematicCodebook? book, PrismaReport report, int included, bool hasCertainty) =>
         string.IsNullOrWhiteSpace(report.SynthesisMethodsItem) ? null : SwimChecklist.Methods(ForReport(book, report, included, hasCertainty));
 
@@ -63,17 +63,10 @@ public sealed record SwimFacts
     }
 }
 
-/// <summary>
-/// SWiM, Synthesis Without Meta-analysis (Campbell et al., 2020), for a systematic review that synthesises in words: the
-/// methods text that names each of its nine items, and an appendix table that maps each item to where the paper reports it,
-/// as <see cref="PrismaChecklist"/> does for PRISMA 2020. Both are written in code from the run, with the same honest
-/// statuses: an item the tool does not carry out (a standardised metric, an investigation of heterogeneity) is said so.
-/// </summary>
 public static partial class SwimChecklist
 {
     public const string Reference = "Campbell, McKenzie, Sowden, Katikireddi, Brennan, Ellis, Hartmann-Boyce, Ryan, Shepperd, Thomas, Welch & Thomson (2020), Synthesis without meta-analysis (SWiM) in systematic reviews: reporting guideline, BMJ 368, l6890, doi:10.1136/bmj.l6890";
 
-    /// <summary>The heading of the methods text in main.tex, which the checklist names.</summary>
     public const string Heading = "Synthesis Reporting to SWiM";
 
     private const string Synthesis = "Results & Synthesis";
@@ -117,7 +110,6 @@ public static partial class SwimChecklist
         };
     }
 
-    /// <summary>The table in LaTeX with the label <paramref name="label"/>, all text escaped; the reference is in its note.</summary>
     public static string Latex(IReadOnlyList<ChecklistRow> rows, string label, Func<string, string> escape)
     {
         var sb = new StringBuilder();
