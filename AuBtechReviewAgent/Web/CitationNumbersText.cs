@@ -1,14 +1,12 @@
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// The words of /citation-numbers (issue #620). The figures themselves are computed by <see cref="CitationNumbers"/>
-/// when the page is asked for; the page draws them at the end of the sections named here (Components/Pages/CitationNumbersPage.razor).
-/// </summary>
+// The words of /citation-numbers (issue #620). The figures themselves are computed by CitationNumbers when the page
+// is asked for; the page draws them at the end of the sections named here by id
+// (Components/Pages/CitationNumbersPage.razor).
 public static class CitationNumbersText
 {
     public const string Path = "/citation-numbers";
 
-    /// <summary>The sections the page fills with figures, by id.</summary>
     public const string TotalId = "total", QuartersId = "quarters", ModelsId = "models";
 
     public const string Empty =
