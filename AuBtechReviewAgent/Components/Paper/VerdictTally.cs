@@ -6,21 +6,19 @@ using System.Text.Json;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// How many citations got each of the five verdicts, for the stacked verdict bar (<c>Components/Paper/VerdictBar.razor</c>),
-/// and how many the second repair pass removed (issue #234), counted on their own so none disappears silently.
-/// The Done card and the report both count from the citation audit with the reader's edits applied (<see cref="ForRun"/>),
-/// so they never disagree (issue: the run page said 109 citations checked, the report 113); the run's figures are the
-/// fall-back for a run without an audit file.
-/// </summary>
+// How many citations got each of the five verdicts, for the stacked verdict bar (Components/Paper/VerdictBar.razor),
+// and how many the second repair pass removed (issue #234), counted on their own so none disappears silently. Checked
+// is every citation but the removed, as the methods text counts them; Flagged is partly or not supported, the ones a
+// reader should look at. The Done card and the report both count from citation-audit.json with the reader's edits
+// applied (ForRun), so they never disagree (the run page once said 109 citations checked, the report 113); the run's
+// figures are the fall-back for a run without a readable audit, and the failed read is logged at debug level. The
+// sentence for screen readers names abstract only, unverifiable and removed only when present.
 public readonly record struct VerdictTally(int Supported, int Partly, int NotSupported, int AbstractOnly, int Unverifiable, int Removed = 0)
 {
     public int Total => Supported + Partly + NotSupported + AbstractOnly + Unverifiable + Removed;
 
-    /// <summary>The citations that stand in the report with a verdict: every checked one but the removed, as the methods text counts them.</summary>
     public int Checked => Total - Removed;
 
-    /// <summary>Partly or not supported: the citations a reader should look at.</summary>
     public int Flagged => Partly + NotSupported;
 
     public static VerdictTally From(ReviewStats s) => new(
@@ -37,10 +35,6 @@ public readonly record struct VerdictTally(int Supported, int Partly, int NotSup
                 - Count(CitationSupportChecker.NotSupported) - Count(CitationSupportChecker.InsufficientEvidence), removed);
     }
 
-    /// <summary>
-    /// The counts of a run, read from citation-audit.json in its folder with the edit log applied (the same checks the report
-    /// shows), or from the run's figures when the folder has no readable audit.
-    /// </summary>
     public static VerdictTally ForRun(string folder, ReviewStats? fallback)
     {
         string path = Path.Join(folder, "citation-audit.json");
@@ -56,12 +50,14 @@ public readonly record struct VerdictTally(int Supported, int Partly, int NotSup
                     return From(ReportEdits.Checks(audit, ReportEditLog.Load(folder)), removed);
                 }
             }
-            catch (Exception ex) when (ex is JsonException or IOException) { /* fall back to the run's figures */ }
+            catch (Exception ex) when (ex is JsonException or IOException)
+            {
+                AppLog.For<VerdictTally>().LogDebug("Could not read the citation audit, so the run's figures are used: {Error}", ex.GetType().Name);
+            }
         }
         return fallback == null ? default : From(fallback);
     }
 
-    /// <summary>The bar as one sentence, for screen readers; abstract only, unverifiable and removed are named only when present.</summary>
     public string Sentence(int? total = null)
     {
         var parts = new List<string>
