@@ -4,14 +4,14 @@ using System.Linq;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// What the report says about the retraction check, written in code from the run's check (AGENTS.md rules 2 and 3): the
-/// methods sentence, and the note under a study's title in Table A.1 for a correction, an expression of concern or a
-/// preprint whose published version is registered.
-/// </summary>
+// What the report says about the retraction check, written in code from the run's check (AGENTS.md rules 2 and 3): the
+// methods sentence, and the note under a study's title in Table A.1 and on the page for a correction, an expression of
+// concern or a preprint whose published version is registered. A study with a retraction was excluded; one with both a
+// concern and a correction shows the concern. A DOI that Crossref does not know (DataCite's, for one) counts as having
+// no DOI registered at Crossref, and a study whose check failed is never counted as having no notice (#583): "none"
+// speaks only for the completed checks.
 public static class RetractionCheckText
 {
-    /// <summary>"Retraction Watch" or "the publisher", for Crossref's source of a notice.</summary>
     public static string SourceName(string source) => source switch
     {
         "retraction-watch" => "Retraction Watch",
@@ -19,16 +19,11 @@ public static class RetractionCheckText
         _ => source,
     };
 
-    /// <summary>
-    /// The note for one included study in Table A.1 and on the page, such as "Correction on record (Retraction Watch,
-    /// 2004-03-06)." or "Preprint: a published version is registered (https://doi.org/...)."; null when there is none.
-    /// </summary>
     public static string? Note(RetractionCheckFile? check, string paperId)
     {
         var entry = check?.Studies.FirstOrDefault(e => e.PaperId == paperId);
         if (entry == null) return null;
         var parts = new List<string>();
-        // A study with a retraction was excluded; one with both a concern and a correction shows the concern.
         var notice = entry.Status is RetractionStatus.Concern or RetractionStatus.Corrected
             ? entry.Notices.FirstOrDefault(n => RetractionCheck.StatusOf(new[] { n }) == entry.Status)
             : null;
@@ -43,14 +38,9 @@ public static class RetractionCheckText
         return parts.Count == 0 ? null : string.Join(" ", parts);
     }
 
-    /// <summary>
-    /// "Before the full texts were read, the DOIs of the 4 included studies registered at Crossref were checked in code ...",
-    /// or "" when the run did not check.
-    /// </summary>
     public static string Sentence(RetractionCheckFile? check)
     {
         if (check == null) return "";
-        // A DOI that Crossref does not know (DataCite's, for one) counts as having no DOI registered at Crossref.
         var studies_ = check.Studies.Where(e => !e.NotAtCrossref).ToList();
         int asked = studies_.Count, others = Math.Max(0, check.IncludedAtCheck - asked);
         string notAsked = others == 0 ? "" : others == 1 ? " The other included study had no DOI registered at Crossref and was not checked."
@@ -67,7 +57,6 @@ public static class RetractionCheckText
         if (concern > 0) found.Add($"{concern} had an expression of concern");
         if (preprints > 0) found.Add($"{preprints} {(preprints == 1 ? "was a preprint whose" : "were preprints whose")} published version is registered");
         bool marked = corrected + concern + preprints > 0;
-        // A study whose check failed is never counted as having no notice (issue #583): "none" speaks only for the completed.
         int completed = asked - failed;
         string result = found.Count > 0
             ? $"Of {(asked == 1 ? "it" : "them")}, {Join(found)}{(marked ? "; Table A.1 marks " + (corrected + concern + preprints == 1 ? "that study" : "those studies") : "")}."

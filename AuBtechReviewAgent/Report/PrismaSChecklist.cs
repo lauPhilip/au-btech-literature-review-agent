@@ -6,11 +6,17 @@ using System.Text;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>What the PRISMA-S table needs to know of a run's search: which of its facts are on file. Filled in code from the ledger.</summary>
+// The PRISMA-S checklist (Rethlefsen et al., 2021) for a systematic review's search, written in code like
+// PrismaChecklist: every item, where the paper reports it and an honest status. What the PRISMA-S table needs to know
+// of a run's search (which of its facts are on file) is filled in code from the ledger: the searches of the databases,
+// not the look-ups of citation chaining, how many have a day on file (yyyy-MM-dd at the start of the time, the rule of
+// the search table's day column), whether the records per source add up to the flow diagram's counts, and the names of
+// the appendix tables. What the tool does not do in an unattended run (a librarian's peer review of the search, study
+// registries, contact with authors, browsing websites) is marked so with the reason, never claimed. All text in the
+// LaTeX table is escaped and the reference is in its note.
 public sealed record PrismaSFacts
 {
     public int Databases { get; init; }
-    /// <summary>Searches of the databases (not look-ups of citation chaining), and how many of them have a day on file.</summary>
     public int Searches { get; init; }
     public int DatedSearches { get; init; }
     public bool StringsReviewed { get; init; }
@@ -18,14 +24,11 @@ public sealed record PrismaSFacts
     public int ChainingLookUps { get; init; }
     public bool SeedStep { get; init; }
     public int IdentifiedRecords { get; init; }
-    /// <summary>True when the records per source add up to the counts of the flow diagram.</summary>
     public bool CountsAddUp { get; init; }
-    /// <summary>The names of the appendix tables ("Table A.5"), or null when the paper has none.</summary>
     public string? SearchTable { get; init; }
     public string? CountsTable { get; init; }
     public string? SeedTable { get; init; }
 
-    // The same rule as the day column of the search table: a day in the form yyyy-MM-dd at the start of the time.
     private static bool HasDay(string timestamp) =>
         timestamp.Length >= 10 && DateTime.TryParseExact(timestamp[..10], "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out _);
 
@@ -51,12 +54,6 @@ public sealed record PrismaSFacts
     }
 }
 
-/// <summary>
-/// The PRISMA-S checklist (Rethlefsen et al., 2021) for a systematic review's search, written in code like
-/// <see cref="PrismaChecklist"/>: every item, where the paper reports it and an honest status. What the tool does not do in
-/// an unattended run (a librarian's peer review of the search, study registries, contact with authors, browsing websites) is
-/// marked so with the reason, never claimed.
-/// </summary>
 public static class PrismaSChecklist
 {
     public const string Reference = "Rethlefsen, Kirtley, Waffenschmidt, Ayala, Moher, Page & Koffel (2021), PRISMA-S: an extension to the PRISMA statement for reporting literature searches in systematic reviews, Systematic Reviews 10, 39, doi:10.1186/s13643-020-01542-z";
@@ -121,7 +118,6 @@ public static class PrismaSChecklist
 
     private const string FlowDiagram = "PRISMA 2020 flow diagram in Characteristics of the Included Studies";
 
-    /// <summary>The table in LaTeX with the label <paramref name="label"/>, all text escaped; the reference is in its note.</summary>
     public static string Latex(IReadOnlyList<ChecklistRow> rows, string label, Func<string, string> escape)
     {
         var sb = new StringBuilder();

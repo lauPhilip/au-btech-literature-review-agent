@@ -6,14 +6,15 @@ using System.Text.Json;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// The methods sentence on the reference enrichment, written in code from reference-enrichment.json (AGENTS.md rules 2
-/// and 3): which services were asked and by what, how many references gained which fields, and that no model took part.
-/// Both review types use it; a run without the file, or one that looked nothing up, gets no sentence.
-/// </summary>
+// The methods sentence on the reference enrichment, written in code from reference-enrichment.json (AGENTS.md rules 2
+// and 3): which services were asked and by what, how many references gained which fields (in the order ReferenceMerge
+// fills them), and that no language model took part. Both review types use it; a run without the file, or one that
+// looked nothing up, gets no sentence. Studies with an identifier that were not looked up are named with the reason in
+// code (#566), using the same stored arXiv reason as ReferenceEnricher; one reason for all of them needs no count (run
+// b0ead76c read "1 because it came from arXiv", where the "1" looked like a stray number, #965), and more than one
+// study needs "they came", not "it came".
 public static class ReferenceEnrichmentText
 {
-    // The fields ReferenceMerge fills, in the order the sentence names them, with their words.
     private static readonly (string Key, string Words)[] Fields =
     {
         ("authors", "the full author list"),
@@ -29,7 +30,6 @@ public static class ReferenceEnrichmentText
 
     private static readonly string[] Services = { ReferenceAnswers.Crossref, ReferenceAnswers.OpenAlex, ReferenceAnswers.Arxiv };
 
-    /// <summary>The run's reference-enrichment.json, or null when there is none or it cannot be read.</summary>
     public static ReferenceEnrichmentFile? Load(string runFolder)
     {
         string path = Path.Join(runFolder, ReferenceEnrichmentFile.FileName);
@@ -38,16 +38,9 @@ public static class ReferenceEnrichmentText
         catch (Exception ex) when (ex is JsonException or IOException) { return null; }
     }
 
-    /// <summary>
-    /// "Before the references were numbered, the references of the 4 included studies with a DOI or arXiv number were looked
-    /// up in code at Crossref and OpenAlex by that identifier, and 3 of them gained at least one field (2 the full author
-    /// list, 3 the volume). No language model was involved: ..." or "" when nothing was looked up. <paramref name="one"/>
-    /// and <paramref name="many"/> name the works, such as "included study" and "included studies".
-    /// </summary>
     public static string Sentence(ReferenceEnrichmentFile? audit, string one, string many)
     {
         var looked = audit?.References.Where(r => r.Lookups.Count > 0).ToList() ?? new();
-        // Studies with an identifier that were not looked up, with the reason in code (issue #566).
         var skipped = audit?.References.Where(r => r.Lookups.Count == 0 && r.Skipped != null).ToList() ?? new();
         int total = looked.Count + skipped.Count;
         if (total == 0) return "";
@@ -83,13 +76,10 @@ public static class ReferenceEnrichmentText
             $", and every lookup and filled field is listed in {ReferenceEnrichmentFile.FileName}.";
     }
 
-    /// <summary>The reason an arXiv reference is not looked up further, as stored in reference-enrichment.json (singular); the same words as in <c>ReferenceEnricher</c>.</summary>
     public const string ArxivNoVenue = "it came from arXiv, which gives the full author list, and its arXiv entry names no journal or proceedings to complete it from";
 
     private const string ArxivNoVenuePlural = "they came from arXiv, which gives the full author list, and their arXiv entries name no journal or proceedings to complete them from";
 
-    // One reason for all of them needs no count: run b0ead76c read "The other one was not looked up: 1 because it came
-    // from arXiv", where the "1" looks like a stray number (issue #965).
     private static string Why(IReadOnlyCollection<ReferenceEnrichmentEntry> skipped) =>
         skipped.Select(r => r.Skipped).Distinct().Count() == 1
             ? $", because {(skipped.Count == 1 ? skipped.First().Skipped : Plural(skipped.First().Skipped!))}"
@@ -98,7 +88,6 @@ public static class ReferenceEnrichmentText
     private static string SkippedReasons(IEnumerable<ReferenceEnrichmentEntry> skipped) =>
         string.Join("; ", skipped.GroupBy(r => r.Skipped!).Select(g => $"{g.Count()} because {(g.Count() == 1 ? g.Key : Plural(g.Key))}"));
 
-    // The stored reason speaks of one reference; more than one needs "they came", not "it came".
     private static string Plural(string reason) =>
         reason == ArxivNoVenue ? ArxivNoVenuePlural
         : reason.StartsWith("it ", StringComparison.Ordinal) ? "they " + reason[3..] : reason;

@@ -7,27 +7,27 @@ using System.Xml.Linq;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>What one bibliographic service said about one work, read from its saved answer.</summary>
+// Reads what one bibliographic service said about one work from its saved answer: Crossref
+// (api.crossref.org/works/{doi}), OpenAlex (api.openalex.org/works/doi:{doi}) and the arXiv API
+// (export.arxiv.org/api/query?id_list={id}). Pure, so the saved answers of a run can be read again the same way.
+// Authors are "Family, Given" when the service gives the parts (Crossref's structured names, so no name order had to be
+// guessed), else the name it gives. A chapter's containers run from the series to the book, so its venue is the last
+// one (#678); a posted preprint's container is the server, not a venue. Two titles name the same work when they have
+// the same words, ignoring case and punctuation, or one has a subtitle the other leaves out: a DOI a database gave to
+// the wrong record must not bring another work's authors.
 public sealed class ReferenceAnswer
 {
     public string Service { get; init; } = "";
     public string Title { get; init; } = "";
 
-    /// <summary>Authors as "Family, Given" when the service gives the parts (Crossref), or as the name it gives.</summary>
     public List<string> Authors { get; init; } = new();
 
-    /// <summary>True when the names come from given and family fields, so no name order had to be guessed.</summary>
     public bool StructuredNames { get; init; }
 
     public string Venue { get; init; } = "";
     public ReferenceDetails Details { get; init; } = new();
 }
 
-/// <summary>
-/// Reads the answers of Crossref (api.crossref.org/works/{doi}), OpenAlex (api.openalex.org/works/doi:{doi}) and the
-/// arXiv API (export.arxiv.org/api/query?id_list={id}) into a <see cref="ReferenceAnswer"/>. Pure, so the saved answers
-/// of a run can be read again the same way.
-/// </summary>
 public static class ReferenceAnswers
 {
     public const string Crossref = "Crossref";
@@ -48,8 +48,6 @@ public static class ReferenceAnswers
                 else if (name.Length > 0) { authors.Add(name); structured = false; }
             }
         string type = Str(m, "type");
-        // A chapter's containers run from the series to the book ("Advances in Computational Intelligence and Robotics",
-        // "Accelerating Logistics Through Generative AI, ..."), so its venue is the last one (issue #678).
         bool chapter = type == "book-chapter";
         string? book = chapter ? Null(Last(m, "container-title")) : null;
         return new ReferenceAnswer
@@ -58,7 +56,6 @@ public static class ReferenceAnswers
             Title = First(m, "title"),
             Authors = authors,
             StructuredNames = structured,
-            // A posted preprint's "container" is the server, not a venue.
             Venue = type == "posted-content" ? "" : book ?? First(m, "container-title"),
             Details = new ReferenceDetails
             {
@@ -124,10 +121,6 @@ public static class ReferenceAnswers
         };
     }
 
-    /// <summary>
-    /// True when two titles name the same work: the same words, ignoring case and punctuation, or one with a subtitle the
-    /// other leaves out. A DOI a database gave to the wrong record must not bring another work's authors.
-    /// </summary>
     public static bool SameTitle(string? a, string? b)
     {
         string x = Words(a), y = Words(b);
@@ -152,7 +145,6 @@ public static class ReferenceAnswers
             ? Regex.Replace(v[v.GetArrayLength() - 1].GetString()!, @"\s+", " ").Trim()
             : "";
 
-    // "Family, Given" from Crossref's structured names; null when the record names nobody.
     private static List<string>? Names(JsonElement e, string name)
     {
         if (!e.TryGetProperty(name, out var list) || list.ValueKind != JsonValueKind.Array) return null;

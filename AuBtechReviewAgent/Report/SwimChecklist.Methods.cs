@@ -2,13 +2,11 @@ using System.Text;
 
 namespace AuBtechReviewAgent;
 
+// The methods text that names each of SWiM's nine items (Campbell et al., 2020) and says plainly what the synthesis did
+// for it, written from the run and never by the model. It sits after the synthesis methods, which describe the steps;
+// this text answers the nine items, and says "no" where the tool does not do the thing.
 public static partial class SwimChecklist
 {
-    /// <summary>
-    /// The methods text that names each of SWiM's nine items (Campbell et al., 2020) and says plainly what the synthesis did
-    /// for it, written from the run and never by the model. It sits after the synthesis methods, which describe the steps;
-    /// this text answers the nine items, and says "no" where the tool does not do the thing.
-    /// </summary>
     public static string Methods(SwimFacts f)
     {
         bool themes = f.Themes > 0;

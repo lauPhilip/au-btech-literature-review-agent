@@ -5,14 +5,14 @@ using Microsoft.Extensions.Logging;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// Keeps the archive of a finished run in its folder, so a repeat download does not build the zip again (issue
-/// #306). The kept zip is exactly what <see cref="RunArchive.Build"/> made, named after the folder's
-/// <see cref="RunFolderStamp"/>: a note, a re-check or any other change to the folder gives a new stamp, and the
-/// next download builds a fresh archive and replaces the old one. The name ends in .tmp, which the archive, the
-/// stamp and the clean-up's age of a run all leave out, and the kept zip goes when the run folder is deleted.
-/// A run that is still going, or one stopped part way, is never kept.
-/// </summary>
+// Keeps the archive of a finished run in its folder, so a repeat download does not build the zip again (#306). The kept
+// zip is exactly what RunArchive made, written to a file in the run folder (never to memory) and named after the
+// folder's RunFolderStamp: a note, a re-check or any other change to the folder gives a new stamp, and the next
+// download builds a fresh archive and replaces the old one. The name ends in .tmp, which the archive, the stamp and the
+// clean-up's age of a run all leave out, and the kept zip goes when the run folder is deleted. Only a run with a header
+// that is not running and has ended (for the multivocal review, a checked run) is kept, and only when nothing in the
+// folder changed while it was built; a copy that is not kept is deleted when its stream is closed. Keeping the archive
+// only saves time: when it fails, the download goes on without it.
 public static class RunArchiveCache
 {
     public const string Prefix = "archive-cache-";
@@ -22,28 +22,20 @@ public static class RunArchiveCache
 
     public static string FileName(RunFolderStamp stamp) => Prefix + stamp.Key + Suffix;
 
-    /// <summary>A kept archive, or one being written; the clean-up does not count it as activity.</summary>
     public static bool IsCacheFile(string fileName) =>
         fileName.StartsWith(Prefix, StringComparison.Ordinal) && fileName.EndsWith(".tmp", StringComparison.OrdinalIgnoreCase);
 
-    /// <summary>Whether a run's archive may be kept: it has a header, is not running and has ended (a checked multivocal run).</summary>
     public static bool IsFinished(RunHeader? header, bool active) =>
         header != null && !active &&
         (header.Module == "multivocal" ? header.Stage == MultivocalWriter.StageChecked : PrismaReviewEngine.IsFinishedStage(header.Stage));
 
-    /// <summary>
-    /// The kept archive when its stamp matches, else the one <paramref name="write"/> writes, kept for next time
-    /// when the run is finished and nothing in the folder changed while it was built. The archive is written to a
-    /// file in the run folder, never to memory, and a copy that is not kept is deleted when the stream is closed.
-    /// Null when <paramref name="write"/> returns false: there is no archive to send.
-    /// </summary>
     public static Stream? GetOrBuild(string folder, RunFolderStamp stamp, bool finished, Func<Stream, bool> write)
     {
         string path = Path.Join(folder, FileName(stamp));
         if (finished)
         {
             try { return new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete); }
-            catch (FileNotFoundException) { /* not kept yet */ }
+            catch (FileNotFoundException) { _log.LogDebug("Archive cache: no kept archive for this stamp yet"); }
             catch (IOException ex) { _log.LogWarning("Archive cache: could not read the kept archive: {Message}", ex.GetType().Name); }
         }
 
@@ -80,7 +72,6 @@ public static class RunArchiveCache
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            // Keeping the archive only saves time; the download goes on without it.
             _log.LogWarning("Archive cache: could not keep the archive: {Message}", ex.GetType().Name);
             return File.Exists(path) && !File.Exists(part);
         }

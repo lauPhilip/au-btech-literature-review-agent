@@ -7,20 +7,24 @@ using System.Threading.Tasks;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>One editorial notice on an included study, as Crossref lists it.</summary>
+// Checks each included study's DOI for retractions, corrections and expressions of concern before its full text is
+// read. Crossref carries the publishers' notices and the Retraction Watch database; a notice lists the work it updates
+// in its "update-to" field, and the documented filter "updates:{DOI}" finds every notice that updates a DOI (one per
+// type, notice and source, read by a pure function so a saved answer reads the same again). The study's own Crossref
+// record, saved under the same name as the enrichment's so it is fetched once per run, must name the same title before
+// any notice counts, so a DOI a database gave to the wrong record cannot exclude a study; it also names a preprint's
+// published version (relation "is-preprint-of"). A DataCite DOI (arXiv, Zenodo) is not at Crossref: such a study has no
+// DOI registered there, which is not a failed check. The worst notice counts: a retraction before an expression of
+// concern before a correction. No model takes part, and every answer is saved like the enrichment's in
+// retraction-check.json.
 public sealed class RetractionNotice
 {
-    /// <summary>Crossref's update type, such as "retraction", "correction" or "expression_of_concern".</summary>
     public string Type { get; set; } = "";
-    /// <summary>The DOI of the notice (for a Retraction Watch entry, the notice Retraction Watch recorded).</summary>
     public string NoticeDoi { get; set; } = "";
-    /// <summary>"publisher" or "retraction-watch".</summary>
     public string Source { get; set; } = "";
-    /// <summary>The date of the update as yyyy-MM-dd, or "" when Crossref gives none.</summary>
     public string Date { get; set; } = "";
 }
 
-/// <summary>What the check found for one included study with a Crossref DOI.</summary>
 public sealed class RetractionCheckEntry
 {
     public string PaperId { get; set; } = "";
@@ -28,24 +32,16 @@ public sealed class RetractionCheckEntry
     public string Doi { get; set; } = "";
     public List<ReferenceLookupLog> Lookups { get; set; } = new();
     public List<RetractionNotice> Notices { get; set; } = new();
-    /// <summary>One of the <see cref="RetractionStatus"/> values.</summary>
     public string Status { get; set; } = RetractionStatus.None;
-    /// <summary>Why the check could not be completed, when <see cref="Status"/> is "not checked".</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? NotCheckedReason { get; set; }
-    /// <summary>
-    /// True when Crossref has no record of the DOI (answer "not found"): a DOI registered elsewhere, such as DataCite's
-    /// Zenodo DOIs. The study then has no DOI registered at Crossref; it is not a check that failed.
-    /// </summary>
     [JsonIgnore]
     public bool NotAtCrossref => Status == RetractionStatus.NotChecked && Lookups.Count > 0 && Lookups[0].Status == "not found";
 
-    /// <summary>For a preprint: the DOI of the published version that Crossref names (relation is-preprint-of).</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? PublishedVersionDoi { get; set; }
 }
 
-/// <summary>The outcome of the check for one study, worst first.</summary>
 public static class RetractionStatus
 {
     public const string Retracted = "retracted";
@@ -55,23 +51,13 @@ public static class RetractionStatus
     public const string NotChecked = "not checked";
 }
 
-/// <summary>retraction-check.json: every included study with a Crossref DOI, what was asked and what was found.</summary>
 public sealed class RetractionCheckFile
 {
     public const string FileName = "retraction-check.json";
-    /// <summary>The included studies when the check ran, those with a Crossref DOI or not.</summary>
     public int IncludedAtCheck { get; set; }
     public List<RetractionCheckEntry> Studies { get; set; } = new();
 }
 
-/// <summary>
-/// Checks each included study's DOI for retractions, corrections and expressions of concern before its full text is
-/// read. Crossref carries the publishers' notices and the Retraction Watch database; a notice lists the work it updates in
-/// its "update-to" field, and the documented filter "updates:{DOI}" finds every notice that updates a DOI. The study's own
-/// Crossref record (the one the reference enrichment uses, so it is fetched once) must name the same title before any
-/// notice counts, so a DOI a database gave to the wrong record cannot exclude a study; it also names a preprint's published
-/// version (relation "is-preprint-of"). No model takes part, and every answer is saved like the enrichment's.
-/// </summary>
 public static class RetractionCheck
 {
     private static readonly string[] RetractionTypes = { "retraction", "withdrawal", "removal" };
@@ -84,7 +70,6 @@ public static class RetractionCheck
         var file = new RetractionCheckFile { IncludedAtCheck = included.Count };
         foreach (var log in included)
         {
-            // A DataCite DOI (arXiv, Zenodo) is not at Crossref.
             if (ReferenceEnricher.BareDoi(log.Doi) is not { } doi || doi.StartsWith("10.48550/", StringComparison.OrdinalIgnoreCase)) continue;
             file.Studies.Add(await CheckOneAsync(log, doi, runFolder, get, withMailto));
         }
@@ -105,7 +90,6 @@ public static class RetractionCheck
         entry.Lookups.Add(work);
         try
         {
-            // The same name as the enrichment's answer, so the record is fetched once per run.
             string? record = await ReferenceEnricher.FetchSavedAsync(get, runFolder, "reference", work, withMailto);
             string? title = record == null ? null : ReferenceAnswers.FromCrossref(record)?.Title;
             if (record == null || title == null || !ReferenceAnswers.SameTitle(title, log.Title))
@@ -132,17 +116,12 @@ public static class RetractionCheck
         return entry;
     }
 
-    /// <summary>The worst notice: a retraction before an expression of concern before a correction.</summary>
     public static string StatusOf(IReadOnlyList<RetractionNotice> notices) =>
         notices.Any(n => RetractionTypes.Contains(n.Type)) ? RetractionStatus.Retracted
         : notices.Any(n => ConcernTypes.Contains(n.Type)) ? RetractionStatus.Concern
         : notices.Any(n => CorrectionTypes.Contains(n.Type)) ? RetractionStatus.Corrected
         : RetractionStatus.None;
 
-    /// <summary>
-    /// The notices in an answer to works?filter=updates:{DOI} that update <paramref name="doi"/>: one per type, notice and
-    /// source, of the types this check knows. Pure, so a run's saved answer can be read again the same way.
-    /// </summary>
     public static List<RetractionNotice> NoticesFor(string json, string doi)
     {
         using var answer = JsonDocument.Parse(json);
@@ -165,7 +144,6 @@ public static class RetractionCheck
         return found;
     }
 
-    /// <summary>The DOI of the published version a posted preprint names in its Crossref record, or null.</summary>
     public static string? PublishedVersionOf(string json)
     {
         using var answer = JsonDocument.Parse(json);

@@ -4,22 +4,17 @@ using System.Linq;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// Table A.1's summary of a study is written at screening, from the abstract the source returned. When the study was
-/// later read in full text, the extraction is the stronger evidence, and a result figure in the summary that
-/// the verified extracted values do not contain may come from another version of the paper (issue #809: "51.2% to 72.7%
-/// among five LLMs" against "49.06%-72.72% ... 7 LLMs"). Code leaves such a sentence out of the summary and writes the
-/// change in the row's note. No model is asked.
-/// </summary>
+// Table A.1's summary of a study is written at screening, from the abstract the source returned. When the study was
+// later read in full text, the extraction (its verified method, sample and key findings, values and quotes) is the
+// stronger evidence, and a result figure in the summary that the verified extracted values do not contain may come from
+// another version of the paper (#809: "51.2% to 72.7% among five LLMs" against "49.06%-72.72% ... 7 LLMs"). Code leaves
+// such a sentence out of the summary and writes the change in the row's SummaryNote. Only figures in digits count, as
+// dropping every sentence with a number in words would empty Table A.1; when every sentence goes, a fixed text stands
+// in. No model is asked.
 public static class SummaryAgainstExtraction
 {
-    /// <summary>What Table A.1 shows when every sentence of the summary had to be left out.</summary>
     public const string NothingLeft = "The summary written at screening gave figures that the full text does not contain, so it is left out. Table A.2 gives what was extracted from the full text.";
 
-    /// <summary>
-    /// Edits the summaries of <paramref name="records"/> whose study was read in full text. Returns how many were changed.
-    /// A record's <see cref="IncludedPaperMetricRow.SummaryNote"/> says what was left out and why.
-    /// </summary>
     public static int Apply(IEnumerable<IncludedPaperMetricRow> records, IEnumerable<StudyExtraction>? extractions)
     {
         var byReference = (extractions ?? Enumerable.Empty<StudyExtraction>()).GroupBy(e => e.ReferenceNumber).ToDictionary(g => g.Key, g => g.First());
@@ -49,12 +44,9 @@ public static class SummaryAgainstExtraction
         return true;
     }
 
-    // The verified values and quotes of the extraction: its method, its sample and its key findings.
     private static string Facts(StudyExtraction e) =>
         string.Join("\n", new[] { e.Method, e.Sample }.Concat(e.KeyFindings).Where(v => v is { QuoteVerified: true }).Select(v => v.Value + "\n" + v.Quote));
 
-    // Only figures in digits count: a summary says "compares two frameworks" in ordinary prose, and dropping every such
-    // sentence would empty Table A.1. The sentence of #809 also held the range "51.2% to 72.7%".
     private static List<string> Unknown(string sentence, string facts) =>
         ReviewWriter.ResultFigures(sentence, facts).OrderBy(n => n, StringComparer.Ordinal).ToList();
 }

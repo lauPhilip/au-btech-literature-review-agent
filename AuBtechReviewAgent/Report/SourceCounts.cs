@@ -6,21 +6,19 @@ using System.Text;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>What one source gave and what became of it before screening: the records it returned, those removed with the reason, and those that went on.</summary>
+// The records per source (PRISMA-S items 15 and 16), counted in code from the search log and the list of records
+// removed before screening: what each source returned, those removed with the reason, and those that went on. Every
+// identified record is in exactly one bucket (duplicate, outside the years, over the cap or sent on), so a source's row
+// adds up and the rows add up to the flow diagram. Rows follow the order in which a source first appears in the search
+// log; citation chaining is a source of its own. No source searched means no table.
 public sealed record SourceCountRow(string Source, int Returned, int Duplicates, int OutsideYears, int OverCap)
 {
     public int Removed => Duplicates + OutsideYears + OverCap;
     public int WentOn => Returned - Removed;
 }
 
-/// <summary>
-/// The records per source (PRISMA-S items 15 and 16), counted in code from the search log and the list of records removed
-/// before screening. Every identified record is in exactly one bucket (duplicate, outside the years, over the cap or sent
-/// on), so a source's row adds up and the rows add up to the flow diagram.
-/// </summary>
 public static class SourceCounts
 {
-    /// <summary>One row per source in the order it first appears in the search log; citation chaining is a source of its own.</summary>
     public static IReadOnlyList<SourceCountRow> From(ReviewState state) =>
         state.SearchLogs.Select(l => l.SourceName).Distinct(StringComparer.Ordinal).Select(source => new SourceCountRow(
             source,
@@ -32,7 +30,6 @@ public static class SourceCounts
     private static int Removed(ReviewState state, string source, string reason) =>
         state.RemovedBeforeScreening.Count(r => r.Source == source && r.Reason == reason);
 
-    /// <summary>The table as LaTeX with the label <paramref name="label"/>; empty when no source was searched.</summary>
     public static string Latex(IReadOnlyList<SourceCountRow> rows, string label, Func<string, string> escape)
     {
         if (rows.Count == 0) return "";
