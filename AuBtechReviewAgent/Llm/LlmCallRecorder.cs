@@ -31,6 +31,7 @@ namespace AuBtechReviewAgent;
 // settings record the second screening's model is left out of the fast model, and SecondScreenerModel is null, and then
 // left out of the ledger, unless it differs from the first screening's (#777). PromptSequenceSha256 hashes the sorted
 // prompt hashes: calls run several at once, so their order varies between otherwise identical runs; the set does not.
+// RetryForm says how LlmJson sent a rejected answer back ("resend" or "edit", #1037); it is left out of a first call.
 public class LlmCallRecord
 {
     public int Sequence { get; set; }
@@ -48,6 +49,9 @@ public class LlmCallRecord
     public string? ResponseSha256 { get; set; }
     public int ResponseChars { get; set; }
     public string? Usage { get; set; }
+
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? RetryForm { get; set; }
 }
 
 public class RunSettingsRecord
@@ -151,6 +155,7 @@ public class RecordingChatCompletionService : IChatCompletionService
             Temperature = ReadTemperature(executionSettings),
             PromptSha256 = Sha256(prompt),
             PromptChars = prompt.Length,
+            RetryForm = LlmRetryForm.Name,
         };
         var stopwatch = Stopwatch.StartNew();
 
