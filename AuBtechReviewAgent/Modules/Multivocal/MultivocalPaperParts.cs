@@ -112,8 +112,8 @@ public static partial class MultivocalPaperParts
     {
         if (input.Ledger.HasFormalPool) return MultivocalFormalText.DataText(input);
         var f = Flow(input);
-        return $"The searches found {f.Found} grey sources. After {f.Duplicates} duplicates were set aside, {f.Screened} were screened and {f.Included} included; " +
-               $"{f.Passed} of them passed the quality threshold of {input.Quality.Threshold} points and {f.Extracted} were extracted against the systematic map. " +
+        return $"The searches found {f.Found} grey {(f.Found == 1 ? "source" : "sources")}. After {f.Duplicates} {(f.Duplicates == 1 ? "duplicate was" : "duplicates were")} set aside, {f.Screened} {(f.Screened == 1 ? "was" : "were")} screened and {f.Included} included; " +
+               $"{f.Passed} of them passed the quality threshold of {input.Quality.Threshold} points and {f.Extracted} {(f.Extracted == 1 ? "was" : "were")} extracted against the systematic map. " +
                $"The figures below show the flow of sources, the extracted sources by kind and outlet tier, and the quality scores; the table shows how many sources state each value of the map.";
     }
 
@@ -155,7 +155,7 @@ public static partial class MultivocalPaperParts
     {
         var sb = new StringBuilder();
         sb.AppendLine(@"\begin{tikzpicture}[node distance=0.55cm and 1.2cm, box/.style={draw, rectangle, align=center, font=\small, minimum width=5.2cm, minimum height=0.8cm}, side/.style={draw, rectangle, align=left, font=\footnotesize, text width=4.6cm, fill=black!3}, >={Stealth}]");
-        sb.AppendLine($@"\node[box] (found) {{Found: {f.Found} sources\\{{\footnotesize from {f.Searches} searches}}}};");
+        sb.AppendLine($@"\node[box] (found) {{Found: {Sources(f.Found)}\\{{\footnotesize from {f.Searches} {(f.Searches == 1 ? "search" : "searches")}}}}};");
         sb.AppendLine($@"\node[box, below=of found] (screened) {{{(f.ScreenedBox.Length > 0 ? f.ScreenedBox : $"Screened twice: {f.Screened}")}}};");
         sb.AppendLine($@"\node[box, below=of screened] (included) {{Included: {f.Included}}};");
         sb.AppendLine($@"\node[box, below=of included] (passed) {{Passed the quality threshold: {f.Passed}}};");
