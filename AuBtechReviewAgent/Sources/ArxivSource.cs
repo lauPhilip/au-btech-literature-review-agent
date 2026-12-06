@@ -12,15 +12,22 @@ using Microsoft.Extensions.Logging;
 
 namespace AuBtechReviewAgent;
 
+// The arXiv API as a source: one search string in, the entries of its Atom answer out.
+// arXiv asks clients for one request at a time, about three seconds apart, and answers bursts with 503, so every arXiv
+// request in the app goes through one gate, spaced out, with the shared wait-and-retry of OpenSourceHttp. The reference
+// enrichment uses the same gate (GetAsync). The constructor's client, spacing and backoff are test hooks.
+// With subject categories (issue #774) the string is put in brackets so the category clause limits all of it, and
+// SearchScope makes the search cache tell such a search apart from one without them.
+// Rules: the Atom answer is read with document type declarations refused, so no entity can pull in a file or address
+// (issue #816); a malformed entry is skipped but network errors propagate, so the search log shows the source as failed.
+// Every arXiv paper has the DataCite DOI 10.48550/arXiv.<id> without the version suffix; when the authors gave the
+// published version's DOI that one is used, as it belongs to the venue in journal_ref (issue #151).
 public class ArxivSource : IAcademicSource
 {
     public string SourceName => "arXiv API";
     private readonly List<string> _raw = new();
     public IReadOnlyList<string> LastRawResponses => _raw;
 
-    // arXiv asks API clients for one request at a time, about three seconds apart, and answers bursts with
-    // 503. A run sends several search strings and several runs can be active, so every request in the app
-    // goes through one gate, spaced out, with the shared wait-and-retry on 429/5xx (OpenSourceHttp).
     private static readonly SemaphoreSlim Gate = new(1, 1);
     private static DateTime _lastRequestUtc = DateTime.MinValue;
 
@@ -28,17 +35,10 @@ public class ArxivSource : IAcademicSource
     private readonly TimeSpan _spacing;
     private readonly Func<int, TimeSpan>? _backoff;
 
-    /// <summary>The subject categories the search is limited to (issue #774); empty: every field of arXiv.</summary>
     public IReadOnlyList<string> Categories { get; }
 
-    /// <summary>The category limit, so a cached answer of a search without it (or with others) is not reused.</summary>
     public string SearchScope => Categories.Count == 0 ? "" : ArxivCategories.QueryClause(Categories);
 
-    /// <summary>Creates the arXiv source; the parameters other than <paramref name="categories"/> are only set by tests.</summary>
-    /// <param name="client">Test hook: the HTTP client (default: the shared OpenSourceHttp client).</param>
-    /// <param name="spacing">Minimum time between two arXiv requests (default 3 seconds).</param>
-    /// <param name="backoff">Test hook: wait before retry n (default: OpenSourceHttp's 3, 6, 12, 24 seconds).</param>
-    /// <param name="categories">arXiv subject categories to limit the search to; codes of another shape are left out.</param>
     public ArxivSource(HttpClient? client = null, TimeSpan? spacing = null, Func<int, TimeSpan>? backoff = null,
         IEnumerable<string>? categories = null)
     {
@@ -48,10 +48,6 @@ public class ArxivSource : IAcademicSource
         Categories = ArxivCategories.Normalize(categories);
     }
 
-    /// <summary>
-    /// The query address. Without categories it is unchanged. With them, the string is put in brackets so the category
-    /// clause limits all of it, not only its last word: (all:string) AND (cat:cs.SE OR cat:cs.AI).
-    /// </summary>
     public string QueryUrl(string query, int maxResults)
     {
         string encodedQuery = Uri.EscapeDataString(query);
@@ -61,7 +57,6 @@ public class ArxivSource : IAcademicSource
         return $"https://export.arxiv.org/api/query?search_query={search}&max_results={maxResults}";
     }
 
-    /// <summary>One request at a time across the whole app, at least <paramref name="spacing"/> after the previous one.</summary>
     private static async Task<string> GetSpacedAsync(string url, TimeSpan spacing, HttpClient? client, Func<int, TimeSpan>? backoff)
     {
         await Gate.WaitAsync();
@@ -75,7 +70,6 @@ public class ArxivSource : IAcademicSource
         finally { Gate.Release(); }
     }
 
-    /// <summary>One request to the arXiv API through the app's spaced gate, as the reference enrichment asks by arXiv number.</summary>
     public static Task<string> GetAsync(string url) => GetSpacedAsync(url, TimeSpan.FromSeconds(3), null, null);
 
     public async Task<List<AcademicPaper>> FetchPapersAsync(string query, int maxResults = 5)
@@ -92,21 +86,14 @@ public class ArxivSource : IAcademicSource
         }
         catch (Exception ex) when (ex is not HttpRequestException and not TaskCanceledException)
         {
-            // A malformed entry is skipped; network errors propagate so the search log shows the source as failed.
             AppLog.For<ArxivSource>().LogWarning("arXiv response could not be parsed: {Message}", ex.Message);
         }
 
         return papers;
     }
 
-    /// <summary>
-    /// Reads the entries of one arXiv Atom answer into <paramref name="papers"/>, one by one, so that the entries read before
-    /// a fault stay. Public for unit tests.
-    /// </summary>
     public static void ParseInto(string xmlContent, List<AcademicPaper> papers)
     {
-        // An Atom feed has no document type declaration; refusing one is what keeps entities (and any external file or
-        // address they name) out of the answer, whatever the reader's defaults are (issue #816).
         var settings = new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null };
         using var reader = XmlReader.Create(new StringReader(xmlContent), settings);
         XDocument doc = XDocument.Load(reader);
@@ -138,14 +125,9 @@ public class ArxivSource : IAcademicSource
                 journalRef = $"arXiv Preprint Repository (arXiv:{id.Split('/').Last()})";
             }
 
-            // Every arXiv paper has an official DataCite DOI of the form 10.48550/arXiv.<id> (no version
-            // suffix). Previously the raw id ("2607.02703v1") was pasted after https://doi.org/, which
-            // produced a link that does not resolve.
             string arxivId = id.Split("/abs/").Last();
             string bareArxivId = Regex.Replace(arxivId, @"v\d+$", "");
             string? arxivDoi = Regex.IsMatch(bareArxivId, @"^\d{4}\.\d{4,5}$") ? $"10.48550/arXiv.{bareArxivId}" : null;
-            // When the authors gave the published version's DOI (<arxiv:doi>), that is the DOI of the venue in
-            // journal_ref, so it goes in the reference; the arXiv DOI would point to the preprint (issue #151).
             string? publisherDoi = (entry.Element(arxivNs + "doi")?.Value ?? "")
                 .Split(new[] { ' ', ',', ';' }, StringSplitOptions.RemoveEmptyEntries)
                 .FirstOrDefault(d => Regex.IsMatch(d, @"^10\.\d{4,9}/\S+$"));

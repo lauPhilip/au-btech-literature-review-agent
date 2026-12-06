@@ -6,17 +6,15 @@ using System.Net;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// How the scholarly databases have been answering lately, for the dashboard ("arXiv slow, Semantic Scholar
-/// rate-limited") and /health. Every request through <see cref="OpenSourceHttp"/> is recorded per host: when it
-/// last worked, the last problem and how long answers took. Kept in memory only; it says nothing about who asked.
-/// </summary>
+// How the scholarly databases have been answering lately, for the dashboard ("arXiv slow, Semantic Scholar
+// rate-limited"), the note on a database's chip in New review (issue #731) and /health. Every request through
+// OpenSourceHttp is recorded per host: when it last worked, the last problem and how long it took. An answer slower than
+// SlowAnswer counts as slow, a request that got through only after retries counts as rate-limited, and problems older than
+// RecentWindow are no longer shown. Kept in memory only; it says nothing about who asked. UtcNow is a test hook.
 public static class SourceStatus
 {
-    /// <summary>An answer slower than this counts as slow.</summary>
     public static readonly TimeSpan SlowAnswer = TimeSpan.FromSeconds(10);
 
-    /// <summary>Problems older than this are no longer shown.</summary>
     public static readonly TimeSpan RecentWindow = TimeSpan.FromMinutes(30);
 
     public enum Problem { None, RateLimited, ServerError, Timeout, Unreachable, Slow }
@@ -34,10 +32,8 @@ public static class SourceStatus
 
     private static readonly ConcurrentDictionary<string, Entry> Hosts = new(StringComparer.OrdinalIgnoreCase);
 
-    /// <summary>Test hook: the clock.</summary>
     public static Func<DateTime> UtcNow { get; set; } = () => DateTime.UtcNow;
 
-    /// <summary>The names people know for the hosts the app talks to.</summary>
     public static string DisplayName(string host) => host.ToLowerInvariant() switch
     {
         "export.arxiv.org" or "arxiv.org" => "arXiv",
@@ -49,7 +45,6 @@ public static class SourceStatus
         _ => host,
     };
 
-    /// <summary>Records one finished request (after its retries): the status it ended with and how long it took.</summary>
     public static void Record(string host, HttpStatusCode? status, TimeSpan duration, bool timedOut = false, bool unreachable = false, int retries = 0)
     {
         var now = UtcNow();
@@ -62,7 +57,7 @@ public static class SourceStatus
                 : unreachable ? Problem.Unreachable
                 : status == HttpStatusCode.TooManyRequests ? Problem.RateLimited
                 : status is { } s && (int)s >= 500 ? Problem.ServerError
-                : retries > 0 ? Problem.RateLimited // got through, but only after waiting
+                : retries > 0 ? Problem.RateLimited
                 : duration > SlowAnswer ? Problem.Slow
                 : Problem.None;
             bool ok = status is { } code && (int)code < 400;
@@ -90,10 +85,6 @@ public static class SourceStatus
         }).OrderBy(h => DisplayName(h.Host), StringComparer.OrdinalIgnoreCase).ToList();
     }
 
-    /// <summary>
-    /// One plain sentence about the databases that had trouble in the last half hour, or null when all is well
-    /// (or nothing has been asked yet). Example: "arXiv is slow (answered in 18 s); Semantic Scholar is rate-limiting requests."
-    /// </summary>
     public static string? Summary()
     {
         var now = UtcNow();
@@ -104,10 +95,6 @@ public static class SourceStatus
         return parts.Count == 0 ? null : string.Join("; ", parts) + ".";
     }
 
-    /// <summary>
-    /// What went wrong with one database in the last half hour, such as "Crossref is rate-limiting requests, so it is
-    /// slower than usual.", or null when it answered normally. New review shows it on the database's chip (issue #731).
-    /// </summary>
     public static string? NoteFor(string displayName)
     {
         var now = UtcNow();

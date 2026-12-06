@@ -4,15 +4,15 @@ using System.Linq;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>Which API key a source gateway needs before it can be queried.</summary>
+// The fixed list of sources a user can tick on the dashboard, and which key each one needs.
+// The Key is stored in the run ledger (ReviewState.SelectedSources); DisplayName is what the report prints. The open
+// databases (OpenAlex, Semantic Scholar, Crossref) are free, need no key and allow this use; they replaced the Google
+// Scholar and ResearchGate route through SerpApi. appsettings.json ships with "YOUR_..._PLACEHOLDER" values, which once
+// counted as real keys and made every run log a failed search, so IsUsableKey refuses them.
 public enum SourceKeyKind { None, Elsevier, Ieee }
 
 public record SourceOption(string Key, string DisplayName, SourceKeyKind KeyKind, string KeyLabel);
 
-/// <summary>
-/// The fixed list of source gateways a user can tick in the dashboard. The Key is what gets stored in
-/// the run ledger (ReviewState.SelectedSources); DisplayName is what the report prints.
-/// </summary>
 public static class SourceCatalog
 {
     public static readonly IReadOnlyList<SourceOption> All = new List<SourceOption>
@@ -20,8 +20,6 @@ public static class SourceCatalog
         new("arxiv",        "arXiv",                     SourceKeyKind.None,     ""),
         new("scopus",       "Scopus / ScienceDirect",    SourceKeyKind.Elsevier, "Elsevier key"),
         new("ieee",         "IEEE Xplore",               SourceKeyKind.Ieee,     "IEEE key"),
-        // Open scholarly databases: free, no key, and their terms allow this use. They replaced the Google
-        // Scholar / ResearchGate route, which scraped those sites through SerpApi.
         new("openalex",        "OpenAlex",         SourceKeyKind.None, ""),
         new("semanticscholar", "Semantic Scholar", SourceKeyKind.None, ""),
         new("crossref",        "Crossref",         SourceKeyKind.None, ""),
@@ -34,10 +32,6 @@ public static class SourceCatalog
 
     public static string DisplayNameFor(string key) => Find(key)?.DisplayName ?? key;
 
-    /// <summary>
-    /// appsettings.json ships with "YOUR_..._PLACEHOLDER" values. Those used to count as real keys, so
-    /// the engine queried Scopus/IEEE/SerpApi with a placeholder and logged a faulted search every run.
-    /// </summary>
     public static bool IsUsableKey(string? key) =>
         !string.IsNullOrWhiteSpace(key)
         && !key.StartsWith("YOUR_", StringComparison.OrdinalIgnoreCase)

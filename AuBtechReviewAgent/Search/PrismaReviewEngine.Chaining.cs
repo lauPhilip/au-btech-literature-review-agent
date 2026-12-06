@@ -6,15 +6,13 @@ using System.Threading.Tasks;
 
 namespace AuBtechReviewAgent;
 
+// Citation chaining: one round of backward and forward snowballing in OpenAlex for every included database record with a
+// DOI. The most-cited included studies are built out first and wider (PrismaReviewEngine.SeedChaining.cs); every other
+// included record is chained here. The records found go through the same duplicate and year checks, are screened like any
+// other record, and are reported as "identified via other methods" in the PRISMA 2020 flow diagram. Every look-up and its
+// raw answers are written to the run's search log.
 public partial class PrismaReviewEngine
 {
-    /// <summary>
-    /// Citation chaining (one round of backward and forward snowballing): for every included record with a
-    /// DOI, the works it cites and the works citing it are looked up in OpenAlex, run through the same
-    /// duplicate and year checks, and screened like any other record. They are reported as "identified via
-    /// other methods" in the PRISMA flow. The most-cited included studies are built out first and wider
-    /// (<see cref="ChainFromSeedsAsync"/>); every other included record with a DOI is chained as before.
-    /// </summary>
     private async Task ChainCitationsAsync(RunContext ctx, int yearFrom, int yearTo)
     {
         var graph = CitationGraphFactory?.Invoke() ?? new OpenAlexSource(OpenSources.ContactEmail, OpenSources.OpenAlexApiKey);
