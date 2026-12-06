@@ -5,7 +5,16 @@ using System.Linq;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>The text of the certainty rating, all written in code: the phrase after an answer, the sensitivity sentence and the method.</summary>
+// The text of the certainty rating, all written in code: the phrase after an answer (the overall level, the number of
+// sources and the concerns that lowered it), the sensitivity sentence on what an answer still rests on without each
+// kind of source, the results in plain sentences, and the method. Shares are compared as whole percentages, so no
+// floating-point equality decides a word. One level for every answer is counted in words, "Both answers ..." or "All
+// three answers ..." (issue #727; run 34d1af9a wrote "Of the two answers to the research questions, two are of moderate
+// certainty."). An answer that is short of studies from the start is named as such (issue #963; in run b0ead76c both
+// answers rested on one study, yet the summary said no answer comes to rest on fewer than two when weak studies are
+// left out). Answers are named "The answer to RQ1", "Both answers" when they are all the answers there are, or "The
+// answers to RQ1 and RQ3". The method is written from the rule's thresholds (PRISMA 2020 item 15); it names
+// GRADE-CERQual and GRADE as the inspiration and says plainly that it is an automated approximation.
 public static partial class EvidenceCertainty
 {
     private static readonly string[] Small = { "no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine" };
@@ -14,14 +23,12 @@ public static partial class EvidenceCertainty
     private static string Cap(string s) => s.Length == 0 ? s : char.ToUpperInvariant(s[0]) + s[1..];
     private static string Count(int n, CertaintyWords w) => $"{Number(n)} {(n == 1 ? w.Source : w.Sources)}";
     private static string Refs(IEnumerable<int> refs) => string.Join(", ", refs.Select(r => $"[{r}]"));
-    // Compared as whole percentages, so no floating-point equality decides the word.
     private static string Percent(double share)
     {
         int percent = (int)Math.Round(share * 100, MidpointRounding.AwayFromZero);
         return percent == 50 ? "half" : $"{percent.ToString(CultureInfo.InvariantCulture)}%";
     }
 
-    /// <summary>The phrase after an answer: the overall level, the number of sources and the concerns that lowered it.</summary>
     private static string Phrase(CertaintyLevel overall, int n, int notEmpirical, List<CertaintyDomain> domains, CertaintyWords words)
     {
         var parts = new List<string> { Count(n, words) };
@@ -42,7 +49,6 @@ public static partial class EvidenceCertainty
         return $"({Word(overall)} certainty: {string.Join(", ", parts)})";
     }
 
-    /// <summary>One sentence on what the answer still rests on without each kind of source left out.</summary>
     private static string SensitivitySentence(List<SensitivityCheck> checks, CertaintyWords words)
     {
         var abstractOnly = checks[0];
@@ -65,10 +71,6 @@ public static partial class EvidenceCertainty
         return Cap(string.Join("; ", parts)) + ".";
     }
 
-    /// <summary>
-    /// The results in plain sentences: how many answers have each level, and which answers would no longer hold, resting
-    /// on fewer sources than the rule asks for, once the sources read from the abstract only or failing their appraisal are left out.
-    /// </summary>
     public static string Summary(IReadOnlyList<CertaintyAssessment> answers, CertaintyRule? rule = null, CertaintyWords? words = null)
     {
         rule ??= CertaintyRule.Default;
@@ -79,8 +81,6 @@ public static partial class EvidenceCertainty
             .Select(x => $"{Number(x.Count)} {(x.Count == 1 ? "is" : "are")} of {x.Level} certainty").ToList();
         int notRated = answers.Count(a => a.Overall == null);
         if (notRated > 0) levels.Add($"{Number(notRated)} {(notRated == 1 ? "is" : "are")} not rated, because no evidence bears on {(notRated == 1 ? "it" : "them")}");
-        // Run 34d1af9a: "Of the two answers to the research questions, two are of moderate certainty." One level for every
-        // answer is counted in words, "Both answers ..." or "All three answers ..." (issue #727).
         string? shared = notRated == 0 && answers.Select(a => a.Overall).Distinct().Count() == 1 ? answers[0].Overall : null;
         string head = answers.Count == 1
             ? (answers[0].Overall is { } only ? $"The answer to the research question is of {only} certainty." : "The answer to the research question is not rated, because no evidence bears on it.")
@@ -88,8 +88,6 @@ public static partial class EvidenceCertainty
                 ? $"{(answers.Count == 2 ? "Both answers" : $"All {Number(answers.Count)} answers")} to the research questions are of {shared} certainty."
                 : $"Of the {Number(answers.Count)} answers to the research questions, {Join(levels)}.";
         var rated = answers.Where(a => a.Overall != null).ToList();
-        // Run b0ead76c: both answers rested on one study, yet the summary said no answer comes to rest on fewer than two
-        // when weak studies are left out (issue #963). An answer that is short of studies from the start is named as such.
         var thin = rated.Where(a => a.Sources.Count < rule.FewestSources).Select(a => $"RQ{a.Number}").ToList();
         var fragile = rated.Where(a => a.Sources.Count >= rule.FewestSources
                 && a.Sensitivity.Any(c => c.Removed.Count > 0 && c.Remaining.Count < rule.FewestSources))
@@ -108,7 +106,6 @@ public static partial class EvidenceCertainty
         return head + tail;
     }
 
-    // "The answer to RQ1", "Both answers" when they are all the answers there are, or "The answers to RQ1 and RQ3".
     private static string AnswersTo(List<string> ids, int answers) =>
         ids.Count == 1 ? (answers == 1 ? "The answer" : $"The answer to {ids[0]}")
         : ids.Count == answers ? (ids.Count == 2 ? "Both answers" : $"All {Number(ids.Count)} answers")
@@ -117,10 +114,6 @@ public static partial class EvidenceCertainty
     private static string Join(IReadOnlyList<string> parts) =>
         parts.Count <= 1 ? string.Concat(parts) : string.Join(", ", parts.Take(parts.Count - 1)) + " and " + parts[^1];
 
-    /// <summary>
-    /// The method of the rating, written in code from the rule's thresholds (PRISMA 2020 item 15). It names GRADE-CERQual
-    /// and GRADE as the inspiration and says plainly that it is an automated approximation.
-    /// </summary>
     public static string Method(CertaintyRule? rule = null, CertaintyWords? words = null)
     {
         rule ??= CertaintyRule.Default;
