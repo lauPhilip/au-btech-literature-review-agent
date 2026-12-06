@@ -9,16 +9,22 @@ using System.Text.RegularExpressions;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// The one MySQL database that instances share (issue #851), named by ConnectionStrings:Runs in the server's configuration and
-/// nowhere else. It holds run data and counters only: no keys, addresses, e-mails or accounts. The connection string is never
-/// logged or put into a message; a failure is reported by its error code alone. Nothing set means no database and no change.
-/// </summary>
+// The one MySQL database that instances share (issue #851), named by ConnectionStrings:Runs in the server's
+// configuration and nowhere else. It holds run data and counters only: no keys, addresses, e-mails or accounts. The
+// connection string is never logged or put into a message; a failure is reported by its type and MySQL error number
+// alone, never the message, which can carry the host. Nothing set means no database and no change: the app works on one
+// instance, as before.
+//
+// The connection counts matched rows, not changed ones, so "did this update find the run" has the same answer whatever
+// the string says. Times are UTC, cut to whole milliseconds, because the columns are DATETIME(3): a time the app made
+// and the same time read back are equal. A connection is opened with the tables created on first use (SharedSchema);
+// every statement there is safe to run again, and the types are MySQL's (JSON, DATETIME(3) in UTC). The server's
+// version text (for example "8.0.36" or "10.11.6-MariaDB") is read without creating anything: the queue claim needs
+// SELECT ... FOR UPDATE SKIP LOCKED, so the server must be MySQL 8.0 or newer, or MariaDB 10.6 or newer.
 public sealed class SharedDatabase(string connectionString) : IDisposable
 {
     public const string Setting = "ConnectionStrings:Runs";
 
-    /// <summary>The oldest version with SELECT ... FOR UPDATE SKIP LOCKED, which the queue claim needs.</summary>
     public static readonly Version MinMySql = new(8, 0);
     public static readonly Version MinMariaDb = new(10, 6);
 
@@ -26,22 +32,18 @@ public sealed class SharedDatabase(string connectionString) : IDisposable
     private readonly object _gate = new();
     private bool _ready;
 
-    /// <summary>The connection string, or null when none is set (the app then works on one instance, as before).</summary>
     public static string? FromConfiguration(IConfiguration configuration) =>
         string.IsNullOrWhiteSpace(configuration.GetConnectionString("Runs")) ? null : configuration.GetConnectionString("Runs");
 
-    /// <summary>Makes the one shared database available to the app when a connection string is set; does nothing when it is not.</summary>
     public static IServiceCollection Register(IServiceCollection services, IConfiguration configuration)
     {
         if (FromConfiguration(configuration) is { } connection) services.TryAddSingleton(new SharedDatabase(connection));
         return services;
     }
 
-    /// <summary>Counts matched rows, not changed ones, so "did this update find the run" has the same answer whatever the string says.</summary>
     private static string Normalised(string connectionString) =>
         new MySqlConnectionStringBuilder(connectionString) { UseAffectedRows = false }.ConnectionString;
 
-    /// <summary>The time as UTC, cut to whole milliseconds: the columns are DATETIME(3), so a time the app made and the same time read back are equal.</summary>
     public static DateTime Utc(DateTime time)
     {
         var utc = time.Kind == DateTimeKind.Local ? time.ToUniversalTime() : DateTime.SpecifyKind(time, DateTimeKind.Utc);
@@ -56,7 +58,6 @@ public sealed class SharedDatabase(string connectionString) : IDisposable
         return command;
     }
 
-    /// <summary>An open connection, with the tables created on first use.</summary>
     public MySqlConnection Open()
     {
         EnsureSchema();
@@ -85,7 +86,6 @@ public sealed class SharedDatabase(string connectionString) : IDisposable
         }
     }
 
-    /// <summary>The server's version text (for example "8.0.36" or "10.11.6-MariaDB"), read without creating anything.</summary>
     public string ServerVersion()
     {
         using var connection = _source.Value.OpenConnection();
@@ -94,7 +94,6 @@ public sealed class SharedDatabase(string connectionString) : IDisposable
         return Convert.ToString(command.ExecuteScalar(), CultureInfo.InvariantCulture) ?? "";
     }
 
-    /// <summary>Whether a server of this version can claim queue rows with SKIP LOCKED: MySQL 8.0 or newer, or MariaDB 10.6 or newer.</summary>
     public static bool SupportsSkipLocked(string versionText, out string reason)
     {
         var match = Regex.Match(versionText ?? "", @"^(\d+)\.(\d+)");
@@ -110,12 +109,10 @@ public sealed class SharedDatabase(string connectionString) : IDisposable
         return reason.Length == 0;
     }
 
-    /// <summary>What to log for a failure: the type and the MySQL error number, never the message, which can carry the host.</summary>
     public static string Describe(Exception error) =>
         error is MySqlException mysql ? $"{nameof(MySqlException)} (error {mysql.ErrorCode}, number {mysql.Number})" : error.GetType().Name;
 }
 
-/// <summary>The tables, created when missing. Every statement is safe to run again. Types are MySQL's: JSON, DATETIME(3) in UTC.</summary>
 public static class SharedSchema
 {
     public static readonly IReadOnlyList<string> Statements =

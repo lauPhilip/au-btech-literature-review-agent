@@ -4,7 +4,8 @@ using System.Collections.Generic;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>The run index in the shared MySQL table runs(id, instance_id, created, heartbeat, cancel_reason). No person's data is in it.</summary>
+// The run index in the shared MySQL table runs(id, instance_id, created, heartbeat, cancel_reason). No person's data is
+// in it.
 public sealed class MySqlRunIndex(SharedDatabase database) : IRunIndex
 {
     private const string Columns = "id, instance_id, created, heartbeat, cancel_reason";

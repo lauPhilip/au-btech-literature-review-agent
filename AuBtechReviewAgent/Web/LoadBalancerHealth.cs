@@ -11,7 +11,17 @@ using System.Threading.Tasks;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>Whether this instance has begun to stop. Readiness turns false at once, so a load balancer sends no new traffic.</summary>
+// /health/live and /health/ready for a load balancer (issue #851). Live says the process answers. Ready says this
+// instance may be given traffic: it is not stopping, the run folder can be written to and, with ConnectionStrings:Runs
+// set, the shared database answers and is MySQL 8.0 or newer. /health keeps its own meaning for uptime monitoring and
+// the deploy. No keys, paths or visitor data are in the answers.
+//
+// ShutdownState turns readiness false as soon as the host begins to stop, so a load balancer sends no new traffic.
+// Host:ShutdownTimeoutMinutes is not set by default, so the host stops as before (the framework's 30 seconds, no wait
+// for reviews). Behind a load balancer, 150 matches how long the deploy waits for an idle site; with it set
+// (ShutdownWait), ShutdownDrain holds the host open until the last review ends or the timeout is reached. StorageProbe
+// keeps its answer for 10 seconds, so a public /health/ready, polled often or hammered, writes its probe file at most
+// once in that time.
 public sealed class ShutdownState
 {
     private volatile bool _stopping;
@@ -19,17 +29,8 @@ public sealed class ShutdownState
     public void MarkStopping() => _stopping = true;
 }
 
-/// <summary>
-/// /health/live and /health/ready for a load balancer (issue #851). Live says the process answers. Ready says this
-/// instance may be given traffic: it is not stopping, the run folder can be written to and, when a shared database is set, it answers and is MySQL 8.0 or newer. /health keeps its own
-/// meaning for uptime monitoring and the deploy. No keys, paths or visitor data are in the answers.
-/// </summary>
 public static class LoadBalancerHealth
 {
-    /// <summary>
-    /// Host:ShutdownTimeoutMinutes is not set by default, so the host stops as before (the framework's 30 seconds, no wait for
-    /// reviews). Behind a load balancer, 150 matches how long the deploy waits for an idle site.
-    /// </summary>
     public static IServiceCollection Add(IServiceCollection services, IConfiguration configuration)
     {
         int? minutes = configuration.GetValue<int?>("Host:ShutdownTimeoutMinutes");
@@ -52,7 +53,6 @@ public static class LoadBalancerHealth
             if (services.GetRequiredService<ShutdownState>().Stopping) return Answer(context, "stopping", StatusCodes.Status503ServiceUnavailable);
             bool usable = services.GetRequiredService<StorageProbe>().Usable(services.GetRequiredService<PrismaReviewEngine>().WorkspaceRoot);
             if (!usable) return Answer(context, "storage-unusable", StatusCodes.Status503ServiceUnavailable);
-            // With ConnectionStrings:Runs set, the shared database must answer and be new enough (MySQL 8.0 or newer).
             return services.GetService<SharedDatabaseProbe>()?.Problem() is { } database
                 ? Answer(context, database, StatusCodes.Status503ServiceUnavailable)
                 : Answer(context, "ready", StatusCodes.Status200OK);
@@ -66,7 +66,6 @@ public static class LoadBalancerHealth
         return Results.Json(new { status }, statusCode: code);
     }
 
-    /// <summary>Waits until no review runs or the token is cancelled; true when none runs.</summary>
     public static async Task<bool> WaitForRunsAsync(Func<int> activeRuns, TimeSpan poll, CancellationToken token)
     {
         while (activeRuns() > 0)
@@ -78,10 +77,6 @@ public static class LoadBalancerHealth
     }
 }
 
-/// <summary>
-/// Marks the instance as stopping when the host begins to stop, then holds the host open while reviews run. Before this,
-/// the host did not wait; with Host:ShutdownTimeoutMinutes set, the wait ends when the last review ends or the timeout is reached.
-/// </summary>
 public sealed class ShutdownDrain(ShutdownState state, IHostApplicationLifetime lifetime, PrismaReviewEngine engine, MultivocalRunner multivocal, ShutdownWait wait) : IHostedService
 {
     public Task StartAsync(CancellationToken cancellationToken)
@@ -100,13 +95,8 @@ public sealed class ShutdownDrain(ShutdownState state, IHostApplicationLifetime 
     }
 }
 
-/// <summary>Whether the host waits for running reviews on shutdown (only when Host:ShutdownTimeoutMinutes is set).</summary>
 public sealed record ShutdownWait(bool Enabled);
 
-/// <summary>
-/// Whether the run folder can be written to, kept for 10 seconds so a public /health/ready, polled often or hammered,
-/// writes its probe file at most once in that time.
-/// </summary>
 public sealed class StorageProbe(Func<DateTime>? utcNow = null, Func<string, bool>? probe = null)
 {
     public static readonly TimeSpan Window = TimeSpan.FromSeconds(10);

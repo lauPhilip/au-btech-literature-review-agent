@@ -4,38 +4,34 @@ using System.Linq;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// Where limit counters are kept when several instances share them (issue #851). A bucket is a short name made from an HMAC
-/// (see ApiKeyFingerprint, RunQuotaService), never a key or an address. Events are kept only as long as their window and are
-/// then purged; nothing here is user data. Times are UTC and come from the caller, so a test sets its own clock.
-/// </summary>
+// Where limit counters are kept when several instances share them (issue #851), and MemoryLimitStore, the same store in
+// this instance's memory: the fake for tests, and what one instance uses without a database. A bucket is a short name
+// made from an HMAC (see ApiKeyFingerprint, RunQuotaService), never a key or an address. Events are kept only as long
+// as their window and are then purged; nothing here is user data. Times are UTC and come from the caller, so a test
+// sets its own clock.
+//
+// Count and Oldest look only at events after the given time (exclusive); Oldest is null when there is none. TryAdd
+// counts an event only while the bucket has fewer than the limit, and is false when it is full. Remove takes one event
+// at exactly this time back (a refund). Hit is a fixed-window counter: it counts one hit in the window that starts at
+// the given time and returns the count in that window, this hit included; a hit in a newer window starts the count
+// again at 1. Purge forgets events at or before the time, and counters whose window started at or before it.
 public interface ILimitStore
 {
-    /// <summary>How many events the bucket has after <paramref name="since"/> (exclusive).</summary>
     int Count(string bucket, DateTime since);
 
-    /// <summary>The time of the oldest event after <paramref name="since"/>, or null when there is none.</summary>
     DateTime? Oldest(string bucket, DateTime since);
 
     void Add(string bucket, DateTime at);
 
-    /// <summary>Counts an event only while the bucket has fewer than <paramref name="limit"/> after <paramref name="since"/>. False when it is full.</summary>
     bool TryAdd(string bucket, DateTime at, DateTime since, int limit);
 
-    /// <summary>Takes one event at exactly this time back (a refund). False when there is none.</summary>
     bool Remove(string bucket, DateTime at);
 
-    /// <summary>
-    /// A fixed-window counter: counts one hit in the window that starts at <paramref name="windowStart"/> and returns the
-    /// count in that window, including this hit. A hit in a newer window starts the count again at 1.
-    /// </summary>
     int Hit(string bucket, DateTime windowStart);
 
-    /// <summary>Forgets events at or before <paramref name="before"/> and counters whose window started at or before it.</summary>
     void Purge(DateTime before);
 }
 
-/// <summary>The limit store in this instance's memory: the fake for tests, and what one instance uses without a database.</summary>
 public sealed class MemoryLimitStore : ILimitStore
 {
     private readonly object _gate = new();

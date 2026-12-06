@@ -10,10 +10,17 @@ using System.Threading.Tasks;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// The limit store with a safety net: when the shared database does not answer, a call is answered from this instance's memory, so a
-/// limit still holds per instance and no call fails because of the database. One log line a minute says it happened (never the connection string).
-/// </summary>
+// The shared limit counters (issue #851), on when ConnectionStrings:Runs is set: the quota, the API's per-minute limits
+// and the start limits then count across instances. Nothing set: nothing registered, and each limiter counts in this
+// instance's memory as before.
+//
+// FallbackLimitStore is the limit store with a safety net: when the shared database does not answer, a call is answered
+// from this instance's memory, so a limit still holds per instance and no call fails because of the database. One log
+// line a minute says it happened, never with the connection string. SharedWindowLimiter is a fixed-window rate limiter
+// whose count lives in the shared store, so the limit holds across instances. Windows are aligned to the clock (a
+// minute, an hour), the same on every instance, and a call over the limit is refused with the time left in the window
+// as Retry-After. A partition of the API's or the starts' limits uses it when a store is given, else the framework's
+// in-memory window.
 public sealed class FallbackLimitStore(ILimitStore primary, ILimitStore fallback, Func<DateTime>? utcNow = null) : ILimitStore
 {
     private readonly Func<DateTime> _now = utcNow ?? (() => DateTime.UtcNow);
@@ -43,10 +50,6 @@ public sealed class FallbackLimitStore(ILimitStore primary, ILimitStore fallback
     }
 }
 
-/// <summary>
-/// A fixed-window rate limiter whose count lives in the shared limit store, so the limit holds across instances. Windows are aligned to the
-/// clock (a minute, an hour), the same on every instance. A call over the limit is refused with the time left in the window as Retry-After.
-/// </summary>
 public sealed class SharedWindowLimiter(ILimitStore store, string bucket, int limit, TimeSpan window, Func<DateTime>? utcNow = null) : RateLimiter
 {
     private readonly Func<DateTime> _now = utcNow ?? (() => DateTime.UtcNow);
@@ -81,13 +84,8 @@ public sealed class SharedWindowLimiter(ILimitStore store, string bucket, int li
     }
 }
 
-/// <summary>
-/// The shared limit counters (issue #851), on when ConnectionStrings:Runs is set: the quota, the API's per-minute limits and the start limits then
-/// count across instances. Nothing set: nothing registered, and each limiter counts in this instance's memory as before.
-/// </summary>
 public static class SharedLimits
 {
-    /// <summary>Registers the store and returns it, or returns null when no database is set.</summary>
     public static ILimitStore? Add(IServiceCollection services, IConfiguration configuration)
     {
         if (SharedDatabase.FromConfiguration(configuration) is not { } connection) return null;
@@ -98,7 +96,6 @@ public static class SharedLimits
         return store;
     }
 
-    /// <summary>A limiter for one partition of the API's or the starts' limits: shared when a store is given, else the framework's in-memory window.</summary>
     public static RateLimitPartition<string> FixedWindow(ILimitStore? store, string partition, int limit, TimeSpan window) =>
         store == null
             ? RateLimitPartition.GetFixedWindowLimiter(partition, _ => new FixedWindowRateLimiterOptions { PermitLimit = limit, Window = window, QueueLimit = 0 })

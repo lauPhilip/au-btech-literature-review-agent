@@ -3,19 +3,17 @@ using Microsoft.AspNetCore.Http;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// HTTP security headers for every response. The page loads no third-party scripts (Tailwind is compiled,
-/// Mermaid is served from wwwroot/lib), so the Content-Security-Policy can allow scripts from this site only.
-/// Styles keep 'unsafe-inline' because Blazor and Mermaid set style attributes and SVG style elements; no
-/// script can run from those. In development, dotnet watch's browser refresh connects to another localhost
-/// port, so that is allowed there only.
-/// </summary>
+// HTTP security headers for every response. The page loads no third-party scripts (Tailwind is compiled, Mermaid is
+// served from wwwroot/lib), so the Content-Security-Policy can allow scripts from this site only. Styles keep
+// 'unsafe-inline' because Blazor and Mermaid set style attributes and SVG style elements; no script can run from those.
+// In development, dotnet watch's browser refresh connects to another localhost port, so that is allowed there only.
+//
+// No site may frame an ordinary page, and both frame-ancestors and X-Frame-Options say so. The widget's pages
+// (/embed/*) pass the sites listed in Embed:AllowedOrigins, and then only those and this site may frame them:
+// frame-ancestors names them and X-Frame-Options is left out, because it cannot say "these sites" (a browser that knows
+// frame-ancestors ignores it anyway).
 public static class SecurityHeaders
 {
-    /// <summary>
-    /// The policy. <paramref name="frameAncestors"/> is null for every page, which no site may frame; the widget's pages
-    /// (/embed/*) pass the sites listed in Embed:AllowedOrigins, and then only those and this site may frame them.
-    /// </summary>
     public static string ContentSecurityPolicy(bool isDevelopment, IReadOnlyList<string>? frameAncestors = null) => string.Join("; ", new[]
     {
         "default-src 'self'",
@@ -30,11 +28,6 @@ public static class SecurityHeaders
         frameAncestors == null ? "frame-ancestors 'none'" : "frame-ancestors 'self' " + string.Join(' ', frameAncestors),
     });
 
-    /// <summary>
-    /// Sets the headers of one response. On the widget's pages, when sites are listed, frame-ancestors names them and
-    /// X-Frame-Options is left out, because it cannot say "these sites" (a browser that knows frame-ancestors ignores it
-    /// anyway). Everywhere else the page may not be framed by any site, and both headers say so.
-    /// </summary>
     public static void Apply(IHeaderDictionary headers, bool isDevelopment, PathString path = default, EmbedOptions? embed = null)
     {
         bool framable = embed is { Enabled: true } && EmbedOptions.IsEmbedPath(path);

@@ -4,51 +4,44 @@ using System.Linq;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// One live run in the shared index: which instance holds it, when that instance last said it was alive, and whether someone
-/// asked for the run to be cancelled. Nothing about the person is kept: no key, no address, no e-mail. The run itself, its ledger and
-/// its files, stays in the run folder (Runs:Root); the index only says where a live run is.
-/// </summary>
+// The shared index of live runs (issue #851): the table runs(id, instance_id, created, heartbeat, cancel_reason,
+// cancel_requested), and MemoryRunIndex, the fake for tests, which two coordinators in one test can share as they would
+// share the table. A row (RunRecord) says which instance holds a live run, when that instance last said it was alive,
+// and whether someone asked for the run to be cancelled. A row exists only while the run is queued, running or waiting
+// for a screening review, so another instance can answer "is this run alive, and where?", ask it to cancel, and take
+// over a run whose instance has stopped answering. Nothing about the person is kept: no key, no address, no e-mail. The
+// run itself, its ledger and its files, stays in the run folder (Runs:Root). Times are UTC and come from the caller.
+//
+// Adding a run that is already there refreshes its heartbeat and keeps its creation time and any cancel request.
+// Removing a run that is not there, or asking to cancel a run no instance holds, returns false. The heartbeat marks
+// every run this instance holds as alive and returns how many that was. Runs alive elsewhere are those of other
+// instances whose heartbeat is after the given time; stale runs, on any instance, have a heartbeat at or before it, and
+// taking one over makes this instance its holder for exactly one caller when several try at once.
 public sealed record RunRecord(Guid Id, string InstanceId, DateTime Created, DateTime Heartbeat, string? CancelReason);
 
-/// <summary>
-/// The table runs(id, instance_id, created, heartbeat, cancel_reason, cancel_requested). A row exists only while the run is
-/// queued, running or waiting for a screening review, so another instance can answer "is this run alive, and where?", ask it to
-/// cancel, and take over a run whose instance has stopped answering. Times are UTC and come from the caller.
-/// </summary>
 public interface IRunIndex
 {
-    /// <summary>Adds the run for this instance, or refreshes its heartbeat; the creation time and a cancel request are kept.</summary>
     void Upsert(Guid id, string instanceId, DateTime now);
 
     RunRecord? Get(Guid id);
 
-    /// <summary>Takes the run out of the index (it ended or was withdrawn). False when it was not there.</summary>
     bool Remove(Guid id);
 
-    /// <summary>Says that this instance is alive: the heartbeat of every run it holds. Returns how many runs that was.</summary>
     int Beat(string instanceId, DateTime now);
 
-    /// <summary>Asks the instance that holds the run to cancel it. False when no instance holds the run.</summary>
     bool RequestCancel(Guid id, string reason);
 
-    /// <summary>Every run this instance holds.</summary>
     IReadOnlyList<RunRecord> RunsOf(string instanceId);
 
-    /// <summary>The runs of this instance that someone asked to cancel.</summary>
     IReadOnlyList<RunRecord> CancelRequests(string instanceId);
 
-    /// <summary>The ids of runs held by other instances whose heartbeat is after <paramref name="heartbeatAfter"/>: runs that are alive elsewhere.</summary>
     IReadOnlyList<Guid> AliveElsewhere(string instanceId, DateTime heartbeatAfter);
 
-    /// <summary>Runs, on any instance, whose heartbeat is at or before <paramref name="heartbeatBefore"/>: their instance has stopped answering.</summary>
     IReadOnlyList<RunRecord> Stale(DateTime heartbeatBefore);
 
-    /// <summary>Makes this instance the holder of a stale run; true for exactly one caller when several try at once.</summary>
     bool TryTakeOver(Guid id, string instanceId, DateTime heartbeatBefore, DateTime now);
 }
 
-/// <summary>The run index in memory: the fake for tests, which two coordinators in one test can share as they would share the table.</summary>
 public sealed class MemoryRunIndex : IRunIndex
 {
     private readonly object _gate = new();

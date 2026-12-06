@@ -2,11 +2,10 @@ using System.Text;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// /llms.txt (issue #610): what the site is, and which pages matter in which order, for answer engines and agents
-/// that look for the convention. It is built in code, like robots.txt, so the addresses use Site:PublicUrl and the
-/// API and MCP lines appear only while the API is switched on (ApiSwitch): with it off those addresses answer 404.
-/// </summary>
+// /llms.txt (issue #610): what the site is, and which pages matter in which order, for answer engines and agents that
+// look for the convention. It is built in code, like robots.txt, so the addresses use Site:PublicUrl and the API and
+// MCP lines appear only while the API is switched on (ApiSwitch): with it off those addresses answer 404. A guide's
+// note after its link is the first sentence of its description, starting in lower case.
 public static class LlmsTxt
 {
     public static string Build(string baseUrl, bool apiEnabled)
@@ -36,7 +35,6 @@ public static class LlmsTxt
         return sb.ToString();
     }
 
-    /// <summary>A guide's description as a note after its link: the first sentence, starting in lower case.</summary>
     private static string Lowered(string description)
     {
         string first = description.Split(". ")[0].TrimEnd('.');

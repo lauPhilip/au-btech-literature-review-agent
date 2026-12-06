@@ -6,12 +6,11 @@ using System.Globalization;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// The shared line in the MySQL table run_queue. The count of slots in use must be right whichever instance asks, so a claim
-/// and an enqueue take one named lock (GET_LOCK) for their few statements: two instances never both see a free slot and take
-/// it. The claim itself reads the line with SELECT ... FOR UPDATE SKIP LOCKED (MySQL 8.0 or newer), so a row that another
-/// instance is withdrawing at that moment is passed over and never waited for. The client is an HMAC and no address is stored.
-/// </summary>
+// The shared line in the MySQL table run_queue. The count of slots in use must be right whichever instance asks, so a
+// claim and an enqueue take one named lock (GET_LOCK) for their few statements: two instances never both see a free
+// slot and take it. The claim itself reads the line with SELECT ... FOR UPDATE SKIP LOCKED (MySQL 8.0 or newer), so a
+// row that another instance is withdrawing at that moment is passed over and never waited for. The client is an HMAC
+// and no address is stored.
 public sealed class MySqlRunQueue(SharedDatabase database) : IRunQueue
 {
     private static readonly TimeSpan LockWait = TimeSpan.FromSeconds(10);

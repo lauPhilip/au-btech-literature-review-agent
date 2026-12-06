@@ -1,12 +1,15 @@
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// The longer paragraphs of the privacy page (Components/Pages/Privacy.razor), one method a section, so the page stays
-/// short. Each paragraph describes what the code does; the class named in a comment is the one it describes.
-/// </summary>
+// The longer paragraphs of the privacy page (Components/Pages/Privacy.razor), one method a section, so the page stays
+// short. Each paragraph describes what the code does, and must change when that code changes. Address describes
+// RunQuotaService (fingerprints on disk, two days), SiteRateLimits, ActionLimiter and RunCoordinator (memory only).
+// Review describes RunStore and SessionCleanupWorker (Runs:RetentionDays). Browser describes
+// wwwroot/js/review-output.js (draft, edit keys; edit keys are pruned when a new one is saved) and theme.js (the
+// theme). WebPages describes MultivocalPages, PageFetcher and RobotsRules. Reuse describes ReviewCache and
+// RunMetricsStore, with MetricsDownloads. Gallery describes GalleryStore (consent, ConsentUtc, withdrawal, cap,
+// HiddenIds) and GallerySnapshot (what is copied).
 public static class PrivacyText
 {
-    /// <summary>RunQuotaService (fingerprints on disk, two days), SiteRateLimits, ActionLimiter and RunCoordinator (memory only).</summary>
     public static string[] Address(int freeRunsPerDay) => new[]
     {
         $"Free runs are limited to {freeRunsPerDay} per day per network address. To count them, your address is replaced " +
@@ -20,7 +23,6 @@ public static class PrivacyText
         "Like any web server, the hosting provider may keep standard access logs (address, time, page) for operating and securing the server.",
     };
 
-    /// <summary>RunStore and SessionCleanupWorker (Runs:RetentionDays).</summary>
     public static string[] Review(int retentionDays, bool grey) => new[]
     {
         "What you type in the review form (search query, objective, criteria, artifact instruction) is saved with the run, together with " +
@@ -33,7 +35,6 @@ public static class PrivacyText
         "that cannot be guessed, and they are not listed anywhere or shown to search engines.",
     };
 
-    /// <summary>wwwroot/js/review-output.js (draft, edit keys) and theme.js (the theme). Edit keys are pruned when a new one is saved.</summary>
     public static readonly string[] Browser =
     {
         "While you fill in the review form, an unfinished draft (the question, criteria and options, never your keys) is kept in your browser's " +
@@ -47,7 +48,6 @@ public static class PrivacyText
         "You can remove them at any time by clearing this site's data in your browser.",
     };
 
-    /// <summary>MultivocalPages, PageFetcher and RobotsRules.</summary>
     public static string[] WebPages(string productToken, int retentionDays) => new[]
     {
         "A grey literature review cites web pages, such as blog posts, documentation, forum answers and reports, so it keeps a " +
@@ -67,7 +67,6 @@ public static class PrivacyText
         "under CC BY-SA, the archive's page record also names each post's author as the site shows it, with links to the post and the author's profile.",
     };
 
-    /// <summary>ReviewCache and RunMetricsStore, with MetricsDownloads.</summary>
     public static string[] Reuse(int searchHours, int screeningDays, bool grey) => new[]
     {
         $"To save time and cost, a database's answer to a search is reused for {searchHours} hours, and a screening " +
@@ -80,7 +79,6 @@ public static class PrivacyText
         "from the Metrics page as CSV or JSON, with only the first eight characters of each run's ID, so a file cannot be used to open a run.",
     };
 
-    /// <summary>GalleryStore (consent, ConsentUtc, withdrawal, cap, HiddenIds) and GallerySnapshot (what is copied).</summary>
     public static string[] Gallery(int retentionDays, int maxEntries) => new[]
     {
         "Nothing goes into the gallery unless the browser that started a run adds it and says yes to the text that explains what is " +
