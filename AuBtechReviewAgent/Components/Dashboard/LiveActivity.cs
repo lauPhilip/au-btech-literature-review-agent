@@ -5,31 +5,34 @@ using System.Text.RegularExpressions;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// One short line under a running review's title that says what is happening right now ("Screening record 120 of
-/// 431"), with a small running count ("431 found · 42 included"). <see cref="Kind"/> names the sort of work; the
-/// screen-reader announcement (<see cref="Announce"/>) depends on it alone, so it changes when the work changes and
-/// not with every count.
-/// </summary>
+// The live line under a running review's title: one short sentence that says what is happening now ("Screening record
+// 120 of 431") and a small running count ("431 found · 120 screened · 42 included", counts left out while they are 0).
+// LiveActivity turns the progress a systematic run already reports (its step, the engine's detail line, the counts in
+// ReviewStats and ReviewStats.ProgressSubject) into a LiveLine; the multivocal review has its own mapping
+// (MultivocalLiveActivity). Nothing here calls a model: it only rewords what the engine said, and the line is null once
+// the run is finished or stopped. While a run waits in the shared line, the count is the place and rough wait as the
+// queue words them, else the number.
+//
+// Titles, queries and theme names are data: the line shows them as text, and Cut shortens them to MaxSubject
+// characters, on a word where it can, with an ellipsis and line breaks as spaces. A database search's subject is
+// written by SearchSubjectOf as `Name: "query"` and read back by SearchFor. ShortCite ("Bosschaerts et al., 2025") is
+// built in code from the record, never by the model: the first author's family name, "and" or "et al." for more, and
+// the year, or the title in quotes when there are no authors. Of reads the first "n of m" in a detail line, and Next is
+// the item being worked on, never past the last.
+//
+// The kind of a line names the sort of work, and the screen-reader announcement depends on the kind alone (one sentence
+// per kind, without numbers), so it changes when the work changes and not with every count. LiveAnnouncer keeps it
+// calm: the live region changes only when that sentence changes, and at most once every MinGap, so work that flips back
+// and forth is not read out each time; a change held back is given on the next call after the gap.
 public sealed record LiveLine(string Kind, string Text, string? Count, string Announce);
 
-/// <summary>
-/// Turns the progress a systematic run already reports (its step, the engine's detail line, the counts in
-/// <see cref="ReviewStats"/> and <see cref="ReviewStats.ProgressSubject"/>) into a <see cref="LiveLine"/>. Nothing
-/// here calls a model; it only rewords what the engine said. Titles, queries and theme names are data: the line is
-/// shown as text, and long ones are cut (<see cref="Cut"/>). The multivocal review has its own mapping
-/// (<see cref="MultivocalLiveActivity"/>).
-/// </summary>
 public static class LiveActivity
 {
-    /// <summary>The longest title or query the line shows, in characters, before it is cut with an ellipsis.</summary>
     public const int MaxSubject = 60;
 
     private static readonly Regex OfPattern = new(@"(\d+) of (\d+)", RegexOptions.CultureInvariant);
     private static readonly Regex SearchSubject = new("^(?<name>[^:\"]{1,60}): \"(?<text>.*)\"$", RegexOptions.CultureInvariant | RegexOptions.Singleline);
 
-    /// <summary>The line for a systematic run; null when the run is finished or stopped.</summary>
-    /// <param name="queueText">The place in line with a rough wait ("You are 4th in line, about 25 minutes."), while the run waits.</param>
     public static LiveLine? ForSystematic(ReviewStats stats, string stage, int queuePosition, string? queueText = null)
     {
         if (PrismaReviewEngine.IsFinishedStage(stage) || stats.ProgressStep == RunProgress.Done) return null;
@@ -90,12 +93,10 @@ public static class LiveActivity
         return Line("draft", "Drafting the outline of the report", themes);
     }
 
-    /// <summary>A run waiting in the shared line: the place and the rough wait as the line words them, else the number.</summary>
     internal static LiveLine Waiting(string? queueText, int queuePosition) =>
         Line("queue", "Waiting in line for a free run slot",
             !string.IsNullOrWhiteSpace(queueText) ? queueText.Trim() : queuePosition > 0 ? $"number {queuePosition} in line" : null);
 
-    /// <summary>"Searching OpenAlex for “agentic AI”" from a subject such as <c>OpenAlex: "agentic AI"</c>; null for anything else.</summary>
     internal static string? SearchFor(string subject)
     {
         var m = SearchSubject.Match(subject ?? "");
@@ -104,13 +105,8 @@ public static class LiveActivity
         return name.Length == 0 || text.Length == 0 ? null : $"Searching {name} for “{Cut(text)}”";
     }
 
-    /// <summary>The subject the search reports while it asks one database: the database's name and the search string.</summary>
     public static string SearchSubjectOf(string sourceName, string query) => $"{sourceName}: \"{query}\"";
 
-    /// <summary>
-    /// "Bosschaerts et al., 2025" for a paper: the first author's family name, "and" or "et al." for more, and the
-    /// year; the title in quotes, cut, when there are no authors. Built in code from the record, never by the model.
-    /// </summary>
     public static string ShortCite(IReadOnlyList<string>? authors, string? publishedDate, string? title)
     {
         var names = (authors ?? Array.Empty<string>()).Select(FamilyName).Where(n => n.Length > 0).ToList();
@@ -134,7 +130,6 @@ public static class LiveActivity
         return name.Split(' ')[^1];
     }
 
-    /// <summary>A title, query or name cut to <see cref="MaxSubject"/> characters, on a word where it can be, with an ellipsis; line breaks become spaces.</summary>
     public static string Cut(string text, int max = MaxSubject)
     {
         string flat = Regex.Replace(text ?? "", @"\s+", " ").Trim();
@@ -145,7 +140,6 @@ public static class LiveActivity
         return cut.TrimEnd(' ', ',', ';', ':', '.', '-') + "…";
     }
 
-    /// <summary>"431 found · 120 screened · 42 included": the counts the run has so far, left out while they are 0.</summary>
     public static string? Counts(ReviewStats stats)
     {
         var parts = new List<string>();
@@ -157,7 +151,6 @@ public static class LiveActivity
 
     private static string? CheckedCount(ReviewStats stats) => stats.CitationsChecked > 0 ? $"{stats.CitationsChecked} citations checked" : Counts(stats);
 
-    /// <summary>The first "n of m" in an engine's detail line.</summary>
     internal static (int Done, int Total)? Of(string? detail)
     {
         var m = OfPattern.Match(detail ?? "");
@@ -165,15 +158,12 @@ public static class LiveActivity
         return (Math.Clamp(done, 0, total), total);
     }
 
-    /// <summary>The item being worked on after <c>Done</c> are finished, never past the last.</summary>
     internal static int Next((int Done, int Total) of) => Math.Min(of.Done + 1, of.Total);
 
     internal static string Plural(int n, string noun) => $"{n} {noun}{(n == 1 ? "" : "s")}";
 
-    /// <summary>A line whose announcement is fixed by its kind.</summary>
     internal static LiveLine Line(string kind, string text, string? count) => new(kind, text, count, AnnounceFor(kind));
 
-    /// <summary>What a screen reader hears when the work changes: one sentence per kind, without numbers.</summary>
     public static string AnnounceFor(string kind) => kind switch
     {
         "queue" => "The review is waiting in line for a free slot.",
@@ -194,18 +184,12 @@ public static class LiveActivity
     };
 }
 
-/// <summary>
-/// Keeps the screen-reader announcement of a live line calm: it changes only when the sentence it would say changes
-/// (a new kind of work, not a new count), and at most once every <see cref="MinGap"/>, so work that flips back and
-/// forth is not read out each time. A change held back is given on the next call after the gap.
-/// </summary>
 public sealed class LiveAnnouncer
 {
     public static readonly TimeSpan MinGap = TimeSpan.FromSeconds(3);
     private string _said = "";
     private DateTime _saidAt = DateTime.MinValue;
 
-    /// <summary>The text for the live region now.</summary>
     public string Next(string? wanted, DateTime nowUtc)
     {
         wanted ??= "";
