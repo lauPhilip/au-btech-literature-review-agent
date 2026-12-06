@@ -13,7 +13,7 @@ The wiki describes the design as it is now. When you change how something works,
 | [2. The review pipeline](02-review-pipeline.md) | Every step of a review, in order, from "Start review" to the finished report |
 | [3. Search and screening](03-search-and-screening.md) | How databases are searched, duplicates removed, and each record screened twice |
 | [4. Evidence and report](04-evidence-and-report.md) | Full texts, references, extraction and appraisal, and writing the report |
-| [5. Ledger, archive and data model](05-ledger-and-archive.md) | What is saved for each run, and how the archive and `main.tex` are built |
+| [5. Ledger, archive and data model](05-ledger-and-archive.md) | What a systematic run saves, the metrics store, how the archive and `main.tex` are built, and what each public copy may share |
 | [6. The web app](06-web-app-and-operations.md) | The pages: planning and following a review, the report and its printout, the gallery, Metrics, and the shared design |
 | [7. Extending and testing](07-extending-and-testing.md) | How to add a source, prompt or step safely, and how the tests are organised |
 | [8. Setup and configuration](08-setup-and-configuration.md) | Keys, local models, Docker, every setting, and what the checks do and do not catch |
@@ -27,6 +27,7 @@ The wiki describes the design as it is now. When you change how something works,
 | [16. Citation checks](16-citation-checks.md) | How every citation is checked against a verbatim quote, repaired or marked, and how a reviewer edits a sentence after the run |
 | [17. Operations and deployment](17-operations-and-deployment.md) | Start-up, health and logs, search engines, speed, quotas and the waiting line, settings and secrets, security, deploying and versions |
 | [18. The discussion, the answers and the closing sections](18-discussion-and-answers.md) | How each research question gets a checked answer, and how the discussion, conclusion, limitations and abstract are held to the evidence |
+| [19. The run folder of a multivocal review](19-multivocal-run-folder.md) | The files a multivocal review keeps, how tool names are cleaned, how grey sources are cited, and how page snapshots are taken |
 
 ## The project in one paragraph
 
