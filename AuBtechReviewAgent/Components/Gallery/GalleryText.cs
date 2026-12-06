@@ -2,14 +2,11 @@ using System.Collections.Generic;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// The gallery's words that more than one page shows: the consent text the owner reads before saying yes, and the rule
-/// for duplicates on the gallery page. They describe what Runs/GalleryStore.cs and GallerySnapshot.cs do; change them
-/// together.
-/// </summary>
+// The gallery's words that more than one page shows: the consent text the owner reads before saying yes, one plain
+// sentence a point, and the rule for duplicates as the gallery page explains it. They describe what
+// Runs/GalleryStore.cs and GallerySnapshot.cs do; change them together.
 public static class GalleryText
 {
-    /// <summary>What the owner agrees to, one plain sentence a point.</summary>
     public static IReadOnlyList<string> Consent(int retentionDays) => new[]
     {
         "The report is published as it prints: its text, figures, tables and references, and the short quotes from the sources it cites. Your notes are not included.",
@@ -20,7 +17,6 @@ public static class GalleryText
         "If you add another run of the same review later, it becomes the newest version. Earlier versions stay in the gallery, each at its own address, unless you withdraw them.",
     };
 
-    /// <summary>The rule for duplicates, as the gallery page explains it.</summary>
     public const string SameReviewRule =
         "Each review is in the gallery once. Two runs are the same review when they are the same kind of review with the " +
         "same topic and research questions, ignoring capitals, punctuation and spacing. When an owner adds a newer run of " +

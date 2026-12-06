@@ -5,7 +5,19 @@ using Microsoft.JSInterop;
 
 namespace AuBtechReviewAgent.Components.Pages;
 
-// What the reader does on the report page: open and step through citations, notes, re-checks, copy, print and delete.
+// What the reader does on the report page: open and step through citations, notes, re-checks, copy, print and delete. A
+// note open for editing is named "study-3" or "citation-field-2-3". The citations that need a reader's attention
+// (partly or not supported) come in the order they appear in the report, and the citation-check panel (from 1500 px)
+// steps through them. After the next render the focus goes to the verdict box when a citation opens, and back to its
+// number when it closes. A source opens at its open-access copy, else its DOI, else its page, and only at an http(s)
+// address.
+//
+// Re-checking one citation after the run goes through PrismaReviewEngine.RecheckCitationAsync: five a run, and on top a
+// limit per address, read during the prerender as the review form reads it, so many runs cannot be re-checked in a
+// loop. The statement on AI use for this run (section 6.4) can be copied, with a confirmation; if the browser refuses
+// the clipboard the text stays on the page to select by hand. Printing is a convenience (Ctrl+P works too), and a
+// closed tab ends either quietly. The run's edit key comes from this browser's storage: only the browser that started
+// the run can change it.
 public partial class SpecMatrix
 {
     internal bool confirmDelete;
@@ -24,7 +36,7 @@ public partial class SpecMatrix
 
     internal Dictionary<string, string> fullTextUrls = new();
     internal List<AuBtechReviewAgent.ReviewerNote> notes = new();
-    internal string? editingNote;     // which note is open for editing: "study-3" or "citation-field-2-3"
+    internal string? editingNote;
     internal string noteDraft { get; set; } = "";
     internal string? noteMessage;
 
@@ -46,7 +58,6 @@ public partial class SpecMatrix
         }
     }
 
-    // Re-checking one citation after the run (PrismaReviewEngine.RecheckCitationAsync).
     internal List<AuBtechReviewAgent.CitationRecheck> rechecks = new();
     internal int rechecksLeft;
     internal bool rechecking;
@@ -59,7 +70,6 @@ public partial class SpecMatrix
     [Inject] private Microsoft.AspNetCore.Http.IHttpContextAccessor HttpContextAccessor { get; set; } = default!;
     [Inject] private AuBtechReviewAgent.ActionLimiter Actions { get; set; } = default!;
 
-    // The address the re-check limit counts by, read during the prerender as the review form reads it.
     [PersistentState]
     public string? PrerenderClientAddress { get; set; }
 
@@ -69,7 +79,6 @@ public partial class SpecMatrix
     internal async Task RecheckAsync((string Field, int Sentence, int Reference) c)
     {
         if (rechecking) return;
-        // Five a run, and on top a limit per address, so many runs cannot be re-checked in a loop.
         if (!Actions.TryTake(AuBtechReviewAgent.ActionLimiter.Recheck, PrerenderClientAddress ?? "unknown", out string limited))
         {
             recheckMessage = limited;
@@ -106,7 +115,6 @@ public partial class SpecMatrix
 
     internal static string CiteId(string field, int sentence, int reference) => AuBtechReviewAgent.CitationView.CiteId(field, sentence, reference);
 
-    // Citations that need a reader's attention (partly or not supported), in the order they appear in the report.
     internal List<AuBtechReviewAgent.CitationSupportResult> AttentionList =>
         AuBtechReviewAgent.CitationView.Attention(auditChecks, f => AuBtechReviewAgent.CitationView.FieldRank(f, report.SynthesisSections.Select(x => x.Field).ToList()));
     internal int attentionIndex = -1;
@@ -119,7 +127,6 @@ public partial class SpecMatrix
         await OpenAndScrollAsync(list[attentionIndex]);
     }
 
-    // The citation-check panel (from 1500 px): which citations it steps through, and where it is.
     internal string checkFilter = AuBtechReviewAgent.ReportOutline.Flagged;
     internal int checkIndex = -1;
 
@@ -149,7 +156,6 @@ public partial class SpecMatrix
         }
     }
 
-    /// <summary>Where a reader can open a source: its open-access copy, else its DOI, else its page (only http(s) addresses).</summary>
     internal string? SourceLink(int reference)
     {
         var row = tableRecords.FirstOrDefault(t => t.ReferenceNumber == reference);
@@ -158,7 +164,6 @@ public partial class SpecMatrix
         return DoiUrl(row.Doi) ?? (AuBtechReviewAgent.PrismaReviewEngine.IsWebAddress(row.Url) ? row.Url : null);
     }
 
-    // Element to focus after the next render: the verdict box when a citation opens, the number when it closes.
     internal string? pendingFocus;
 
     internal void ToggleCitation(string field, int sentence, int reference)
@@ -168,7 +173,6 @@ public partial class SpecMatrix
         pendingFocus = closing ? null : $"verdict-{field}";
     }
 
-    // The statement on AI use for this run (section 6.4), and the confirmation after copying it.
     internal string aiStatement = "";
     internal string aiShort = "";
     internal List<string> researchQuestions = new();
@@ -178,16 +182,20 @@ public partial class SpecMatrix
     {
         bool copied = false;
         try { copied = await JS.InvokeAsync<bool>("traceableReview.copyText", text); }
-        catch (JSException) { /* the browser refused the clipboard; the text stays on the page to select by hand */ }
-        catch (JSDisconnectedException) { /* the tab was closed */ }
+        catch (Exception ex) when (ex is JSException or JSDisconnectedException)
+        {
+            Logger.LogDebug("Could not copy the text: {Message}", ex.Message);
+        }
         copyNotice = copied ? $"{what} copied. Edit it to fit your venue's policy on AI use before you submit." : "Copying is not allowed here; select the text and copy it by hand.";
     }
 
     internal async Task PrintReport()
     {
         try { await JS.InvokeVoidAsync("traceableReview.print"); }
-        catch (JSException) { /* printing is a convenience; Ctrl+P works too */ }
-        catch (JSDisconnectedException) { /* the tab was closed */ }
+        catch (Exception ex) when (ex is JSException or JSDisconnectedException)
+        {
+            Logger.LogDebug("Could not open the print dialog: {Message}", ex.Message);
+        }
     }
 
     internal void CloseCitation()
@@ -199,7 +207,6 @@ public partial class SpecMatrix
     internal static string VerdictLabel(string? verdict) => AuBtechReviewAgent.CitationView.VerdictLabel(verdict);
     internal static string VerdictText(string? verdict) => AuBtechReviewAgent.CitationView.VerdictText(verdict);
 
-    // The run's edit key from this browser's storage: only the browser that started the run can change it.
     internal string? editKey;
     internal Guid editKeyFor;
     internal bool canEdit;

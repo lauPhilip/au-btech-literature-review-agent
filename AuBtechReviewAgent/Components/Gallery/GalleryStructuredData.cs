@@ -4,13 +4,11 @@ using System.Text.Json;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// The ScholarlyArticle data (schema.org) on a gallery version's page, as the content of a JSON-LD script element. It
-/// is built in code from the version's own figures in entry.json, never by the model: title, the day the run finished,
-/// the version, the DOI when there is one, TraceableAI as author, and the entry it belongs to. Its name is the page's
-/// title, the research question (GalleryTopic.Heading, issue #633), and its keywords are the themes the card shows. "&lt;" is escaped as
-/// in SiteSeo, so a title can never close the element it sits in.
-/// </summary>
+// The ScholarlyArticle data (schema.org) on a gallery version's page, as the content of a JSON-LD script element. It is
+// built in code from the version's own figures in entry.json, never by the model: title, the day the run finished, the
+// version, the DOI when there is one, TraceableAI as author, and the entry it belongs to. Its name is the page's title,
+// the research question (GalleryTopic.Heading, issue #633), and its keywords are the themes the card shows. "<" is
+// escaped as in SiteSeo, so a title can never close the element it sits in.
 public static class GalleryStructuredData
 {
     public static string ScholarlyArticle(GalleryEntry e, string baseUrl)

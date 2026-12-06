@@ -4,14 +4,37 @@ using Microsoft.JSInterop;
 
 namespace AuBtechReviewAgent.Components.Pages;
 
-// The New review page's state: the form fields kept in UiStateContainer, the run being followed and the dialog fields. The markup is in Home.razor, HomeRunView.razor and HomeKeyDialog.razor.
+// The New review page's state: the form fields kept in UiStateContainer, the run being followed and the dialog fields.
+// The markup is in Home.razor, HomeRunView.razor and HomeKeyDialog.razor. The research questions are kept as typed, one
+// per line (ReviewInputGuard.ResearchQuestionLines splits them). The search strings are null until the reviewer
+// previews them, and the model then chooses during the run; each preview is one model call, so a page gets a few. The
+// input check holds the result of ReviewInputGuard for the last "Start review" click and the flags the user confirmed.
+//
+// The run quota's key is the client's address, read once when the component starts. It is captured during prerendering
+// (a normal HTTP request, so the address is reliable) and carried into the interactive circuit through persisted
+// component state, which Blazor Server protects with Data Protection so the browser cannot change it; the
+// HttpContextAccessor value is only a fallback.
+//
+// /review/{RunId} shows that run and resumes following it if it is still going: opening it (after a reload, from a
+// bookmark, or from another device) attaches this page to that run, while plain /review keeps whatever run this tab
+// already shows. A run made by another kind of review opens on that module's own pages. /review?from={runId} starts a
+// new review with the settings of an earlier run, and ?method= is the kind chosen on the start page (/start); unknown
+// or not-yet-available kinds fall back to the systematic review. The form shows while composing (no run on this page,
+// or "New review" pressed); otherwise a compact summary of what was asked, so the run itself gets the attention. The
+// criteria panel is null until the reviewer folds or opens it (then open from 1024 px only), and a field to focus after
+// the next render that lives in the panel needs the panel open first.
+//
+// The tab title follows the progress (the page's head is not re-rendered; see TabTitleSync) and says a run finished
+// while this page was open until the next run. A notice says when the draft was brought back, with a way to start with
+// an empty form. The engine is a singleton, so the page unsubscribes when it goes: an event handler left behind would
+// keep it alive forever. Browser storage can be unavailable (private window, blocked storage); the page then works
+// without saved keys, and the form draft and notifications are restored independently of the keys.
 public partial class Home
 {
     [Inject] internal UiStateContainer State { get; set; } = default!;
 
     internal string searchQuery { get => State.SearchQuery; set => State.SearchQuery = value; }
     internal string reviewObjective { get => State.ReviewObjective; set => State.ReviewObjective = value; }
-    // The research questions as typed, one per line; ReviewInputGuard.ResearchQuestionLines splits them.
     internal string researchQuestionsText { get => State.ResearchQuestions; set => State.ResearchQuestions = value; }
     internal string inclusionCriteria { get => State.InclusionCriteria; set => State.InclusionCriteria = value; }
     internal string exclusionCriteria { get => State.ExclusionCriteria; set => State.ExclusionCriteria = value; }
@@ -30,26 +53,19 @@ public partial class Home
     internal bool showKeyModal = false;
     internal AuBtechReviewAgent.UserApiKeys? sessionKeys = null;
 
-    // Search-string preview: null until the reviewer previews (the model then chooses during the run).
     internal List<string>? reviewedSearchStrings;
     internal string? previewQuery;
     internal string? previewError;
     internal bool previewingStrings;
-    internal int previewsLeft = 5; // each preview is one model call; a page gets a few
+    internal int previewsLeft = 5;
 
-    // Run quota: the client's address is read once when the component starts (from the HTTP request
-    // behind the prerender or the SignalR connection) and used as the quota key for this session.
     internal string clientAddress = "unknown";
 
-    // Captured during prerendering (a normal HTTP request, so the address is reliable) and carried into
-    // the interactive circuit through persisted component state, which Blazor Server protects with Data
-    // Protection so the browser cannot change it. The HttpContextAccessor value is only a fallback.
     [PersistentState]
     public string? PrerenderClientAddress { get; set; }
     internal string adminToken = "";
     internal string modalAdminToken = "";
 
-    // Result of ReviewInputGuard for the last "Start review" click, and the flags the user confirmed.
     internal AuBtechReviewAgent.InputCheck? inputCheck;
     internal string? pendingFlagSignature;
     internal string? confirmedFlagSignature;
@@ -69,23 +85,17 @@ public partial class Home
 
     [Inject] internal AuBtechReviewAgent.RunsOptions RunsOptions { get; set; } = default!;
 
-    /// <summary>Set when the page is opened as /review/{RunId}: shows that run (and resumes following it if it is still going).</summary>
     [Parameter] public Guid? RunId { get; set; }
 
-    /// <summary>/review?from={runId}: start a new review with the settings of an earlier run.</summary>
     [SupplyParameterFromQuery(Name = "from")] public Guid? From { get; set; }
 
-    /// <summary>The kind of review chosen on the start page (/start); unknown or not-yet-available kinds fall back to the systematic review.</summary>
     [SupplyParameterFromQuery(Name = "method")] public string? MethodKey { get; set; }
     internal AuBtechReviewAgent.ReviewMethod ReviewMethod => AuBtechReviewAgent.ReviewMethods.AvailableOrDefault(MethodKey);
     internal Guid? prefilledFrom;
     internal string? prefillNotice;
 
-    // The form is shown while composing (no run on this page, or "New review" pressed); otherwise a compact
-    // summary of what was asked, so the run itself gets the attention.
     internal bool editingNew;
     internal bool Composing => !hasRun || editingNew;
-    // The criteria panel: null until the reviewer folds or opens it (then open from 1024 px only).
     internal bool? criteriaOpen;
     internal AuBtechReviewAgent.ReviewState? runInfo;
 
@@ -103,25 +113,18 @@ public partial class Home
         set => State.DateTo = new DateTime(Math.Clamp(value, 1900, DateTime.UtcNow.Year), 12, 31);
     }
 
-    // Field to focus after the next render (a field in the criteria panel needs the panel open first).
     internal string? pendingFocus;
 
-    /// <summary>The fields that live in the criteria panel rather than in the composer.</summary>
     internal static readonly HashSet<string> CriteriaFields = new() { "f-inclusion", "f-exclusion", "f-sources", "f-arxiv-categories", "f-directive" };
 
-    // ── Tab title, notifications and the remembered draft (speed and feel) ─────────────────────────────
-
-    // Set when a run finished while this page was open, so the tab title says so until the next run.
     internal bool finishedWhileOpen;
     internal string notifyPermission = "unsupported";
 
     internal string lastSavedDraft = "";
     internal bool draftRestored;
 
-    // Shown next to the "brought back" notice: start with an empty form instead.
     internal bool showStartEmpty;
 
-    // ── Running and Done (redesign step 7) ─────────────────────────────────────────────────────────────
     internal bool showLog;
 
     internal Guid currentSessionId
@@ -151,11 +154,8 @@ public partial class Home
             PrefillFrom(from);
             return;
         }
-        // Opening /review/{id} (after a reload, from a bookmark, or from another device) attaches this page to
-        // that run. Opening plain /review keeps whatever run this tab already shows.
         if (RunId is Guid id && id != Guid.Empty && (id != currentSessionId || !subscribed))
         {
-            // A run made by another kind of review opens on that module's own pages.
             if (AuBtechReviewAgent.ReviewModules.ElsewhereFor(Runs.LoadHeader(id), AuBtechReviewAgent.ReviewMethod.SystematicKey) is string elsewhere)
             {
                 Nav.NavigateTo(elsewhere, replace: true);
@@ -171,7 +171,6 @@ public partial class Home
 
     public void Dispose()
     {
-        // The engine is a singleton: an event handler left behind would keep this page alive forever.
         Unsubscribe();
         monitorCts?.Cancel();
         monitorCts?.Dispose();
@@ -181,7 +180,6 @@ public partial class Home
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        // The tab's title follows the progress (the page's head is not re-rendered; see TabTitleSync).
         await (tabTitle ??= new AuBtechReviewAgent.Components.Layout.TabTitleSync(JS, Logger)).UpdateAsync(TabTitle());
         await SaveDraftAsync();
         await RefreshEditAccessAsync();
@@ -231,11 +229,9 @@ public partial class Home
             }
             catch (Exception ex)
             {
-                // Browser storage can be unavailable (private window, blocked storage); the page works without saved keys.
                 Logger.LogDebug("Could not restore saved keys from browser storage: {Message}", ex.Message.Replace("\r", " ").Replace("\n", " "));
             }
 
-            // Independent of the keys above: the form draft and whether notifications are possible.
             await RestoreDraftAsync();
             try { notifyPermission = await JS.InvokeAsync<string>("traceableReview.notifyPermission"); }
             catch (Exception ex) when (ex is JSException or InvalidOperationException or TaskCanceledException)

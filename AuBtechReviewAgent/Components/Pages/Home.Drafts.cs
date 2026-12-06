@@ -4,10 +4,13 @@ using Microsoft.JSInterop;
 
 namespace AuBtechReviewAgent.Components.Pages;
 
-// The draft kept in this browser between visits, and pre-filling the form from an earlier run. It never holds API keys.
+// The draft kept in this browser between visits, and pre-filling the form from an earlier run. The draft never holds
+// API keys. It is saved after a change, so a closed tab or a crash does not lose it, but only when something changed
+// since the last save (compared without its timestamp). A fresh, empty form brings back the draft this browser kept, at
+// most 30 days old. A new review or a prefill from an earlier run opens the form for a new run with those settings, and
+// the shown run stays available at its own link; the reviewer still presses Start review.
 public partial class Home
 {
-    /// <summary>The review form as kept in this browser between visits. Never holds API keys.</summary>
     internal sealed record Draft(
         string Query, string Objective, string Inclusion, string Exclusion, int YearFrom, int YearTo,
         string ArtifactKind, string Directive, List<string> Sources, bool Dual, bool Chaining, bool Check, bool PeerReviewed,
@@ -24,10 +27,8 @@ public partial class Home
         State.DualScreening, State.CitationChaining, State.ReviewScreeningFirst, requirePeerReview, maxResults, DateTime.MinValue,
         reviewedSearchStrings?.ToList(), researchQuestionsText, State.ArxivCategoriesText);
 
-    // The draft without its timestamp, to tell whether anything changed since the last save.
     internal string DraftFingerprint() => JsonSerializer.Serialize(CurrentDraft());
 
-    /// <summary>Saves the form to this browser after a change, so a closed tab or a crash does not lose it.</summary>
     internal async Task SaveDraftAsync()
     {
         if (!Composing || isSearching || !draftRestored) return;
@@ -45,7 +46,6 @@ public partial class Home
         }
     }
 
-    /// <summary>On a fresh, empty form, brings back the draft this browser kept (at most 30 days old).</summary>
     internal async Task RestoreDraftAsync()
     {
         try
@@ -102,7 +102,6 @@ public partial class Home
         }
     }
 
-    /// <summary>Opens the form for a new review, prefilled with the current settings; the shown run stays at its own link.</summary>
     internal void StartNewDraft()
     {
         editingNew = true;
@@ -110,7 +109,6 @@ public partial class Home
         confirmDelete = false;
     }
 
-    /// <summary>Fills the form with an earlier run's settings (the reviewer still presses Start review).</summary>
     internal void PrefillFrom(Guid id)
     {
         var old = ReviewEngine.LoadState(id);
@@ -119,7 +117,7 @@ public partial class Home
             prefillNotice = "That run could not be found, so the form was not changed. Runs are deleted after a few days.";
             return;
         }
-        currentSessionId = Guid.Empty; // the form starts a new run; the old one stays available at its own link
+        currentSessionId = Guid.Empty;
         stage = "";
         runInfo = null;
         editingNew = true;

@@ -4,9 +4,13 @@ using AuBtechReviewAgent.Components.Paper;
 
 namespace AuBtechReviewAgent.Components.Pages;
 
-// The checked editor on the report page (issue #413): the run's owner switches it on, opens a sentence, and
-// "Check and save" calls PrismaReviewEngine.EditReportSentenceAsync, which checks the new sentence's citations and
-// keeps the edit in report-edits.json. The engine checks the edit key and every rule again; the page only shows.
+// The checked editor on the report page (issue #413): the run's owner switches it on, opens a sentence, and "Check and
+// save" calls PrismaReviewEngine.EditReportSentenceAsync, which checks the new sentence's citations and keeps the edit
+// in report-edits.json. The engine checks the edit key and every rule again; the page only shows. The owner of a
+// finished run may edit; nobody may while the run is going. Only a sentence that cites a study costs model calls, and
+// those count against the per-address limit (#449). After an edit or an undo the run's report and edits are read again,
+// so the text, the chips, the check paragraph and the statement on AI use match, and the edit box shows under the open
+// sentence in its text.
 public partial class SpecMatrix
 {
     internal AuBtechReviewAgent.ReportEditLog editLog = new();
@@ -19,7 +23,6 @@ public partial class SpecMatrix
     internal string? undoMessage;
     internal bool undoFailed;
 
-    /// <summary>The owner of a finished run may edit; nobody may while the run is going.</summary>
     internal bool CanEditText => canEdit && !ReviewEngine.IsRunActive(State.CurrentSessionId);
 
     internal string PageHref => $"/spec-matrix/{State.CurrentSessionId}";
@@ -64,7 +67,6 @@ public partial class SpecMatrix
     internal async Task SaveEditAsync(string text)
     {
         if (editing is not { } e || editChecking) return;
-        // Only a sentence that cites a study costs model calls; those count against the per-address limit (#449).
         if (AuBtechReviewAgent.CitationSupportChecker.ReferencesIn(text ?? "").Count > 0
             && !Actions.TryTake(AuBtechReviewAgent.ActionLimiter.EditorCheck, PrerenderClientAddress ?? "unknown", out string limited))
         {
@@ -117,7 +119,6 @@ public partial class SpecMatrix
         }
     }
 
-    /// <summary>Reads the run's report and edits again, so the text, the chips, the check paragraph and the statement on AI use match.</summary>
     private async Task ReloadEditsAsync()
     {
         string folder = Runs.FolderOf(State.CurrentSessionId);
@@ -133,7 +134,6 @@ public partial class SpecMatrix
             aiStatement = AuBtechReviewAgent.AiUseStatement.Methods(state, State.CurrentSessionId, editLog, report.Artifact);
     }
 
-    /// <summary>The edit box for the sentence that is open, if it is in this text.</summary>
     internal RenderFragment? EditorFor(string field) => editing is { } e && e.Field == field
         ? __builder =>
         {

@@ -16,13 +16,17 @@
 @inject NavigationManager Nav
 @inject ILogger<Home> Logger
 
+@* The New review page (redesign steps 6 and 7); its state and behaviour are in Home.razor.cs and the Home.*.cs parts.
+   Ask: the composer in a centred column of at most 760 px and the criteria beside it from 1024 px (380 px wide,
+   440 px from 1280 px, so the panel fits a 1366 × 768 screen; issue #728), below it on smaller screens. In the
+   criteria panel's more options, the boxes sit side by side until one opens, and an open one takes the whole row
+   (issue #728). "Start review" is never silently disabled: the reason sits above it and takes you to the field.
+   Running and Done keep the older two-column view. *@
+
 <SeoHead Title="@TabTitle()" Path="/review" NoIndex="@(RunId != null)" Description="Start a PRISMA 2020 literature review: give your question and criteria, and TraceableAI searches, screens, writes and checks every citation against the paper." />
 
 @if (Composing)
 {
-    @* Ask (redesign step 6): the composer in a centred column of at most 760 px and the criteria beside it from
-       1024 px (380 px wide, 440 px from 1280 px, so the panel fits a 1366 × 768 screen; issue #728), below it on smaller screens. Running and Done keep the older
-       two-column view below until redesign step 7. *@
     <div class="mx-auto w-full max-w-[1600px] px-[clamp(16px,3vw,40px)] py-4 sm:py-10 lg:py-4">
         @if (!string.IsNullOrEmpty(quotaNotice))
         {
@@ -67,7 +71,6 @@
                             <button type="button" @onclick="ConfirmFlaggedInput" class="ui-btn ui-btn-sm bg-partly text-page hover:opacity-90">Start anyway</button>
                         </div>
                     }
-                    @* "Start review" is never silently disabled: the reason sits above it and takes you to the field. *@
                     @if (StartBlocker() is { } blocker)
                     {
                         <div class="space-y-2">
@@ -92,7 +95,6 @@
                 <CriteriaPanel @bind-Open="criteriaOpen" MethodName="@ReviewMethod.Name" SourceAvailability="sourceAvailability"
                                InputCheck="inputCheck" Busy="isSearching" OnChanged="FormChanged" OnOpenKeys="OpenKeyModal">
                     <MoreOptions>
-                        @* Side by side until one opens; an open one takes the whole row (issue #728). *@
                         <div class="flex flex-wrap gap-2">
 
                     <details class="group min-w-0 flex-1 open:basis-full rounded-field border border-line" open="@(reviewedSearchStrings != null)">

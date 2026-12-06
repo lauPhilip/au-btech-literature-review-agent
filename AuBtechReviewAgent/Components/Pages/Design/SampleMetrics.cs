@@ -4,15 +4,17 @@ using System.Globalization;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// Made-up run metrics for the development page /design/metrics, so the accessibility job in CI can check the
-/// Metrics page with a full chart and full tables (the real store is empty there). Fourteen systematic reviews over
-/// three app versions and four grey literature reviews; every verdict appears, and one run has no themes.
-/// Nothing here is a real result.
-/// </summary>
+// Made-up run metrics for the development page /design/metrics, so the accessibility job in CI can check the Metrics
+// page with a full chart and full tables (the real store is empty there). Fourteen systematic reviews over three app
+// versions and four grey literature reviews, oldest first; every verdict appears, and one run has no themes. Nothing
+// here is a real result. Each row of verdict counts reads: supported, partly, not supported, abstract only (or not
+// judged), could not be verified.
+//
+// The first five runs were made before tokens were counted (issue #414), so the page shows their dashes; the later ones
+// count their tokens by model, for the estimated cost (issue #504). Most tokens go to the main model and a fifth of the
+// input to the fast one; run 7 used a model with no price, so its cost is a dash.
 public static class SampleMetrics
 {
-    // Supported, partly, not supported, abstract only (or not judged), could not be verified.
     private static readonly int[][] Systematic =
     {
         new[] { 41, 9, 6, 3, 1 }, new[] { 52, 8, 4, 5, 0 }, new[] { 38, 11, 7, 2, 2 }, new[] { 60, 7, 3, 4, 1 },
@@ -28,7 +30,6 @@ public static class SampleMetrics
 
     private static readonly string[] Versions = { "0.3.0+1a2b3c4", "0.4.0+5d6e7f8", "0.5.0-redesign.9+9a8b7c6" };
 
-    /// <summary>The sample runs of both kinds, oldest first.</summary>
     public static IReadOnlyList<RunMetrics> Runs()
     {
         var list = new List<RunMetrics>();
@@ -83,8 +84,6 @@ public static class SampleMetrics
         }.WithTokens(n);
     }
 
-    // The first five runs were made before tokens were counted (issue #414), so the page shows their dashes; the later ones
-    // count their tokens by model, for the estimated cost (issue #504).
     private static RunMetrics WithTokens(this RunMetrics run, int n)
     {
         if (run.IsMultivocal)
@@ -114,7 +113,6 @@ public static class SampleMetrics
             ["citation-check"] = new StageCost { Seconds = 420.0 + n * 15.0 % 200.0 },
             ["writing"] = new StageCost { Seconds = 200 },
         };
-        // Most tokens go to the main model and a fifth of the input to the fast one; run 7 used a model with no price, so its cost is a dash.
         long main = run.InputTokens.Value * 4 / 5;
         run.CostByModel = new()
         {
