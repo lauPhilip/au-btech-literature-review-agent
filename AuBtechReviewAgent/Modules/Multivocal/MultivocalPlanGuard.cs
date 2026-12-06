@@ -5,19 +5,18 @@ using System.Text.Json;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// Scans what the reviewer typed into the multivocal planning form for phrases that read like instructions to the
-/// model, with the same patterns and exceptions as the systematic review's form (#365). The plan's topic, goal,
-/// questions and criteria go into every later prompt, so a hit is shown before the protocol is written, the reviewer
-/// must confirm it, and the confirmed hits are written to the protocol and the plan. A hit never changes the plan.
-/// </summary>
+// Scans what the reviewer typed into the multivocal planning form for phrases that read like instructions to the model,
+// with the same patterns and exceptions as the systematic review's form (#365). The plan's topic, goal, questions and
+// criteria go into every later prompt, so a hit is shown before the protocol is written, the reviewer must confirm it,
+// and the confirmed hits are written to the protocol and the plan, one line each. A hit never changes the plan.
+//
+// The fields are scanned on a cleaned copy (MultivocalPlan.Normalized), so they are numbered as the planner numbers
+// them and the plan on the page is left as typed. Cleaning takes tag characters out, so what they spelled is read from
+// the plan as typed: scan before the plan is cleaned. Cleaning also drops empty strings and repeats, so each typed
+// string is matched to the cleaned one it became; a string that was only hidden text became nothing and is reported for
+// the list as a whole.
 public static class MultivocalPlanGuard
 {
-    /// <summary>
-    /// The flags of every text field of the plan, scanned on a cleaned copy (<see cref="MultivocalPlan.Normalized"/>),
-    /// so the fields are numbered as the planner numbers them and the plan on the page is left as typed. Cleaning takes
-    /// tag characters out, so what they spelled is read from the plan as typed: call this before the plan is cleaned.
-    /// </summary>
     public static IReadOnlyList<InputFlag> Flags(MultivocalPlan plan)
     {
         var clean = JsonSerializer.Deserialize<MultivocalPlan>(JsonSerializer.Serialize(plan))!.Normalized();
@@ -35,8 +34,6 @@ public static class MultivocalPlanGuard
         ScanList("Formal search string", plan.FormalSearchStrings, clean.FormalSearchStrings);
         return flags;
 
-        // Cleaning drops empty strings and repeats, so each typed string is matched to the cleaned one it became; a string
-        // that was only hidden text became nothing and is reported for the list as a whole.
         void ScanList(string name, List<string> typed, List<string> cleaned)
         {
             var hidden = new string[cleaned.Count + 1];
@@ -51,6 +48,5 @@ public static class MultivocalPlanGuard
         }
     }
 
-    /// <summary>The flags as the protocol and the plan file write them, one line each.</summary>
     public static List<string> Lines(MultivocalPlan plan) => Flags(plan).Select(f => f.ToString()).ToList();
 }
