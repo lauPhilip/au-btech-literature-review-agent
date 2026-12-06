@@ -5,26 +5,25 @@ using System.Text.RegularExpressions;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>The screening model's structured answer for one record.</summary>
+// The screening model's structured answer for one record, and its checks (AGENTS.md rule 1). The decision is Included
+// or Excluded with a reasoning; confidence is high, medium or low, and the exclusion reason one of
+// ExclusionReasons.ModelKeys; both are optional so older answers stay valid. The criterion parts (#564) and the record's
+// subject (#962) come from the systematic screening only. A record without an abstract may not have its reasoning or
+// summary describe one (#132: "The abstract suggests a simulation-based evaluation" for a record with none); saying that
+// there is none ("no abstract", "the abstract is missing") is fine.
 public class ScreeningAnswer
 {
     public string Decision { get; set; } = "";
     public string Reasoning { get; set; } = "";
     public string BriefSummary { get; set; } = "";
-    /// <summary>high, medium or low (older fakes and models may leave it out).</summary>
     public string? Confidence { get; set; }
-    /// <summary>Only for Excluded: one of ExclusionReasons.ModelKeys (optional, so older answers stay valid).</summary>
     public string? ExclusionReason { get; set; }
-    /// <summary>Each part of the inclusion criterion and whether the record shows it (systematic screening, issue #564).</summary>
     public List<CriterionCheck>? CriteriaParts { get; set; }
-    /// <summary>What the record itself is about, in a few words (systematic screening, issue #962).</summary>
     public string? RecordSubject { get; set; }
-    /// <summary>yes, no or unclear: whether the record is about the subject of the research questions (issue #962).</summary>
     public string? OnSubject { get; set; }
 
     public bool IsIncluded => Decision.Equals("Included", StringComparison.OrdinalIgnoreCase);
 
-    /// <summary>Null when the answer is usable; otherwise the problem, which is sent back to the model once.</summary>
     public static string? Validate(ScreeningAnswer a)
     {
         if (!LlmJson.OneOf(a.Decision, "Included", "Excluded")) return "decision must be exactly \"Included\" or \"Excluded\".";
@@ -36,23 +35,17 @@ public class ScreeningAnswer
         return null;
     }
 
-    /// <summary>
-    /// The problem with an answer for a record that has no abstract: its reasoning or summary describes an abstract
-    /// anyway (issue #132: "The abstract suggests a simulation-based evaluation" for a record with none).
-    /// </summary>
     public static string? ValidateWithoutAbstract(ScreeningAnswer a) =>
         Validate(a) ?? (ClaimsAnAbstract(a.Reasoning) || ClaimsAnAbstract(a.BriefSummary)
             ? "This record has no abstract, but your reasoning or summary refers to one. Base both on the title and venue only, and do not describe an abstract."
             : null);
 
-    // "no abstract", "without an abstract", "the abstract is missing": saying that there is none is fine.
     private static readonly Regex NoAbstractPhrase = new(
         @"\b(?:no|without|missing|lacks?|lacking|absent|unavailable|empty)\W+(?:\w+\W+){0,2}?abstracts?\b" +
         @"|\babstracts?\W+(?:\w+\W+){0,2}?(?:missing|absent|unavailable|empty|not\s+(?:available|provided|given|present))\b",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
     private static readonly Regex AbstractWord = new(@"\babstracts?\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
-    /// <summary>True when the text speaks of an abstract other than to say there is none.</summary>
     public static bool ClaimsAnAbstract(string? text) =>
         !string.IsNullOrWhiteSpace(text) && AbstractWord.IsMatch(NoAbstractPhrase.Replace(text, " "));
 

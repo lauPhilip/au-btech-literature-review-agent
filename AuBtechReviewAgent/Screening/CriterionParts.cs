@@ -5,31 +5,27 @@ using System.Text.RegularExpressions;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>One part of the inclusion criterion, and whether the record shows it.</summary>
+// Screening against each part of the inclusion criterion (issue #564). In run 289a0d3e the criterion asked for "some
+// form of evaluation", and two records were let in on a proposal and on an abstract that "suggests" an evaluation. The
+// screener now names each part of the criterion, copied word for word, and says yes, no or unclear; a yes needs words
+// copied from the title or abstract. Code keeps a record only when every requirement is shown with a quote found there;
+// a yes without one becomes unclear, and every change is written into the part's note and the reasoning. The parts are
+// optional, so an older answer stays valid. Parts that are alternatives of one requirement ("an agent framework or
+// orchestration loop") need only one of them shown (#670). The rule is kept simple on purpose, with no Boolean parsing: a
+// part that starts with "or" or "and/or" is an alternative to the one before, two parts that are the two sides of one
+// "X or Y" (or "X and/or Y") phrase of the criterion are alternatives, and "and" never makes an alternative.
 public sealed class CriterionCheck
 {
-    /// <summary>The part, copied word for word from the inclusion criterion.</summary>
     public string Part { get; set; } = "";
-    /// <summary>yes, no or unclear.</summary>
     public string Met { get; set; } = "";
-    /// <summary>For yes: words copied from the title or abstract that show the part.</summary>
     public string? Quote { get; set; }
-    /// <summary>Set in code when the model's answer was changed, with the reason.</summary>
     public string? Note { get; set; }
 }
 
-/// <summary>
-/// Screening against each part of the inclusion criterion (issue #564). In run 289a0d3e the criterion asked for
-/// "some form of evaluation", and two records were let in on a proposal and on an abstract that "suggests" an
-/// evaluation. The screener now names each part of the criterion and says whether the record shows it, and code
-/// keeps a record only when every part is shown with a quote found in its title or abstract. Parts that are
-/// alternatives of one requirement ("an agent framework or orchestration loop") need only one of them shown (#670).
-/// </summary>
 public static partial class CriterionParts
 {
     public const string Yes = "yes", No = "no", Unclear = "unclear";
 
-    /// <summary>The step added to the systematic screening prompt, for both screeners.</summary>
     public const string Procedure = """
         CRITERION PARTS:
         Split the inclusion thresholds into their separate requirements, for example "describe or evaluate an agent framework" and "with some form of evaluation". Copy each part word for word from the inclusion thresholds. For each part, say whether this record shows it:
@@ -39,24 +35,14 @@ public static partial class CriterionParts
         A proposal, a design or a plan is not an evaluation, and a record that only "suggests" a part does not show it. Decide Included only when every part is "yes".
         """;
 
-    /// <summary>
-    /// The step that says alternatives are one requirement (issue #670). It follows <see cref="Procedure"/> in the
-    /// systematic screening prompt; code applies the same rule in <see cref="Requirements"/>.
-    /// </summary>
     public const string AlternativesRule = """
         Alternatives joined by "or" are one requirement, for example "an agent framework or orchestration loop": either alternative is enough. Keep them in one part, or give each alternative as its own part right after the other. An alternative may be "no" or "unclear" when another alternative of the same requirement is "yes"; that requirement is then shown.
         """;
 
-    /// <summary>The extra field of the systematic screening answer.</summary>
     public const string AnswerField = """
         Add to that JSON object the field "criteriaParts": [{"part":"words copied from the inclusion thresholds","met":"yes, no or unclear","quote":"words copied from the title or abstract, only when yes"}].
         """;
 
-    /// <summary>
-    /// The problem with the parts of an answer, or null. The parts are optional, so an older answer stays valid; when
-    /// they are there, each must come from the criterion, and an Included record may not miss a requirement: a "no" is
-    /// allowed on an alternative when another alternative of the same requirement is "yes" (issue #670).
-    /// </summary>
     public static string? Problem(ScreeningAnswer answer, string inclusionCriteria)
     {
         if (answer.CriteriaParts is not { Count: > 0 } parts) return null;
@@ -74,11 +60,6 @@ public static partial class CriterionParts
         return null;
     }
 
-    /// <summary>
-    /// Checks each "yes" against the record and decides in code: a part counts as shown only with a quote found in
-    /// the title or abstract, and a record kept by the model is excluded when a part is not shown. Every change is
-    /// written into the part's note and the reasoning, so the decision on file says why.
-    /// </summary>
     public static ScreeningAnswer Apply(ScreeningAnswer answer, AcademicPaper paper, string inclusionCriteria = "")
     {
         if (answer.CriteriaParts is not { Count: > 0 } parts) return answer;
@@ -115,13 +96,6 @@ public static partial class CriterionParts
         return answer;
     }
 
-    /// <summary>
-    /// The parts grouped into requirements (issue #670). A record meets a requirement when it shows one of its parts.
-    /// The rule is kept simple on purpose, with no Boolean parsing: a part that starts with "or" or "and/or" is an
-    /// alternative to the part before it, and two parts that are the two sides of one "X or Y" (or "X and/or Y")
-    /// phrase of the inclusion criterion are alternatives of each other. Every other part is a requirement of its own,
-    /// and "and" never makes an alternative.
-    /// </summary>
     public static List<List<CriterionCheck>> Requirements(IReadOnlyList<CriterionCheck> parts, string? inclusionCriteria)
     {
         string criterion = $" {Canonical(inclusionCriteria)} ";
@@ -141,7 +115,6 @@ public static partial class CriterionParts
         return groups;
     }
 
-    /// <summary>True when the criterion holds "a or b", "b or a", or the same with "and/or", as whole words.</summary>
     private static bool Sides(string a, string b, string criterion) =>
         a.Length > 0 && a != b && new[] { " or ", " and or " }.Any(joint =>
             criterion.Contains($" {a}{joint}{b} ", StringComparison.Ordinal) || criterion.Contains($" {b}{joint}{a} ", StringComparison.Ordinal));
