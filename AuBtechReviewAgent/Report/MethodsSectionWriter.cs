@@ -147,7 +147,7 @@ public static partial class MethodsSectionWriter
                 : $"To improve recall, the language model proposed {extra.Count} additional search string{(extra.Count == 1 ? "" : "s")}: ");
             sb.Append(string.Join("; ", extra.Select(p => $"\"{p.Trim()}\"")));
             sb.Append(". ");
-            sb.Append(SearchStringsRun(extra.Count, yields));
+            sb.Append(SearchStringsRun(yields));
         }
         else
         {
@@ -181,7 +181,7 @@ public static partial class MethodsSectionWriter
     /// searches the run actually made (issue #562): a source stops taking strings once its cap is filled, so a later
     /// string can run against some sources or none. Without yields (older runs) only the rule is stated.
     /// </summary>
-    private static string SearchStringsRun(int extraCount, IReadOnlyList<SearchStringYield>? yields)
+    private static string SearchStringsRun(IReadOnlyList<SearchStringYield>? yields)
     {
         const string rule = "The search strings were run in order, and a source stopped taking further strings once its cap was filled. ";
         if (yields == null || yields.Count < 2) return rule;

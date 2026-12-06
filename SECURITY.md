@@ -22,4 +22,4 @@ The third-party services the app calls (the model provider and the scholarly dat
 
 ## How the app is protected
 
-The security measures (Content-Security-Policy, input checks, quota, key handling, run isolation, path checks) are described in [the developer wiki](docs/wiki/06-web-app-and-operations.md#security-measures).
+The security measures (Content-Security-Policy, input checks, quota, key handling, run isolation, path checks) are described in [the developer wiki](docs/wiki/17-operations-and-deployment.md#security-measures).

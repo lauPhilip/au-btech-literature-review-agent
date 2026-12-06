@@ -179,7 +179,6 @@ public static partial class MultivocalFormalText
 
     private static string Was(int n) => n == 1 ? "was" : "were";
 
-    private static string Kappa(double? k) => k is double v ? v.ToString("0.00", CultureInfo.InvariantCulture) : "not computed";
     private static string Num(int n) => n.ToString(CultureInfo.InvariantCulture);
     private static string Count(int n, string noun) => $"{Num(n)} {(n == 1 ? noun : noun + "s")}";
 }

@@ -89,7 +89,7 @@ public static partial class EvidenceCertainty
             Secondary = studies.Where(s => s.Secondary).Select(s => s.Reference).ToList(),
             Start = Word(start), StartReason = startReason, Domains = domains, Overall = Word(overall),
             Phrase = Phrase(overall, n, notEmpirical.Count, domains, words),
-            Sensitivity = sensitivity, SensitivitySentence = SensitivitySentence(sensitivity, n, words),
+            Sensitivity = sensitivity, SensitivitySentence = SensitivitySentence(sensitivity, words),
         };
     }
 

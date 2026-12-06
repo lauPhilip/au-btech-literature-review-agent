@@ -112,6 +112,4 @@ public static class SourceStatus
         Problem.Slow => $"is slow (answered in {Math.Round(h.LastDuration?.TotalSeconds ?? 0)} s)",
         _ => "",
     };
-
-    public static void Reset() => Hosts.Clear();
 }

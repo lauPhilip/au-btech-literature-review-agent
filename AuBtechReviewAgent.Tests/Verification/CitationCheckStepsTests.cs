@@ -112,7 +112,7 @@ public class CitationCheckStepsTests
         var first = new CitationCheckSteps { FirstChecked = 20, FirstNotSupported = 6, ToRepair = 6, RepairRan = true };
 
         // 20 citations went in and 15 are left: a rewrite lost [14] and another a reference, and the records explain 2 drops and 1 removal.
-        var steps = first.WithRepair(true, 17, 15, 15, repairs, removed: 1);
+        var steps = first.WithRepair(true, 15, 15, repairs, removed: 1);
 
         Assert.Equal((1, 2, 1), (steps.Rewritten, steps.Dropped, steps.Removed));
         Assert.Equal(2, steps.LeftOutByRewrite);

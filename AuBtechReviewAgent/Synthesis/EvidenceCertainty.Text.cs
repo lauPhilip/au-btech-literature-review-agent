@@ -43,7 +43,7 @@ public static partial class EvidenceCertainty
     }
 
     /// <summary>One sentence on what the answer still rests on without each kind of source left out.</summary>
-    private static string SensitivitySentence(List<SensitivityCheck> checks, int n, CertaintyWords words)
+    private static string SensitivitySentence(List<SensitivityCheck> checks, CertaintyWords words)
     {
         var abstractOnly = checks[0];
         var failing = checks[1];
