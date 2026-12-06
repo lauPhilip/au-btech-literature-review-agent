@@ -9,13 +9,18 @@ using System.Text.Json;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>A file of the owner's archive that the deposit leaves out, why, and its SHA-256 in the owner's manifest.</summary>
+// The deposit archive: a copy of the owner's run archive that may be put in a public repository such as Zenodo or OSF.
+// It is made from the owner's zip, so it works for every kind of review and needs nothing the archive does not hold. It
+// leaves out the downloaded papers without an open licence on file (DepositLicences), the raw answers of licensed
+// databases, the model call log (its prompts hold the papers' text and the databases' abstracts) and any sub-folder it
+// does not know; its JSON files follow the public-copy rules (PublicCopy), taken in name order so the word budget
+// always falls the same way. Every left-out or changed file is listed in deposit.json with its SHA-256 in the owner's
+// archive, so the two can be matched, and the deposit has its own manifest.json. Files are copied in pieces and
+// fingerprinted as they go, so a large PDF is never held in memory. The owner's archive itself is not changed.
 public sealed record DepositLeftOut(string Path, string Reason, string? Sha256);
 
-/// <summary>A file the deposit holds in its public form, with its SHA-256 in the owner's archive and in the deposit.</summary>
 public sealed record DepositChanged(string Path, string OwnerSha256, string DepositSha256);
 
-/// <summary>deposit.json: what the deposit archive holds compared with the owner's archive, and why.</summary>
 public sealed class DepositRecord
 {
     public string Rule { get; set; } = DepositArchive.RuleText;
@@ -27,15 +32,6 @@ public sealed class DepositRecord
     public PublicCopyRecord PublicCopy { get; set; } = new();
 }
 
-/// <summary>
-/// The deposit archive: a copy of the owner's run archive that may be put in a public repository such as Zenodo or
-/// OSF. It is made from the owner's zip, so it works for every kind of review and needs nothing the archive does not
-/// hold. It leaves out the downloaded papers without an open licence on file (<see cref="DepositLicences"/>), the raw
-/// answers of licensed databases, the model call log (its prompts hold the papers' text and the databases' abstracts)
-/// and any sub-folder it does not know; its JSON files follow the public-copy rules (<see cref="PublicCopy"/>). Every
-/// left-out or changed file is listed in deposit.json with its SHA-256 in the owner's archive, so the two can be matched,
-/// and the deposit has its own manifest.json. The owner's archive itself is not changed.
-/// </summary>
 public static class DepositArchive
 {
     public const string RecordFile = "deposit.json";
@@ -50,7 +46,6 @@ public static class DepositArchive
 
     private static readonly JsonSerializerOptions Indented = new() { WriteIndented = true };
 
-    /// <summary>Writes the deposit made from <paramref name="ownerArchive"/> (a seekable zip) to <paramref name="output"/>.</summary>
     public static DepositRecord Write(Stream ownerArchive, Stream output)
     {
         using var owner = new ZipArchive(ownerArchive, ZipArchiveMode.Read, leaveOpen: true);
@@ -64,7 +59,6 @@ public static class DepositArchive
         if (entries.FirstOrDefault(e => e.FullName == GallerySnapshot.LedgerFile) is { } ledger && ReadText(ledger) is { } ledgerJson)
             licences.ReadLedger(ledgerJson);
 
-        // The JSON files in name order, so the public-copy word budget always falls the same way.
         var copy = new PublicCopy();
         var publicJson = new Dictionary<string, byte[]>(StringComparer.Ordinal);
         var invalid = new HashSet<string>(StringComparer.Ordinal);
@@ -103,7 +97,6 @@ public static class DepositArchive
         return record;
     }
 
-    /// <summary>Why the deposit leaves this file of the owner's archive out; null when it keeps it.</summary>
     private static string? LeaveOutReason(ZipArchiveEntry e, DepositLicences licences)
     {
         if (e.FullName == "llm-calls.json") return "the model call log: its prompts hold the papers' text and the databases' abstracts";
@@ -157,7 +150,6 @@ public static class DepositArchive
         return new RunManifest.Entry(name, content.LongLength, RunManifest.Sha256(content));
     }
 
-    // Copies one file in pieces and fingerprints it as it goes, so a large PDF is never held in memory.
     private static RunManifest.Entry CopyEntry(ZipArchive deposit, ZipArchiveEntry e)
     {
         using var source = e.Open();
