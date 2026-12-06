@@ -96,10 +96,12 @@ public static class CitationMarkers
         return copy;
     }
 
-    /// <summary>"3 sentences whose citation the check could not confirm are marked with a dagger (†) and a footnote."</summary>
-    public static string MarkedSentence(int count) => count == 1
-        ? "One sentence whose citation the check did not confirm (judged not supported, or not judged) is marked with a dagger (†) and a footnote."
-        : $"{count} sentences whose citation the check did not confirm (judged not supported, or not judged) are marked with a dagger (†) and a footnote.";
+    public static string MarkedSentence(int count) => count switch
+    {
+        0 => "No sentence is marked with a dagger (†): the check confirmed the citation of every sentence it judged.",
+        1 => "One sentence whose citation the check did not confirm (judged not supported, or not judged) is marked with a dagger (†) and a footnote.",
+        _ => $"A dagger (†) and a footnote mark the {count} sentences whose citation the check did not confirm (judged not supported, or not judged).",
+    };
 
     /// <summary>The escaped text with its marks set as LaTeX.</summary>
     internal static string MarksToLatex(string escaped) =>
