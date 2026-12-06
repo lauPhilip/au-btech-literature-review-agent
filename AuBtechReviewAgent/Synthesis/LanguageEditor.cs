@@ -27,7 +27,7 @@ namespace AuBtechReviewAgent;
 // its cited sentences, so the uncited parts were left out and it opened on "They solve this problem"; a text without
 // citations (the abstract, the objectives) is never refused for this. The statement on AI use names the edit. Several
 // checks are public for unit tests.
-public static class StylisticRefinerUtility
+public static class LanguageEditor
 {
     public const string PromptVersion = "language-edit-v6";
 

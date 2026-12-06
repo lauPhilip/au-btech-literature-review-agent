@@ -19,7 +19,7 @@ namespace AuBtechReviewAgent;
 // in those sentences. Without these, the statement reads word for word as before.
 //
 // The language edit (once called the stylistic pass) is described as the model rewriting the named parts into plain
-// technical English based on ASD-STE100, a rewrite kept only when it passed StylisticRefinerUtility.CheckRewrite and
+// technical English based on ASD-STE100, a rewrite kept only when it passed LanguageEditor.CheckRewrite and
 // PlainEnglish.MaxSentenceWords; it claims no compliance with the standard (#599), and the multivocal paper shares it.
 // Source texts that hold phrases aimed at a model (#363, #472) are counted by distinct source: those with a strong
 // flag, those whose text was kept, and those with only weak flags (they name prompts or instructions as a subject,

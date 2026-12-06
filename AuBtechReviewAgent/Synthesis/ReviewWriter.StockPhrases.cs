@@ -1,6 +1,6 @@
 // Stock phrases that mark text as written by a language model (issue #1017). The word lists come from the Wikipedia guide
 // "Signs of AI writing" (CC BY-SA), sections "High density of 'AI vocabulary' words", "Superficial analyses" and "Negative
-// parallelisms". The language edit (StylisticRefinerUtility) already bans some of these words for the abstract, rationale
+// parallelisms". The language edit (LanguageEditor) already bans some of these words for the abstract, rationale
 // and objectives; the theme subsections and the discussion never pass through it, so this check covers them. The lists
 // are short, whole words only, and leave out words a review uses in their plain sense ("key", "robust", "crucial");
 // "underscore" counts only as a verb, not as the "_" character. A participle tacked on after a comma ("..., highlighting

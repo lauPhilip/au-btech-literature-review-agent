@@ -133,7 +133,7 @@ public sealed partial class MultivocalWriter
             async Task<string> Refine(string field, string? text)
             {
                 if (string.IsNullOrWhiteSpace(text)) return "";
-                var (refined, delta) = await StylisticRefinerUtility.RefineAcademicProseAsync(chat, field, text);
+                var (refined, delta) = await LanguageEditor.RefineAcademicProseAsync(chat, field, text);
                 file.Style.Add(delta);
                 return string.IsNullOrWhiteSpace(refined) ? text : refined;
             }
