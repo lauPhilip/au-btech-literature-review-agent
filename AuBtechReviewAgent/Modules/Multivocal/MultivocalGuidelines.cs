@@ -4,16 +4,20 @@ using System.Linq;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// The fixed parts of the Garousi, Felderer and Mäntylä (2019) guidelines that the planning form asks about: the
-/// seven questions of Table 4 (G3), the question types of Table 6 (G5), the kinds of grey literature (G6), the
-/// searches the module can run (G7, decision 1 in docs/roadmap/mlr-todo.md) and the stopping rules (G8).
-/// </summary>
+// The fixed parts of the Garousi, Felderer and Mäntylä (2019) guidelines that the planning form asks about: the seven
+// questions of Table 4 (G3), where one or more "yes" answers suggest including grey literature; the question types of
+// Table 6 (G5, after Easterbrook et al.), with a warning for the types primary sources often cannot answer (p. 110);
+// the kinds of grey literature (G6, after Fig. 1); the searches the module can run (G7); the stopping rules (G8); the
+// 20 points of the quality checklist (Table 7); the audience (G2); and the research questions (G4), where a
+// sub-question names the index of its main question.
+//
+// There is no general web search engine among the searches (decision 1 in docs/roadmap/mlr-todo.md): none is both free
+// and allows its results to be kept, and Brave's terms forbid storing them. A search no longer offered is labelled by
+// its key, so a plan made before it was dropped still reads.
 public static class MultivocalGuidelines
 {
     public const string Reference = "Garousi, Felderer & Mäntylä (2019), Guidelines for including grey literature and conducting multivocal literature reviews, Information and Software Technology 106, 101–121";
 
-    /// <summary>Table 4: one or more "yes" answers suggest including grey literature.</summary>
     public static readonly IReadOnlyList<string> IncludeGreyQuestions = new[]
     {
         "Is the subject \"complex\" and not solvable by considering only the formal literature?",
@@ -25,8 +29,6 @@ public static class MultivocalGuidelines
         "Is there a large volume of practitioner sources indicating high practitioner interest in a topic?",
     };
 
-    /// <summary>A type of research question from Table 6 (after Easterbrook et al.).</summary>
-    /// <param name="HardForSources">Primary sources often cannot answer this type; the form warns about it (p. 110).</param>
     public sealed record QuestionType(string Key, string Category, string Name, string Pattern, bool HardForSources);
 
     public static readonly IReadOnlyList<QuestionType> QuestionTypes = new[]
@@ -45,7 +47,6 @@ public static class MultivocalGuidelines
 
     public static QuestionType? FindType(string? key) => QuestionTypes.FirstOrDefault(t => t.Key == key);
 
-    /// <summary>Kinds of grey literature the review can cover (G6, after the paper's Fig. 1).</summary>
     public static readonly IReadOnlyList<(string Key, string Label)> GreyTypes = new[]
     {
         ("white-papers", "White papers and technical reports"),
@@ -58,10 +59,6 @@ public static class MultivocalGuidelines
         ("talks", "Talks and videos, only with a published transcript"),
     };
 
-    /// <summary>
-    /// A search the module can run (G7). There is no general web search engine among them (decision 1): none is both
-    /// free and allows its results to be kept, and Brave's terms forbid storing them.
-    /// </summary>
     public sealed record GreySearch(string Key, string Label);
 
     public static readonly IReadOnlyList<GreySearch> GreySearches = new[]
@@ -74,10 +71,8 @@ public static class MultivocalGuidelines
         new GreySearch("backlinks", "Links in the included grey sources (backlink snowballing)"),
     };
 
-    /// <summary>The label of a search, or its key when the search is no longer offered (a plan made before it was dropped).</summary>
     public static string SearchLabel(string key) => GreySearches.FirstOrDefault(s => s.Key == key)?.Label ?? key;
 
-    /// <summary>The three stopping rules of G8.</summary>
     public static readonly IReadOnlyList<(string Key, string Label)> StoppingRules = new[]
     {
         ("effort", "Effort bounded: the top hits of each search string"),
@@ -85,19 +80,15 @@ public static class MultivocalGuidelines
         ("exhaustion", "Evidence exhaustion: every hit of every search string"),
     };
 
-    /// <summary>The quality checklist (Table 7) gives at most this many points.</summary>
     public const int QualityPointsMax = 20;
 }
 
-/// <summary>Who the review is for (G2).</summary>
 public enum ReviewAudience { Researchers, Practitioners, Both }
 
-/// <summary>One research question (G4) with its type (G5); a sub-question names its parent's position.</summary>
 public sealed class PlannedQuestion
 {
     public string Text { get; set; } = "";
     public string Type { get; set; } = "";
 
-    /// <summary>The index of the main question this one belongs to, or null for a main question.</summary>
     public int? Parent { get; set; }
 }

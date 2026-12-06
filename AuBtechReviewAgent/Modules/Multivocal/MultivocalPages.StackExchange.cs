@@ -10,28 +10,26 @@ using System.Threading.Tasks;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>A raw API answer saved as received, with its SHA-256.</summary>
+// The kept text of a Stack Exchange question (#453). Stack Overflow refuses automated page requests, so the question
+// and its answers are kept from the API the search used, up to 100 to a request and one site at a time, and every
+// record gets a snapshot: its text, or why there is none. Keeping needs the run's edit key.
+//
+// The text has a fixed layout (the title, the question, then each answer with its score and whether it was accepted),
+// each post's HTML read by PageText, so hidden parts and invisible characters are taken out and counted as on any page;
+// the same API answer always gives the same text. The raw API answers are saved as received in PageText/, named by
+// their SHA-256 so saving one again changes nothing, and their SHA-256 is on file. Each post's author, link and licence
+// are on file for the attribution CC BY-SA asks for. Like a page's text, the raw answers stay in the run folder and are
+// not in the archive; the reference still points to the question's page.
 public sealed record ApiResponseFile(string File, string Sha256);
 
-/// <summary>Who wrote a part of a kept text, for its licence's attribution (CC BY-SA for Stack Exchange).</summary>
-/// <param name="Part">"question" or "answer 2".</param>
-/// <param name="Url">The post's own address.</param>
 public sealed record ContentCredit(string Part, string Author, string AuthorUrl, string Url, string Licence);
 
-/// <summary>
-/// The kept text of a Stack Exchange question (#453). Stack Overflow refuses automated page requests, so the question
-/// and its answers are kept from the API the search used: in a fixed layout (the title, the question, then each answer
-/// with its score and whether it was accepted), with the raw API answers saved beside the kept texts and their SHA-256
-/// on file, and each post's author, link and licence on file. Like a page's text, the raw answers stay in the run
-/// folder and are not in the archive; the reference still points to the question's page.
-/// </summary>
 public sealed partial class MultivocalPages
 {
     public const string StackExchangeBasisPrefix = "Stack Exchange API";
 
     private static readonly Regex QuestionPath = new(@"/questions/(\d+)", RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
 
-    /// <summary>The site and question id of a source the Stack Exchange search found; null for any other source.</summary>
     public static (string Site, long Id)? StackExchangeQuestion(GreyRecord record)
     {
         if (!record.Id.StartsWith("stackexchange:", StringComparison.Ordinal) || record.Site.Length == 0) return null;
@@ -40,10 +38,6 @@ public sealed partial class MultivocalPages
         return m.Success && long.TryParse(m.Groups[1].Value, out id) ? (record.Site, id) : null;
     }
 
-    /// <summary>
-    /// Keeps the text of found Stack Exchange questions from the API, up to 100 to a request, one site at a time.
-    /// Every record gets a snapshot: its text, or why there is none. Needs the run's edit key.
-    /// </summary>
     public async Task<List<PageSnapshot>> KeepStackExchangeAsync(Guid runId, string? editKey, IReadOnlyList<GreyRecord> records)
     {
         if (!_runs.CanEdit(runId, editKey)) throw new InvalidOperationException("Only the browser that planned this run can keep its pages.");
@@ -98,10 +92,6 @@ public sealed partial class MultivocalPages
     public static string StackExchangeBasis(int answers) =>
         $"{StackExchangeBasisPrefix}: question and {answers} answer{(answers == 1 ? "" : "s")}";
 
-    /// <summary>
-    /// The thread as plain text in a fixed layout, each post's HTML read by <see cref="PageText"/>, so hidden parts and
-    /// invisible characters are taken out and counted as on any page. The same API answer always gives the same text.
-    /// </summary>
     public static (string Text, HiddenTextRemoved? Removed, string Hidden) StackExchangeLayout(StackExchangeThread thread)
     {
         var text = new StringBuilder();
@@ -132,7 +122,6 @@ public sealed partial class MultivocalPages
             .Concat(thread.Answers.Select((a, i) => new ContentCredit($"answer {i + 1}", a.Author, a.AuthorLink, a.Link, a.Licence)))
             .ToList();
 
-    /// <summary>Saves raw API answers as received in PageText/, named by their SHA-256, so saving one again changes nothing.</summary>
     private async Task<List<ApiResponseFile>> SaveRawAsync(Guid runId, IReadOnlyList<string> responses)
     {
         var files = new List<ApiResponseFile>();

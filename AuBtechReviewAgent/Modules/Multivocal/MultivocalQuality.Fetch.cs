@@ -8,18 +8,15 @@ using System.Threading.Tasks;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// The first half of the quality step: keeping every page that is not kept yet, with its own slots, before any model
-/// call. The model slots then never wait on the network, and a page that could not be fetched is on file as the reason
-/// its source was not assessed. Each site is still paced by <see cref="PageFetcher"/>, so more slots only mean more
-/// sites at once, never more requests to one site. Stack Exchange questions are kept from the API first, in batches.
-/// </summary>
+// The first half of the quality step: keeping every page that is not kept yet, a number at once across all sites,
+// before any model call. The model slots then never wait on the network, and a page that could not be fetched is on
+// file as the reason its source was not assessed, with no model call. Each site is still paced by PageFetcher, so more
+// slots only mean more sites at once, never more requests to one site. Stack Exchange questions are kept from the API
+// first, many to a request, never from the site's pages (#453).
 public sealed partial class MultivocalQualityAssessor
 {
-    /// <summary>How many pages are fetched at once, across all sites.</summary>
     public const int DefaultFetchParallelism = 16;
 
-    /// <summary>Keeps the pages of <paramref name="records"/> that are not kept; returns why a page could not be fetched, by address.</summary>
     private async Task<IReadOnlyDictionary<string, string>> KeepMissingAsync(Guid runId, string? editKey, IReadOnlyList<GreyRecord> records, IProgress<string>? progress)
     {
         var kept = _pages.Load(runId).Pages.Where(p => p.NotKept == null).Select(p => MultivocalSearcher.AddressKey(p.Url)).ToHashSet();
@@ -27,7 +24,6 @@ public sealed partial class MultivocalQualityAssessor
         var failed = new ConcurrentDictionary<string, string>();
         int done = 0;
 
-        // Stack Exchange questions come from the API, many to a request, never from the site's pages (#453).
         var questions = missing.Where(r => MultivocalPages.StackExchangeQuestion(r) != null).ToList();
         if (questions.Count > 0)
         {
@@ -56,7 +52,6 @@ public sealed partial class MultivocalQualityAssessor
         return failed;
     }
 
-    /// <summary>A source whose page could not be fetched: not assessed, with the reason, and no model call.</summary>
     private static GreyQuality Unfetched(GreyRecord record, string why) => NotAssessed(new GreyQuality
     {
         Address = MultivocalSearcher.AddressKey(record.Url),

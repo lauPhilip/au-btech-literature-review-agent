@@ -6,16 +6,18 @@ using System.Text.RegularExpressions;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// The facts the abstract of a multivocal paper may use, counted in code, and the check in code that the abstract uses
-/// each pool's numbers for that pool (#457). A real run's abstract said "433 grey sources" for the grey and academic
-/// sources together, and that 205 passed the grey quality threshold, though 122 of them were academic sources that are
-/// never held to it: the facts it was given named pooled counts as grey. With a formal pool the facts now give each pool
-/// its own numbers, and the check sends back an abstract that ties a number to the wrong pool.
-/// </summary>
+// The facts the abstract of a multivocal paper may use, counted in code, and the check in code that the abstract gives
+// each pool's numbers to that pool (#457). A real run's abstract said "433 grey sources" for the grey and academic
+// sources together, and that 205 passed the grey quality threshold, though 122 of them were academic sources that are
+// never held to it. With a formal pool the facts give each pool its own numbers.
+//
+// The check sends back an abstract that ties a number to the wrong pool. A number followed within two words by "grey"
+// or "academic" must count that pool ("433 grey sources" is refused when 433 counts both pools), and a sentence on the
+// quality threshold may not give the total kept by both pools without the grey count. Only a number that names its pool
+// is checked: "122 of the 205 are academic" says what part of 205 is academic. A number the check cannot tie to a pool
+// is left to the shared check that every number is in the facts.
 public static class MultivocalFrontMatter
 {
-    /// <summary>The facts for the front-matter prompt; <paramref name="sectionsWritten"/> is how many theme sections were written.</summary>
     public static string Facts(MultivocalReportInput input, int? sectionsWritten = null)
     {
         var plan = input.Planned.Plan;
@@ -61,12 +63,6 @@ public static class MultivocalFrontMatter
 
     private static readonly HashSet<string> LinkWords = new(StringComparer.OrdinalIgnoreCase) { "are", "were", "is", "was", "be", "been", "being", "of", "from", "than", "and", "or", "to", "in" };
 
-    /// <summary>
-    /// Why the abstract of a review with both pools misuses a pool's number, or null. A number followed within two words
-    /// by "grey" or "academic" must count that pool, as the facts give it ("433 grey sources" is refused when 433 counts
-    /// both pools); and a sentence on the quality threshold may not give the total kept by both pools without the grey count.
-    /// A number the check cannot tie to a pool is left to the shared check that every number is in the facts.
-    /// </summary>
     public static string? AbstractProblem(string abstractText, MultivocalReportInput input)
     {
         if (!input.Ledger.HasFormalPool || string.IsNullOrWhiteSpace(abstractText)) return null;
@@ -75,7 +71,6 @@ public static class MultivocalFrontMatter
         {
             string n = m.Groups["n"].Value;
             if (!counts.TryGetValue(n, out var meanings)) continue;
-            // "122 of the 205 are academic" says what part of 205 is academic; only a number that names its pool is checked.
             if (m.Groups["mid"].Value.Split(' ', StringSplitOptions.RemoveEmptyEntries).Any(w => LinkWords.Contains(w))) continue;
             string said = m.Groups["other"].Success && PoolOf(m.Groups["other"].Value) != PoolOf(m.Groups["pool"].Value) ? Both : PoolOf(m.Groups["pool"].Value);
             if (meanings.Any(x => x.Pool == said)) continue;
@@ -97,7 +92,6 @@ public static class MultivocalFrontMatter
         return null;
     }
 
-    /// <summary>Each pool-specific number of the facts with the pool it counts and what it counts, for <see cref="AbstractProblem"/>.</summary>
     private static Dictionary<string, List<(string Pool, string Meaning)>> Counts(MultivocalReportInput input)
     {
         var (g, a) = Pools(input);

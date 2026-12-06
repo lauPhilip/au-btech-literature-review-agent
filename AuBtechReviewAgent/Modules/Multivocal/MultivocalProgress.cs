@@ -1,10 +1,9 @@
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// The steps of a multivocal run as the progress panel shows them, how far a run is, and the state of each step,
-/// worked out from the run's stage and the runner's progress line ("12 of 30 sources screened"). The weights are a
-/// rough share of the run's time: the quality step fetches every page and is the longest.
-/// </summary>
+// The steps of a multivocal run as the progress panel shows them, how far a run is (0 to 100), and the state of each
+// step ("done", "current" or "waiting"), worked out from the run's stage and the runner's progress line ("12 of 30
+// sources screened"; no line counts as 0). The key of the current step ("screening") labels its model calls. The
+// weights are a rough share of the run's time: the quality step fetches every page and is the longest.
 public static class MultivocalProgress
 {
     public sealed record ProgressStep(string Key, string Label, int Weight);
@@ -21,7 +20,6 @@ public static class MultivocalProgress
         new ProgressStep("checking", "Checking", 10),
     };
 
-    /// <summary>The index of the step a run at this stage is on; <see cref="Steps"/>.Count when every step is done.</summary>
     public static int CurrentIndex(string? stage) => stage switch
     {
         MultivocalSearcher.StageSearched or MultivocalScreener.StageScreening => 1,
@@ -35,7 +33,6 @@ public static class MultivocalProgress
         _ => 0,
     };
 
-    /// <summary>The share of a step done, from a progress line such as "12 of 30 sources screened"; 0 without one.</summary>
     public static double Fraction(string? progress)
     {
         var m = System.Text.RegularExpressions.Regex.Match(progress ?? "", @"(\d+) of (\d+)");
@@ -43,7 +40,6 @@ public static class MultivocalProgress
         return Math.Clamp((double)done / all, 0, 1);
     }
 
-    /// <summary>How far the run is, 0 to 100.</summary>
     public static int Percent(string? stage, string? progress)
     {
         int current = CurrentIndex(stage);
@@ -52,10 +48,8 @@ public static class MultivocalProgress
         return (int)Math.Round(done * 100 / Steps.Sum(s => s.Weight));
     }
 
-    /// <summary>The key of the step a run at this stage is on ("screening"), which labels its model calls.</summary>
     public static string KeyFor(string? stage) => Steps[Math.Min(CurrentIndex(stage), Steps.Count - 1)].Key;
 
-    /// <summary>"done", "current" or "waiting" for one step.</summary>
     public static string StateOf(int index, string? stage)
     {
         int current = CurrentIndex(stage);

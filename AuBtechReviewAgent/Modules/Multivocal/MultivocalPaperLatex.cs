@@ -6,13 +6,27 @@ using System.Text;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// The paper of a checked multivocal run in the shared shape (<see cref="ReviewPaper"/>, MLR G-8): the written parts
-/// from mlr-paper.json, and everything else written in code from the run's files when it is built: the method by
-/// the guidelines' phases, the data section, the answers in code, the notes under the themes, the citation check, the
-/// declarations, the statement on the use of AI and the references. <see cref="PaperLatex.Build"/> writes it as
-/// main.tex; the paper page shows the same parts.
-/// </summary>
+// The paper of a checked multivocal run in the shared shape (ReviewPaper, MLR G-8): the written parts from
+// mlr-paper.json, and everything else written in code from the run's files when it is built: the method by the
+// guidelines' phases, the data section, the opening of the results, the answers in code, the notes under the themes,
+// the citation check, the declarations, the statement on the use of AI and the references. PaperLatex.Build writes it
+// as main.tex; the paper page shows the same parts. The LaTeX slots need the invariant culture, which the caller sets.
+//
+// The objectives are written in code from the research questions since #461; a paper written before gives the model's
+// objectives followed by the questions from the plan. The discussion is in its parts, so the answers come first (#461).
+// The data text's last sentence points at the figures in words for the page; main.tex leaves it out and names the
+// figures by number.
+//
+// The declarations give the use of AI, the protocol, where the code and the archive are, then funding and the
+// declarations only the authors can make (PaperDeclarations). The availability sentence names the run's own version
+// without the commit (#468), or says the run's files record none. The statement on the use of AI is written from what
+// the run did, in Elsevier's form ("the authors used ... in order to ...") and as a short statement for
+// acknowledgements (IEEE, ACM); only a strong injection flag counts as one, and a page that only names prompts is a
+// mention (#472, lost in a merge and put back). The models other than the paper's that answered a step (Llm:FastModel)
+// are named with what they did, from the run's files: the screening file names the screenings' model and the paper file
+// the citation checks' model. The data appendix's line on the models (#484) uses the same words: one model, or each
+// other model with what it answered; the main model is the paper's, or the synthesis's before the paper is written, and
+// there is no line when no model is on file.
 public static partial class MultivocalPaper
 {
     public const string MainTexFile = "main.tex";
@@ -20,10 +34,6 @@ public static partial class MultivocalPaper
     public static string KindLabel(MultivocalPlan plan) =>
         plan.UsesFormalPool ? "AI-GENERATED MULTIVOCAL LITERATURE REVIEW" : "AI-GENERATED GREY LITERATURE REVIEW";
 
-    /// <summary>
-    /// The objectives: written in code from the research questions since issue #461, and so given as they are; in a paper
-    /// written before, the model's objectives followed by the research questions from the plan, in code.
-    /// </summary>
     public static string Objectives(MultivocalPlan plan, string written)
     {
         if (written.TrimStart().StartsWith("The review set out to answer", System.StringComparison.Ordinal)) return written.Trim();
@@ -31,7 +41,6 @@ public static partial class MultivocalPaper
         return $"{written.Trim()} The research questions were {string.Join("; ", questions)}".Trim();
     }
 
-    /// <summary>The paper, ready for <see cref="PaperLatex.Build"/>. The LaTeX slots need the invariant culture, which the caller sets.</summary>
     public static ReviewPaper Build(MultivocalReportInput input, MultivocalPaperFile paper, MultivocalCitationAudit? audit, ArticleInfo? article = null)
     {
         var plan = input.Planned.Plan;
@@ -82,7 +91,6 @@ public static partial class MultivocalPaper
             ResultsHeading = "Results",
             ResultsText = ResultsText(new MultivocalPaperFile { Results = shown }),
             Themes = themes,
-            // The discussion is in its parts, so the answers come first (issue #461).
             Discussion = "",
             DiscussionNotes = DiscussionParts(input, paper, audit),
             Summary = summary,
@@ -96,10 +104,8 @@ public static partial class MultivocalPaper
         };
     }
 
-    // The data text's last sentence points at the figures in words, for the page; main.tex points at them by number.
     private const string PointerStart = "The figures below show";
 
-    /// <summary>The data text of main.tex: the page's, without its last sentence, since main.tex names the figures by number.</summary>
     public static string MainTexDataText(MultivocalReportInput input) =>
         MultivocalPaperParts.DataText(input) is var text && text.IndexOf(PointerStart, StringComparison.Ordinal) is var at and > 0 ? text[..at].TrimEnd() : text;
 
@@ -108,7 +114,6 @@ public static partial class MultivocalPaper
         @", Figures~\ref{fig:kinds} and~\ref{fig:quality} the extracted sources by kind and outlet tier and the " +
         (input.Ledger.HasFormalPool ? "grey sources' " : "") + @"quality scores, and Table~\ref{tab:map-counts} how many sources state each value of the map." + "\n\n";
 
-    /// <summary>The opening of the results, in code: how each kind of answer was made.</summary>
     public static string ResultsText(MultivocalPaperFile paper)
     {
         int themes = paper.Results.Count(r => r.Kind == "theme");
@@ -118,7 +123,6 @@ public static partial class MultivocalPaper
                (unwritten == 0 ? "" : $" The section{(unwritten == 1 ? "" : "s")} on {unwritten} more theme{(unwritten == 1 ? "" : "s")} could not be written; {(unwritten == 1 ? "it is" : "they are")} kept in {(unwritten == 1 ? "its" : "their")} place with what {(unwritten == 1 ? "it rests" : "they rest")} on.");
     }
 
-    /// <summary>The citation check in words, in code, with the multivocal review's evidence named as it is.</summary>
     public static string CheckNote(MultivocalCitationAudit audit)
     {
         var s = audit.SupportSummary!;
@@ -150,10 +154,6 @@ public static partial class MultivocalPaper
 
     private static string Were(int n) => n == 1 ? "was" : "were";
 
-    /// <summary>
-    /// The declarations, in code: the use of AI, the protocol, where the code and the archive are, then funding and the
-    /// declarations only the authors can make (<see cref="PaperDeclarations"/>).
-    /// </summary>
     public static List<PaperSection> Declarations(MultivocalReportInput input, MultivocalPaperFile paper)
     {
         var declarations = CoreDeclarations(input, paper);
@@ -171,14 +171,11 @@ public static partial class MultivocalPaper
             ($"The code of the tool is openly available at {ToolVersion.RepositoryUrl}. {VersionSentence(paper.AppVersion)} The run archive contains the protocol, the raw search answers, every screening decision and quality score with its quotes, the systematic map, the extraction, the synthesis, the written paper, the citation audit and a manifest.json with the SHA-256 fingerprint of every file. The kept page texts are fingerprinted but not redistributed.")),
     };
 
-    /// <summary>The run's own version without the commit (#468), or "unknown" when its files record none.</summary>
     public static string VersionNumber(string? version) => ToolVersion.Number(version) is { Length: > 0 } number ? number : "unknown";
 
-    /// <summary>The availability sentence on the run's own version; a run whose files record none says so.</summary>
     public static string VersionSentence(string? version) =>
         ToolVersion.Number(version).Length > 0 ? ToolVersion.PaperSentence(version) : "The run's files do not record which version of the tool made it.";
 
-    /// <summary>The statement on the use of AI, written in code from what the run did.</summary>
     public static string AiUse(MultivocalReportInput input, MultivocalPaperFile paper)
     {
         var inv = CultureInfo.InvariantCulture;
@@ -207,7 +204,6 @@ public static partial class MultivocalPaper
         int reviewed = input.Screening.Sources.Count(s => s.Reviewed);
         text.Append(reviewed > 0 ? string.Create(inv, $"A human reviewer checked {reviewed} screening decisions within the tool. ") : "Screening decisions were not checked by a human reviewer within the tool. ");
         var kept = input.Pages.Pages.Where(p => !string.IsNullOrEmpty(p.TextFile)).ToList();
-        // Only a strong flag is counted as one; a page that only names prompts is a mention (#472, lost in a merge and put back).
         var withHits = kept.Where(p => p.InjectionFlags is { Count: > 0 }).ToList();
         int flagged = withHits.Where(p => PromptSafety.AnyStrong(p.InjectionFlags)).Select(p => MultivocalSearcher.AddressKey(p.Url)).Distinct().Count();
         int mentioned = withHits.Select(p => MultivocalSearcher.AddressKey(p.Url)).Distinct().Count() - flagged;
@@ -217,7 +213,6 @@ public static partial class MultivocalPaper
         return text.ToString();
     }
 
-    /// <summary>What the model did, for Elsevier's declaration ("the authors used ... in order to ...").</summary>
     private const string AiUsePurpose = "screen sources, score their quality, propose the systematic map, extract and check values, group the findings into themes, write the paper's sections, check each citation against its source and edit the language of the abstract and rationale";
 
     private static string AiUseModels(MultivocalReportInput input, MultivocalPaperFile paper)
@@ -229,14 +224,9 @@ public static partial class MultivocalPaper
     private static string AiUseTool(MultivocalReportInput input, MultivocalPaperFile paper) =>
         $"TraceableAI (version {VersionNumber(paper.AppVersion)}), an open-source review tool, with {AiUseModels(input, paper)}";
 
-    /// <summary>The short statement for acknowledgements (IEEE, ACM).</summary>
     private static string AiUseShort(MultivocalReportInput input, MultivocalPaperFile paper) =>
         $"The search, screening, quality scoring, data extraction, a first draft of the paper and a language edit of the abstract and rationale were carried out with TraceableAI using {AiUseModels(input, paper)}; every citation was automatically checked against the kept text of the source it cites. {PaperDeclarations.Responsibility}";
 
-    /// <summary>
-    /// The models other than the paper's that answered a step (Llm:FastModel), each with what it did, from the run's
-    /// files: the screening file names the screenings' model and the paper file the citation checks' model.
-    /// </summary>
     private static List<(string Model, List<string> Tasks)> OtherModels(MultivocalReportInput input, MultivocalPaperFile paper) =>
         OtherModels(input, paper.Model, paper.CheckModel);
 
@@ -254,11 +244,6 @@ public static partial class MultivocalPaper
         return steps.GroupBy(s => s.Model, StringComparer.Ordinal).Select(g => (g.Key, g.Select(s => s.Task).ToList())).ToList();
     }
 
-    /// <summary>
-    /// The data appendix's line on the models (#484), in the words of the statement on AI use: one model, or each model
-    /// other than the main one with what it answered. The main model is the paper's, or the synthesis's before the paper
-    /// is written; the citation checks' model is known only from the paper's file. Null when no model is on file.
-    /// </summary>
     public static string? ModelsLine(MultivocalReportInput input, MultivocalPaperFile? paper)
     {
         string main = (paper?.Model is { Length: > 0 } written ? written : input.Synthesis.Model).Trim();

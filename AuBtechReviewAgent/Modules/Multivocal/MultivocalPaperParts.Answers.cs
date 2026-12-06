@@ -8,14 +8,19 @@ using System.Text.RegularExpressions;
 namespace AuBtechReviewAgent;
 
 // The answers to questions about frequency or existence, written in code, and the note under each theme.
+//
+// An answer in code is a lead sentence and one table per attribute of the question, with each value, how many of the
+// extracted sources state it, their share and the sources by reference number. It is plain text with "\n" line ends on
+// every system, so the lead can always be told from the tables. With a formal pool each value is counted in each pool,
+// with its share of that pool (#459). "Not stated" stays the last row. For an open attribute (names of tools, say) with
+// many values named by one source each, those values leave the rows and are listed in one line. For the answers to the
+// research questions (#461) the same counts are said in a few sentences: per attribute, the few values most sources
+// state, with their counts and shares.
+//
+// The note under a theme says how many sources it rests on and which, their outlet tiers, their mean quality and the
+// evidence label, then the tensions the synthesis found between its sources, each with the two sources.
 public static partial class MultivocalPaperParts
 {
-    // ---------- Results answered in code ----------
-
-    /// <summary>
-    /// The answer to a question about frequency or existence, in code: one table per attribute of the question, with
-    /// each value, how many of the extracted sources state it, their share, and the sources by reference number.
-    /// </summary>
     public static PaperSection CodeAnswer(MultivocalReportInput input, string number, PlannedQuestion question)
     {
         var tables = CodeAnswerTables(input, number);
@@ -23,7 +28,6 @@ public static partial class MultivocalPaperParts
         var latex = new StringBuilder();
         latex.AppendLine(Prose(lead)).AppendLine();
         foreach (var table in tables) latex.Append(ColumnTable(table));
-        // Plain text with "\n" line ends on every system, so the lead can always be told from the tables.
         var text = new StringBuilder(lead);
         foreach (var table in tables)
         {
@@ -34,7 +38,6 @@ public static partial class MultivocalPaperParts
         return new PaperSection($"{number}: {question.Text}", text.ToString(), latex.ToString());
     }
 
-    /// <summary>The sentence before the tables of a question answered in code.</summary>
     public static string CodeAnswerLead(MultivocalReportInput input, string number, PlannedQuestion question)
     {
         if (question.Type == MultivocalRelationship.Type) return MultivocalRelationship.Lead(input, number);
@@ -48,10 +51,6 @@ public static partial class MultivocalPaperParts
         return $"This question asks {kind}, so it is answered by counting, in code, rather than in written text: the {(attributes.Count == 1 ? "table counts" : "tables count")} how many of the {extracted} extracted sources state each value of the systematic map, each value backed by a quote found in the source's kept page.{borrowed}{(input.Ledger.HasFormalPool ? " The grey and the academic sources are counted apart, each with its share of its own pool." : "")} A count says how many sources state a value, not how common it is in practice.";
     }
 
-    /// <summary>
-    /// The answer to a question about frequency or existence in a few sentences, in code, for the answers to the research
-    /// questions (issue #461): per attribute of the question, the values most sources state, with their counts and shares.
-    /// </summary>
     public static string CodeAnswerSummary(MultivocalReportInput input, string number)
     {
         if (IsRelationship(input, number)) return MultivocalRelationship.Summary(input, number);
@@ -75,19 +74,13 @@ public static partial class MultivocalPaperParts
         static string Stating(int n) => n == 1 ? "1 states" : $"{n} state";
     }
 
-    /// <summary>How many values the answer in code names per attribute.</summary>
     public const int TopValues = 3;
 
     private static string Percent(int part, int whole) =>
         whole == 0 ? "–" : $"{Math.Round(100.0 * part / whole).ToString(CultureInfo.InvariantCulture)}%";
 
-    /// <summary>At most this many values named by one source each are listed as rows of an open attribute; the rest share one row.</summary>
     public const int SingleSourceRows = 8;
 
-    /// <summary>
-    /// The counts as shown: for an open attribute (names of tools, say) with more than <see cref="SingleSourceRows"/>
-    /// values named by one source each, those values leave the rows and are returned apart, to be listed in one line.
-    /// </summary>
     public static (IReadOnlyList<(string Value, int Sources, IReadOnlyList<int> References)> Shown, IReadOnlyList<(string Value, int Sources, IReadOnlyList<int> References)> NamedOnce) Compact(
         IReadOnlyList<(string Value, int Sources, IReadOnlyList<int> References)> counts, bool open)
     {
@@ -107,7 +100,6 @@ public static partial class MultivocalPaperParts
             var counts = ValueCounts(input, attribute);
             var stating = counts.SelectMany(c => c.References).Distinct().ToList();
             var (shown, namedOnce) = Compact(counts, attribute.Open);
-            // With a formal pool each value is counted in each pool, with its share of that pool (issue #459).
             var rows = shown.Select(c => split != null && c.Value == "not stated" && c.References.Count == 0
                 ? NotStatedRow(c.Sources, stating, extracted, split)
                 : CountRow(c.Value, c.Sources, c.References, extracted, split, Cite(c.References))).ToList();
@@ -115,7 +107,6 @@ public static partial class MultivocalPaperParts
             if (namedOnce.Count > 0)
             {
                 var refs = namedOnce.SelectMany(c => c.References).Distinct().ToList();
-                // Before "not stated", which stays the last row.
                 int at = rows.FindIndex(r => r[0] == "not stated");
                 rows.Insert(at < 0 ? rows.Count : at, CountRow($"{namedOnce.Count} more, each named by one source", refs.Count, refs, extracted, split, Cite(refs)));
                 notes.Add($"Named by one source each: {string.Join("; ", namedOnce.Select(c => $"{c.Value} [{c.References[0]}]"))}.");
@@ -126,12 +117,6 @@ public static partial class MultivocalPaperParts
         }).ToList();
     }
 
-    // ---------- Notes under the themes ----------
-
-    /// <summary>
-    /// The note under a theme, in code: how many sources it rests on and which, their outlet tiers, their mean quality
-    /// and the evidence label, then the tensions the synthesis found between its sources, each with the two sources.
-    /// </summary>
     public static string ThemeNote(MultivocalReportInput input, SynthesisTheme theme)
     {
         var numbers = MultivocalReporter.SourceNumbers(input.Extraction);

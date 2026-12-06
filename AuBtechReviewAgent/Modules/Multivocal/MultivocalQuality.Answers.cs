@@ -11,15 +11,21 @@ using Microsoft.SemanticKernel.ChatCompletion;
 
 namespace AuBtechReviewAgent;
 
-// The 20 answers of one source: scored in code from the model's answers and their quotes, and the question put to
-// the model with the answer it must give.
+// The 20 quality answers of one grey source (Table 7): scored in code from the model's answers and their quotes, and
+// the prompt that asks for them. Three answers are decided in code and 17 are the model's, each scored 1, 0.5 or 0 with
+// a reason and a verbatim quote; an answer is usable only when every model item is answered once. A point the model
+// gives without a quote found in the text is not given, and its reason says so; for 3.3, asked the other way round, a
+// lowered score needs the quote and an unsupported one is raised back to 1. As in the paper's example, a source at or
+// above the threshold passes.
+//
+// For an opinion piece the model also gives its main claim and the answers to four of the critical questions for an
+// expert opinion (G13); every quote is checked against the page, and a claim or answer whose quote is not there is kept
+// but marked as unsupported. Older answers have none. A long page is sent as selected passages
+// (GreyPageText.ForQuality). The fingerprint of the prompt's fixed text, for a whole page and for selected passages, is
+// part of the cache key. The answer types' property names are the model's JSON names and must not change; the prompt
+// text must not change without its fingerprint.
 public sealed partial class MultivocalQualityAssessor
 {
-    /// <summary>
-    /// The 20 answers: the three decided in code, and the model's 17 with their quotes checked. A point the model gives
-    /// without a quote found in the text is not given (its reason says so); for 3.3, asked the other way round, a
-    /// lowered score needs the quote and an unsupported one is raised back to 1.
-    /// </summary>
     public static List<QualityAnswer> Score(GreyRecord record, IReadOnlyList<ModelQualityAnswer> model, string text)
     {
         var byId = model.GroupBy(a => a.Id.Trim()).ToDictionary(g => g.Key, g => g.First());
@@ -59,15 +65,10 @@ public sealed partial class MultivocalQualityAssessor
         return answers;
     }
 
-    /// <summary>As in the paper's example, a source at or above the threshold passes.</summary>
     public static string OutcomeFor(double points, int threshold) => points >= threshold ? "Passed" : "Below threshold";
 
     private static double Snap(double score) => score >= 0.75 ? 1 : score >= 0.25 ? 0.5 : 0;
 
-    /// <summary>
-    /// The argument record of an opinion piece, with every quote checked against the page: a claim or answer whose
-    /// quote is not in the page is kept but marked as unsupported. Null when the source is not an opinion piece.
-    /// </summary>
     public static GreyArgument? Argument(ModelOpinion? opinion, string text)
     {
         if (opinion is not { IsOpinion: true }) return null;
@@ -126,11 +127,6 @@ public sealed partial class MultivocalQualityAssessor
         {"answers":[{"id":"1.1","score":1,"reason":"One sentence.","quote":"Word for word from the page."}],"opinion":{"isOpinion":true,"claim":"Word for word from the page.","expertise":{"answer":"One sentence.","quote":"Word for word."},"field":{"answer":"...","quote":"..."},"assertion":{"answer":"...","quote":"..."},"evidence":{"answer":"...","quote":"..."}}}
         """;
 
-    /// <summary>
-    /// The quality prompt: the 17 items read from the page, each scored 1, 0.5 or 0 with a verbatim quote, and for an
-    /// opinion piece its main claim and four of the critical questions for an expert opinion (G13). With
-    /// <paramref name="selected"/>, the text is selected passages of a long page (<see cref="GreyPageText.ForQuality"/>).
-    /// </summary>
     public static string Prompt(string topic, GreyRecord record, string text, bool selected)
     {
         string items = string.Join("\n", GreyQualityChecklist.ModelItems.Select(i => $"{i.Id} ({i.Group}) {i.Question}"));
@@ -176,10 +172,8 @@ public sealed partial class MultivocalQualityAssessor
 
     private static readonly Lazy<string> Template = new(() => PromptTemplate.Hash(Templates()));
 
-    /// <summary>The fingerprint of the quality prompt's fixed text, whole page and selected passages, part of the cache key.</summary>
     public static string TemplateSha256 => Template.Value;
 
-    /// <summary>The quality prompt written with placeholders, for a whole page and for selected passages.</summary>
     public static IEnumerable<string> Templates()
     {
         string S(string name) => PromptTemplate.Slot(name);
@@ -188,7 +182,6 @@ public sealed partial class MultivocalQualityAssessor
         yield return Prompt(S("topic"), record, S("text"), true);
     }
 
-    /// <summary>Asks the model for the answers to <see cref="Prompt"/>, checked in code.</summary>
     public static async Task<ModelQualityAnswers> AskAsync(IChatCompletionService chat, string topic, GreyRecord record, string text, bool selected = false)
     {
         string prompt = Prompt(topic, record, text, selected);
@@ -196,7 +189,6 @@ public sealed partial class MultivocalQualityAssessor
     }
 }
 
-/// <summary>The model's answer to one checklist item.</summary>
 public sealed class ModelQualityAnswer
 {
     public string Id { get; set; } = "";
@@ -205,15 +197,12 @@ public sealed class ModelQualityAnswer
     public string? Quote { get; set; }
 }
 
-/// <summary>The model's answers to the checklist, as JSON.</summary>
 public sealed class ModelQualityAnswers
 {
     public List<ModelQualityAnswer> Answers { get; set; } = new();
 
-    /// <summary>For an opinion piece, its claim and the answers to four critical questions; older answers have none.</summary>
     public ModelOpinion? Opinion { get; set; }
 
-    /// <summary>Null when the answer is usable: every model item answered once, with a score of 1, 0.5 or 0 and a reason.</summary>
     public static string? Validate(ModelQualityAnswers a)
     {
         var expected = GreyQualityChecklist.ModelItems.Select(i => i.Id).ToList();
@@ -232,7 +221,6 @@ public sealed class ModelQualityAnswers
     }
 }
 
-/// <summary>The model's reading of an opinion piece: its claim and the answers to four critical questions.</summary>
 public sealed class ModelOpinion
 {
     public bool IsOpinion { get; set; }
@@ -243,7 +231,6 @@ public sealed class ModelOpinion
     public ModelOpinionAnswer? Evidence { get; set; }
 }
 
-/// <summary>One answer about an opinion piece, with its quote from the page.</summary>
 public sealed class ModelOpinionAnswer
 {
     public string? Answer { get; set; }

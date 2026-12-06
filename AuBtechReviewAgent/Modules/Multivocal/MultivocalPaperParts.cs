@@ -7,46 +7,43 @@ using System.Text.RegularExpressions;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>A table of the paper drawn in code: its caption, its columns and rows, and an optional note under it.</summary>
+// The multivocal review's own parts of the shared paper (MLR G-7), all written in code from the run's files, never by
+// the model: the method by the guidelines' phases, from the same code as the report's method; the data section (the
+// flow of sources, the sources by kind and outlet tier, the quality scores and the systematic map as counts); the
+// answers to questions about frequency or existence, as tables of the map's values with the sources that state each
+// one; and the note under each theme on what it rests on and where its sources disagree. ReviewPaper takes them in its
+// slots; the LaTeX is written with the invariant culture, which the caller sets, as for the systematic review.
+//
+// A question about frequency ("how often") or existence ("does it exist") is answered in code from the map's counts,
+// because counting is code's job; so is pairing the two sides of a relationship per source (#458,
+// MultivocalRelationship). The paper shows only the themes of the other questions: a run synthesised before such
+// questions were left out of the synthesis has themes for them too, and no count includes them (#462).
+//
+// The data section's figures and its table are full width, between the two-column parts; a figure is shrunk to the text
+// width when wider (two arms with their side boxes are), never enlarged, and the full-width table can run over pages
+// (ltablex). A table in a column has equal ragged-right columns (the preamble's L type), each an equal share of the
+// line less 3pt padding a side so it never runs into the next column, in small type with a caption and a label. Each
+// row is its own tabular of the same widths, stacked without a gap, so the table can break between rows: a table of one
+// block cannot, and a long one ran off the foot of the page (a "Cited" column of 100 sources). Prose goes through
+// PaperLatex.Prose, one sentence per line, which keeps the closing full stop.
 public sealed record PaperTable(string Caption, IReadOnlyList<string> Headers, IReadOnlyList<IReadOnlyList<string>> Rows, string? Note = null);
 
-/// <summary>
-/// The multivocal review's own parts of the shared paper (MLR G-7), all written in code from the run's files, never
-/// by the model: the method by the guidelines' phases; the data section (the flow of sources, the sources by kind and
-/// outlet tier, the quality scores and the systematic map as counts); the answers to questions about frequency or
-/// existence, as tables of the map's values with the sources that state each one; and the note under each theme on
-/// what it rests on and where its sources disagree. <see cref="ReviewPaper"/> takes them in its slots; the LaTeX is
-/// written with the invariant culture, which the caller sets, as for the systematic review.
-/// </summary>
 public static partial class MultivocalPaperParts
 {
-    /// <summary>
-    /// Whether a question of this type is answered in code from the map's counts rather than written by the model:
-    /// "how often" (frequency) and "does it exist" (existence) are counts, and counting is code's job; so is pairing the
-    /// two sides of a relationship per source (issue #458, <see cref="MultivocalRelationship"/>).
-    /// </summary>
     public static bool AnsweredInCode(string? questionType) => questionType is "existence" or "frequency" or MultivocalRelationship.Type;
 
     private static bool IsRelationship(MultivocalReportInput input, string number) =>
         input.Planned.Plan.Numbered().Any(q => q.Number == number && q.Question.Type == MultivocalRelationship.Type);
 
-    /// <summary>
-    /// The themes the paper shows: those of the questions not answered in code. A run synthesised before such questions
-    /// were left out of the synthesis has themes for them too; the paper does not show them, so no count includes them (#462).
-    /// </summary>
     public static List<SynthesisTheme> ShownThemes(MultivocalReportInput input)
     {
         var inCode = input.Planned.Plan.Numbered().Where(q => AnsweredInCode(q.Question.Type)).Select(q => q.Number).ToHashSet();
         return input.Synthesis.Themes.Where(t => !inCode.Contains(t.Question)).ToList();
     }
 
-    // ---------- Method ----------
-
-    /// <summary>The method, one subsection per phase, from the same code as the report's method.</summary>
     public static List<PaperSection> Methods(MultivocalReportInput input) =>
         MultivocalReporter.MethodSections(input).Select(ToPaperSection).ToList();
 
-    /// <summary>A report section as a paper subsection: its plain text, and its LaTeX with tables drawn to fit a column.</summary>
     public static PaperSection ToPaperSection(ReportSection section)
     {
         string heading = Regex.Replace(section.Heading, @"^\d+\.\s*", "");
@@ -76,9 +73,6 @@ public static partial class MultivocalPaperParts
         return new PaperSection(heading, text.ToString().Trim(), latex.ToString());
     }
 
-    // ---------- Data ----------
-
-    /// <summary>The counts behind the data section, from the run's files.</summary>
     public sealed record SourceFlow(int Found, int Searches, int Duplicates, int NotScreened, int Screened, int Excluded, int Included,
         int BelowThreshold, int NotAssessed, int Passed, int NotExtracted, int Extracted, int Findings, int Themes,
         int ScreenedTwice = 0, string ScreenedBox = "");
@@ -107,7 +101,6 @@ public static partial class MultivocalPaperParts
             ScreenedBox: MultivocalScreeningText.FlowBox(s, s.Count("Included") + s.Count("Excluded"), MultivocalSecondScreening.Count(s, null).ScreenedTwice));
     }
 
-    /// <summary>The opening text of the data section, in code.</summary>
     public static string DataText(MultivocalReportInput input)
     {
         if (input.Ledger.HasFormalPool) return MultivocalFormalText.DataText(input);
@@ -117,13 +110,11 @@ public static partial class MultivocalPaperParts
                $"The figures below show the flow of sources, the extracted sources by kind and outlet tier, and the quality scores; the table shows how many sources state each value of the map.";
     }
 
-    /// <summary>The data section's figures and table, drawn in code: full width, between the two-column parts.</summary>
     public static string DataLatex(MultivocalReportInput input)
     {
         var sb = new StringBuilder();
         sb.AppendLine(@"\begin{figure}[H]");
         sb.AppendLine(@"\centering");
-        // Shrunk to the text width when wider (two arms with their side boxes are), never enlarged.
         sb.AppendLine(@"\begin{adjustbox}{max width=\linewidth}");
         sb.Append(input.Ledger.HasFormalPool ? MultivocalFormalText.FlowTikz(input) : FlowTikz(Flow(input)));
         sb.AppendLine(@"\end{adjustbox}");
@@ -171,19 +162,10 @@ public static partial class MultivocalPaperParts
         return sb.ToString();
     }
 
-    // ---------- LaTeX tables ----------
-
-    /// <summary>
-    /// A table that fits one of the paper's two columns: equal ragged-right columns (the preamble's L type), small type,
-    /// a caption and a label. Each row is its own tabular of the same column widths, stacked without a gap, so the
-    /// columns can break between rows: a table of one block cannot, and a long table ran off the foot of the page (a
-    /// "Cited" column of 100 sources).
-    /// </summary>
     public static string ColumnTable(PaperTable table)
     {
         if (table.Headers.Count == 0) return "";
         var sb = new StringBuilder();
-        // Each column gets an equal share of the line less its padding (3pt a side), so the table never runs into the next column.
         string width = (1.0 / table.Headers.Count).ToString("0.###", CultureInfo.InvariantCulture);
         string columns = "{@{}" + string.Concat(table.Headers.Select(_ => $"L{{{width}}}")) + "@{}}";
         sb.AppendLine(@"\par\smallskip\noindent{\scriptsize\setlength{\tabcolsep}{3pt}%");
@@ -205,7 +187,6 @@ public static partial class MultivocalPaperParts
         return sb.ToString();
     }
 
-    /// <summary>A full-width table that can run over pages (ltablex), for the data section between the two-column parts.</summary>
     public static string WideTable(PaperTable table, string? label = null)
     {
         if (table.Headers.Count == 0) return "";
@@ -222,7 +203,6 @@ public static partial class MultivocalPaperParts
         return sb.ToString();
     }
 
-    /// <summary>Prose for LaTeX: <see cref="PaperLatex.Prose"/>, one sentence per line, which keeps the closing full stop.</summary>
     public static string Prose(string text) => PaperLatex.Prose(text);
 
     private static MapVersion FixedMap(MultivocalReportInput input) =>

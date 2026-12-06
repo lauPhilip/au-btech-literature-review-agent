@@ -6,14 +6,14 @@ using System.Threading.Tasks;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// The kept text of a formal source (block I-4, decision 8): its open full text, found as the systematic review finds
-/// it, or, when there is none, its abstract. Either is kept like a web page's text, with its SHA-256, so the quote
-/// check and the citation check work as they do for a page, and its text basis is on file.
-/// </summary>
+// The kept text of a formal source (block I-4, decision 8): its open full text, found as the systematic review finds
+// it, or, when there is none, its abstract. Either is kept like a web page's text, with its SHA-256, so the quote check
+// and the citation check work as they do for a page, and its text basis is on file. The downloaded PDFs stay in a
+// folder of the run that, like the page texts, is not in the archive. For the appraisal the kept text is read back as
+// the systematic review's ReferencedPaper: a full text in passages to choose from, or no passages and the abstract
+// alone.
 public sealed partial class MultivocalPages
 {
-    /// <summary>The folder in the run with the downloaded PDFs; like the page texts, it is not in the archive.</summary>
     public const string FullTextFolder = "FullText";
 
     public const string FullTextBasis = "full text";
@@ -51,15 +51,11 @@ public sealed partial class MultivocalPages
             FullTextSource = fullText.Source,
             NotKept = text == null ? "Neither an open full text nor an abstract is available, so there is no text to quote." : null,
         };
-        return full // letters the PDF hides were already taken out of the chunks (#534)
+        return full
             ? await SaveAsync(runId, MultivocalSearcher.AddressKey(record.Url), snapshot, text, HiddenTextRemoved.Of(0, fullText.HiddenParts), fullText.Hidden)
             : await SaveAsync(runId, MultivocalSearcher.AddressKey(record.Url), snapshot, text);
     }
 
-    /// <summary>
-    /// A formal source's kept text as the systematic review's paper (<see cref="ReferencedPaper"/>): a full text in
-    /// passages for the appraisal to choose from, or no passages and the abstract alone.
-    /// </summary>
     public static ReferencedPaper AsPaper(int number, AcademicPaper paper, PageSnapshot snapshot, string text) =>
         snapshot.TextBasis == FullTextBasis
             ? new ReferencedPaper(number, paper.Id, paper.Title ?? "", paper.Abstract ?? "",
