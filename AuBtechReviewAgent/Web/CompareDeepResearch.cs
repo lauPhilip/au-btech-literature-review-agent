@@ -1,9 +1,7 @@
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// TraceableAI and the deep research modes of ChatGPT, Gemini, Claude and Perplexity (issue #629): one page, because
-/// they share the same gap. The page starts from what most readers have tried, and concedes breadth and speed.
-/// </summary>
+// TraceableAI and the deep research modes of ChatGPT, Gemini, Claude and Perplexity (issue #629): one page, because
+// they share the same gap. The page starts from what most readers have tried, and concedes breadth and speed.
 public static class CompareDeepResearch
 {
     public const string Path = Compare.BasePath + "/deep-research";

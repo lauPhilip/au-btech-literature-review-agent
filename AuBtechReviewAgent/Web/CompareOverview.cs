@@ -1,14 +1,11 @@
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// The overview at /compare (issue #629): the two kinds of tool, the one question that joins them, and a table of every
-/// tool compared (drawn by ComparePage from <see cref="Compare.Tools"/>, after the section "map").
-/// </summary>
+// The overview at /compare (issue #629): the two kinds of tool, the one question that joins them, and a table of every
+// tool compared, drawn by ComparePage from Compare.Tools after the section MapId ("map").
 public static class CompareOverview
 {
     public const string Path = Compare.BasePath;
 
-    /// <summary>The section the table of tools follows.</summary>
     public const string MapId = "map";
 
     public static readonly Guides.Page Page = new(
