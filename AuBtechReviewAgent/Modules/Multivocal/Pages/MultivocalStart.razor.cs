@@ -61,7 +61,7 @@ public partial class MultivocalStart
     private bool tabChosen;
     private string? shownStep;
     internal bool saving;
-    internal string honeypot = "";
+    internal string honeypot { get; set; } = "";
 
     [Inject] private AuBtechReviewAgent.ActionLimiter Actions { get; set; } = default!;
     internal string? error;
