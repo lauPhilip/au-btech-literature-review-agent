@@ -8,15 +8,14 @@ using Microsoft.Extensions.Logging;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// Downloading an open-access PDF safely (#588). Its address comes from outside (a database record, Unpaywall or
-/// Zenodo), so it is fetched only from the public internet: every connection goes through
-/// <see cref="PublicNetwork.Handler"/>, and redirects are followed by hand, at most <see cref="MaxPdfRedirects"/>,
-/// each new address checked again. A cancelled run stops the download.
-/// </summary>
+// Downloading an open-access PDF safely (#588). Its address comes from outside (a database record, Unpaywall or Zenodo),
+// so it is fetched only from the public internet: every connection goes through PublicNetwork.Handler, and redirects are
+// followed by hand, at most MaxPdfRedirects (HttpClient on its own followed up to 50, to any address), each new address
+// checked again. The download is streamed with a hard size limit and kept only if it really is a PDF ("%PDF" header), so
+// an HTML login page or an oversized file never reaches the PDF parser. A cancelled run, or the web page fetcher's
+// deadline, stops it; a partial file that cannot be deleted goes with the run folder. The test client is a parameter.
 public static partial class DocumentRAGUtility
 {
-    /// <summary>Redirects followed for one PDF; HttpClient on its own followed up to 50, to any address.</summary>
     public const int MaxPdfRedirects = 5;
 
     private static readonly HttpClient _client = CreateClient();
@@ -28,12 +27,6 @@ public static partial class DocumentRAGUtility
         return client;
     }
 
-    /// <summary>
-    /// Streams the download with a hard size limit and keeps it only if it really is a PDF ("%PDF" header),
-    /// so an HTML login page or an oversized file never reaches the PDF parser. False when there is no PDF;
-    /// throws only when <paramref name="cancel"/> stops it.
-    /// </summary>
-    /// <param name="client">For tests; by default a client that connects to public addresses only.</param>
     public static async Task<bool> TryDownloadPdfAsync(string url, string targetPath, long maxBytes = MaxPdfBytes,
         CancellationToken cancel = default, HttpClient? client = null)
     {
@@ -87,17 +80,12 @@ public static partial class DocumentRAGUtility
         try { if (File.Exists(tmp)) File.Delete(tmp); }
         catch (Exception cleanupEx)
         {
-            // A leftover partial file is removed with the run folder.
             _log.LogDebug("Could not delete a partial download: {Message}", Clean(cleanupEx.Message));
         }
     }
 
     private static string Clean(string text) => text.Replace("\r", " ").Replace("\n", " ");
 
-    /// <summary>
-    /// Copies at most <paramref name="maxBytes"/>; false when the input is longer. <paramref name="cancel"/> stops a
-    /// slow body (the web page fetcher's deadline, or a cancelled run).
-    /// </summary>
     public static async Task<bool> CopyWithLimitAsync(Stream input, Stream output, long maxBytes, CancellationToken cancel = default)
     {
         var buffer = new byte[81920];

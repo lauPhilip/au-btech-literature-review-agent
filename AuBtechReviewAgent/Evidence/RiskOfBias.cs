@@ -4,17 +4,14 @@ using System.Linq;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// The MMAT answers as a risk-of-bias overview: per study a traffic light for each question, and per study category
-/// how the included studies answered each question. MMAT's authors discourage a single overall score, so there is
-/// none: the table shows how many questions were met next to the answers, never instead of them. Colour is never the
-/// only signal; every cell also says yes, no or can't tell.
-/// </summary>
+// The MMAT answers as a risk-of-bias overview (Table A.3): per study a traffic light for each question (yes, no,
+// cant_tell or none), and per study category how the included studies answered each of its five questions. MMAT's
+// authors discourage a single overall score, so there is none: the table shows how many questions were met next to the
+// answers, never instead of them. Colour is never the only signal; every cell also says yes, no or can't tell.
 public static class RiskOfBias
 {
     public sealed record Light(string Answer, string Word, string Dot, string Text);
 
-    /// <summary>The traffic light for one MMAT answer ("yes", "no", "cant_tell", or none).</summary>
     public static Light For(string? answer) => answer switch
     {
         "yes" => new("yes", "Yes", "bg-verdict-ok", "text-verdict-ok"),
@@ -30,7 +27,6 @@ public static class RiskOfBias
 
     public sealed record CategorySummary(string Category, int Studies, IReadOnlyList<QuestionSummary> Questions);
 
-    /// <summary>Per study category in the appraisal table: how the studies answered each of its five questions.</summary>
     public static List<CategorySummary> Summarise(IEnumerable<StudyExtraction> extractions) =>
         extractions
             .Where(e => e.Error == null && e.AppraisalCategory != "not_empirical" && e.Appraisal.Count > 0)

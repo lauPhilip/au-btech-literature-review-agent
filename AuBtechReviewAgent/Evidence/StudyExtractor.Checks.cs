@@ -5,16 +5,19 @@ using System.Text.RegularExpressions;
 
 namespace AuBtechReviewAgent;
 
+// The checks on an extraction answer. The basic ones must pass: a study type, a known MMAT category and answers of yes,
+// no or cant_tell ("can't tell" and its spellings mean cant_tell). The strict ones are not worth losing the extraction
+// for: a method or sample value is an answer of at most ShortValueWords words that does not repeat the quote, and a
+// limitation or finding a sentence of at most SentenceWords words; a value keeps the % sign its quote has (#130); all five
+// MMAT criteria are answered by id ("1.1"), each yes or no with a quote that is in the text, and not all cant_tell when
+// passages from the full text were read (#149). Every quote is looked up in the text the model was shown.
 public static partial class StudyExtractor
 {
-    /// <summary>The most words in a method or sample value, which is an answer, not a sentence (issue #130).</summary>
     public const int ShortValueWords = 12;
     public const int SentenceWords = 30;
 
-    /// <summary>"1.1" from "1.1", " 1.1 " or "1.1 The qualitative approach ...".</summary>
     private static string CriterionId(string? id) => Regex.Match(id ?? "", @"\d\.\d").Value;
 
-    /// <summary>yes, no or cant_tell; "can't tell", "cannot tell" and "cant tell" mean cant_tell.</summary>
     private static string NormalAnswer(string? answer)
     {
         string a = (answer ?? "").Trim().ToLowerInvariant().Replace('\u2019', '\'');
@@ -31,11 +34,6 @@ public static partial class StudyExtractor
         return null;
     }
 
-    /// <summary>
-    /// The checks an answer should pass but that are not worth losing the whole extraction for: short values that
-    /// are not the quote and keep their % signs (issue #130), and all five MMAT answers, each yes or no backed by a
-    /// quote that is in the text, not all "can't tell" when the full text was read (issue #149).
-    /// </summary>
     internal static string? StrictProblem(ExtractionAnswer a, CanonicalText evidenceText, bool fullText)
     {
         var fields = new List<(string Name, EvidencedValue? Value, int MaxWords)>

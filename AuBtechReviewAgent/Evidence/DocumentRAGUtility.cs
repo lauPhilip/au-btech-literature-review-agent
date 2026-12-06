@@ -14,39 +14,34 @@ using UglyToad.PdfPig;
 
 namespace AuBtechReviewAgent;
 
+// Finding a legal full text for an included paper, downloading it and splitting it into page-tagged chunks for the
+// ledger. Tried in order: arXiv; the open-access PDF link the source reported (OpenAlex, Semantic Scholar, Crossref);
+// Zenodo's own API for a Zenodo DOI (Unpaywall does not cover them, and only a public PDF of an open record is used);
+// Unpaywall by DOI. No chunks, with the reason, when none is available. PDFs over 40 MB are not downloaded. The PDF is
+// named by FullTextFile (#587); an older run's copy under its title is read, never written. Chunks carry the last path
+// segment of the paper id and hold only the text a reader sees: hidden runs of letters are taken out and counted (#534).
+// A cancelled run stops the downloads and the reading (#588).
 public record DocumentChunk(string SourceId, int PageNumber, string Text);
 
-/// <summary>Where a paper's full text came from (or why there is none), for the ledger.</summary>
 public record FullTextResult(IReadOnlyList<DocumentChunk> Chunks, string Source, string? Url)
 {
-    /// <summary>Runs of letters a reader of the PDF never sees, taken out of the chunks (#534).</summary>
     public int HiddenParts { get; init; }
 
-    /// <summary>The text of those runs, for the scan.</summary>
     public string Hidden { get; init; } = "";
 }
 
 public static partial class DocumentRAGUtility
 {
-    /// <summary>PDFs larger than this are not downloaded (a download used to have no size limit at all).</summary>
     public const long MaxPdfBytes = 40L * 1024 * 1024;
 
     private static readonly ILogger _log = AppLog.For("DocumentRAGUtility");
 
-    /// <summary>
-    /// Finds a legal full text for the paper, downloads it and splits it into page-tagged chunks. Tried in
-    /// order: arXiv; the open-access PDF link the source reported (OpenAlex, Semantic Scholar, Crossref);
-    /// Unpaywall by DOI. Returns no chunks (and says why) when none is available. The PDF is kept under
-    /// <see cref="FullTextFile.PdfName(AcademicPaper)"/>, with a record of what it is beside it. <paramref name="cancel"/>
-    /// stops the downloads and the reading when the run is cancelled (#588).
-    /// </summary>
     public static async Task<FullTextResult> IngestAndChunkPaperAsync(AcademicPaper paper, string targetDir, string contactEmail = "",
         CancellationToken cancel = default)
     {
         if (string.IsNullOrWhiteSpace(targetDir)) return new FullTextResult(Array.Empty<DocumentChunk>(), "none", null);
         Directory.CreateDirectory(targetDir);
 
-        // Named by a key of the paper's own (#587); an older run's copy under its title is read, never written.
         string pdfPath = Path.Join(targetDir, FullTextFile.PdfName(paper));
         string legacyPath = Path.Join(targetDir, PdfFileName(paper.Title));
         if (!File.Exists(pdfPath) && File.Exists(legacyPath)) pdfPath = legacyPath;
@@ -98,14 +93,12 @@ public static partial class DocumentRAGUtility
         return new FullTextResult(pdf.Chunks, label, usedUrl) { HiddenParts = pdf.HiddenParts, Hidden = pdf.Hidden };
     }
 
-    /// <summary>The id the chunks are tagged with (the last path segment of the paper id).</summary>
     public static string ChunkSourceId(string paperId)
     {
         string token = paperId.Contains('/') ? paperId.Split('/').Last() : paperId;
         return Regex.Replace(token, @"[^a-zA-Z0-9\.\-]", "_");
     }
 
-    /// <summary>The Zenodo record number in a Zenodo DOI ("10.5281/zenodo.18448272" gives "18448272"), or null.</summary>
     public static string? ZenodoRecordId(string? doi)
     {
         if (string.IsNullOrWhiteSpace(doi)) return null;
@@ -113,10 +106,6 @@ public static partial class DocumentRAGUtility
         return match.Success ? match.Groups[1].Value : null;
     }
 
-    /// <summary>
-    /// Zenodo records are usually open access, and Unpaywall does not cover them, so the PDF is found through
-    /// Zenodo's own API. Only a public PDF file of the record is used.
-    /// </summary>
     public static async Task<string?> FindZenodoPdfAsync(string recordId)
     {
         try
@@ -131,7 +120,6 @@ public static partial class DocumentRAGUtility
         }
     }
 
-    /// <summary>The download link of the first PDF file in a Zenodo record, when the record is open access.</summary>
     public static string? ParseZenodoPdfUrl(string json)
     {
         using var doc = JsonDocument.Parse(json);
@@ -150,7 +138,6 @@ public static partial class DocumentRAGUtility
         return null;
     }
 
-    /// <summary>The chunks of the text a reader sees (<see cref="PdfVisibleText"/>), and the hidden runs taken out of it (#534).</summary>
     public static (List<DocumentChunk> Chunks, int HiddenParts, string Hidden) ReadPdf(string pdfPath, string sourceId, CancellationToken cancel = default)
     {
         var chunks = new List<DocumentChunk>();

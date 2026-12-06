@@ -10,14 +10,17 @@ using Microsoft.SemanticKernel.Connectors.MistralAI;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// Structured data extraction and quality appraisal per included study, the two PRISMA steps between
-/// screening and synthesis that the pipeline was missing. For each paper the model reads the abstract and the
-/// most relevant passages and fills an extraction form (study type, method, sample, key findings,
-/// limitations) and the Mixed Methods Appraisal Tool (MMAT, version 2018) criteria for the study's category.
-/// Every value must come with a verbatim quote, and each quote is checked against the text in code.
-/// MMAT is not scored into a single number (its authors advise against that); the criteria are reported.
-/// </summary>
+// Structured data extraction and quality appraisal per included study, the two PRISMA steps between screening and
+// synthesis. For each paper the model reads the abstract and the most relevant passages and fills an extraction form
+// (study type, method, sample, key findings, limitations) and the Mixed Methods Appraisal Tool (MMAT, version 2018)
+// criteria for the study's category. Every value must come with a verbatim quote, and each quote is checked against the
+// text in code; a "yes" or "no" whose quote is not in the paper becomes cant_tell. MMAT is not scored into a single
+// number (its authors advise against that). A study with only a title is not sent to the model and is marked not
+// appraised (#148). With a full text, extra passages are chosen for the appraisal, since the extraction passages often
+// miss data collection and analysis (#149). An answer is checked strictly first; if the model does not fix a problem
+// when it is sent back, it is asked once more with the basic checks and the note names the problem left. The same prompt
+// to the same model is answered from the cache (#430). The fingerprint of the prompt without research questions is part
+// of the multivocal formal appraisal's cache key.
 public static partial class StudyExtractor
 {
     public static readonly IReadOnlyDictionary<string, string[]> MmatCriteria = new Dictionary<string, string[]>
@@ -75,15 +78,11 @@ public static partial class StudyExtractor
         public List<AppraisalAnswer>? Appraisal { get; set; }
     }
 
-    /// <summary>Passages added for the appraisal on top of the extraction passages, when the full text was read.</summary>
     public const int AppraisalExcerpts = 6;
 
-    /// <summary>The category of a study with neither an abstract nor a full text: there was nothing to appraise.</summary>
     public const string NotAppraised = "not_appraised";
-    /// <summary>The evidence basis of such a study.</summary>
     public const string NoText = "no text";
 
-    /// <summary>The extraction and appraisal prompt for one study: the text sent, and the research questions when there are any.</summary>
     public static string Prompt(int referenceNumber, string title, string evidenceText, ExtractionFocus? focus)
     {
         string criteriaList = string.Join("\n", MmatCriteria.Select(kv => $"- {kv.Key}: " + string.Join(" | ", kv.Value)));
@@ -113,21 +112,13 @@ public static partial class StudyExtractor
 
     private static readonly Lazy<string> MmatTemplate = new(() => PromptTemplate.Hash(Prompt(0, PromptTemplate.Slot("title"), PromptTemplate.Slot("text"), null)));
 
-    /// <summary>
-    /// The fingerprint of the prompt's fixed text without research questions, as the multivocal review's formal appraisal
-    /// sends it: part of that appraisal's cache key, since it keeps the answer itself rather than this cache's.
-    /// </summary>
     public static string MmatTemplateSha256 => MmatTemplate.Value;
 
-    /// <summary>Extracts and appraises one study; every value comes with a quote checked against the text sent.</summary>
-    /// <param name="focus">The run's research questions, objective and cache; null keeps the extraction as it was (MMAT for the multivocal review).</param>
     public static async Task<StudyExtraction> ExtractAsync(IChatCompletionService chat, ReferencedPaper paper, int excerpts = 8, ExtractionFocus? focus = null)
     {
         var result = new StudyExtraction { ReferenceNumber = paper.ReferenceNumber, PaperId = paper.PaperId, Title = paper.Title,
             EvidenceBasis = paper.HasFullText ? "full text" : "abstract only" };
 
-        // With only a title, the model called such studies non-empirical, which says more than anyone knows (issue
-        // #148). There is no text to quote, so the model is not asked and the study is marked as not appraised.
         if (!paper.HasFullText && string.IsNullOrWhiteSpace(paper.Abstract))
         {
             result.EvidenceBasis = NoText;
@@ -140,8 +131,6 @@ public static partial class StudyExtractor
         }
 
         var terms = TextRelevance.Terms("method methodology approach design sample participants dataset case study experiment evaluation results findings show limitations threats validity");
-        // The MMAT questions ask about data collection, analysis and how the results follow from the data, which the
-        // extraction passages often miss; a full-text study then got "can't tell" on every question (issue #149).
         var appraisalTerms = TextRelevance.Terms("data collection collected interviews questionnaire survey observation analysis analysed analyzed coding themes randomised randomized control group baseline outcome measured measures response rate integration qualitative quantitative mixed rationale interpretation");
         var chunks = ExtractionChunks(paper.Chunks, terms, focus, excerpts);
         var appraisalChunks = GroundingContextBuilder.SelectChunks(paper.Chunks, appraisalTerms, excerpts + AppraisalExcerpts)
@@ -159,8 +148,6 @@ public static partial class StudyExtractor
         settings.ExtensionData ??= new Dictionary<string, object>();
         settings.ExtensionData["response_format"] = new { type = "json_object" };
 
-        // The same prompt (text sent, questions, prompt version) to the same model gives back the same extraction,
-        // so a rerun on the same studies agrees with the first run and costs nothing (issue #430).
         var cache = focus?.Cache is { Enabled: true } enabled ? enabled : null;
         string cacheKey = ReviewCache.Key(PromptVersion, focus?.Model, prompt);
         if (cache != null && cache.TryGet<StudyExtraction>("extraction", cacheKey, out var cached) && cached is { Error: null })
@@ -168,8 +155,6 @@ public static partial class StudyExtractor
 
         try
         {
-            // First with the full checks; if the model does not fix a problem when it is sent back, the answer is
-            // asked for once more and kept with the basic checks, and the note says which problem was left.
             ExtractionAnswer answer;
             try
             {
@@ -198,12 +183,11 @@ public static partial class StudyExtractor
                     var given = answer.Appraisal?.FirstOrDefault(x => CriterionId(x.Id) == id) ?? answer.Appraisal?.ElementAtOrDefault(i);
                     var a = new AppraisalAnswer { Id = id, Criterion = criteria[i][(id.Length + 1)..], Answer = given == null ? "cant_tell" : NormalAnswer(given.Answer), Quote = given?.Quote ?? "" };
                     a.QuoteVerified = CitationSupportChecker.QuoteOccursIn(a.Quote, canonical);
-                    // A "yes" or "no" must be backed by text that is really in the paper; otherwise it cannot be told.
                     if (a.Answer != "cant_tell" && !a.QuoteVerified) a.Answer = "cant_tell";
                     result.Appraisal.Add(a);
                 }
             }
-            WriteOutAcronyms(result, paper); // issue #984
+            WriteOutAcronyms(result, paper);
             cache?.Set("extraction", cacheKey, result);
         }
         catch (Exception ex)

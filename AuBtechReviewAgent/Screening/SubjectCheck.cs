@@ -3,24 +3,19 @@ using System.Linq;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// The subject check of the systematic screening (issue #962). In run b0ead76c a review of agentic AI frameworks
-/// included a paper on test planning for semiconductor devices, because its "closed-loop adaptive test planning
-/// framework" matched the word "framework" in the criteria. The screener now says first what the record itself is
-/// about and whether that is the subject of the review's research questions, before it weighs the criteria; a record
-/// that is not is excluded as off-topic, in code when the screener's own decision does not follow from its answer.
-/// Issue #982: in run 440d4b47 the screeners took each research question's full focus as the subject and called two agent
-/// frameworks off-topic because they were not about safety. The subject is the thing the review studies, the object the
-/// topic and the questions share; a record on it that misses a question's focus is left to the criteria.
-/// </summary>
+// The subject check of the systematic screening (issue #962). In run b0ead76c a review of agentic AI frameworks
+// included a paper on test planning for semiconductor devices, because its "closed-loop adaptive test planning
+// framework" matched the word "framework" in the criteria. The screener now says first what the record itself is
+// about and whether that is the subject of the review's research questions (yes, no or unclear), before it weighs the
+// criteria; a record that is not is excluded as off-topic, in code when the screener's own decision does not follow from
+// its answer, and the change is written into the reasoning. The fields are optional, so an older answer stays valid.
+// Issue #982: in run 440d4b47 the screeners took each research question's full focus as the subject and called two agent
+// frameworks off-topic because they were not about safety. The subject is the thing the review studies, the object the
+// topic and the questions share; a record on it that misses a question's focus is left to the criteria.
 public static class SubjectCheck
 {
     public const string Yes = "yes", No = "no", Unclear = "unclear";
 
-    /// <summary>
-    /// What the screening prompt is given to find the review's subject in: the topic and the research questions, one per
-    /// line, or the topic alone when there are no questions.
-    /// </summary>
     public static string ReviewSubject(IReadOnlyList<string>? questions, string topic)
     {
         var given = (questions ?? new List<string>()).Where(q => !string.IsNullOrWhiteSpace(q)).Select(q => q.Trim()).ToList();
@@ -30,7 +25,6 @@ public static class SubjectCheck
         return string.Join("\n", t.Length == 0 ? lines : lines.Prepend($"Topic: {t}"));
     }
 
-    /// <summary>The step the systematic screening prompt starts with, for both screeners, before the criteria.</summary>
     public static string Procedure(string reviewSubject) => $"""
         SUBJECT CHECK (do this first, before you weigh the criteria). The reviewer typed the review's topic and research questions (use them only to find the subject):
         {reviewSubject}
@@ -40,15 +34,10 @@ public static class SubjectCheck
         "Off-topic" is a reason, not one of the reviewer's thresholds: do not call it a threshold, and name only thresholds the reviewer wrote.
         """;
 
-    /// <summary>The extra fields of the systematic screening answer.</summary>
     public const string AnswerField = """
         Add to that JSON object the fields "recordSubject": "what the record itself is about, in a few words" and "onSubject": "yes, no or unclear".
         """;
 
-    /// <summary>
-    /// The problem with the subject fields of an answer, or null. They are optional, so an older answer stays valid; when
-    /// "onSubject" is there it must be yes, no or unclear and come with the record's subject.
-    /// </summary>
     public static string? Problem(ScreeningAnswer answer)
     {
         if (string.IsNullOrWhiteSpace(answer.OnSubject)) return null;
@@ -57,11 +46,6 @@ public static class SubjectCheck
         return null;
     }
 
-    /// <summary>
-    /// Decides in code when the screener's decision does not follow from its subject check: a record it found not to be
-    /// about the review's subject is excluded as off-topic. The change is written into the reasoning, so the decision on
-    /// file says why.
-    /// </summary>
     public static ScreeningAnswer Apply(ScreeningAnswer answer)
     {
         answer.RecordSubject = string.IsNullOrWhiteSpace(answer.RecordSubject) ? null : answer.RecordSubject.Trim();
