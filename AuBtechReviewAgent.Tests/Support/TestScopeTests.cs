@@ -55,7 +55,7 @@ public class TestScopeTests
 
     /// <summary>The test classes declared in a test folder's files that hold tests.</summary>
     private static HashSet<string> TestClassesIn(string folder) =>
-        Directory.GetFiles(Path.Join(Root()!, "AuBtechReviewAgent.Tests", folder), "*.cs")
+        Directory.GetFiles(Path.Join(Root()!, "AuBtechReviewAgent.Tests", folder), "*.cs", SearchOption.AllDirectories)
             .Select(File.ReadAllText)
             .Where(text => text.Contains("[Fact") || text.Contains("[Theory"))
             .SelectMany(text => Regex.Matches(text, @"^public (?:sealed )?(?:partial )?class (\w+)", RegexOptions.Multiline))

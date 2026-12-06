@@ -18,7 +18,7 @@ public class MultivocalPromptNoticeTests
         if (root == null) return; // not run from the repository (packaged tests)
 
         int prompts = 0;
-        foreach (string file in Directory.GetFiles(Path.Join(root, "AuBtechReviewAgent", "Modules", "Multivocal"), "*.cs"))
+        foreach (string file in Directory.GetFiles(Path.Join(root, "AuBtechReviewAgent", "Modules", "Multivocal"), "*.cs", SearchOption.AllDirectories))
             foreach (Match block in Regex.Matches(File.ReadAllText(file), "\\$\\$\"\"\"(.*?)\"\"\"", RegexOptions.Singleline))
             {
                 string prompt = block.Groups[1].Value;
