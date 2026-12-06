@@ -1,6 +1,9 @@
-@* The one place a paper page offers its downloads (issue #969): the run archive, the archive to share, the references, the
-   screened records, the protocol and, when the page gives a print action, Print or save as PDF. The citation-check panel
-   shows it from 1500 px; narrower pages show the same card in the page's flow. *@
+@* The one place a paper page offers its downloads (issue #969): the run archive, the archive to share, the
+   references, the screened records, the protocol and, when the page gives a print action, Print or save as PDF (hidden
+   on phones, where the browser's own print is used). A grey literature review's paper offers its manuscript,
+   references, screened sources and data appendix instead. The citation-check panel shows the card from 1500 px;
+   narrower pages show the same card in the page's flow, inside a disclosure and without the frame. Its ids are unique
+   when the page holds the card twice. *@
 
 @{ string api = $"/api/workspace/{RunId}"; }
 <section class="@Class" aria-labelledby="@TitleId">
@@ -41,16 +44,12 @@
     [Parameter, EditorRequired] public Guid RunId { get; set; }
     [Parameter] public bool HasProtocol { get; set; }
 
-    /// <summary>A grey literature review's paper: its downloads are the manuscript, references, screened sources and data appendix.</summary>
     [Parameter] public bool Multivocal { get; set; }
 
-    /// <summary>When set, the card gives a Print row (hidden on phones, where the browser's own print is used).</summary>
     [Parameter] public EventCallback OnPrint { get; set; }
 
-    /// <summary>The card's classes; the narrow-screen copy sits inside a disclosure and drops the frame.</summary>
     [Parameter] public string Class { get; set; } = "ui-card p-5";
 
-    /// <summary>Unique when the page holds the card twice (the panel at 1500 px and the narrow copy).</summary>
     [Parameter] public string TitleId { get; set; } = "download-panel-title";
 
     private static RenderFragment Row(string name, string about, params (string Href, string Action, string What)[] links) => __builder =>

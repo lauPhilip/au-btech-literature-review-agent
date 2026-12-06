@@ -1,7 +1,8 @@
 @* The history of the checked editor: every edit and undo of the report, newest first, as report-edits.json keeps
-   them, with the text before and after, when, and what the check found. Every reader sees it, because the edits are
-   part of the report's record; only the browser with the run's edit key sees "Undo", on the newest edit of each
-   sentence that is still in force. An undo is one more entry, so nothing is ever taken out. *@
+   them, with the part of the report in plain words, the text before and after, when, and what the check found. Every
+   reader sees it, because the edits are part of the report's record; only the browser with the run's edit key sees
+   the edits used and "Undo", on the newest edit of each sentence that is still in force, with what the last undo did
+   or why it failed. An undo is one more entry, so nothing is ever taken out. *@
 
 <section id="@Id" aria-labelledby="@($"{Id}-title")" class="border border-line bg-page p-5 font-sans text-[15px] leading-relaxed text-ink print:hidden">
     <div class="flex flex-wrap items-baseline justify-between gap-2">
@@ -73,18 +74,14 @@
 @code {
     public const string Id = "report-edits";
 
-    /// <summary>Every edit of the run's report, in order.</summary>
     [Parameter] public AuBtechReviewAgent.ReportEditLog Log { get; set; } = new();
 
-    /// <summary>True for the browser with the run's edit key: it sees the edits used and "Undo".</summary>
     [Parameter] public bool CanEdit { get; set; }
     [Parameter] public bool Undoing { get; set; }
 
-    /// <summary>What the last undo did, or why it failed.</summary>
     [Parameter] public string? Message { get; set; }
     [Parameter] public bool Failed { get; set; }
 
-    /// <summary>The name of a part of the report in plain words.</summary>
     [Parameter] public Func<string, string> FieldLabel { get; set; } = f => f;
     [Parameter] public Func<int, string?> SourceTitle { get; set; } = _ => null;
     [Parameter] public string SourceNoun { get; set; } = "paper";
