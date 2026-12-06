@@ -99,7 +99,7 @@ public static partial class MethodsSectionWriter
         string span = years.Count == 0 ? "None of the included papers has a publication year in its metadata."
             : years.Min() == years.Max() ? $"All dated papers were published in {years.Min()}."
             : $"The {records.Count} included papers were published between {years.Min()} and {years.Max()}{MostIn(years)}.";
-        if (noYear > 0) span += $" {noYear} ha{(noYear == 1 ? "s" : "ve")} no year in the source metadata.";
+        if (noYear > 0) span += $" The source metadata gives no year for {noYear} {(noYear == 1 ? "paper" : "papers")}.";
         string sources = string.Join(", ", records
             .GroupBy(r => string.IsNullOrWhiteSpace(r.Category) ? "Other" : r.Category)
             .OrderByDescending(g => g.Count()).ThenBy(g => g.Key, StringComparer.Ordinal)

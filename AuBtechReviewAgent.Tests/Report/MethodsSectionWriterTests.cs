@@ -155,14 +155,29 @@ public class MethodsSectionWriterTests
         Assert.DoesNotContain("records per source", protocol);
     }
 
-    [Fact]
-    public void TheCitationsOutsideAThemeAgreeWithTheirCount()
+    [Theory]
+    [InlineData(0, "In the theme subsections, no citation refers to a study not coded under that theme.")]
+    [InlineData(1, "In the theme subsections, 1 citation refers to a study not coded under that theme and is flagged in the audit.")]
+    [InlineData(3, "In the theme subsections, 3 citations refer to a study not coded under that theme and are flagged in the audit.")]
+    public void TheCitationsOutsideAThemeAgreeWithTheirCount(int count, string expected)
     {
-        // Issue #119: "1 citation ... refer ... are flagged".
-        Assert.Equal("1 citation in a theme subsection refers to a study not coded under that theme and is flagged in the audit.",
-            PrismaReviewEngine.OutsideThemeSentence(1));
-        Assert.Equal("3 citations in a theme subsection refer to a study not coded under that theme and are flagged in the audit.",
-            PrismaReviewEngine.OutsideThemeSentence(3));
+        string sentence = PrismaReviewEngine.OutsideThemeSentence(count);
+        Assert.Equal(expected, sentence);
+        Assert.Null(ReviewWriter.NumeralOpeningProblem(sentence, "the outside-theme sentence"));
+    }
+
+    [Theory]
+    [InlineData(0, null)]
+    [InlineData(1, " The source metadata gives no year for 1 paper.")]
+    [InlineData(2, " The source metadata gives no year for 2 papers.")]
+    public void TheIncludedSetNamesThePapersWithNoYearInWords(int undated, string? expected)
+    {
+        var rows = new List<IncludedPaperMetricRow> { new() { Year = 2020, Category = "OpenAlex", VenueType = "Journals" }, new() { Year = 2022, Category = "OpenAlex", VenueType = "Journals" } };
+        rows.AddRange(Enumerable.Range(0, undated).Select(_ => new IncludedPaperMetricRow { Year = 0, Category = "OpenAlex", VenueType = "Journals" }));
+        string text = MethodsSectionWriter.IncludedSet(rows);
+        if (expected == null) Assert.DoesNotContain("no year", text);
+        else Assert.Contains(expected, text);
+        Assert.Null(ReviewWriter.NumeralOpeningProblem(text, "the included set"));
     }
 
     [Fact]
