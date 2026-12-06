@@ -1,8 +1,8 @@
 @* The top of the report page under the front page: when the page has no front page (a gallery copy), the old header
-   with the title and the abstract. The citation checks are not repeated in the pages: the front page gives the count
-   and the panel beside the report (CitationCheckPanel) gives the rest (issue #635). The self-check is about the tool, not
-   part of the paper, so it is under the report, not here (issue #735). The page passes itself as Page;
-   its state stays there. *@
+   with the title and the abstract. On the gallery page the h1 is the page's own, the research question (issue #633).
+   The citation checks are not repeated in the pages: the front page gives the count and the panel beside the report
+   (CitationCheckPanel) gives the rest (issue #635). The self-check is about the tool, not part of the paper, so it is
+   under the report, not here (issue #735). The page passes itself as Page; its state stays there. *@
 
 @if (Page.articleInfo == null)
 {
@@ -10,7 +10,6 @@
         <p class="font-display text-xs font-semibold uppercase tracking-[0.14em] text-muted">Systematic review · PRISMA 2020@(Page.dateLine.Length > 0 ? $" · {Page.dateLine}" : "")</p>
         @if (Page.InGallery)
         {
-            @* The gallery page's own h1 is the research question (issue #633). *@
             <h2 class="mt-2 max-w-[24ch] font-display text-[clamp(26px,2.4vw,40px)] font-semibold leading-tight tracking-[-0.025em] text-heading">@SpecMatrix.ScrubAnchors(Page.report.TitleItem)</h2>
         }
         else

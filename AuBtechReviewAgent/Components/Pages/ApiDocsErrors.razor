@@ -1,6 +1,8 @@
 @* The API documentation page (ApiDocs.razor), part 4: what goes wrong and what to do, then the key's promise and
    the limits. The errors are grouped by when they happen, so no group has more than five rows (Miller's law); the
-   titles are ApiProblems' own, so they read exactly as the answer does. The numbers come from the running server. *@
+   titles are ApiProblems' own, so they read exactly as the answer does. The numbers come from the running server:
+   StartsPerHour is Quota:OwnKeyRunsPerHour (0 means no limit) and RetentionDays is Runs:RetentionDays. In a row's
+   advice, a part between backticks is a name from the answer or a header, shown as code. *@
 
 <section id="errors" class="mt-12 scroll-mt-6" aria-labelledby="errors-title">
     <h2 id="errors-title" class="font-display text-xl font-semibold tracking-tight text-heading">When something goes wrong</h2>
@@ -30,7 +32,6 @@
                             <th scope="row" class="px-4 py-3 text-left font-mono text-[13px] font-semibold text-heading max-sm:block max-sm:pb-0">@status</th>
                             <td class="px-4 py-3 text-heading max-sm:block max-sm:py-1 sm:min-w-[12rem]">@title</td>
                             <td class="px-4 py-3 text-ink max-sm:block max-sm:pt-0 sm:min-w-[16rem]">
-                                @* A part between backticks is a name from the answer or a header, shown as code. *@
                                 @foreach (var (part, i) in todo.Split('`').Select((part, i) => (part, i)))
                                 {
                                     if (i % 2 == 1) { <code class="@Code">@part</code> } else { @part }
@@ -68,10 +69,8 @@
 </section>
 
 @code {
-    /// <summary>Reviews one key may start in an hour (Quota:OwnKeyRunsPerHour); 0 means no limit.</summary>
     [Parameter] public int StartsPerHour { get; set; }
 
-    /// <summary>Days a run is kept (Runs:RetentionDays).</summary>
     [Parameter] public int RetentionDays { get; set; }
 
     private const string Code = ApiDocsStart.Code;

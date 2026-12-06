@@ -1,6 +1,8 @@
 @* What the review widget shows once a run has started: the step of seven, a progress bar, the edit key (once) and,
    when the review is done, a link to it that opens in a new tab. The numbers come from ReviewStats; the step comes
-   from ReviewSteps, as on the New review page. *@
+   from ReviewSteps, as on the New review page. The edit key rides after # in the link (issue #925): a browser
+   never sends that part to a server, and review-output.js moves it into the new tab's storage and out of the
+   address before the live connection starts. *@
 
 @{
     int percent = RunProgress.Percent(Stats);
@@ -63,7 +65,5 @@ else if (stopped)
     [Parameter] public string? EditKey { get; set; }
     [Parameter] public string? Objective { get; set; }
 
-    // The edit key rides after # (issue #925): a browser never sends that part to a server, and review-output.js moves it
-    // into the new tab's storage and out of the address before the live connection starts.
     private string ReviewLink => string.IsNullOrEmpty(EditKey) ? $"/review/{RunId}" : $"/review/{RunId}#edit-key={Uri.EscapeDataString(EditKey)}";
 }

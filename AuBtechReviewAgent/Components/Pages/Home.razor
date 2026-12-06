@@ -21,7 +21,10 @@
    440 px from 1280 px, so the panel fits a 1366 × 768 screen; issue #728), below it on smaller screens. In the
    criteria panel's more options, the boxes sit side by side until one opens, and an open one takes the whole row
    (issue #728). "Start review" is never silently disabled: the reason sits above it and takes you to the field.
-   Running and Done keep the older two-column view. *@
+   Running and Done keep the older two-column view. The run's own card (its link, who can change it, how long it is
+   kept, what was asked, the ledger, New review, Delete) is hidden on a phone while the run is going. In a switch of
+   the advanced options the "?" sits outside the label, so it does not toggle the box, and screen readers read the
+   line of help with the box. *@
 
 <SeoHead Title="@TabTitle()" Path="/review" NoIndex="@(RunId != null)" Description="Start a PRISMA 2020 literature review: give your question and criteria, and TraceableAI searches, screens, writes and checks every citation against the paper." />
 
@@ -183,8 +186,6 @@ else
 }
 
 @code {
-    // The fragments with markup stay here; the rest of the page is in the Home.*.cs partial files.
-    /// <summary>The run's ledger as JSON, shown under the steps or the result when asked for.</summary>
     internal RenderFragment LogPanel() => __builder =>
     {
         if (showLog)
@@ -199,10 +200,6 @@ else
         }
     };
 
-    /// <summary>
-    /// The run's own card: its link with Copy, who can change it and how long it is kept, what was asked, the ledger
-    /// of a finished run, New review, and Delete or the read-only note. Hidden on a phone while the run is going.
-    /// </summary>
     internal RenderFragment RunCard() => __builder =>
     {
         bool finished = !isSearching && AuBtechReviewAgent.PrismaReviewEngine.IsFinishedStage(stage);
@@ -269,10 +266,6 @@ else
         </div>
     };
 
-    /// <summary>
-    /// One switch in the advanced options: the checkbox, its label, a "?" with the glossary explanation (outside
-    /// the label, so it does not toggle the box) and one line of help that screen readers read with the box.
-    /// </summary>
     internal RenderFragment Option(string id, string? glossaryKey, string label, string help, bool value, Action<bool> set) => __builder =>
     {
         <div class="flex items-start gap-3">

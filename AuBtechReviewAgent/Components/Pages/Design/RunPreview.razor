@@ -6,7 +6,8 @@
 @* A page that exists only in development: New review while a run is going (/design/run), when it stopped
    (?state=stopped) and when it is done (?state=done), with sample figures. A real run cannot be started in CI, so the
    accessibility job (tools/a11y) checks these states here and takes their screenshots. Anywhere else it answers
-   "not found". *@
+   "not found". A stand-in for the page's own "This run" card gives the side column its real
+   length. *@
 
 <SeoHead Title="Run preview" NoIndex="true" />
 
@@ -72,7 +73,6 @@
         CitationsUnverifiable = 1,
     };
 
-    // Stands in for the page's own "This run" card, so the side column has its real length.
     private static readonly RenderFragment SampleCard = __builder =>
     {
         <div class="ui-card p-4 sm:p-5">

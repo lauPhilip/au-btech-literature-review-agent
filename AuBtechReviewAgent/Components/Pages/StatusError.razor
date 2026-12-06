@@ -2,9 +2,10 @@
 @layout AppLayout
 @using System.Diagnostics
 
+@* Issue #798: every error status a browser meets is a page, in the design of the page for a missing page. *@
+
 <SeoHead Title="@Page.Title" NoIndex="true" />
 
-@* Issue #798: every error status a browser meets is a page, in the design of the page for a missing page. *@
 <div class="mx-auto flex w-full max-w-[640px] flex-col items-center px-[clamp(16px,3vw,40px)] py-12 text-center sm:py-20">
     <BrandMark Size="96" />
     <p class="ui-eyebrow mt-6">Error @Code</p>

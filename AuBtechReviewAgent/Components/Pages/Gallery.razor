@@ -5,7 +5,8 @@
 
 @* The catalogue of example reports (Runs/GalleryStore.cs). A plain page without a live connection: the filter and the
    order are links and the search box, with the year and version filters, is a plain GET form (GallerySearch.cs), so the page works without scripts. Every value on a card comes from the run's files and is shown
-   as text. A card of a review whose card is not shown on this site is left out (ReviewModulesOptions.Shows). *@
+   as text. A card of a review whose card is not shown on this site is left out (ReviewModulesOptions.Shows). A year or
+   version no report has is dropped from the filter, as an unknown type is. *@
 
 <SeoHead Title="Example reports" Path="/gallery" BreadcrumbName="Gallery"
          Description="Example reports made with TraceableAI, added by the people who ran them: each shown as it prints, with every citation checked against its source." />
@@ -145,7 +146,6 @@
         if (Type != null && !Shown.Any(e => e.Card == Type)) Type = null;
         if (Sort != null && Sort != "title") Sort = null;
         Query = AuBtechReviewAgent.GallerySearch.Clean(Q);
-        // A year or version no report has is dropped, as an unknown type is.
         Year = AuBtechReviewAgent.GallerySearch.CleanYear(YearParameter) is int y && AuBtechReviewAgent.GallerySearch.Years(Shown).Contains(y) ? y : null;
         Line = AuBtechReviewAgent.GallerySearch.CleanLine(VersionParameter) is string l && AuBtechReviewAgent.GallerySearch.Lines(Shown).Contains(l) ? l : null;
         Found = AuBtechReviewAgent.GallerySearch.Narrow(AuBtechReviewAgent.GallerySearch.Filter(Shown, Query), Year, Line).ToList();

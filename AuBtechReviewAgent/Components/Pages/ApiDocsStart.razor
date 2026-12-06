@@ -1,6 +1,7 @@
 @* The API documentation page (ApiDocs.razor), part 1: the first working call. One path to it (Hick's law): the
    request, its answer, then what to keep. Every field comes after, folded away and grouped in sevens or fewer
-   (Miller's law). The examples are ApiDocExamples, which ApiDocsPageTests checks against the real API. *@
+   (Miller's law); Fields lists StartReviewBody's fields in camelCase. The
+   examples are ApiDocExamples, which ApiDocsPageTests checks against the real API. *@
 
 <section id="start" class="mt-12 scroll-mt-6" aria-labelledby="start-title">
     <h2 id="start-title" class="font-display text-xl font-semibold tracking-tight text-heading">Start a review</h2>
@@ -81,14 +82,12 @@
 </section>
 
 @code {
-    /// <summary>The address of this server, for the examples.</summary>
     [Parameter, EditorRequired] public string BaseUrl { get; set; } = "";
 
     private static readonly string[] NoValues = Array.Empty<string>();
 
     public const string Code = "whitespace-nowrap font-mono text-[0.9em] text-heading";
 
-    /// <summary>Every field of the body (StartReviewBody, in camelCase), in groups of seven or fewer.</summary>
     public static readonly (string Group, (string Name, string Meaning, string[] Values)[] Fields)[] Fields =
     {
         ("Required", new[]

@@ -4,7 +4,8 @@
 
 @* The site's own citation numbers (issue #620): the final verdicts of every finished systematic review on this server,
    in total, per quarter and by model, computed in code from the metrics store each time the page is asked for
-   (Web/CitationNumbers.cs). The words are in Web/CitationNumbersText.cs. With no runs the page says so plainly. *@
+   (Web/CitationNumbers.cs). The words are in Web/CitationNumbersText.cs. With no runs the page says so plainly. The
+   verdict table always has the partly supported row; the quarter table lists the newest quarter first. *@
 
 <SeoHead Title="@Text.Title" Path="@Text.Path" Description="@Text.Description" />
 
@@ -60,7 +61,6 @@
     private const string Th = "px-4 py-3 text-left font-medium";
     private const string Td = "px-4 py-3 text-right tabular-nums";
 
-    /// <summary>Every verdict with its count and share of the citations checked; the partly supported row is always there.</summary>
     private static RenderFragment VerdictTable(AuBtechReviewAgent.CitationNumbers.Period period) => __builder =>
     {
         <div class="mt-5 overflow-x-auto border border-line bg-page" tabindex="0" role="region" aria-labelledby="total-title">
@@ -80,7 +80,6 @@
         </div>
     };
 
-    /// <summary>One row per quarter, newest first: reviews, studies, citations and the share of each verdict.</summary>
     private static RenderFragment QuarterTable(IReadOnlyList<AuBtechReviewAgent.CitationNumbers.Period> quarters) => __builder =>
     {
         <div class="mt-5 overflow-x-auto border border-line bg-page" tabindex="0" role="region" aria-labelledby="quarters-title">
