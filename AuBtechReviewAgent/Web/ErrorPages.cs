@@ -6,19 +6,18 @@ using Microsoft.AspNetCore.Http;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// A page for every error status, not only for a missing page and an exception (issue #798). A response that ends with
-/// an error status and no body (a download that is gone, a method the address does not take) is shown to a browser as a
-/// page that says in plain words what happened and where to go next, under the status it had. A request that does not
-/// ask for HTML, such as the API, the MCP server or a script, keeps the bare status it had, so no client gets a page it
-/// cannot read. A response that already has a body keeps it: the API's problem answers and the rate limit's message.
-/// </summary>
+// A page for every error status, not only for a missing page and an exception (issue #798). A response that ends with
+// an error status and no body (a download that is gone, a method the address does not take) is shown to a browser as a
+// page at PathFormat that says in plain words what happened and where to go next, under the status it had. A code
+// without its own page gets the general one for its class, and the request ID is shown only for a fault on the server,
+// which the log can find. Only a browser's GET or HEAD that asks for HTML gets a page: a POST is left alone, since showing
+// a page for it would run the form's checks again, and a request that does not ask for HTML, such as the API, the MCP
+// server or a script, keeps the bare status it had, so no client gets a page it cannot read. A response that already
+// has a body keeps it: the API's problem answers and the rate limit's message.
 public static class ErrorPages
 {
-    /// <summary>The address an error status is shown at; {0} is the status code.</summary>
     public const string PathFormat = "/error/{0}";
 
-    /// <summary>What a page says for one status: its title, its heading and a sentence on what to do.</summary>
     public sealed record ErrorPage(int Code, string Title, string Heading, string Text);
 
     private static readonly Dictionary<int, ErrorPage> Pages = new[]
@@ -55,24 +54,17 @@ public static class ErrorPages
             "A server between you and the site waited too long for an answer. Try again in a minute."),
     }.ToDictionary(p => p.Code);
 
-    /// <summary>The page for <paramref name="code"/>; a code without its own page gets the general one for its class.</summary>
     public static ErrorPage For(int code) =>
         Pages.TryGetValue(code, out var page) ? page
         : code is >= 500 and <= 599 ? Pages[500] with { Code = code }
         : new ErrorPage(code, "Error", "The request could not be answered", "Go back and try again, or start from the overview.");
 
-    /// <summary>Whether the request ID is worth showing: for a fault on the server, which the log can find.</summary>
     public static bool ShowsRequestId(int code) => code is >= 500 and <= 599;
 
-    /// <summary>
-    /// Whether an error status of this request is shown as a page: a browser's GET or HEAD that asks for HTML. A POST is
-    /// left alone, since showing a page for it would run the form's checks again.
-    /// </summary>
     public static bool Applies(HttpRequest request) =>
         (HttpMethods.IsGet(request.Method) || HttpMethods.IsHead(request.Method))
         && request.Headers.Accept.ToString().Contains("text/html", StringComparison.OrdinalIgnoreCase);
 
-    /// <summary>Shows an error status with no body as its page, at <see cref="PathFormat"/>, for the requests <see cref="Applies"/> covers.</summary>
     public static void Use(WebApplication app)
     {
         app.UseStatusCodePagesWithReExecute(PathFormat, createScopeForStatusCodePages: true);

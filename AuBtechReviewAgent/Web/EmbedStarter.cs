@@ -6,15 +6,16 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>What the widget's start came to: a started review, text that reads like instructions (to ask once), or a refusal in plain words.</summary>
+// Starts and stops a review for the widget on /embed/review (issue #843). The start goes through ReviewApi, the start
+// that the REST API, MCP and the New review form share their input guard, run line and limits with. Its outcome is a
+// started review, text that reads like instructions (to ask about once), or a refusal in plain words; ReviewApi's own
+// words for a missing key speak of a header, so the refusal here speaks of the form's field. The widget is
+// bring-your-own-key: without the visitor's own Mistral key nothing starts, no free run is offered and the server's key
+// is never used (ReviewApi refuses a start without a key, and a request that carries a key never falls back to the
+// server's). Stopping (#925) goes through ReviewApi.Cancel, the API's cancel, which checks the edit key again in
+// PrismaReviewEngine.CancelRun and writes the reason to the ledger.
 public sealed record EmbedStart(ReviewStarted? Started, string Title = "", IReadOnlyList<string>? Reasons = null, IReadOnlyList<string>? Flags = null);
 
-/// <summary>
-/// Starts a review for the widget on /embed/review (issue #843). It goes through <see cref="ReviewApi"/>, the start that
-/// the REST API, MCP and the New review form share their input guard, run line and limits with. The widget is bring-your-own-key:
-/// without the visitor's own Mistral key nothing starts, no free run is offered and the server's key is never used (ReviewApi
-/// refuses a start without a key, and a request that carries a key never falls back to the server's).
-/// </summary>
 public sealed class EmbedStarter(IServiceProvider services, ActionLimiter actions)
 {
     public async Task<EmbedStart> StartAsync(string query, string inclusion, string objective, string apiKey, bool acceptFlagged, string clientAddress, string baseUrl)
@@ -31,15 +32,10 @@ public sealed class EmbedStarter(IServiceProvider services, ActionLimiter action
         if (result.Problem is not { } problem) return new EmbedStart(result.Value);
         if (problem.Extensions?.GetValueOrDefault("flags") is IReadOnlyList<string> flags) return new EmbedStart(null, Flags: flags);
         if (problem.Extensions?.GetValueOrDefault("errors") is IReadOnlyList<string> fields && fields.Count > 0) return Refused("Some fields need a change", fields.ToArray());
-        // ReviewApi's own words for a key speak of a header; this form has a field.
         if (problem.Status == 401) return Refused("Mistral did not accept the key", "Check the key in your Mistral account and paste it again. No review was started.");
         return Refused(problem.Title, problem.Detail);
     }
 
-    /// <summary>
-    /// Stops the widget's run (#925) through <see cref="ReviewApi.Cancel"/>, the API's cancel, which checks the edit key
-    /// again in <see cref="PrismaReviewEngine.CancelRun"/> and writes the reason to the ledger. False when it could not.
-    /// </summary>
     public bool Cancel(Guid runId, string? editKey, string? reason, string baseUrl)
     {
         var reviews = services.GetService<ReviewApi>();
