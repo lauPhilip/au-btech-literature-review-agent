@@ -144,7 +144,7 @@ FsCheck 3.6.0 and FsCheck.Xunit 3.6.0, referenced only by the test project, add 
 |---|---|---|---|
 | `ReviewInputGuard.Clean` | `InputGuardFuzzTests` | No exception, no control or format character except a joiner between two non-ASCII characters, no `<<<` or `>>>`, Unicode form KC, and the same text when run again | 1 s |
 | `HiddenText.RemoveInvisible`, `PromptSafety.Wrap` | `HiddenTextFuzzTests` | No invisible, soft hyphen or tag character left; `Wrap`'s markers stay its own | 1 s |
-| `SecurityUtility.SanitizeApiKey` | `ApiKeyFuzzTests` | Only letters, digits and `. _ - :`, or nothing | 1 s |
+| `KeyCleaner.SanitizeApiKey` | `ApiKeyFuzzTests` | Only letters, digits and `. _ - :`, or nothing | 1 s |
 | `PaperLatex.Escape`, which every outside text passes on its way into main.tex | `Report/PaperLatexFuzzTests.cs` | Escaped text, and text escaped twice, passes `Report/LatexSafety.cs`; every address is exactly one link; plain words are unchanged | 3,000 |
 | `ReviewWriter.NumbersIn`, `ReviewWriter.ResultFigures`, `PaperSelfCheck.NumbersOf` | `NumberReaderFuzzTests`, with numbers from `FsFuzz.Spelled` in digits and British English words | Digits read as their value; a count the run knows is never a result figure; words give the first two nothing by design; the self-check reads digits or words and reports a wrong count under the value written | 2,000 |
 | `LlmJson.GetAsync` | `Llm/LlmJsonFuzzTests.cs` | An object the validator accepts, or one send-back ending in `LlmOutputException`; never another exception or a hang | 500 |

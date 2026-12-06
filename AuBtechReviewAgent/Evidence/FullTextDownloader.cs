@@ -30,11 +30,11 @@ public record FullTextResult(IReadOnlyList<DocumentChunk> Chunks, string Source,
     public string Hidden { get; init; } = "";
 }
 
-public static partial class DocumentRAGUtility
+public static partial class FullTextDownloader
 {
     public const long MaxPdfBytes = 40L * 1024 * 1024;
 
-    private static readonly ILogger _log = AppLog.For("DocumentRAGUtility");
+    private static readonly ILogger _log = AppLog.For("FullTextDownloader");
 
     public static async Task<FullTextResult> IngestAndChunkPaperAsync(AcademicPaper paper, string targetDir, string contactEmail = "",
         CancellationToken cancel = default)

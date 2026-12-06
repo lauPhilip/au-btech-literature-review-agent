@@ -39,7 +39,7 @@ public class FullTextFileTests : IDisposable
         var first = Paper("W1", SharedStart + ": part one", "10.1000/one");
         var second = Paper("W2", SharedStart + ": part two", "10.1000/two");
 
-        Assert.Equal(DocumentRAGUtility.PdfFileName(first.Title), DocumentRAGUtility.PdfFileName(second.Title)); // the old collision
+        Assert.Equal(FullTextDownloader.PdfFileName(first.Title), FullTextDownloader.PdfFileName(second.Title)); // the old collision
         Assert.NotEqual(FullTextFile.PdfName(first), FullTextFile.PdfName(second));
         Assert.StartsWith(FullTextFile.Prefix, FullTextFile.PdfName(first));
     }
@@ -62,8 +62,8 @@ public class FullTextFileTests : IDisposable
         File.WriteAllBytes(Path.Join(_folder, FullTextFile.PdfName(first)), PdfSaying("This is the first paper and it is about agents writing code for people."));
         File.WriteAllBytes(Path.Join(_folder, FullTextFile.PdfName(second)), PdfSaying("This is the second paper and it is about agents testing the code of others."));
 
-        var one = await DocumentRAGUtility.IngestAndChunkPaperAsync(first, _folder);
-        var two = await DocumentRAGUtility.IngestAndChunkPaperAsync(second, _folder);
+        var one = await FullTextDownloader.IngestAndChunkPaperAsync(first, _folder);
+        var two = await FullTextDownloader.IngestAndChunkPaperAsync(second, _folder);
 
         Assert.Equal("already downloaded", one.Source);
         Assert.Contains("first paper", one.Chunks.Single().Text);
@@ -74,9 +74,9 @@ public class FullTextFileTests : IDisposable
     public async Task AnOlderRunsCopyUnderItsTitleIsStillRead()
     {
         var paper = Paper("W1", "Agents in the loop", "10.1000/one");
-        File.WriteAllBytes(Path.Join(_folder, DocumentRAGUtility.PdfFileName(paper.Title)), PdfSaying("An older run saved this paper under the first fifty letters of its title."));
+        File.WriteAllBytes(Path.Join(_folder, FullTextDownloader.PdfFileName(paper.Title)), PdfSaying("An older run saved this paper under the first fifty letters of its title."));
 
-        var result = await DocumentRAGUtility.IngestAndChunkPaperAsync(paper, _folder);
+        var result = await FullTextDownloader.IngestAndChunkPaperAsync(paper, _folder);
 
         Assert.Equal("already downloaded", result.Source);
         Assert.Contains("older run", result.Chunks.Single().Text);

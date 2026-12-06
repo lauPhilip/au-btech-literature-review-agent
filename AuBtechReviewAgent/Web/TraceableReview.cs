@@ -2,7 +2,7 @@ namespace AuBtechReviewAgent;
 
 // The page that defines a traceable literature review (issue #630): the problem, the definition and the standard,
 // with the checks a review must pass as this tool runs them. It links to the start page and to the site's own
-// citation numbers as the evidence. Written in code, like the guides (Web/Guide.cs).
+// citation numbers as the evidence. Written in code, like the guides (Web/Guides.cs).
 public static class TraceableReview
 {
     public const string Path = "/traceable-literature-review";

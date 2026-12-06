@@ -97,7 +97,7 @@ public class InputGuardAndProgressTests : IDisposable
     [InlineData("sk-\"; drop", "")]
     [InlineData(null, "")]
     public void ApiKeysKeepOnlyKeyCharacters(string? input, string expected) =>
-        Assert.Equal(expected, SecurityUtility.SanitizeApiKey(input));
+        Assert.Equal(expected, KeyCleaner.SanitizeApiKey(input));
 
     [Fact]
     public async Task TheEngineRefusesInvalidInputAndRecordsFlagsInTheProtocolAndLedger()

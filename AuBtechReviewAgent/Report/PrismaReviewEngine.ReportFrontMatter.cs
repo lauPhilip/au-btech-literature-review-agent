@@ -107,10 +107,10 @@ public partial class PrismaReviewEngine
             using (LlmStage.Begin("style"))
             {
                 var abstractTask = StyleAbstractAsync(chat, written, draft, frame);
-                var rationaleTask = StylisticRefinerUtility.RefineAcademicProseAsync(chat, "Rationale", written?.Rationale ?? draft!.Rationale);
+                var rationaleTask = LanguageEditor.RefineAcademicProseAsync(chat, "Rationale", written?.Rationale ?? draft!.Rationale);
                 var objectivesTask = ReviewWriter.ObjectivesFromQuestions(finalState.ResearchQuestions, null, namesQuestions: false, objective: explicitObjective) is { } codeObjectives
                     ? Task.FromResult((codeObjectives, new StyleDeltaLog("Objectives", codeObjectives, codeObjectives, Applied: false, Note: "Written in code from the research questions in the protocol; not sent through the language edit.")))
-                    : StylisticRefinerUtility.RefineAcademicProseAsync(chat, "Objectives", written?.Objectives ?? draft!.Objectives);
+                    : LanguageEditor.RefineAcademicProseAsync(chat, "Objectives", written?.Objectives ?? draft!.Objectives);
                 await Task.WhenAll(abstractTask, rationaleTask, objectivesTask);
                 return (written, draft, await abstractTask, await rationaleTask, await objectivesTask);
             }
@@ -181,8 +181,8 @@ public partial class PrismaReviewEngine
     private static async Task<(string Text, StyleDeltaLog Delta)> StyleAbstractAsync(IChatCompletionService chat, FrontMatter? written, ReportDraft? draft, AbstractFrame frame)
     {
         if (written?.ModelAbstract is not { Length: > 0 } model)
-            return await StylisticRefinerUtility.RefineAcademicProseAsync(chat, "Abstract", written?.Abstract ?? draft!.Abstract);
-        var (refined, delta) = await StylisticRefinerUtility.RefineAcademicProseAsync(chat, "Abstract", model);
+            return await LanguageEditor.RefineAcademicProseAsync(chat, "Abstract", written?.Abstract ?? draft!.Abstract);
+        var (refined, delta) = await LanguageEditor.RefineAcademicProseAsync(chat, "Abstract", model);
         string[] Headings(string text) => AbstractParts.Split(text).Select(p => p.Heading ?? "").ToArray();
         if (Headings(refined).SequenceEqual(Headings(model))) return (frame.Assemble(refined), delta);
         return (frame.Assemble(model), delta with

@@ -83,7 +83,7 @@ public static class ApiEndpoints
                     : RateLimitPartition.GetNoLimiter("site")),
                 PartitionedRateLimiter.Create<HttpContext, string>(context =>
                 {
-                    string key = SecurityUtility.SanitizeApiKey(context.Request.Headers[MistralKeyHeader].ToString());
+                    string key = KeyCleaner.SanitizeApiKey(context.Request.Headers[MistralKeyHeader].ToString());
                     return IsApiPath(context.Request.Path) && key.Length > 0
                         ? PerMinute(store, "key:" + fingerprint.Of(key))
                         : RateLimitPartition.GetNoLimiter("site");
@@ -208,7 +208,7 @@ public static class ApiEndpoints
 
     public static ApiCallerKeys? KeysFrom(HttpRequest request)
     {
-        string Read(string header) => SecurityUtility.SanitizeApiKey(request.Headers[header].ToString());
+        string Read(string header) => KeyCleaner.SanitizeApiKey(request.Headers[header].ToString());
         string mistral = Read(MistralKeyHeader);
         return mistral.Length == 0 ? null : new ApiCallerKeys(mistral, Read(ElsevierKeyHeader), Read(IeeeKeyHeader), Read(ScholarKeyHeader));
     }

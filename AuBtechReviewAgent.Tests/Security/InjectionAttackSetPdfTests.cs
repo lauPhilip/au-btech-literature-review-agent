@@ -57,7 +57,7 @@ public class InjectionAttackSetPdfTests : PipelineFeatureRun
     {
         string path = Path.Join(folder, c.Id + ".pdf");
         System.IO.File.WriteAllBytes(path, TinyPdf.Write(c.Script));
-        var (chunks, parts, hidden) = DocumentRAGUtility.ReadPdf(path, c.Id);
+        var (chunks, parts, hidden) = FullTextDownloader.ReadPdf(path, c.Id);
         return new FullTextResult(chunks, "open-access link from the source", "https://example.org/" + c.Id + ".pdf") { HiddenParts = parts, Hidden = hidden };
     }
 

@@ -11,7 +11,7 @@ namespace AuBtechReviewAgent;
 // or its record id when it has no DOI. Two papers whose titles start alike no longer share a file, and the same paper
 // gets the same name in every run, so a re-check after the run finds the copy the run used. What the file is (title, id,
 // DOI, address) is written beside it in a small JSON record with the same prefix, which goes into the archive with it. A
-// copy an older run saved under its title (DocumentRAGUtility.PdfFileName) is still read, never written.
+// copy an older run saved under its title (FullTextDownloader.PdfFileName) is still read, never written.
 public static class FullTextFile
 {
     public const string Prefix = "fulltext-";

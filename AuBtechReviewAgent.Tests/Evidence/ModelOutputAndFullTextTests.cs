@@ -97,7 +97,7 @@ public class ModelOutputAndFullTextTests
     [InlineData("10.1145/3597503.3639187", true)]
     public void UnpaywallIsOnlyAskedAboutCrossrefDois(string doi, bool asked)
     {
-        Assert.Equal(asked, DocumentRAGUtility.UnpaywallKnows(doi));
+        Assert.Equal(asked, FullTextDownloader.UnpaywallKnows(doi));
     }
 
     [Theory]
@@ -107,7 +107,7 @@ public class ModelOutputAndFullTextTests
     [InlineData(null, null)]
     public void ZenodoRecordNumbersAreReadFromTheDoi(string? doi, string? record)
     {
-        Assert.Equal(record, DocumentRAGUtility.ZenodoRecordId(doi));
+        Assert.Equal(record, FullTextDownloader.ZenodoRecordId(doi));
     }
 
     [Fact]
@@ -120,8 +120,8 @@ public class ModelOutputAndFullTextTests
             """;
         string restricted = """{"metadata": {"access_right": "restricted"}, "files": [{"key": "paper.pdf", "links": {"self": "https://x/p.pdf"}}]}""";
 
-        Assert.Equal("https://zenodo.org/api/records/1/files/paper.PDF/content", DocumentRAGUtility.ParseZenodoPdfUrl(open));
-        Assert.Null(DocumentRAGUtility.ParseZenodoPdfUrl(restricted));
-        Assert.Null(DocumentRAGUtility.ParseZenodoPdfUrl("""{"metadata": {"access_right": "open"}, "files": []}"""));
+        Assert.Equal("https://zenodo.org/api/records/1/files/paper.PDF/content", FullTextDownloader.ParseZenodoPdfUrl(open));
+        Assert.Null(FullTextDownloader.ParseZenodoPdfUrl(restricted));
+        Assert.Null(FullTextDownloader.ParseZenodoPdfUrl("""{"metadata": {"access_right": "open"}, "files": []}"""));
     }
 }

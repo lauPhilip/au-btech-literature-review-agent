@@ -72,7 +72,7 @@ The stage names below are what `llm-calls.json` records for each call and what t
 | `closing` | `ReviewWriter.WriteClosingAsync` | `ReviewWriter.Closing.cs` | Limitations, implications, future research and the conclusion |
 | `artifact` | `ArtifactBuilder.BuildAsync` | `ArtifactBuilder.cs` | The diagram, table or list the reviewer asked for |
 | `front-matter` | `ReviewWriter.WriteFrontMatterAsync` | `ReviewWriter.cs` | Title, abstract, rationale and objectives, written last from the checked sections; numbers from code |
-| `style` | `StylisticRefinerUtility.RefineAcademicProseAsync` | `StylisticRefinerUtility.cs` | The language edit of the front matter; `stylistic-transformation-ledger.json`. Its prompt version is pinned in `Golden/prompt-versions.txt` |
+| `style` | `LanguageEditor.RefineAcademicProseAsync` | `LanguageEditor.cs` | The language edit of the front matter; `stylistic-transformation-ledger.json`. Its prompt version is pinned in `Golden/prompt-versions.txt` |
 | `cited-sections` | `GenerateCitedSectionsAsync` | `PrismaReviewEngine.CitedSections.cs` | Fallback only: synthesis and discussion in one call |
 | `citation-check` | `CitationSupportChecker.CheckAsync` | `CitationSupportChecker.cs` | Verdict and quote per citation, with a second check for weak ones; `citation-audit.json`. Also checks the artifact's links (`ArtifactLinks.CheckAsync`) |
 | `citation-repair` | `CitationRepairer.RepairAsync`, `SecondPassAsync` | `CitationRepairer.cs`, `CitationRepairer.SecondPass.cs` | Rewrites or drops rejected citations, then checks again; the second pass removes what is still not supported |

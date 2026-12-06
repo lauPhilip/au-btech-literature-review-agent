@@ -9,10 +9,10 @@ public class ReportGuardTests
     public async Task TheLanguageEditAsksForAcademicProseAndRecordsItsPromptVersion()
     {
         var chat = new FakeChatService().Returns("Layers are kept apart [5].");
-        var (text, delta) = await StylisticRefinerUtility.RefineAcademicProseAsync(chat, "Abstract", "Layers are separated [5].");
+        var (text, delta) = await LanguageEditor.RefineAcademicProseAsync(chat, "Abstract", "Layers are separated [5].");
 
         Assert.Equal("Layers are kept apart [5].", text);
-        Assert.Equal(StylisticRefinerUtility.PromptVersion, delta.PromptVersion);
+        Assert.Equal(LanguageEditor.PromptVersion, delta.PromptVersion);
         Assert.Contains("clear, direct academic prose", chat.Prompts[0]);
         Assert.DoesNotContain("human", chat.Prompts[0]); // it does not ask the model to pass as a person
     }
@@ -23,27 +23,27 @@ public class ReportGuardTests
         string original = "Agentic AI Software Frameworks: A Systematic Review";
         string rewrite = "Agent-based AI frameworks require systematic analysis of their control loops. This review examines how autonomous multi-agent systems implement coordination, recover from failures, and enforce safety constraints. The focus remains on design patterns.";
 
-        Assert.NotNull(StylisticRefinerUtility.CheckRewrite(original, rewrite));
+        Assert.NotNull(LanguageEditor.CheckRewrite(original, rewrite));
     }
 
     [Fact]
     public void StylisticRewriteThatDropsACitationIsRejected()
     {
         Assert.Equal("Rewrite changed the inline [n] citations.",
-            StylisticRefinerUtility.CheckRewrite("Layers are separated [5].", "Layers are kept apart."));
+            LanguageEditor.CheckRewrite("Layers are separated [5].", "Layers are kept apart."));
     }
 
     [Fact]
     public void StylisticRewriteThatChangesANumberIsRejected()
     {
         Assert.Equal("Rewrite added, removed or changed a number.",
-            StylisticRefinerUtility.CheckRewrite("We included 5 studies from 2025.", "We included five studies from 2025."));
+            LanguageEditor.CheckRewrite("We included 5 studies from 2025.", "We included five studies from 2025."));
     }
 
     [Fact]
     public void OrdinaryCopyEditIsAccepted()
     {
-        Assert.Null(StylisticRefinerUtility.CheckRewrite(
+        Assert.Null(LanguageEditor.CheckRewrite(
             "Moreover, it is worth noting that the framework is pivotal for 3 domains [2].",
             "The framework matters for 3 domains [2]."));
     }

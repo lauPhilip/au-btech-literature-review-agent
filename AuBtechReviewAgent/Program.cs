@@ -100,11 +100,11 @@ builder.Services.AddScoped<AuBtechReviewAgent.UiStateContainer>();
 var llmOptions = builder.Configuration.GetSection("Llm").Get<AuBtechReviewAgent.LlmOptions>() ?? new AuBtechReviewAgent.LlmOptions();
 AuBtechReviewAgent.LlmJson.RetryAsEditDefault = llmOptions.RetryAsEdit;
 var stageEffortWarnings = llmOptions.CheckStageReasoningEffort();
-string mistralApiKey = AuBtechReviewAgent.SecurityUtility.ConfiguredServerKey(builder.Configuration["MISTRAL_API_KEY"]);
+string mistralApiKey = AuBtechReviewAgent.KeyCleaner.ConfiguredServerKey(builder.Configuration["MISTRAL_API_KEY"]);
 if (!llmOptions.IsOpenAICompatible && string.IsNullOrWhiteSpace(mistralApiKey))
     throw new InvalidOperationException("MISTRAL_API_KEY is missing. Set it with dotnet user-secrets, or set Llm:Provider to OpenAICompatible.");
-string elsevierApiKey = AuBtechReviewAgent.SecurityUtility.ConfiguredServerKey(builder.Configuration["ELSEVIER_API_KEY"]);
-string ieeeApiKey = AuBtechReviewAgent.SecurityUtility.ConfiguredServerKey(builder.Configuration["IEEE_API_KEY"]);
+string elsevierApiKey = AuBtechReviewAgent.KeyCleaner.ConfiguredServerKey(builder.Configuration["ELSEVIER_API_KEY"]);
+string ieeeApiKey = AuBtechReviewAgent.KeyCleaner.ConfiguredServerKey(builder.Configuration["IEEE_API_KEY"]);
 var openSources = builder.Configuration.GetSection("OpenSources").Get<AuBtechReviewAgent.OpenSourcesOptions>() ?? new AuBtechReviewAgent.OpenSourcesOptions();
 string scholarApiKey = openSources.SemanticScholarApiKey;
 
@@ -161,7 +161,7 @@ var multivocalScreener = new AuBtechReviewAgent.MultivocalScreener(reviewEngine.
 };
 builder.Services.AddSingleton(multivocalScreener);
 var multivocalPages = new AuBtechReviewAgent.MultivocalPages(reviewEngine.Store, multivocalSearcher, new AuBtechReviewAgent.PageFetcher(),
-    (paper, folder) => AuBtechReviewAgent.DocumentRAGUtility.IngestAndChunkPaperAsync(paper, folder, openSources.ContactEmail));
+    (paper, folder) => AuBtechReviewAgent.FullTextDownloader.IngestAndChunkPaperAsync(paper, folder, openSources.ContactEmail));
 builder.Services.AddSingleton(multivocalPages);
 var multivocalQuality = new AuBtechReviewAgent.MultivocalQualityAssessor(reviewEngine.Store, multivocalPlanner, multivocalSearcher, multivocalScreener,
     multivocalPages, multivocalChat, reviewEngine.Cache, llmOptions.Model, llmOptions.QualityParallelism);

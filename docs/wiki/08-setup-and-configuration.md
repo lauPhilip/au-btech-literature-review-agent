@@ -91,7 +91,7 @@ Every setting can be set in `appsettings.json` (non-secret values only), in user
 | `Llm:FastParallelism` | 16 | How many items one run sends to the fast model at once (`LlmOptions.ParallelismFor`). Those calls are short and bound by waiting, so they run wider. Without a fast model these stages use `Llm:QualityParallelism`. The two screenings of a record run together, so screening can have twice this many calls in flight |
 | `Llm:RetryAsEdit` | false | How a rejected answer is sent back. Off, the whole prompt goes again with the problem at the end and the model writes its answer again. On, the model gets its own rejected answer with the problem and fixes only that, which should be quicker and cheaper; the checks are the same. It stays off until benchmark runs show the verdicts do not move. `llm-calls.json` names the form of every send-back in `RetryForm`. See [page 1](01-system-overview.md#the-model-boundary) |
 
-Each step of a review goes to one of up to three models, as the diagram shows. `LlmOptions.ModelFor` picks the model for a stage, and `LlmFactory.CreateForReview` (`Llm/LlmProvider.cs`) builds the clients, for the systematic and the multivocal review alike.
+Each step of a review goes to one of up to three models, as the diagram shows. `LlmOptions.ModelFor` picks the model for a stage, and `LlmFactory.CreateForReview` (`Llm/LlmFactory.cs`) builds the clients, for the systematic and the multivocal review alike.
 
 ```mermaid
 flowchart LR

@@ -20,7 +20,7 @@ namespace AuBtechReviewAgent;
 //
 // StyleDeltaLog records the language edit of one part: Applied is false when a guard rejected the rewrite (for example
 // it changed the length far beyond a copy-edit) and the original was kept, with Note saying why; PromptVersion is the
-// edit's prompt (StylisticRefinerUtility.PromptVersion); Before and After are the plain-English measures of the text
+// edit's prompt (LanguageEditor.PromptVersion); Before and After are the plain-English measures of the text
 // before and kept, and Flags the long noun clusters, paragraphs and sentences left in it (#599). PeerReviewLog is the
 // full record of the peer-review pass, written to peer-review-feedback.json so the improvement is auditable: what the
 // reviewer flagged, the text before and after, and each SectionRevision with whether the guard in code accepted it.

@@ -172,7 +172,7 @@ What the command sends is data: the fields pass the input guard, and a flagged f
 
 ## The caller's key
 
-Every start brings the caller's own Mistral key. The optional database keys come as `X-Elsevier-Key`, `X-Ieee-Key` and `X-Semantic-Scholar-Key`. Each is cleaned with `SecurityUtility.SanitizeApiKey`, as on the form. There are no free reviews here: the daily free quota is for the web form only. The engine's `ResolveKeys` uses the caller's key and never falls back to the server's Mistral key; a database key left out falls back to the server's, as on the form. When the server runs a local model (`Llm:Provider` is `OpenAICompatible`), the caller's key would go unused, so the API refuses to start (503).
+Every start brings the caller's own Mistral key. The optional database keys come as `X-Elsevier-Key`, `X-Ieee-Key` and `X-Semantic-Scholar-Key`. Each is cleaned with `KeyCleaner.SanitizeApiKey`, as on the form. There are no free reviews here: the daily free quota is for the web form only. The engine's `ResolveKeys` uses the caller's key and never falls back to the server's Mistral key; a database key left out falls back to the server's, as on the form. When the server runs a local model (`Llm:Provider` is `OpenAICompatible`), the caller's key would go unused, so the API refuses to start (503).
 
 The key lives in the run's `ReviewRequest` and its chat service, for that run only, and is never written. The protocol is written without keys, the ledger and `llm-calls.json` hold no request, and log lines carry the run id but not the request. `ApiCallerKeys.ToString` prints no key, so a log line or exception naming the object cannot leak one. Limits count a key by an HMAC (`ApiKeyFingerprint`), as `RunQuotaService` counts addresses.
 

@@ -4,7 +4,7 @@ using Xunit;
 namespace AuBtechReviewAgent.Tests;
 
 /// <summary>The language edit in plain technical English (issue #599): the prompt's rules, the retry and what is kept.</summary>
-public class StylisticRefinerTests
+public class LanguageEditorTests
 {
     // 34 words and two citations: the kind of sentence the edit must split.
     private const string Long =
@@ -19,7 +19,7 @@ public class StylisticRefinerTests
     public async Task ThePromptStatesTheRulesAndCallsItPlainTechnicalEnglish()
     {
         var chat = new FakeChatService().Returns(Split);
-        await StylisticRefinerUtility.RefineAcademicProseAsync(chat, "Abstract", Long);
+        await LanguageEditor.RefineAcademicProseAsync(chat, "Abstract", Long);
 
         string prompt = chat.Prompts[0];
         Assert.Contains("plain technical English, based on ASD-STE100", prompt);
@@ -40,7 +40,7 @@ public class StylisticRefinerTests
     public async Task AnEditThatSplitsTheLongSentenceIsKeptWithItsMeasurements()
     {
         var chat = new FakeChatService().Returns(Split);
-        var (text, delta) = await StylisticRefinerUtility.RefineAcademicProseAsync(chat, "Abstract", Long);
+        var (text, delta) = await LanguageEditor.RefineAcademicProseAsync(chat, "Abstract", Long);
 
         Assert.Equal(Split, text);
         Assert.True(delta.Applied);
@@ -56,7 +56,7 @@ public class StylisticRefinerTests
     public async Task AnEditWithASentenceOverThirtyWordsIsSentBackOnce()
     {
         var chat = new FakeChatService().Returns(Words(32)).Returns(Words(20));
-        var (text, delta) = await StylisticRefinerUtility.RefineAcademicProseAsync(chat, "Abstract", Words(33));
+        var (text, delta) = await LanguageEditor.RefineAcademicProseAsync(chat, "Abstract", Words(33));
 
         Assert.Equal(Words(20), text);
         Assert.True(delta.Applied);
@@ -70,7 +70,7 @@ public class StylisticRefinerTests
     public async Task WhenTheSecondEditIsStillTooLongTheTextBeforeTheEditIsKept()
     {
         var chat = new FakeChatService().Returns(Words(32)).Returns(Words(31));
-        var (text, delta) = await StylisticRefinerUtility.RefineAcademicProseAsync(chat, "Rationale", Words(33));
+        var (text, delta) = await LanguageEditor.RefineAcademicProseAsync(chat, "Rationale", Words(33));
 
         Assert.Equal(Words(33), text);
         Assert.False(delta.Applied);
@@ -83,7 +83,7 @@ public class StylisticRefinerTests
     public async Task ASecondEditThatChangesACitationIsRefusedToo()
     {
         var chat = new FakeChatService().Returns(Words(32)).Returns(Words(28).Replace(" [1]", ""));
-        var (text, delta) = await StylisticRefinerUtility.RefineAcademicProseAsync(chat, "Abstract", Words(33));
+        var (text, delta) = await LanguageEditor.RefineAcademicProseAsync(chat, "Abstract", Words(33));
 
         Assert.Equal(Words(33), text);
         Assert.False(delta.Applied);
@@ -95,7 +95,7 @@ public class StylisticRefinerTests
     {
         const string cluster = "The software defect prediction model accuracy improved [1].";
         var chat = new FakeChatService().Returns(cluster);
-        var (text, delta) = await StylisticRefinerUtility.RefineAcademicProseAsync(chat, "Abstract", cluster);
+        var (text, delta) = await LanguageEditor.RefineAcademicProseAsync(chat, "Abstract", cluster);
 
         Assert.Equal(cluster, text);
         Assert.True(delta.Applied);
@@ -105,13 +105,13 @@ public class StylisticRefinerTests
     [Fact]
     public void ARewriteThatChangesAQuotationOrATechnicalNameIsRefused()
     {
-        Assert.Equal("Rewrite changed a quotation.", StylisticRefinerUtility.CheckRewrite(
+        Assert.Equal("Rewrite changed a quotation.", LanguageEditor.CheckRewrite(
             "One guide calls it \"context rot\" [1].", "One guide calls it context decay [1]."));
-        Assert.Null(StylisticRefinerUtility.CheckRewrite(
+        Assert.Null(LanguageEditor.CheckRewrite(
             "One guide calls it “context rot” [1].", "One guide names it \"context rot\" [1]."));
-        Assert.Equal("Rewrite dropped or changed a technical name: AutoGen, LangChain.", StylisticRefinerUtility.CheckRewrite(
+        Assert.Equal("Rewrite dropped or changed a technical name: AutoGen, LangChain.", LanguageEditor.CheckRewrite(
             "Agents built on AutoGen use LangChain [2].", "Agents built on a large model use a framework [2]."));
-        Assert.Null(StylisticRefinerUtility.CheckRewrite(
+        Assert.Null(LanguageEditor.CheckRewrite(
             "Crucially, the PRISMA flow is followed [2].", "The review follows the PRISMA flow [2]."));
     }
 
@@ -122,7 +122,7 @@ public class StylisticRefinerTests
     public async Task ASentenceTheEditPutsInTheFirstPersonIsPutBackAsItWas()
     {
         var chat = new FakeChatService().Returns("We removed duplicates by DOI. Five records fell outside the year range. We could not screen one record.");
-        var (text, delta) = await StylisticRefinerUtility.RefineAcademicProseAsync(chat, "Abstract", Flow);
+        var (text, delta) = await LanguageEditor.RefineAcademicProseAsync(chat, "Abstract", Flow);
 
         Assert.Equal("Duplicates were removed by DOI. Five records fell outside the year range. One record could not be screened.", text);
         Assert.True(delta.Applied);
@@ -133,7 +133,7 @@ public class StylisticRefinerTests
     public async Task AFirstPersonEditThatSplitsSentencesIsRefusedWhole()
     {
         var chat = new FakeChatService().Returns("We removed duplicates. We used the DOI. Five records fell outside the year range. One record could not be screened.");
-        var (text, delta) = await StylisticRefinerUtility.RefineAcademicProseAsync(chat, "Abstract", Flow);
+        var (text, delta) = await LanguageEditor.RefineAcademicProseAsync(chat, "Abstract", Flow);
 
         Assert.Equal(Flow, text);
         Assert.False(delta.Applied);
@@ -148,7 +148,7 @@ public class StylisticRefinerTests
     public async Task AnEditThatSeparatesACountFromItsItemsIsRefusedAndTheTextBeforeTheEditIsKept()
     {
         var chat = new FakeChatService().Returns(Separated);
-        var (text, delta) = await StylisticRefinerUtility.RefineAcademicProseAsync(chat, "Abstract", Listed);
+        var (text, delta) = await LanguageEditor.RefineAcademicProseAsync(chat, "Abstract", Listed);
 
         Assert.Contains("Never split a sentence that announces a count, such as \"three patterns: A, B and C\", from the items it counts", chat.Prompts[0]);
         Assert.Equal(Listed, text);
@@ -162,13 +162,13 @@ public class StylisticRefinerTests
     {
         string longList = Listed.Replace("formal resource preallocation", "formal resource preallocation for every delegated task in the system");
         var chat = new FakeChatService().Returns(longList).Returns(Separated);
-        var (text, delta) = await StylisticRefinerUtility.RefineAcademicProseAsync(chat, "Abstract", longList);
+        var (text, delta) = await LanguageEditor.RefineAcademicProseAsync(chat, "Abstract", longList);
         Assert.Equal(longList, text);
         Assert.Contains("every count with the items it counts", chat.Prompts[1]);
         Assert.EndsWith("where the text before the edit listed all 3 with it. The text before the edit was kept.", delta.Note);
 
         const string kept = "Three patterns may be dominant: layered governance with validation agents, gossip protocols with Byzantine fault tolerance, and formal resource preallocation.";
-        var (edited, applied) = await StylisticRefinerUtility.RefineAcademicProseAsync(new FakeChatService().Returns(kept), "Abstract", Listed);
+        var (edited, applied) = await LanguageEditor.RefineAcademicProseAsync(new FakeChatService().Returns(kept), "Abstract", Listed);
         Assert.Equal(kept, edited);
         Assert.True(applied.Applied);
     }
@@ -182,7 +182,7 @@ public class StylisticRefinerTests
     public async Task AnEditThatLeavesPartOfACitedSentenceWithoutItsCitationIsRefused()
     {
         var chat = new FakeChatService().Returns(CitedLast);
-        var (text, delta) = await StylisticRefinerUtility.RefineAcademicProseAsync(chat, "Rationale", OneCited);
+        var (text, delta) = await LanguageEditor.RefineAcademicProseAsync(chat, "Rationale", OneCited);
 
         Assert.Contains("When you split a sentence that has a citation marker, end every new sentence with that marker", chat.Prompts[0]);
         Assert.Equal(OneCited, text);
@@ -195,17 +195,17 @@ public class StylisticRefinerTests
     public void AnEditThatKeepsTheCitationOnEveryPartAndATextWithoutCitationsPass()
     {
         string everyPart = "Belief-state planners treat fault diagnosis as a sequential decision [1]. They solve it with Monte Carlo tree search and an extended Kalman filter for belief-state estimation [1].";
-        Assert.Null(StylisticRefinerUtility.UncitedSplitProblem(OneCited, everyPart));
-        Assert.Null(StylisticRefinerUtility.UncitedSplitProblem("Planners treat diagnosis as one long decision problem.", "Planners treat diagnosis as a decision. It is a long problem."));
+        Assert.Null(LanguageEditor.UncitedSplitProblem(OneCited, everyPart));
+        Assert.Null(LanguageEditor.UncitedSplitProblem("Planners treat diagnosis as one long decision problem.", "Planners treat diagnosis as a decision. It is a long problem."));
         // An uncited gap that was already there may stay, and may stay uncited after the edit.
         string withGap = OneCited + " How such planners behave on real robots is not yet known.";
-        Assert.Null(StylisticRefinerUtility.UncitedSplitProblem(withGap, everyPart + " How such planners behave on real robots is not yet known."));
+        Assert.Null(LanguageEditor.UncitedSplitProblem(withGap, everyPart + " How such planners behave on real robots is not yet known."));
     }
 
     [Fact]
     public void AFirstPersonTheTextAlreadyHadAndTheCountryUsAreLeftAlone()
     {
-        Assert.Equal("We read the US studies.", StylisticRefinerUtility.WithoutAddedFirstPerson("We read US studies.", "We read the US studies.", out var note));
+        Assert.Equal("We read the US studies.", LanguageEditor.WithoutAddedFirstPerson("We read US studies.", "We read the US studies.", out var note));
         Assert.Null(note);
     }
 }

@@ -88,7 +88,7 @@ public partial class PrismaReviewEngine
             {
                 fullText = FullTextFetcher != null
                     ? await FullTextFetcher(paper, workspace)
-                    : await DocumentRAGUtility.IngestAndChunkPaperAsync(paper, workspace, OpenSources.ContactEmail);
+                    : await FullTextDownloader.IngestAndChunkPaperAsync(paper, workspace, OpenSources.ContactEmail);
             }
             catch (Exception ex)
             {

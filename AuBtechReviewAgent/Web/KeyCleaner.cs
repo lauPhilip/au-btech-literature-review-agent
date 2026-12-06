@@ -11,7 +11,7 @@ namespace AuBtechReviewAgent;
 // contain the word is not rejected. The server's configured key is cleaned the same way and is empty when none is
 // usable: nothing set, the shipped placeholder, or nothing left after cleaning. Program.cs refuses to start on an empty
 // Mistral key and treats an empty optional key as "source not configured".
-public static class SecurityUtility
+public static class KeyCleaner
 {
     public static string SanitizeApiKey(string? input)
     {
