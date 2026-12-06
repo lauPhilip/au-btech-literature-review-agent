@@ -13,11 +13,28 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// The REST API under /api/v1: its services, its call limits and its routes. Program.cs calls
-/// <see cref="AddReviewApi"/> and <see cref="MapReviewApi"/> only when Api:Enabled is on, so with the switch off
-/// none of these addresses exists and each answers 404.
-/// </summary>
+// The REST API under /api/v1: its services, its call limits, its routes and the OpenAPI description at OpenApiPath.
+// Program.cs calls AddReviewApi and MapReviewApi only when Api:Enabled is on. With the switch off, HideReviewApi makes
+// every API address answer a plain 404, because another route could match the path by its shape and answer 405; so the
+// API cannot be told from nothing. AddReviewApiCore is what a start needs: the key fingerprint, the key check and
+// ReviewApi. The embedded widget (Web/EmbedSetup.cs) uses it with the API off, and the start form uses the key check
+// alone (issue #983). The description covers the API's own routes only, not the site's downloads or health check.
+//
+// Call limits: every call to the API, the MCP server or the description counts once per client address and once per
+// Mistral key, CallsPerMinute each. A counter is named by an HMAC, never the key or the address itself, with
+// Limits:HmacSecret when set so every instance names it alike (Web/LimitSecret.cs). The counters are shared across
+// instances when ConnectionStrings:Runs is set. The site's own limiter (SiteRateLimits) comes first and lets the API's
+// addresses through. A refusal keeps its Retry-After and log line, and is answered as a 429 problem with no-store,
+// because the limiter answers before the branch that sets no-store; a long run of calls with one key reaches it (#862).
+//
+// Answers: no answer of the API or MCP is cached, because answers carry an edit key or a run's live state. An error the
+// framework answers with no body (a wrong method, a refused content type, an unknown address) and an unexpected
+// exception (ApiErrorHandler, #855) get a problem answer like every other error, and the description lists 500 and 429
+// for every operation. The start's answer holds the edit key, so it is never compressed (BREACH; ResponseCompressionSetup).
+// The body is read here, up to MaxBodyBytes, so a body that is too large or not JSON gets a plain answer too. The caller's
+// keys are cleaned as the form cleans them. A blank copy of X-Edit-Key is left out, so " " and "" count as no key (401),
+// not a wrong one (403), whether or not a client or proxy drops an empty header line. The plan route is the dry run:
+// the same body as a start, answered without a run, a file or a model call.
 public static class ApiEndpoints
 {
     public const string MistralKeyHeader = "X-Mistral-Key";
@@ -26,33 +43,24 @@ public static class ApiEndpoints
     public const string ScholarKeyHeader = "X-Semantic-Scholar-Key";
     public const string EditKeyHeader = "X-Edit-Key";
 
-    /// <summary>Calls per minute per client address, and per key, on every API and MCP address.</summary>
     public const int CallsPerMinute = 120;
 
-    /// <summary>The largest request body a review start may have; the form's fields together are far smaller.</summary>
     public const int MaxBodyBytes = 64 * 1024;
 
-    /// <summary>Where the OpenAPI description of the API is served (Microsoft.AspNetCore.OpenApi's default address).</summary>
     public const string OpenApiPath = "/openapi/v1.json";
 
     private static bool IsApiPath(PathString path) =>
         path.StartsWithSegments("/api/v1", StringComparison.OrdinalIgnoreCase) || path.StartsWithSegments("/mcp", StringComparison.OrdinalIgnoreCase)
         || path.StartsWithSegments("/openapi", StringComparison.OrdinalIgnoreCase);
 
-    /// <summary>
-    /// What starting a review through <see cref="ReviewApi"/> needs: the key fingerprint, the key check and the class itself.
-    /// The embedded widget (Web/EmbedSetup.cs) uses it with the API switched off, and AddReviewApi adds it to the rest.
-    /// </summary>
     public static IServiceCollection AddReviewApiCore(this IServiceCollection services)
     {
-        // Limits:HmacSecret when set, so every instance names a key's or an address's counter alike (Web/LimitSecret.cs).
         services.TryAddSingleton(sp => new ApiKeyFingerprint(LimitSecret.FromConfiguration(sp.GetRequiredService<IConfiguration>())));
         AddMistralKeyCheck(services);
         services.TryAddSingleton<ReviewApi>();
         return services;
     }
 
-    /// <summary>The key check alone: the start form uses it with the API switched off too (issue #983).</summary>
     public static IServiceCollection AddMistralKeyCheck(this IServiceCollection services)
     {
         services.AddHttpClient(nameof(MistralKeyCheck));
@@ -64,14 +72,11 @@ public static class ApiEndpoints
     {
         services.AddReviewApiCore();
         services.AddReviewMcp();
-        // The description covers the API's own routes only, not the site's downloads or health check.
         services.AddOpenApi(options => options.ShouldInclude = description =>
             description.RelativePath?.StartsWith("api/v1/", StringComparison.OrdinalIgnoreCase) == true);
-        // Every call counts once per client address and once per key (an HMAC, never the key itself). The
-        // limiter only looks at the API's own addresses; the site and its downloads keep their own limits.
         services.AddOptions<RateLimiterOptions>().Configure<ApiKeyFingerprint, IServiceProvider>((options, fingerprint, services) =>
         {
-            var store = services.GetService<ILimitStore>(); // shared across instances when ConnectionStrings:Runs is set
+            var store = services.GetService<ILimitStore>();
             var apiLimiter = PartitionedRateLimiter.CreateChained(
                 PartitionedRateLimiter.Create<HttpContext, string>(context => IsApiPath(context.Request.Path)
                     ? PerMinute(store, AddressPartition(fingerprint, context.Connection.RemoteIpAddress))
@@ -83,14 +88,12 @@ public static class ApiEndpoints
                         ? PerMinute(store, "key:" + fingerprint.Of(key))
                         : RateLimitPartition.GetNoLimiter("site");
                 }));
-            // The site's own limiter (SiteRateLimits) comes first; it lets the API's addresses through to this one.
             options.GlobalLimiter = options.GlobalLimiter is { } site ? PartitionedRateLimiter.CreateChained(site, apiLimiter) : apiLimiter;
             var siteRejected = options.OnRejected;
             options.OnRejected = async (context, cancellationToken) =>
             {
-                if (siteRejected != null) await siteRejected(context, cancellationToken); // Retry-After and the log line
+                if (siteRejected != null) await siteRejected(context, cancellationToken);
                 if (!IsApiPath(context.HttpContext.Request.Path)) return;
-                // The limiter answers before the branch that sets no-store (MapReviewApi), so this answer needs it here.
                 context.HttpContext.Response.Headers.CacheControl = "no-store";
                 await Problem(ApiProblems.TooManyCalls()).ExecuteAsync(context.HttpContext);
             };
@@ -98,7 +101,6 @@ public static class ApiEndpoints
         return services;
     }
 
-    /// <summary>The counter name for a client address: an HMAC, so the plain address is not held in the limiter's memory.</summary>
     public static string AddressPartition(ApiKeyFingerprint fingerprint, System.Net.IPAddress? address) =>
         "address:" + fingerprint.OfAddress(RunQuotaService.NormalizeClientAddress(address));
 
@@ -108,20 +110,14 @@ public static class ApiEndpoints
     public static WebApplication MapReviewApi(this WebApplication app)
     {
         var configuration = app.Configuration;
-        // An error that the framework answers with no body (a wrong method, a content type the route refuses, an unknown
-        // address) and an unexpected exception get a problem answer like every other error here, and no answer of the API or MCP is cached. The site's own addresses keep their answers.
         app.UseWhen(context => context.Request.Path.StartsWithSegments("/api/v1", StringComparison.OrdinalIgnoreCase)
             || context.Request.Path.StartsWithSegments(McpSetup.Path, StringComparison.OrdinalIgnoreCase),
             branch => branch.Use((context, next) => { context.Response.Headers.CacheControl = "no-store"; return next(context); })
-                .Use(ApiErrorHandler.InvokeAsync) // an exception is a 500 problem, not the HTML page (#855)
+                .Use(ApiErrorHandler.InvokeAsync)
                 .UseStatusCodePages(context => Problem(ApiProblems.Plain(context.HttpContext.Response.StatusCode)).ExecuteAsync(context.HttpContext)));
         var api = app.MapGroup("/api/v1");
-        // An unexpected exception is a 500 problem on every address (ApiErrorHandler), so the description says so once, here.
         api.WithMetadata(new Microsoft.AspNetCore.Http.ProducesResponseTypeMetadata(StatusCodes.Status500InternalServerError, typeof(Microsoft.AspNetCore.Mvc.ProblemDetails), new[] { "application/problem+json" }));
-        // The call limit of an address and of a key (AddReviewApi) answers every address of the API alike, so every operation
-        // may answer 429 as a problem; a long run of calls with one key reaches it (#862).
         api.WithMetadata(new Microsoft.AspNetCore.Http.ProducesResponseTypeMetadata(StatusCodes.Status429TooManyRequests, typeof(Microsoft.AspNetCore.Mvc.ProblemDetails), new[] { "application/problem+json" }));
-        // Answers carry an edit key or a run's live state: no cache may keep them.
         api.AddEndpointFilter(async (context, next) =>
         {
             context.HttpContext.Response.Headers.CacheControl = "no-store";
@@ -130,7 +126,6 @@ public static class ApiEndpoints
 
         api.MapPost("/reviews", async (HttpContext context, ReviewApi reviews) =>
         {
-            // The answer holds the edit key, so it is never compressed (BREACH; see ResponseCompressionSetup).
             ResponseCompressionSetup.DoNotCompress(context);
             var (body, problem) = await ReadBodyAsync(context.Request);
             if (problem != null) return Problem(problem);
@@ -151,7 +146,6 @@ public static class ApiEndpoints
             .ProducesProblem(StatusCodes.Status415UnsupportedMediaType).ProducesProblem(StatusCodes.Status422UnprocessableEntity).ProducesProblem(StatusCodes.Status429TooManyRequests)
             .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
 
-        // The dry run: the same body as the start, answered without a run, a file or a model call.
         api.MapPost("/reviews/plan", async (HttpContext context, ReviewApi reviews) =>
         {
             var (body, problem) = await ReadBodyAsync(context.Request);
@@ -196,16 +190,12 @@ public static class ApiEndpoints
             .ProducesProblem(StatusCodes.Status401Unauthorized).ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status404NotFound).ProducesProblem(StatusCodes.Status409Conflict);
 
-        app.MapOpenApi(); // at OpenApiPath
+        app.MapOpenApi();
         app.MapReviewMcp();
 
         return app;
     }
 
-    /// <summary>
-    /// With the switch off nothing is mapped, but another route can still match the path by its shape and answer 405
-    /// to a POST. This makes every API address answer a plain 404 instead, so the API cannot be told from nothing.
-    /// </summary>
     public static WebApplication HideReviewApi(this WebApplication app)
     {
         app.Use(async (context, next) =>
@@ -216,7 +206,6 @@ public static class ApiEndpoints
         return app;
     }
 
-    /// <summary>The caller's keys from the headers, cleaned as the form cleans them; null without a Mistral key.</summary>
     public static ApiCallerKeys? KeysFrom(HttpRequest request)
     {
         string Read(string header) => SecurityUtility.SanitizeApiKey(request.Headers[header].ToString());
@@ -224,10 +213,6 @@ public static class ApiEndpoints
         return mistral.Length == 0 ? null : new ApiCallerKeys(mistral, Read(ElsevierKeyHeader), Read(IeeeKeyHeader), Read(ScholarKeyHeader));
     }
 
-    /// <summary>
-    /// The edit key from its header. A blank copy of the header is left out, so the answer does not depend on whether a
-    /// client or proxy drops an empty header line: " " and "" together count as no key (401), not as a wrong one (403).
-    /// </summary>
     public static string EditKeyFrom(HttpRequest request) =>
         string.Join(",", request.Headers[EditKeyHeader].Select(v => v?.Trim() ?? "").Where(v => v.Length > 0));
 
@@ -237,7 +222,6 @@ public static class ApiEndpoints
         Results.Problem(problem.Detail, statusCode: problem.Status, title: problem.Title,
             extensions: problem.Extensions?.ToDictionary(e => e.Key, e => e.Value));
 
-    /// <summary>Reads the JSON body itself, so a body that is too large or not JSON gets a plain answer too.</summary>
     private static async Task<(StartReviewBody? Body, ApiProblem? Problem)> ReadBodyAsync(HttpRequest request)
     {
         if (request.ContentLength > MaxBodyBytes) return (null, TooLarge());
