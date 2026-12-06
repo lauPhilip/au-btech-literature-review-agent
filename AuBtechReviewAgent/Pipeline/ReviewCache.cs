@@ -8,30 +8,26 @@ using Microsoft.Extensions.Logging;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>Settings bound from the "Cache" section of appsettings.json.</summary>
+// A small file cache for source search responses and screening decisions, with its settings (the "Cache" section of
+// appsettings.json). Keys are SHA-256 hashes of everything that determines the result (for screening: model, prompt
+// version, criteria and the paper's text), so a changed criterion or prompt never reuses an old answer. Every reuse is
+// marked in the ledger. A search response is kept only a short time on purpose (SearchResponseHours): a review should
+// reflect the databases on the day it is run, and the response actually used is always saved with the run. Screening
+// decisions are kept longer (ScreeningDecisionDays): screening runs at temperature 0, so the same paper, criteria, model
+// and prompt version give the same decision, and reusing it saves time and money. A relative Folder is resolved against
+// the content root. The clean-up worker prunes files older than the longest retention; a file in use is tried again at
+// the next clean-up.
 public class CacheOptions
 {
     public bool Enabled { get; set; } = true;
 
-    /// <summary>
-    /// How long a source's search response is reused. Kept short on purpose: a review should reflect the
-    /// databases on the day it is run. The response actually used is always saved with the run.
-    /// </summary>
     public int SearchResponseHours { get; set; } = 24;
 
-    /// <summary>How long screening decisions are kept. Screening runs at temperature 0, so a decision for the
-    /// same paper, criteria, model and prompt version would come out the same; reusing it saves time and money.</summary>
     public int ScreeningDecisionDays { get; set; } = 90;
 
-    /// <summary>Folder for the cache (relative paths are resolved against the content root).</summary>
     public string Folder { get; set; } = Path.Join("App_Data", "cache");
 }
 
-/// <summary>
-/// A small file cache for source search responses and screening decisions. Keys are SHA-256 hashes of
-/// everything that determines the result (for screening: model, prompt version, criteria and the paper's
-/// text), so a changed criterion or prompt never reuses an old answer. Every reuse is marked in the ledger.
-/// </summary>
 public class ReviewCache
 {
     private readonly CacheOptions _options;
@@ -44,7 +40,6 @@ public class ReviewCache
         _root = Path.IsPathRooted(options.Folder) ? options.Folder : Path.Join(contentRoot, options.Folder);
     }
 
-    /// <summary>A cache that never stores anything (tests, tools).</summary>
     public static ReviewCache Disabled { get; } = new(new CacheOptions { Enabled = false }, Path.GetTempPath());
 
     public bool Enabled => _options.Enabled;
@@ -89,7 +84,6 @@ public class ReviewCache
         }
     }
 
-    /// <summary>Deletes cache files older than the longest retention. Called by the cleanup worker.</summary>
     public int Prune()
     {
         if (!Directory.Exists(_root)) return 0;
@@ -100,7 +94,6 @@ public class ReviewCache
             try { if (File.GetLastWriteTimeUtc(file) < cutoff) { File.Delete(file); deleted++; } }
             catch (Exception ex)
             {
-                // A file in use is simply tried again at the next clean-up.
                 _log.LogDebug("Cache clean-up skipped a file: {Message}", ex.Message.Replace("\r", " ").Replace("\n", " "));
             }
         }
