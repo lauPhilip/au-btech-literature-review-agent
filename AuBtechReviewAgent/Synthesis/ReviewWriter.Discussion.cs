@@ -7,26 +7,45 @@ using Microsoft.SemanticKernel.ChatCompletion;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>The discussion, written from the finished theme subsections.</summary>
+// The discussion, written from the finished theme subsections, and with it the answers to the research questions it
+// builds on, from one call (issue #446). Without questions the prompt is the plain discussion prompt and the answers
+// are null; a question no evidence bears on ("RQ2") is answered in code. The answers get the checks the closing step
+// makes on them, are held to the certainty rated for them and claim no cause from designs that cannot show it (issue
+// #847). Earlier reviews in the run are compared with and cited as reviews, never as primary evidence (issue #850), and
+// an answer does not state one source's result as true of the field (issues #950 and #962).
+//
+// A finding ends with its citation; an uncited sentence is the review's own reading. The soft checks share the figure
+// guard's budget, so the discussion is never lost to them, and come in a fixed order. The check for an uncited sentence
+// that reads as a finding comes first, so it is still sent back before the others, and one that still does after the
+// last try is dropped in code (issue #936). Then come a claim stronger than one study carries, when the themes rest on
+// one study (issue #967, dropped in code when uncited); a repeated result figure; a retold result or an agreement the
+// results do not show (issue #572, an uncited claim of agreement is taken out in code); the review's own reading cited
+// to one study or a theme that is not the review's (issue #807); a citation as a sentence's subject (issue #950, named
+// in code by the prose clean-up, "Study [7] shows"); one source's result stated as true of the field (issue #962); and
+// a figure without what it measures (issue #1009). The citation load comes last, so the others get the budget first; a
+// sentence still over the rule is split in code (issue #742). The answers' certainty, a cause from surveys and stock
+// phrases are sent back once each, and text that still breaks them is kept with a note (issue #847). The call gets one
+// try more than the soft budget, so a hard problem after both soft send-backs still gets a repair (issue #723).
+//
+// Each part of the discussion comes once (issue #248): in a live run the last two paragraphs both described the
+// limitations. Several limitations paragraphs (a paragraph whose first sentence speaks of limitations) become one, in
+// the place of the first, and a sentence that says again what an earlier one said is left out when it cites nothing the
+// earlier one does not, so no citation is lost. A sentence repeats another when, of their words of four letters or more
+// (common words and markers left out), the shared ones are at least 60 % of the shorter sentence's and half of the
+// longer's; the note says what was merged and dropped.
+//
+// The discussion and the closing sections do not lean on a source the synthesis left out of every theme (issue #166).
+// What the review read each source from is the review's reading, not the source's method, and how many were read in
+// full is said once, by the limitations the code writes (issue #167); an uncited sentence that says it is sent back,
+// while a cited one is a source's claim. Rules are empty when they do not apply, so the prompt is as before. Several
+// helpers are public for unit tests.
 public static partial class ReviewWriter
 {
-    /// <summary>
-    /// The discussion, written from the theme subsections, with the research questions when there are any; empty when it
-    /// cannot be written. A finding ends with its citation, and an uncited sentence, the review's own reading, is sent
-    /// back once when it reports a finding (<see cref="UncitedAttribution"/>); one that still does after the last try is
-    /// dropped in code (issue #936).
-    /// </summary>
     public static async Task<string> WriteDiscussionAsync(IChatCompletionService chat, WritingProfile profile, string topic, string goal,
         IReadOnlyList<SynthesisSection> sections, ReviewEvidence evidence, int referenceCount, Action<string>? warn = null,
         IReadOnlyList<string>? questions = null) =>
         (await WriteDiscussionCoreAsync(chat, profile, topic, goal, sections, evidence, referenceCount, warn, questions, answer: false, unanswered: null)).Text;
 
-    /// <summary>
-    /// The discussion and, first, the answers to the research questions it builds on, from one call (issue #446). The answers
-    /// get the checks the closing step made on them (<see cref="AnswersProblem"/>); a question no evidence bears on
-    /// (<paramref name="unanswered"/>, e.g. "RQ2") is answered in code. Without questions the prompt is exactly the one
-    /// <see cref="WriteDiscussionAsync"/> sends, and the answers are null.
-    /// </summary>
     public static Task<DiscussionWithAnswers> WriteDiscussionAndAnswersAsync(IChatCompletionService chat, WritingProfile profile, string topic, string goal,
         IReadOnlyList<SynthesisSection> sections, ReviewEvidence evidence, int referenceCount, Action<string>? warn,
         IReadOnlyList<string>? questions, IReadOnlyCollection<string>? unanswered) =>
@@ -41,12 +60,11 @@ public static partial class ReviewWriter
         string answersField = asked.Count == 0 ? "" : $"\"answers\":[\"answer to {asked[0].Id}\"],";
         int paragraphs = Math.Clamp(2 + sections.Count / 2, 3, 6);
         string synthesis = string.Join("\n\n", sections.Select(x => $"### {x.Heading}\n{x.Text}"));
-        // Issue #847: the answers are held to the certainty rated for them, and a cause is not claimed from designs that cannot show it.
         var askedIds = asked.Select(q => q.Id).ToList();
         string certaintyBlock = asked.Count == 0 ? "" : CertaintyBlock(evidence.AnswerCertainty);
         string strengthRule = asked.Count == 0 ? "" : ClaimStrengthRule(evidence.AnswerCertainty, "the text");
         string designRule = DesignClaimRule(evidence.DesignsKnown, profile) is { Length: > 0 } onDesign ? " " + onDesign : "";
-        string reviewsRule = asked.Count == 0 ? "" : AnswerReviewsRule(evidence, profile) + OneSourceRule(evidence, profile); // issues #950 and #962
+        string reviewsRule = asked.Count == 0 ? "" : AnswerReviewsRule(evidence, profile) + OneSourceRule(evidence, profile);
         bool answersSent = false;
         string? AnswersOnce(IReadOnlyList<string>? given)
         {
@@ -95,34 +113,22 @@ public static partial class ReviewWriter
                     return $"\"{own}\" states this review's own count and carries a citation; the review's own counts take no citation.";
                 return asked.Count == 0 ? null : AnswersProblem(a.Answers, asked.Count, evidence, synthesis, referenceCount, profile);
             }, "discussion call", warn, FigureSendBacks,
-                // Issue #936: soft and first, so it is still sent back before the others; a sentence that still reads as a
-                // finding is dropped in code below, and the discussion is never lost to one uncited sentence.
                 (a => uncitedFinding(a.Text), "an uncited sentence that reads as a finding"),
-                // Issue #967: only when the themes rest on one study; an uncited sentence that still overclaims is dropped below.
                 (a => ThinOverclaimProblem(a.Text, evidence, "the discussion"), "a claim stronger than one study carries"),
                 (a => FigurePlacementProblem(synthesis, evidence.BaseFacts,
                     (a.Answers ?? new()).Select((t, i) => ($"answer {i + 1}", t ?? "")).Append(("the discussion", a.Text!)).ToList()), "a repeated result figure"),
-                // Issue #572: soft, sharing the figure guard's budget, so a discussion is never lost to it; an uncited claim
-                // of agreement that is left is taken out in code below.
                 (a => DiscussionReadingProblem(a.Text!, sections.Select(x => x.Text), evidence) ?? (a.Answers ?? new()).Select(t => UnquantifiedFindingProblem(t, evidence)).FirstOrDefault(p => p != null),
                     "a retold result, an agreement the results do not show or a result without its figures"),
-                // Issue #807: soft, so the discussion is never lost to it.
                 (a => OwnReadingCitedProblem(a.Text, "the discussion") ?? UnknownThemeNamedProblem(a.Text, evidence.Themes.Select(t => t.Name), "the discussion"),
                     "the review's own reading cited to one study, or a theme that is not one of the review's"),
-                // Issue #950: soft; a marker still left as a subject is named in code by the prose clean-up ("Study [7] shows").
                 (a => (a.Answers ?? new()).Select((t, i) => MarkerSubjectProblem(t, $"answer {i + 1}", profile)).FirstOrDefault(p => p != null)
                     ?? MarkerSubjectProblem(a.Text, "the discussion", profile), "a citation used as a sentence's subject"),
-                (a => OneSourceAnswerProblem(a.Answers, evidence, profile), "an answer that states one source's result as true of the field"), // issue #962
-                (a => AnswerFigureProblem(a.Answers, profile), "a figure without what it measures, or a plural for one source"), // issue #1009
-                // Issue #742: soft and last, so the other checks get the budget first; a sentence still over the rule is
-                // split in code below, and the discussion is never lost to a citation count.
+                (a => OneSourceAnswerProblem(a.Answers, evidence, profile), "an answer that states one source's result as true of the field"),
+                (a => AnswerFigureProblem(a.Answers, profile), "a figure without what it measures, or a plural for one source"),
                 (a => CitationLoadProblem(string.Join("\n", (a.Answers ?? new()).Append(a.Text))), LoadSendBack),
-                // Issue #847: sent back once each; text that still breaks them is kept, and the notes below say so.
                 (a => AnswersOnce(a.Answers), "an answer stronger than the certainty of its evidence"),
                 (a => causeFromSurveys(a.Text), "a cause claimed from cross-sectional, qualitative or case-study designs"),
                 (a => stockPhrase(a.Text), "a stock phrase of model-written text")),
-                // Issue #723: one try more than the soft budget, so a hard problem that comes after both soft send-backs
-                // still gets a repair instead of failing the discussion.
                 repairAttempts: FigureSendBacks + 1);
             var splits = new List<string>();
             string text = OneLimitationsParagraph(MethodsSectionWriter.StripMarkdownEmphasis(SplitOverCited(reply.Text!.Trim(), "the discussion", splits)), out string? merged);
@@ -150,23 +156,11 @@ public static partial class ReviewWriter
         }
     }
 
-    /// <summary>
-    /// The prompt rule that asks for each part of the discussion once (issue #248): in a live run the last two
-    /// paragraphs both described the limitations in nearly the same words.
-    /// </summary>
     public const string EachPartOnceRule =
         "Write each part once, in the order given: a part may take more than one paragraph, but no later paragraph comes back to a part already written or says its points again.";
 
     private static readonly Regex LimitationsOpening = new(@"\b(?:limitations?|caveats?|shortcomings?)\b", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
-    /// <summary>
-    /// The discussion with its limitations in one paragraph (issue #248). A paragraph whose first sentence speaks of
-    /// limitations is a limitations paragraph; when there are several, they become one, in the place of the first,
-    /// and a sentence that says again what an earlier one said (most of its words are the same, and it cites nothing the
-    /// earlier one does not) is left out, so no citation is lost. Nothing
-    /// else changes. <paramref name="note"/> says what was merged and dropped, for the run's files, or is null when
-    /// nothing was. Public for unit tests.
-    /// </summary>
     public static string OneLimitationsParagraph(string text, out string? note)
     {
         note = null;
@@ -191,10 +185,6 @@ public static partial class ReviewWriter
     private static readonly HashSet<string> RepeatIgnoredWords = new(StringComparer.Ordinal)
         { "this", "that", "these", "those", "which", "with", "from", "were", "have", "been", "their", "they", "also", "more", "most", "such", "into", "than", "only", "both", "each", "some" };
 
-    /// <summary>
-    /// Whether a sentence says again what an earlier one said: of their words of four letters or more (common words and
-    /// citation markers left out), the shared ones are at least 60 % of the shorter sentence's and half of the longer's.
-    /// </summary>
     private static bool SaysAgain(string sentence, string earlier)
     {
         static HashSet<string> Words(string s) => Regex.Matches(Regex.Replace(s, @"\[[^\]]*\]", ""), @"\p{L}{4,}")
@@ -206,10 +196,6 @@ public static partial class ReviewWriter
         return shared * 5 >= Math.Min(a.Count, b.Count) * 3 && shared * 2 >= Math.Max(a.Count, b.Count);
     }
 
-    /// <summary>
-    /// The sources the synthesis left out of every theme, for the discussion and the closing sections (issue #166), so
-    /// they do not lean on a study the review itself set aside. Empty when none was left out, so the prompt is as before.
-    /// </summary>
     public static string LeftOutBlock(ReviewEvidence evidence, WritingProfile profile) => evidence.LeftOut.Count == 0 ? "" : $"""
 
 
@@ -217,9 +203,6 @@ public static partial class ReviewWriter
         {string.Join("\n", evidence.LeftOut.Select(u => $"[{u.Reference}] {u.Reason}"))}
         """;
 
-    /// <summary>
-    /// Why a text that cites a source left out of the themes cannot be used, or null (issue #166). Public for unit tests.
-    /// </summary>
     public static string? LeftOutCited(string text, ReviewEvidence evidence)
     {
         if (evidence.LeftOut.Count == 0) return null;
@@ -229,10 +212,6 @@ public static partial class ReviewWriter
             : $"it cites {string.Join(", ", used)}, which the synthesis left out of the themes; do not use {(used.Count == 1 ? "it" : "them")} as evidence.";
     }
 
-    /// <summary>
-    /// The prompt rule on what the review read each source from (issue #167): that is the review's reading, not the
-    /// source's method, and how many were read in full is said once, by the limitations the code writes.
-    /// </summary>
     public static string ReadingBasisRule(WritingProfile profile) =>
         $"What a {profile.Source} was read from (its full text or only its abstract) is what this review read, not part of the {profile.Source}'s method: never describe it as the {profile.Source}'s method or design, and do not say how many {profile.Sources} were read in full text or from the abstract only. The limitations of this review say that once; do not repeat it.";
 
@@ -242,22 +221,12 @@ public static partial class ReviewWriter
         @"|\bfull[- ]?text\s+(?:analysis|reading)\b|\babstracts?[- ]only\b|\bonly\s+(?:the\s+|their\s+|its\s+)?abstracts?\b",
         RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
-    /// <summary>
-    /// The first sentence without a citation that says what this review read its sources from, or null (issue #167). A
-    /// cited sentence is a source's claim, for example about full-text screening, and is left alone. Public for unit tests.
-    /// </summary>
     public static string? ReadingBasisSentence(string text) =>
         CitationSupportChecker.SplitSentences(text ?? "").FirstOrDefault(s => ThematicSynthesis.CitedIn(s).Count == 0 && ReadingBasis.IsMatch(s));
 
-    /// <summary>The message that sends back a text with such a sentence.</summary>
     public static string ReadingBasisProblem(string sentence, WritingProfile profile) =>
         $"\"{sentence.Trim()}\" says what this review read the {profile.Sources} from; the limitations of this review say that once, so leave it out, and never present it as a {profile.Source}'s method.";
 
-    /// <summary>
-    /// The prompt rule on earlier reviews (issue #850): where the run included reviews of other studies, the discussion says how
-    /// this review's findings agree or disagree with them and cites them as earlier reviews, never as primary evidence. Empty
-    /// when the run found none, so the prompt is as before.
-    /// </summary>
     public static string EarlierReviewsRule(ReviewEvidence evidence)
     {
         if (evidence.SecondaryStudies.Count == 0) return "";
