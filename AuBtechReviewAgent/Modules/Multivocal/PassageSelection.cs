@@ -5,31 +5,30 @@ using System.Linq;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>What the model is given of a source's kept text, and what that was, for the file.</summary>
-/// <param name="Text">The text sent: the whole kept text, or selected passages of it joined by <see cref="PassageSelection.Break"/>.</param>
-/// <param name="Passages">What was sent, e.g. "14 of 83 passages of the full text (8,104 of 41,230 characters)"; null when the whole kept text was sent.</param>
+// The shared mechanics of sending a long kept text as passages (FormalExtractionText, GreyPageText): cutting it into
+// passages, choosing the most relevant by shared words as the systematic review chooses its excerpts
+// (GroundingContextBuilder.SelectChunks), and joining the chosen ones. TextForModel is what the model is given and, for
+// the file, what that was (e.g. "14 of 83 passages of the full text (8,104 of 41,230 characters)"; null when the whole
+// kept text was sent). A Passage is numbered from 1 and is a span of the kept text.
+//
+// A formal source's full text is cut at its blank-line paragraphs. A page text has one paragraph per line: lines are
+// put together until a passage has at least the target length but no more than the most, and a longer line is cut at
+// the last sentence end before the limit, or at a space when there is none in its second half. Chosen passages are
+// joined in text order; passages next to each other are sent as the one span they make there, others are separated by
+// Break, so no quote can join them and what lies between two breaks is copied from the kept text. QuoteFound looks for
+// a quote (CitationSupportChecker.QuoteOccursIn) within one such stretch, made canonical once for every quote checked,
+// so a quote found in what was sent is also found in the kept text the later checks read.
 public sealed record TextForModel(string Text, string? Passages);
 
-/// <summary>One passage of a kept text: its number from 1, and where it starts and how long it is in that text.</summary>
 public readonly record struct Passage(int Number, int Start, int Length)
 {
     public int End => Start + Length;
 }
 
-/// <summary>
-/// The shared mechanics of sending a long kept text as passages (<see cref="FormalExtractionText"/>, <see cref="GreyPageText"/>):
-/// cutting it into passages, choosing the most relevant by shared words as the systematic review chooses its excerpts
-/// (<see cref="GroundingContextBuilder.SelectChunks"/>), and joining the chosen ones. Every passage is a span of the
-/// kept text, and passages next to each other are sent as the one span they make there, so what lies between two
-/// breaks is copied from the kept text. <see cref="QuoteFound"/> looks for a quote within one such span, so a quote
-/// found in what was sent is also found in the kept text the later checks read.
-/// </summary>
 public static class PassageSelection
 {
-    /// <summary>What separates two passages that are not next to each other, so no quote can join them.</summary>
     public const string Break = "\n\n[passage break]\n\n";
 
-    /// <summary>The passages of a text made of paragraphs joined by a blank line, such as a formal source's kept full text.</summary>
     public static List<Passage> Paragraphs(string text)
     {
         var passages = new List<Passage>();
@@ -44,11 +43,6 @@ public static class PassageSelection
         return passages;
     }
 
-    /// <summary>
-    /// The passages of a kept page text, which has one paragraph per line: lines are put together until a passage
-    /// has at least <paramref name="target"/> characters but no more than <paramref name="most"/>, and a line longer
-    /// than that is cut at sentence ends (or, failing that, at a space) so a passage stays short.
-    /// </summary>
     public static List<Passage> Lines(string text, int target = 300, int most = 600)
     {
         var passages = new List<Passage>();
@@ -80,7 +74,6 @@ public static class PassageSelection
         return passages;
     }
 
-    /// <summary>The <paramref name="count"/> passages of <paramref name="candidates"/> that share the most words with <paramref name="terms"/>.</summary>
     public static IEnumerable<Passage> MostRelevant(string text, IReadOnlyList<Passage> candidates, HashSet<string> terms, int count)
     {
         var byNumber = candidates.ToDictionary(p => p.Number);
@@ -88,13 +81,8 @@ public static class PassageSelection
             .Select(c => byNumber[c.PageNumber]);
     }
 
-    /// <summary>The passage's text, as it is in the kept text.</summary>
     public static string TextOf(string text, Passage p) => text.Substring(p.Start, p.Length);
 
-    /// <summary>
-    /// The chosen passages, in text order, as one text: passages next to each other as the span they make in the kept
-    /// text, others separated by <see cref="Break"/>; with what was sent, in words, for the file.
-    /// </summary>
     public static TextForModel Join(string text, IEnumerable<Passage> chosen, int total, string of)
     {
         var ordered = chosen.Distinct().OrderBy(p => p.Number).ToList();
@@ -109,17 +97,11 @@ public static class PassageSelection
         return new TextForModel(sent, $"{ordered.Count} of {total} passages of {of} ({Num(ordered.Sum(p => p.Length))} of {Num(text.Length)} characters)");
     }
 
-    /// <summary>
-    /// True when the quote is found (<see cref="CitationSupportChecker.QuoteOccursIn"/>) within one stretch of the
-    /// text sent between two breaks, each a span of the kept text; for a text sent whole, anywhere in it.
-    /// </summary>
     public static bool QuoteFound(string? quote, string sent) => QuoteFound(quote, Spans(sent));
 
-    /// <summary>The same check against the sent text's stretches made canonical once (<see cref="Spans"/>).</summary>
     public static bool QuoteFound(string? quote, IReadOnlyList<CanonicalText> spans) =>
         spans.Any(span => CitationSupportChecker.QuoteOccursIn(quote, span));
 
-    /// <summary>The stretches of a sent text between two breaks, each made canonical once for every quote checked in it.</summary>
     public static IReadOnlyList<CanonicalText> Spans(string sent) =>
         sent.Contains(Break, StringComparison.Ordinal)
             ? sent.Split(Break).Select(CanonicalText.Of).ToList()
@@ -132,7 +114,6 @@ public static class PassageSelection
         if (to > from) passages.Add(new Passage(passages.Count + 1, from, to - from));
     }
 
-    // A long line cut at the last sentence end before the limit, or at a space when there is none in its second half.
     private static IEnumerable<(int From, int To)> Pieces(string text, int from, int to, int most)
     {
         while (to - from > most)

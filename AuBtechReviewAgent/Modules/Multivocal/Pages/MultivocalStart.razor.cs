@@ -4,13 +4,26 @@ using Microsoft.JSInterop;
 
 namespace AuBtechReviewAgent.Modules.Multivocal.Pages;
 
-// The page's state and the run it shows. The planning form's logic is in MultivocalStart.Planning.cs and the actions
-// on a found source in MultivocalStart.Sources.cs; the parts of the page (MultivocalStartPart) read this state.
+// The page's state and the run it shows. The planning form's logic is in MultivocalStart.Planning.cs and the actions on
+// a found source in MultivocalStart.Sources.cs; the parts of the page (MultivocalStartPart) read this state. The card
+// query parameter is "grey" when the review was started from the Grey Literature Review card. The multivocal card is
+// planned only while it is on or its module is in preview; otherwise every review planned here is a grey literature
+// review, which is what its card promises, and a review is grey literature only while it plans no formal pool (decision
+// 6), whichever card planned it. When the card a review is planned from is off, the page is a preview. A systematic run
+// opened here goes to its own page.
+//
+// The address the line counts this browser's runs by is read during the prerender, as the systematic form reads it. The
+// hidden Honeypot field stops a bot that fills it from starting a run. The edit key lives only in the browser that
+// planned the run. The runner reports from its own thread: progress lines only redraw, while a new step or the end
+// reads every file of the run again. The panel follows the run, showing the progress and the report once it is ready,
+// until the reviewer picks a tab. When the run finishes while the page is open, the page notes whether the paper is
+// checked or the run stopped (issue #693). The browser tab's title follows the systematic review's page: the progress
+// while the run goes ("42% · Your review"), "✓ Review ready" or "Run stopped · Your review" when it finished here, and
+// otherwise the review's name.
 public partial class MultivocalStart
 {
     [Parameter] public Guid? RunId { get; set; }
 
-    // "grey" when started from the Grey Literature Review card.
     [SupplyParameterFromQuery(Name = "card")] public string? CardKey { get; set; }
 
     internal static readonly ReviewMethod Method = ReviewMethods.Find("multivocal")!;
@@ -44,21 +57,18 @@ public partial class MultivocalStart
     internal MultivocalPaperFile? paper;
     internal string notifyPermission = "unsupported";
     private bool wasRunning;
-    // Set when the run finished while this page was open: true when the paper is checked, false when it stopped (issue #693).
     private bool? finishedHere;
-    private bool tabChosen; // once the reviewer picks a tab, the panel stops following the run
+    private bool tabChosen;
     private string? shownStep;
     internal bool saving;
-    internal string honeypot = ""; // the hidden field (Honeypot); a bot that fills it cannot start a run
+    internal string honeypot { get; set; } = "";
 
     [Inject] private AuBtechReviewAgent.ActionLimiter Actions { get; set; } = default!;
     internal string? error;
 
-    // Grey literature only while the formal pool is not built (decision 6), whichever card planned the review.
     internal bool GreyOnly => !(planned?.Plan.UsesFormalPool ?? plan.UsesFormalPool);
     internal MultivocalPlan Shown => planned?.Plan ?? plan;
 
-    // Whether the card this review is planned from is switched on; when it is not, the page is a preview.
     internal bool CardOn => ReviewMethods.Find(Shown.Card)?.Available == true;
 
     protected override void OnParametersSet()
@@ -68,7 +78,6 @@ public partial class MultivocalStart
 
         if (RunId is Guid id)
         {
-            // A systematic run opened here goes to its own page.
             if (ReviewModules.ElsewhereFor(Runs.LoadHeader(id), module.Key) is string elsewhere)
             {
                 Nav.NavigateTo(elsewhere, replace: true);
@@ -77,8 +86,6 @@ public partial class MultivocalStart
             Reload(id);
             return;
         }
-        // The multivocal card is planned only while it is on or its module is in preview; otherwise every review
-        // planned here is a grey literature review, which is what its card promises.
         bool multivocalOpen = Method.Available || ModuleOptions.IsPreview(module.Key);
         plan.Card = CardKey == "grey" || !multivocalOpen ? "grey" : "multivocal";
         StartFormalPool();
@@ -86,7 +93,6 @@ public partial class MultivocalStart
 
     [Inject] private Microsoft.AspNetCore.Http.IHttpContextAccessor HttpContextAccessor { get; set; } = default!;
 
-    // The address the line counts this browser's runs by, read during the prerender as the systematic form reads it.
     [PersistentState]
     public string? PrerenderClientAddress { get; set; }
 
@@ -98,8 +104,6 @@ public partial class MultivocalStart
 
     public void Dispose() => Runner.Changed -= OnRunChanged;
 
-    // Reads every file of the run again; the panel shows the progress, with the report once it is ready, unless the
-    // reviewer chose a tab.
     private void Reload(Guid id)
     {
         planned = Planner.Load(id);
@@ -150,7 +154,6 @@ public partial class MultivocalStart
         tabChosen = true;
     }
 
-    // The runner reports from its own thread: progress lines only redraw, a new step or the end reads the files again.
     private void OnRunChanged(Guid id)
     {
         if (planned?.RunId != id) return;
@@ -209,7 +212,6 @@ public partial class MultivocalStart
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         await (tabTitle ??= new AuBtechReviewAgent.Components.Layout.TabTitleSync(JS, Logger)).UpdateAsync(TabTitle());
-        // The edit key lives only in the browser that planned the run.
         if (!firstRender || planned == null) return;
         try { editKey = await JS.InvokeAsync<string?>("traceableReview.getEditKey", planned.RunId.ToString()); }
         catch (Exception ex) when (ex is JSException or JSDisconnectedException or InvalidOperationException or TaskCanceledException)
@@ -230,10 +232,6 @@ public partial class MultivocalStart
         TabTitleFor(planned != null && Runner.StatusOf(planned.RunId) is { Running: true } status ? MultivocalProgress.Percent(stage, status.Progress) : null,
             finishedHere, (GreyOnly ? "Grey literature review" : "Multivocal literature review") + (CardOn ? "" : " (preview)"));
 
-    /// <summary>
-    /// The browser tab's title, as on the systematic review's page: the progress while the run goes ("42% · Your review"),
-    /// "✓ Review ready" or "Run stopped · Your review" when it finished while the page was open, and otherwise the review's name.
-    /// </summary>
     public static string TabTitleFor(int? percent, bool? finishedHere, string idle) =>
         percent.HasValue ? $"{percent.Value}% · Your review"
             : !finishedHere.HasValue ? idle

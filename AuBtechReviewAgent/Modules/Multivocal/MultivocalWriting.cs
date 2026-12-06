@@ -10,15 +10,26 @@ using Microsoft.SemanticKernel.ChatCompletion;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// The two steps that turn a synthesised multivocal run into a paper (MLR G-8), through the writing and checking
-/// every kind of review shares. Writing: the grounded outline, one cited section per theme with its fill pass, the
-/// discussion, the automated peer review with one revision, the summary for practitioners, and last the title,
-/// abstract, rationale and objectives with the style pass; questions about frequency or existence are answered in
-/// code and never written by the model. Checking: every cited sentence is checked against the kept page text of the
-/// source it cites, with the same verdicts as the systematic review, a second check of the weak ones and one repair.
-/// The run goes from "Synthesised" through "Writing" to "Written", then through "Checking" to "Checked".
-/// </summary>
+// The two steps that turn a synthesised multivocal run into a paper (MLR G-8), through the writing and checking every
+// kind of review shares. Writing: the grounded outline, one cited section per theme with its fill pass, the discussion,
+// the automated peer review with one revision, the summary for practitioners, and last the title, abstract, rationale
+// and objectives with the style pass; questions about frequency or existence are answered in code and never written by
+// the model. Checking: every cited sentence is checked against the kept page text of the source it cites, with the same
+// verdicts as the systematic review, a second check of the weak ones and one repair. The run goes from "Synthesised"
+// through "Writing" to "Written", then through "Checking" to "Checked"; writing needs the run's edit key, and a failed
+// writing step leaves the run synthesised, so it can be tried again.
+//
+// The citation checks use the fast model when one is set (Llm:FastModel), else the main model. Profile names a grey
+// literature review and its parts for the shared writing prompts; its limitations, implications and conclusion are
+// written after the discussion (issue #461), as Garousi et al. (2019) give them: threats to validity, and implications
+// for practitioners and for researchers. A theme section the model could not write is said in code (UnwrittenText), and
+// the abstract's facts are counted in code (MultivocalFrontMatter.Facts). A paper that predates the version field takes
+// the version from the run's own files (run-metrics.json, else llm-calls.json). run-metrics.json of a checked run is
+// written from its files and call log and added to the metrics store; it never fails, as the metrics are a by-product
+// of the run. The paper of a checked run is built in code as main.tex from its files each time. The archive holds
+// main.tex when the paper is checked, then the module's files and the core files of the run folder, the raw search
+// answers, and manifest.json with the SHA-256 of everything (RunArchive.Build); it is empty, and nothing is written,
+// for a run that is not a multivocal run.
 public sealed partial class MultivocalWriter
 {
     public const string PaperFile = "mlr-paper.json";
@@ -30,7 +41,6 @@ public sealed partial class MultivocalWriter
     public const string StageChecking = "Checking";
     public const string StageChecked = "Checked";
 
-    /// <summary>How many writing steps the progress line counts.</summary>
     public const int WritingSteps = 6;
 
     private static readonly JsonSerializerOptions Json = new() { WriteIndented = true };
@@ -48,8 +58,6 @@ public sealed partial class MultivocalWriter
     private readonly ReviewCache _cache;
     private readonly RunMetricsStore _metrics;
 
-    /// <summary>Sets up the writer with the run store, the model and the cache it writes and checks with.</summary>
-    /// <param name="checkModel">The model that answers the citation checks when a fast model takes them (Llm:FastModel); empty: <paramref name="model"/>.</param>
     public MultivocalWriter(RunStore runs, MultivocalReporter reporter, MultivocalPages pages, Func<IChatCompletionService> chat, string model = "", int parallelism = 4,
         ReviewCache? cache = null, RunMetricsStore? metrics = null, string? checkModel = null)
     {
@@ -64,13 +72,11 @@ public sealed partial class MultivocalWriter
         _parallelism = Math.Max(1, parallelism);
     }
 
-    /// <summary>Whether a run at this stage has its synthesis, so its report and evidence can be read.</summary>
     public static bool IsSynthesised(string? stage) =>
         stage is MultivocalSynthesiser.StageSynthesised or StageWriting or StageWritten or StageChecking or StageChecked;
 
     public static bool IsRunning(Guid runId) => Running.ContainsKey(runId);
 
-    /// <summary>The run's paper, with the version that wrote it taken from the run's own files when the paper predates the field.</summary>
     public MultivocalPaperFile? Load(Guid runId)
     {
         string folder = _runs.FolderOf(runId);
@@ -79,7 +85,6 @@ public sealed partial class MultivocalWriter
         return paper;
     }
 
-    /// <summary>The version recorded in a run's files: run-metrics.json, else llm-calls.json; null when neither records one.</summary>
     public static string? RecordedVersion(string folder)
     {
         string? fromMetrics = Read<RunMetrics>(Path.Join(folder, MultivocalRunLog.MetricsFile))?.AppVersion;
@@ -90,10 +95,6 @@ public sealed partial class MultivocalWriter
 
     public MultivocalCitationAudit? LoadAudit(Guid runId) => Read<MultivocalCitationAudit>(Path.Join(_runs.FolderOf(runId), AuditFile));
 
-    /// <summary>
-    /// Writes run-metrics.json of a checked run from its files and its call log, and adds it to the metrics store;
-    /// null before the check. Never fails: the metrics are a by-product of the run.
-    /// </summary>
     public async Task<RunMetrics?> WriteMetricsAsync(Guid runId)
     {
         try
@@ -122,7 +123,6 @@ public sealed partial class MultivocalWriter
         catch (JsonException) { return null; }
     }
 
-    /// <summary>How the shared writing prompts name a grey literature review and its parts.</summary>
     public static WritingProfile Profile(MultivocalPlan plan) => new()
     {
         Review = $"a {plan.ReviewKind} following the Garousi et al. (2019) guidelines",
@@ -135,8 +135,6 @@ public sealed partial class MultivocalWriter
         SourceTexts = "excerpts from the kept page texts of the included sources",
         LeanEvidence = true,
         QuestionIds = plan.Numbered().Select(q => q.Number).ToList(),
-        // The limitations, implications and conclusion are written after the discussion (issue #461), as Garousi et al.
-        // (2019) give them: threats to validity, and implications for practitioners and for researchers.
         DiscussionParts =
             "(a) what the answers and the themes together say about the goal, (b) the state of the practice: where the 1st-tier sources (such as white papers and documentation) and the 3rd-tier sources (such as blog posts)" +
             (plan.UsesFormalPool ? ", and the grey and the academic sources," : "") + " agree or differ, (c) how strong the evidence behind the main findings is. Do not write the limitations, the implications, the directions for research or a conclusion: they are separate sections written after this one.",
@@ -145,20 +143,14 @@ public sealed partial class MultivocalWriter
         FutureResearchPart = "the implications for researchers: the directions for future research",
     };
 
-    /// <summary>The kind of a result whose theme section the model could not write.</summary>
     public const string UnwrittenKind = "unwritten";
 
-    /// <summary>What the paper says, in code, in place of a theme section that could not be written.</summary>
     public const string UnwrittenText =
         "The section on this theme could not be written: the language model's answer failed the checks in code twice. " +
         "The theme's quotations are listed in the data appendix.";
 
-    /// <summary>The facts about the review the abstract may use, counted in code (<see cref="MultivocalFrontMatter.Facts"/>).</summary>
     public static string FrontMatterFacts(MultivocalReportInput input, int? sectionsWritten = null) => MultivocalFrontMatter.Facts(input, sectionsWritten);
 
-    // ---------- The paper as main.tex, and the archive ----------
-
-    /// <summary>The paper of a checked run as main.tex, built in code from its files each time; null before the check.</summary>
     public string? MainTex(Guid runId)
     {
         var input = _reporter.LoadInput(runId);
@@ -174,18 +166,12 @@ public sealed partial class MultivocalWriter
         finally { System.Globalization.CultureInfo.CurrentCulture = previous; }
     }
 
-    /// <summary>
-    /// The archive of a multivocal run: main.tex when the paper is checked, then the module's files and the core
-    /// files of the run folder, the raw search answers, and manifest.json with the SHA-256 of everything
-    /// (<see cref="RunArchive.Build"/>). Empty when the run is not a multivocal run.
-    /// </summary>
     public byte[] Archive(Guid runId)
     {
         using var memory = new MemoryStream();
         return WriteArchive(runId, memory) ? memory.ToArray() : Array.Empty<byte>();
     }
 
-    /// <summary>Writes the archive to <paramref name="output"/> one file at a time; false, writing nothing, when the run is not a multivocal run.</summary>
     public bool WriteArchive(Guid runId, Stream output)
     {
         var header = _runs.LoadHeader(runId);
@@ -198,9 +184,6 @@ public sealed partial class MultivocalWriter
         return true;
     }
 
-    // ---------- Writing ----------
-
-    /// <summary>Writes the paper of a synthesised run. Needs the run's edit key.</summary>
     public async Task<MultivocalPaperFile> WriteAsync(Guid runId, string? editKey, IProgress<string>? progress = null)
     {
         if (!_runs.CanEdit(runId, editKey)) throw new InvalidOperationException("Only the browser that planned this run can write its paper.");
@@ -222,7 +205,6 @@ public sealed partial class MultivocalWriter
         }
         catch
         {
-            // A failed writing step leaves the run synthesised, so it can be tried again.
             if (_runs.LoadHeader(runId) is { Stage: StageWriting } current)
                 await RunHeader.WriteAsync(folder, current with { Stage = MultivocalSynthesiser.StageSynthesised });
             throw;

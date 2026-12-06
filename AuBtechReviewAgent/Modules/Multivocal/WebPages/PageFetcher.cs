@@ -15,33 +15,34 @@ using UglyToad.PdfPig;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>What fetching one web page gave: its text, or why it was not fetched.</summary>
-/// <param name="FinalUrl">The address the text came from, after redirects.</param>
-/// <param name="NotFetched">Why there is no text (robots.txt, a sign-in, the size, the type); null when there is.</param>
-/// <param name="Removed">What was taken out of the text because a reader never sees it (#369); null when nothing was.</param>
-/// <param name="HiddenText">The readable text that was hidden, for the scan for instruction-like phrases.</param>
+// Fetches web pages for their snapshots, politely and safely: robots.txt is read first and obeyed for our product token
+// (RobotsRules), one request per second per site at most (MinInterval, longer if the site's Crawl-delay asks; a site
+// asking for more than MaxCrawlDelay is not fetched at all, rather than holding the run up), nothing behind a sign-in,
+// at most 10 MB, and only web pages, plain text and PDFs. A page must arrive within DefaultDeadline of the request,
+// redirects included, so a server that sends it a byte at a time cannot hold a run up; the time spent waiting for the
+// site's turn does not count. Redirects are followed one at a time, so every hop is checked the same way. A Location
+// such as "/login" is relative, but on Linux and macOS .NET reads it as an absolute file path, so a file address is
+// resolved against the page instead. Only public addresses are connected to: an address that resolves to the server
+// itself or its private network is refused, whatever the link says.
+//
+// FetchedPage is what fetching one page gave: its text from the final address after redirects, or why it was not
+// fetched (robots.txt, a sign-in, the size, the type); what was taken out of the text because a reader never sees it
+// (#369), and the readable text that was hidden, for the scan for instruction-like phrases. The app keeps one fetcher,
+// with its own robots.txt cache and pacing, for all runs; the handler, delay, deadline and clock are for tests. The
+// charset is the one the server names, else the one the page declares, else UTF-8, with windows-1252 and other page
+// charsets registered. In a PDF, letters a reader never sees are left out (#534), and PdfPig's own exception types for
+// damaged files mean the PDF could not be read.
 public sealed record FetchedPage(string Url, string FinalUrl, int? Status, string ContentType, string Title, string Text, string? NotFetched,
     HiddenTextRemoved? Removed = null, string HiddenText = "");
 
-/// <summary>
-/// Fetches web pages for their snapshots, politely and safely: robots.txt is read first and obeyed for our product
-/// token (<see cref="RobotsRules"/>), one request per second per site at most (longer if the site's Crawl-delay
-/// asks), nothing behind a sign-in, at most 10 MB, and only web pages, plain text and PDFs. A page must arrive
-/// within <see cref="DefaultDeadline"/> of the request, so a server that sends it a byte at a time cannot hold a run
-/// up; the time spent waiting for the site's turn does not count. Redirects are
-/// followed one at a time, so every hop is checked the same way. Only public addresses are connected to: an
-/// address that resolves to the server itself or its private network is refused, whatever the link says.
-/// </summary>
 public sealed partial class PageFetcher
 {
     public const long MaxBytes = 10 * 1024 * 1024;
     public const int MaxRedirects = 5;
     public static readonly TimeSpan MinInterval = TimeSpan.FromSeconds(1);
 
-    /// <summary>A site asking for more than this between requests is not fetched at all, rather than holding the run up.</summary>
     public static readonly TimeSpan MaxCrawlDelay = TimeSpan.FromSeconds(30);
 
-    /// <summary>How long a page may take from its request to its last byte, redirects included.</summary>
     public static readonly TimeSpan DefaultDeadline = TimeSpan.FromSeconds(90);
 
     private static readonly Regex SignInPath = new(@"(^|/)(login|log-in|signin|sign-in|sign_in|sso|auth|oauth2?|account/login)(/|$|\?)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
@@ -53,13 +54,8 @@ public sealed partial class PageFetcher
     private readonly ConcurrentDictionary<string, SemaphoreSlim> _hostGates = new(StringComparer.OrdinalIgnoreCase);
     private readonly ConcurrentDictionary<string, DateTime> _nextRequest = new(StringComparer.OrdinalIgnoreCase);
 
-    static PageFetcher() => Encoding.RegisterProvider(CodePagesEncodingProvider.Instance); // windows-1252 and other page charsets
+    static PageFetcher() => Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
 
-    /// <summary>A fetcher with its own robots.txt cache and pacing; the app keeps one for all runs.</summary>
-    /// <param name="handler">For tests; by default a handler that connects to public addresses only.</param>
-    /// <param name="delay">For tests; by default <see cref="Task.Delay(TimeSpan)"/>.</param>
-    /// <param name="deadline">For tests; by default <see cref="DefaultDeadline"/>.</param>
-    /// <param name="clock">For tests; by default <see cref="DateTime.UtcNow"/>. It dates the robots.txt cache.</param>
     public PageFetcher(HttpMessageHandler? handler = null, Func<TimeSpan, Task>? delay = null, TimeSpan? deadline = null, Func<DateTime>? clock = null)
     {
         _client = new HttpClient(handler ?? PublicOnlyHandler()) { Timeout = TimeSpan.FromSeconds(60) };
@@ -83,7 +79,6 @@ public sealed partial class PageFetcher
         }
     }
 
-    /// <summary>Follows the redirects one at a time; <paramref name="atHop"/> hears each new address.</summary>
     private async Task<FetchedPage> FetchWithinAsync(string url, FetchDeadline deadline, Action<string> atHop)
     {
         string current = url;
@@ -164,7 +159,6 @@ public sealed partial class PageFetcher
         }
         catch (Exception ex) when (pdf && ex is not OutOfMemoryException)
         {
-            // PdfPig throws its own exception types for damaged files.
             return NotFetched(url, finalUrl, status, "the PDF could not be read");
         }
     }
@@ -176,7 +170,7 @@ public sealed partial class PageFetcher
         var text = new StringBuilder();
         var hidden = new StringBuilder();
         int parts = 0;
-        foreach (var (_, page) in PdfVisibleText.Pages(document)) // letters a reader never sees are left out (#534)
+        foreach (var (_, page) in PdfVisibleText.Pages(document))
         {
             text.Append(page.Text).Append('\n');
             parts += page.HiddenParts;
@@ -186,7 +180,6 @@ public sealed partial class PageFetcher
         return (title, plain with { HiddenElements = plain.HiddenElements + parts, Hidden = plain.Hidden + hidden });
     }
 
-    /// <summary>The charset the server names, else the one the page declares, else UTF-8.</summary>
     public static string Decode(byte[] bytes, MediaTypeHeaderValue? contentType)
     {
         string? charset = contentType?.CharSet?.Trim('"', ' ');
@@ -203,10 +196,6 @@ public sealed partial class PageFetcher
         return text.Length > 0 && text[0] == '﻿' ? text[1..] : text;
     }
 
-    /// <summary>
-    /// One GET, waiting first so the site gets at most one request per <see cref="MinInterval"/> (or its Crawl-delay).
-    /// The deadline starts when the request is sent, not while it waits for the site's turn.
-    /// </summary>
     private async Task<HttpResponseMessage> PacedGetAsync(Uri uri, TimeSpan? crawlDelay, string accept, FetchDeadline deadline)
     {
         string host = uri.Host;
@@ -230,10 +219,6 @@ public sealed partial class PageFetcher
         }
     }
 
-    /// <summary>
-    /// A redirect's target. A Location such as "/login" is relative, but on Linux and macOS .NET reads it as an
-    /// absolute file path, so a file address is resolved against the page instead.
-    /// </summary>
     public static Uri Resolve(Uri page, Uri location) =>
         location.IsAbsoluteUri && !location.IsFile ? location : new Uri(page, location.OriginalString);
 

@@ -10,10 +10,20 @@ using Microsoft.SemanticKernel.ChatCompletion;
 
 namespace AuBtechReviewAgent;
 
-// Writing the paper through the shared writing steps, from the run's report input.
+// Writing the paper through the shared writing steps, from the run's report input. No file is read or written here, so
+// tests can call it directly. The steps run in this order. First the grounded outline: the claims each source supports,
+// before any prose; each source comes with its verified findings and one excerpt, not two, so the one prompt with every
+// source stays small (lean evidence). Second, one cited section per theme of the questions the model writes about, each
+// with its fill pass; the results follow question order, and a theme whose section could not be written stays in its
+// place, said in code, so the paper never leaves a theme or a question out without saying why. Third, the answers to
+// the research questions, then the discussion that builds on them, from all the results (issue #461). Fourth, the
+// automated peer review of the theme sections and the discussion, with one revision. Fifth, the limitations of the
+// evidence, the implications and the conclusion, from the discussion and its answers, then the summary for
+// practitioners (G14) from the results and the discussion only. Last, the title, abstract, rationale and objectives,
+// with the numbers counted in code, the answers and the conclusion as given text and the objectives written in code
+// from the questions; then the language edit.
 public sealed partial class MultivocalWriter
 {
-    /// <summary>The writing itself, from the run's files: no file is read or written here, so tests can call it directly.</summary>
     public static async Task<(MultivocalPaperFile File, string Outline)> WritePaperAsync(IChatCompletionService chat, MultivocalReportInput input,
         Func<PageSnapshot, string?> readText, string model, int parallelism, IProgress<string>? progress = null)
     {
@@ -31,22 +41,17 @@ public sealed partial class MultivocalWriter
         }
         void Step(int number, string what) => progress?.Report($"{number} of {WritingSteps} writing steps · {what}");
 
-        // 1. The grounded outline: the claims each source supports, before any prose. Each source comes with its verified
-        // findings and one excerpt, not two, so the one prompt with every source stays small (lean evidence).
         Step(1, "the grounded outline");
         string excerpts = string.Join("\n", evidence.Sources.Select(s => evidence.SourceBlock(s.Reference, null, OutlineExcerpts, profile.LeanEvidence)));
         string outline;
         using (LlmStage.Begin("outline"))
             outline = await ReviewWriter.WriteOutlineAsync(chat, profile, plan.Topic, goal, excerpts, referenceLines, Warn);
 
-        // 2. One cited section per theme of the questions the model writes about, each with its fill pass.
         Step(2, $"{evidence.Themes.Count} theme section{(evidence.Themes.Count == 1 ? "" : "s")}");
         var (sections, coverage) = await ReviewWriter.WriteThemesAsync(chat, profile, goal, evidence, referenceCount, parallelism,
             (done, total) => progress?.Report($"2 of {WritingSteps} writing steps · theme sections: {done} of {total} written"), Warn);
         file.Coverage = coverage;
 
-        // The results in question order: each question's theme sections, or its answer in code.
-        // A theme whose section could not be written stays in its place, said in code, so no theme drops out unseen.
         var themesOf = evidence.Themes.GroupBy(t => questionOfTheme.GetValueOrDefault(t.Id, "")).ToDictionary(g => g.Key, g => g.ToList());
         foreach (var (number, question) in plan.Numbered())
         {
@@ -59,7 +64,6 @@ public sealed partial class MultivocalWriter
             var themesHere = themesOf.GetValueOrDefault(number) ?? new List<EvidenceTheme>();
             if (themesHere.Count == 0)
             {
-                // Said in code, so the paper never leaves a question out without saying why.
                 file.Results.Add(new PaperResult
                 {
                     Question = number, QuestionText = question.Text, Kind = "code", Field = $"answer-{number}", Heading = $"{number}: {question.Text}",
@@ -92,7 +96,6 @@ public sealed partial class MultivocalWriter
         }
         var forDiscussion = file.Results.Select(r => new SynthesisSection { Field = r.Field, Heading = r.Heading, Text = r.Text }).ToList();
 
-        // 3. The answers to the research questions, then the discussion that builds on them, from all the results (issue #461).
         Step(3, "the answers and the discussion");
         var (_, questions) = Questions(plan);
         var discussed = await DiscussAsync(chat, profile, plan, goal, forDiscussion, evidence, referenceCount, AnsweredWithoutModel(plan, file.Results), Warn);
@@ -100,7 +103,6 @@ public sealed partial class MultivocalWriter
         file.Answers = Answers(input, file.Results, discussion.Length == 0 ? null : discussed.Answers);
         var answerTexts = file.Answers.Select(a => a.Text).ToList();
 
-        // 4. The automated peer review of the theme sections and the discussion, with one revision.
         Step(4, "the automated peer review");
         if (sections.Count > 0 && discussion.Length > 0)
         {
@@ -113,8 +115,6 @@ public sealed partial class MultivocalWriter
         }
         file.Discussion = discussion;
 
-        // 5. The limitations of the evidence, the implications and the conclusion, from the discussion and its answers;
-        // then the summary for practitioners (G14), from the checked-to-be results and the discussion only.
         Step(5, "the closing sections and the summary for practitioners");
         if (discussion.Length > 0) await CloseAsync(chat, profile, input, file, goal, forDiscussion, evidence, referenceCount, sections.Count, Warn);
         var summary = await ReviewWriter.WritePractitionerSummaryAsync(chat, profile, plan.Topic, goal, MultivocalReporter.Audience(plan.Audience),
@@ -122,8 +122,6 @@ public sealed partial class MultivocalWriter
         file.SummaryLead = summary?.Lead;
         file.SummaryItems = summary?.Items.ToList() ?? new List<string>();
 
-        // 6. Last, the title, abstract, rationale and objectives, with the numbers counted in code, the answers and the
-        // conclusion as given text, and the objectives written in code from the questions; then the language edit.
         Step(6, "the title, abstract and introduction");
         var front = await ReviewWriter.WriteFrontMatterAsync(chat, profile, plan.Topic, goal, FrontMatterFacts(input, sections.Count), forDiscussion, discussion,
             referenceLines, referenceCount, Warn, abstractRule: text => MultivocalFrontMatter.AbstractProblem(text, input) ?? MultivocalRelationship.AbstractProblem(text, input),
@@ -148,7 +146,6 @@ public sealed partial class MultivocalWriter
         return (file, outline);
     }
 
-    /// <summary>How many excerpts of each source's text the outline prompt gets; the theme prompts choose their own.</summary>
     public const int OutlineExcerpts = 1;
 
     private static string LowerFirst(string text) => text.Length == 0 ? text : char.ToLowerInvariant(text[0]) + text[1..];

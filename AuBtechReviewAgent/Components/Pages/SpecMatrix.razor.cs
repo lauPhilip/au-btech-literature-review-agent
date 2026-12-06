@@ -14,7 +14,8 @@ namespace AuBtechReviewAgent.Components.Pages;
 // notes, and its front page names the gallery address and links nowhere into the run. The summary of the included set
 // is built only from the run's own data and points to the appendix tables with the same sentence as main.tex (#139).
 // Older runs have ReferenceNumber 0 everywhere (a stable sort keeps their order) and an unrepaired model diagram, which
-// is cleaned here too. The colour classes are written out in full so the Tailwind build finds them.
+// is cleaned here too. The colour classes are written out in full so the Tailwind build finds them. Moving the focus is
+// a convenience: the page works without it, so a failure is only logged at debug level.
 public partial class SpecMatrix
 {
     [Inject] internal UiStateContainer State { get; set; } = default!;
@@ -150,8 +151,10 @@ public partial class SpecMatrix
         {
             pendingFocus = null;
             try { await JS.InvokeAsync<bool>("traceableReview.focus", focusId); }
-            catch (JSException) { /* moving focus is a convenience; the page works without it */ }
-            catch (JSDisconnectedException) { /* the tab was closed */ }
+            catch (Exception ex) when (ex is JSException or JSDisconnectedException)
+            {
+                Logger.LogDebug("Could not move the focus: {Message}", ex.Message);
+            }
         }
         if (!string.IsNullOrEmpty(mermaidDiagramCode))
         {

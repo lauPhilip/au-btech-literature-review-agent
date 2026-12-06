@@ -2,8 +2,15 @@ using Microsoft.Extensions.Logging;
 
 namespace AuBtechReviewAgent.Modules.Multivocal.Pages;
 
-// What the Sources found tab shows of each source (its screening decision, quality score, extraction and kept page)
-// and what the reviewer can do with it: change a decision, assess a source again, keep a page's text.
+// What the Sources found tab shows of each source (its screening decision, quality score, extraction and kept page) and
+// what the reviewer can do with it: change a decision, assess a source again, keep a page's text. The tab's lead gives
+// the stopping rule as applied and how far the selection has gone; the model is named only when the file names one, the
+// agreement is given per pool for a review with both, and the quality step is "next" only while it has not run. An
+// academic source's kept text is its full text and where it came from, or its abstract alone (decision 8); a Stack
+// Exchange question's says that it came from the API, with its authors for the CC BY-SA attribution (#453). A grey
+// search and an academic database are listed together, so the database's name carries "(academic)". Differ is the same
+// comparison as ==: the tab compares decisions through it, as CodeQL flagged the same comparisons written in its Razor
+// markup as comparisons of identical values.
 public partial class MultivocalStart
 {
     internal GreyExtraction? ExtractionOf(string url) =>
@@ -81,11 +88,6 @@ public partial class MultivocalStart
         _ => ledger!.Sources,
     };
 
-    /// <summary>
-    /// The Sources found tab's lead: the stopping rule as applied, and how far the selection has gone. The model is named
-    /// only when the file names one, the agreement is given per pool for a review with both, and the quality step is
-    /// "next" only while it has not run.
-    /// </summary>
     public static string SourcesLead(MultivocalLedger ledger, MultivocalScreeningFile? screening, MultivocalQualityFile? quality)
     {
         if (screening == null) return $"{ledger.StoppingApplied} Not screened yet.";
@@ -100,10 +102,6 @@ public partial class MultivocalStart
         return $"{ledger.StoppingApplied} {how} with the plan's criteria{by}{agreement}{(quality == null ? "; the quality check comes next." : ".")}";
     }
 
-    /// <summary>
-    /// What an academic source's kept text is (decision 8): its full text and where it came from, or its abstract alone;
-    /// for a Stack Exchange question, that it came from the API, with its authors (#453). Null for a grey source's page.
-    /// </summary>
     public static string? TextBasisLine(PageSnapshot snapshot) => snapshot.TextBasis switch
     {
         null => null,
@@ -113,7 +111,6 @@ public partial class MultivocalStart
         _ => $"Abstract only: no open full text ({(snapshot.FullTextSource ?? "none").Replace("none (", "").TrimEnd(')')}), so quotes come from the abstract · SHA-256 {snapshot.TextSha256[..Math.Min(12, snapshot.TextSha256.Length)]}…",
     };
 
-    /// <summary>The authors of a kept Stack Exchange thread, for its CC BY-SA attribution.</summary>
     public static string StackExchangeAuthors(PageSnapshot snapshot)
     {
         var names = (snapshot.Attribution ?? new()).Select(c => c.Author).Where(a => a.Length > 0).Distinct().ToList();
@@ -128,8 +125,6 @@ public partial class MultivocalStart
         _ => "Not screened",
     };
 
-    // The same comparison as ==. The Sources found tab compares decisions through this, as CodeQL flagged the
-    // same comparisons written in its Razor markup as comparisons of identical values.
     internal static bool Differ(string? a, string? b) => !string.Equals(a, b, StringComparison.Ordinal);
 
     internal static string DecisionChip(string decision) => decision switch
@@ -163,12 +158,10 @@ public partial class MultivocalStart
         }
     }
 
-    /// <summary>A grey search's name, or an academic database's with "(academic)", since the two pools are listed together.</summary>
     public static string SearchLabel(string key) =>
         GreySourceCatalog.Create(key)?.Name
         ?? (SourceCatalog.Find(key) is { } database ? $"{database.DisplayName} (academic)" : MultivocalGuidelines.SearchLabel(key));
 
-    /// <summary>What a finding's source is: its kind, outlet tier and points, or for an academic source its text basis (decision 8).</summary>
     public static string FindingLabel(AuBtechReviewAgent.SynthesisFinding finding) => finding.Literature == "formal"
         ? $"{KindLabel(finding.Kind)}, {finding.EvidenceBasis}"
         : $"{KindLabel(finding.Kind)}, {finding.Tier switch { 1 => "1st", 2 => "2nd", _ => "3rd" }} tier, {finding.QualityPoints.ToString("0.#")} points";
