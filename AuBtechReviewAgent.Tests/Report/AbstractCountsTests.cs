@@ -82,6 +82,11 @@ public class AbstractCountsTests : IDisposable
         Assert.Contains("Records identified: 3; no duplicates were found; removed because their publication year was outside the year range (2025 to 2026): 1; records screened: 2;", front);
         Assert.Contains("Wherever both the records identified and the records screened are given, every removal between them is given too", front);
         Assert.DoesNotContain(prompts, p => p.Contains("You are writing the title, abstract") && p.Contains("YOUR PREVIOUS ANSWER WAS REJECTED"));
+
+        // Issue #1030: the counts open the abstract's results and are written in code, so they give the removal without a send-back.
+        var report = System.Text.Json.JsonSerializer.Deserialize<PrismaReport>(File.ReadAllText(Path.Join(_root, runId.ToString("N"), "prisma-report.json")))!;
+        Assert.Contains("Results: Of 3 records identified, 1 record outside the year range was removed, and 2 were screened.", report.AbstractItem);
+        Assert.Contains("Eligible records were published from 2025 to 2026.", report.AbstractItem);
     }
 
     [Theory]
