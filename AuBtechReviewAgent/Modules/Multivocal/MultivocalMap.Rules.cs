@@ -10,23 +10,29 @@ using Microsoft.SemanticKernel.ChatCompletion;
 
 namespace AuBtechReviewAgent;
 
-// The map's rules, decided in code: the facts code records, the values that only say "not stated", and the checks
-// on a map the reviewer saves or the model proposes.
+// The systematic map's rules, decided in code: the facts code records, the values that only say "not stated", and the
+// checks on a map the reviewer saves or the model proposes.
+//
+// Every attribute can be "not stated" for a source, decided in code during extraction, so values that only say so are
+// never values of their own (a live run had one in seven attributes); cleaning also trims every text, makes names plain
+// words ("ToolOrFramework" becomes "Tool or framework"), drops empty and repeated values and keeps no values on an open
+// attribute. The facts the run already knows about every source (its kind, grey or formal, site, date and quality) are
+// recorded by code at extraction, and the map never asks the model for them. A formal source is appraised with MMAT,
+// not scored on Table 7 (block I-4), and its text basis is recorded too (decision 8).
+//
+// A map can be used when every attribute is named once, for a question of the plan, with values unless it is open. An
+// attribute of the model's that only records a known fact is dropped in code rather than sent back: a question such as
+// "how often in grey and in academic sources?" makes the model add one however it is told (seen in a live run, twice in
+// a row), and the known fact answers it anyway. The model's map is also refused with more than three attributes for one
+// question, or a value that is also another attribute's value. A relationship is answered by pairing its two sides per
+// source (#458); one side alone can only collect outcomes.
 public sealed partial class MultivocalMapper
 {
-    /// <summary>
-    /// Values that only say the source does not state it. Every attribute can be "not stated" for a source, decided in
-    /// code during extraction, so these are never values of their own (seen in a live run: seven attributes had one).
-    /// </summary>
     public static readonly IReadOnlySet<string> NotStatedValues = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
     {
         "not specified", "unspecified", "not stated", "not mentioned", "not given", "not reported", "not applicable", "unknown", "n/a", "na", "none specified",
     };
 
-    /// <summary>
-    /// The facts the run already knows about every source, recorded by code for each one at extraction; the map never
-    /// asks the model for them.
-    /// </summary>
     public static readonly IReadOnlyList<(string Name, string Description)> KnownFacts = new[]
     {
         ("Kind of source", "Blog post, Q&A, code repository, report, thesis …, from the search."),
@@ -36,7 +42,6 @@ public sealed partial class MultivocalMapper
         ("Quality points", "Its score on the quality checklist, out of 20."),
     };
 
-    /// <summary>The known facts of one source, in the order of <see cref="KnownFacts"/>.</summary>
     public static IReadOnlyList<(string Name, string Value)> KnownFactsFor(GreyRecord record, GreyQuality? quality) =>
         record.Kind == MultivocalSearcher.FormalKind
             ? new[]
@@ -45,7 +50,6 @@ public sealed partial class MultivocalMapper
                 ("Literature", "Formal (academic)"),
                 ("Site", record.Site),
                 ("Date", record.Published is DateTime fd ? fd.ToString("yyyy-MM-dd") : "not given"),
-                // A formal source is appraised with MMAT, not scored on Table 7 (block I-4); its text basis is recorded too (decision 8).
                 ("Quality points", quality?.Mmat is { } mmat ? $"not scored; MMAT {MmatSummary(mmat)}" : "not assessed"),
                 ("Text", quality?.TextBasis ?? "not kept"),
             }
@@ -58,12 +62,10 @@ public sealed partial class MultivocalMapper
                 ("Quality points", quality is { Outcome: not "Not assessed" } q ? $"{q.Points:0.#} of {GreyQualityChecklist.MaxPoints}" : "not assessed"),
             };
 
-    /// <summary>An MMAT appraisal in a few words: "qualitative, 2 of 5 criteria met", or that the study is not empirical.</summary>
     public static string MmatSummary(StudyExtraction mmat) =>
         mmat.Appraisal.Count == 0 ? (mmat.AppraisalCategory == StudyExtractor.NotAppraised ? "not appraised" : "not empirical, so not appraised")
         : $"{mmat.AppraisalCategory.Replace('_', ' ')}, {mmat.AppraisalYes} of {mmat.Appraisal.Count} criteria met";
 
-    /// <summary>"ToolOrFramework" becomes "Tool or framework"; a name with spaces is kept as written.</summary>
     public static string PlainName(string name)
     {
         string n = name.Trim();
@@ -72,10 +74,6 @@ public sealed partial class MultivocalMapper
         return string.Join(" ", words.Select((w, i) => i == 0 ? w : w.ToLowerInvariant()));
     }
 
-    /// <summary>
-    /// Trims every text, makes names plain words, drops empty and repeated values and values that only say "not stated",
-    /// and keeps no values on an open attribute.
-    /// </summary>
     public static List<MapAttribute> Clean(IEnumerable<MapAttribute> attributes) => attributes.Select(a => new MapAttribute
     {
         Name = PlainName(ReviewInputGuard.Normalize(a.Name ?? "", singleLine: true)),
@@ -92,7 +90,6 @@ public sealed partial class MultivocalMapper
             .ToList(),
     }).ToList();
 
-    /// <summary>What is wrong with a map, or null when it can be used: every attribute named once, for a question of the plan, with values unless open.</summary>
     public static string? Problem(IReadOnlyList<MapAttribute> attributes, MultivocalPlan plan)
     {
         if (attributes.Count == 0) return "The map needs at least one attribute.";
@@ -111,25 +108,14 @@ public sealed partial class MultivocalMapper
         return repeated != null ? $"Two attributes are called \"{repeated.Key}\"." : null;
     }
 
-    /// <summary>
-    /// Whether an attribute only records a fact the run already knows for every source (its kind, grey or formal, site,
-    /// date or quality). Such an attribute is dropped from the model's map in code rather than sent back: a question
-    /// such as "how often in grey and in academic sources?" makes the model add one however it is told (seen in a
-    /// live run, twice in a row), and the known fact answers it anyway.
-    /// </summary>
     public static bool IsKnownFact(MapAttribute attribute) => System.Text.RegularExpressions.Regex.IsMatch(attribute.Name,
         @"^(source ?type|type of source|kind of source|grey or academic|grey or formal|literature( type)?|publication (date|site|year)|date|site|quality( points| score)?)$",
         System.Text.RegularExpressions.RegexOptions.IgnoreCase, TimeSpan.FromSeconds(1));
 
-    /// <summary>
-    /// What is wrong with the model's map, beyond <see cref="Problem"/>, once the attributes for known facts are
-    /// dropped: more than three attributes for one question, or a value that is also another attribute's value.
-    /// </summary>
     public static string? ModelProblem(IReadOnlyList<MapAttribute> proposed, MultivocalPlan plan)
     {
         var attributes = proposed.Where(a => !IsKnownFact(a)).ToList();
         if (Problem(attributes, plan) is { } problem) return problem;
-        // A relationship is answered by pairing its two sides per source (issue #458); one side alone can only collect outcomes.
         var oneSided = MultivocalRelationship.Questions(plan).FirstOrDefault(q => attributes.Count(a => a.Serves(q.Number)) == 1);
         if (oneSided.Number != null)
             return $"{oneSided.Number} asks whether two things are related, but only \"{attributes.First(a => a.Serves(oneSided.Number)).Name}\" serves it; give it one attribute for each side, or add {oneSided.Number} to the \"alsoFor\" list of an attribute that records the other side.";

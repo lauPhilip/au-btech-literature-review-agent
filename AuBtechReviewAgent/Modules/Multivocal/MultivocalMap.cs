@@ -10,12 +10,12 @@ using Microsoft.SemanticKernel.ChatCompletion;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// Builds the systematic map of a multivocal run (MLR block F, G12). The model proposes initial attributes from the
-/// research questions and generalises their values over the sources that passed the quality check, as in keyword or
-/// open coding; the reviewer then edits the map, each edit kept as a new version, and fixes it before extraction.
-/// The run goes from "Assessed" through "Mapping" to "Mapped".
-/// </summary>
+// Builds the systematic map of a multivocal run (MLR block F, G12). The model proposes at most a few initial attributes
+// per research question and generalises their values over the sources that passed the quality check (at most a fixed
+// number of them are shown), as in keyword or open coding. The reviewer may add attributes and edit the map, each edit
+// kept as a new version, and then fixes it before extraction; after that the map cannot change. The run goes from
+// "Assessed" through "Mapping" to "Mapped". A question the map does not serve is said so in the map's notes, and the
+// paper says it is not answered.
 public sealed partial class MultivocalMapper
 {
     public const string MapFile = "multivocal-map.json";
@@ -25,12 +25,10 @@ public sealed partial class MultivocalMapper
 
     public const int MaxAttributes = 20;
 
-    /// <summary>The model may propose at most this many attributes per research question; the reviewer may add more.</summary>
     public const int MaxModelAttributesPerQuestion = 3;
     public const int MaxValues = 15;
     public const int MaxText = 300;
 
-    /// <summary>At most this many sources are shown to the model when it generalises the values.</summary>
     public const int MaxSourcesShown = 80;
 
     private static readonly JsonSerializerOptions Json = new() { WriteIndented = true };
@@ -44,7 +42,6 @@ public sealed partial class MultivocalMapper
     private readonly Func<IChatCompletionService> _chat;
     private readonly string _model;
 
-    /// <summary>A mapper that asks <paramref name="chat"/>'s model for the first version of the map.</summary>
     public MultivocalMapper(RunStore runs, MultivocalPlanner planner, MultivocalSearcher searcher, MultivocalQualityAssessor quality,
         Func<IChatCompletionService> chat, string model = "")
     {
@@ -66,7 +63,6 @@ public sealed partial class MultivocalMapper
 
     public static bool IsRunning(Guid runId) => Running.ContainsKey(runId);
 
-    /// <summary>Asks the model for the first version of the map, from the questions and the sources that passed.</summary>
     public async Task<MultivocalMapFile> ProposeAsync(Guid runId, string? editKey)
     {
         if (!_runs.CanEdit(runId, editKey)) throw new InvalidOperationException("Only the browser that planned this run can map it.");
@@ -87,7 +83,6 @@ public sealed partial class MultivocalMapper
             var answer = await AskAsync(_chat(), planned.Plan, shown);
             var file = new MultivocalMapFile { RunId = runId, PromptVersion = PromptVersion, Model = _model, SourcesSeen = shown.Count };
             var proposed = Clean(answer.Attributes);
-            // A question the map does not serve is said so in the map's notes, and the paper says it is not answered.
             foreach (var (number, _) in planned.Plan.Numbered().Where(q => !proposed.Any(a => !IsKnownFact(a) && a.Serves(q.Number))))
                 file.Notes.Add($"{number} has no attribute in the model's map, so the extraction records nothing for it.");
             foreach (var known in proposed.Where(IsKnownFact))
@@ -104,7 +99,6 @@ public sealed partial class MultivocalMapper
         }
     }
 
-    /// <summary>Keeps the reviewer's edit as a new version. Possible until the map is fixed.</summary>
     public async Task<MultivocalMapFile> SaveAsync(Guid runId, string? editKey, IReadOnlyList<MapAttribute> attributes)
     {
         if (!_runs.CanEdit(runId, editKey)) throw new InvalidOperationException("Only the browser that planned this run can edit its map.");
@@ -127,7 +121,6 @@ public sealed partial class MultivocalMapper
         }
     }
 
-    /// <summary>Fixes the latest version for the extraction; after this the map cannot change.</summary>
     public async Task<MultivocalMapFile> FixAsync(Guid runId, string? editKey)
     {
         if (!_runs.CanEdit(runId, editKey)) throw new InvalidOperationException("Only the browser that planned this run can fix its map.");
@@ -151,7 +144,6 @@ public sealed partial class MultivocalMapper
         }
     }
 
-    /// <summary>The map prompt: attributes from the questions, values generalised over the sources.</summary>
     public static async Task<ModelMapAnswer> AskAsync(IChatCompletionService chat, MultivocalPlan plan, IReadOnlyList<GreyRecord> sources)
     {
         string questions = string.Join("\n", plan.Numbered().Select(q => $"{q.Number} ({MultivocalGuidelines.FindType(q.Question.Type)?.Name ?? "not set"}): {q.Question.Text}"));
@@ -194,7 +186,6 @@ public sealed partial class MultivocalMapper
         """;
 }
 
-/// <summary>The model's proposed map.</summary>
 public sealed class ModelMapAnswer
 {
     public List<MapAttribute> Attributes { get; set; } = new();
