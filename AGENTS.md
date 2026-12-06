@@ -1,6 +1,6 @@
 # Guide for AI coding assistants
 
-This file tells AI coding assistants (and people in a hurry) how to work in this repository. Read [ARCHITECTURE.md](ARCHITECTURE.md) first for the map of the code; every code folder also has its own `README.md`.
+This file tells AI coding assistants (and people in a hurry) how to work in this repository. Read [ARCHITECTURE.md](ARCHITECTURE.md) first for the map of the code. Every folder of the app that holds C# or Razor code also has its own `README.md`, with a table of its main files; keep it up to date when you add, rename or move a file, and give a new code folder one. `AuBtechReviewAgent` is the code name of TraceableAI.
 
 ## Build, test and run
 
@@ -33,7 +33,33 @@ cd AuBtechReviewAgent && dotnet run           # needs MISTRAL_API_KEY in user-se
 
 The same table is kept as data in `docs/change-map.json`, with the wiki page for each want and the tests `tools/test-scope.sh` runs for each folder, so a tool or an agent can read it without parsing this page. Change both together: `tools/ReleaseCheck/test_change_map.py` fails when they differ, or when a folder is added, the script maps it another way, or the wiki's scope table disagrees.
 
-Put a new file in the folder of the stage it belongs to, or in `Modules/<Name>/` when only one kind of review uses it, and its tests in the matching folder of `AuBtechReviewAgent.Tests/`. Keep the single namespace `AuBtechReviewAgent`; folders are not namespaces.
+Put a new file in the folder of the stage it belongs to, or in `Modules/<Name>/` when only one kind of review uses it, and its tests in the matching folder of `AuBtechReviewAgent.Tests/`. Keep the single namespace `AuBtechReviewAgent` for C# files; folders are not namespaces. Razor components are the exception: they take their namespace from their folder, so moving a `.razor` file changes its namespace and its code-behind must change with it.
+
+## Naming
+
+A file is named after the main type it declares, and a part of a split class is named `<Type>.<Part>.cs` and sits beside `<Type>.cs`. The table gives the pattern for each kind of file. It holds for new files; existing files are renamed only where the gain is clear (issue #1089).
+
+| Kind of file | Name pattern | Example |
+|---|---|---|
+| A class or record | `<MainType>.cs` | `SubjectCheck.cs` |
+| A part of a split class | `<Type>.<Responsibility>.cs`, beside `<Type>.cs` | `ReviewWriter.Closing.cs` |
+| A family of small records | `<Area>Models.cs` | `ReviewModels.cs` |
+| A file only one module uses | `<Module><Thing>.cs` in `Modules/<Module>/` | `SystematicSelfCheck.cs` |
+| The shape of a file in the run folder | `<Thing>File.cs` | `MultivocalQualityFile.cs` |
+| Words written by code, for the report or a page | `<Thing>Text.cs` | `RetractionCheckText.cs` |
+| What the model is given of a source's text | `<Thing>Excerpt.cs` | a new file; `GreyPageText.cs` is older |
+| A step where the model writes prose | `<Thing>Writer.cs` | `ReviewWriter.cs` |
+| A check done in code on a result | `<Thing>Check.cs` | `SubjectCheck.cs` |
+| A reporting guideline as a table | `<Guideline>Checklist.cs` | `SwimChecklist.cs` |
+| Storage, and its database version | `<Thing>Store.cs`, `MySql<Thing>Store.cs` | `LimitStore.cs`, `MySqlLimitStore.cs` |
+| A routable page | `<Purpose>Page.razor`, its parts `<Purpose>Page<Part>.razor` | `MultivocalReportPage.razor` |
+| A part of the run view or dashboard | `<Thing>Panel`, `<Thing>Card`, `<Thing>Tab` | `RunProgressPanel.razor` |
+| A test class | `<TypeOrBehaviour>Tests.cs` in the mirrored folder | `SubjectCheckTests.cs` |
+| A test helper | no `Tests` suffix: `Fake<Thing>`, `<Thing>Kit` | `FakeChatService.cs`, `ModuleKit.cs` |
+| A golden file | `Golden/<module>-<thing>.<ext>` beside its test | `Golden/multivocal-main.tex` |
+| Suffixes not to use | `Utility`, `Helper`, `Manager`, `Misc` | name what the class does instead |
+| A branch | `<prefix>/<kebab-slug>`, where the prefix is the commit prefix of the work | docs/structure-guides, fix/multivocal-file-names |
+| A pull request or issue title | a plain English sentence, no prefix | `Folder guides and corrected structure docs` |
 
 ## Rules that must not be broken
 
