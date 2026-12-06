@@ -16,8 +16,10 @@
    the SpecMatrix.*.cs parts. The gallery has the same pages, contents and check panel; only the run's own actions stay
    on its page. Below 1500 px the panel is hidden, so the same Download card sits in the page, folded away (issue #969).
    The venue line is on screen only: on paper the front page names the run, the protocol and the links instead, and a
-   venue's name would read as the paper's journal. The paper's check of itself (issue #532) is about the tool, not part of the paper: it sits under
-   the report, on screen only, and Article info gives its one line (issue #735). *@
+   venue's name would read as the paper's journal. The paper's check of itself (issue #532) is about the tool, not
+   part of the paper: it sits under the report, on screen only, and Article info gives its one line (issue #735).
+   Citations are drawn by the shared paper component (Components/Paper/CitedProse.razor); this page adds the
+   reviewer's note (Add/Edit with the edit key), a past re-check and "Check again" to an open citation's panel. *@
 
 @if (!InGallery)
 {
@@ -183,10 +185,6 @@ else
 }
 
 @code {
-    /// <summary>
-    /// Renders text with every [n] as a button, with the shared paper component (Components/Paper/CitedProse.razor);
-    /// this page adds its reviewer notes and the re-check to an open citation's panel.
-    /// </summary>
     internal RenderFragment CitedText(string field, string text) => __builder =>
     {
         <CitedProse Field="@field" Text="@text" Checks="auditChecks" Open="openCitation" MarkUnconfirmed="true"
@@ -198,7 +196,6 @@ else
                     Edited="AuBtechReviewAgent.EditView.EditedIn(editLog, field)" HistoryHref="@PageHref" />
     };
 
-    /// <summary>What this page adds to an open citation's panel: the reviewer's note, a past re-check and the "Check again" button.</summary>
     internal RenderFragment<AuBtechReviewAgent.CitationSupportResult> CitationExtras => check => __builder =>
     {
         if (openCitation is not { } open) return;
@@ -239,7 +236,6 @@ else
         @NoteBlock($"citation-{c.Field}-{c.Sentence}-{c.Reference}", note, AuBtechReviewAgent.ReviewerNote.Citation, c.Reference, c.Field, c.Sentence)
     };
 
-    /// <summary>A note as text for every reader; with the edit key, an Add/Edit button and a small form.</summary>
     internal RenderFragment NoteBlock(string id, AuBtechReviewAgent.ReviewerNote? note, string kind, int reference, string field, int sentence) => __builder =>
     {
         if (editingNote == id)

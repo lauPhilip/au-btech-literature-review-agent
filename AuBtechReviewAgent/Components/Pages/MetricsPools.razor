@@ -39,7 +39,6 @@
 }
 
 @code {
-    /// <summary>The runs, oldest first, as the page holds them.</summary>
     [Parameter, EditorRequired] public IReadOnlyList<AuBtechReviewAgent.RunMetrics> Runs { get; set; } = Array.Empty<AuBtechReviewAgent.RunMetrics>();
 
     private List<AuBtechReviewAgent.RunMetrics> Pooled => Runs.Where(r => r.GreyPool != null).Reverse().ToList();
