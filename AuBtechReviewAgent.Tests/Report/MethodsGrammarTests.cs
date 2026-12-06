@@ -23,8 +23,21 @@ public class MethodsGrammarTests
     {
         string text = MethodsSectionWriter.SelectionProcess(false, new ReviewStats { CacheHits = 3 });
         Assert.Contains("From an earlier identical run (same record, criteria, model and prompt version), 3 screening decisions or search responses were reused;", text);
-        Assert.DoesNotMatch(@"(^|[.!?] )\d", text);
+        Assert.Empty(LedgerGen.CountWording(text));
     }
+
+    [Fact]
+    public void Every_count_in_the_screening_text_agrees_with_its_noun_and_opens_no_sentence() =>
+        FsFuzz.Check(nameof(Every_count_in_the_screening_text_agrees_with_its_noun_and_opens_no_sentence), LedgerGen.Ledgers, l =>
+        {
+            var s = l.State.Stats;
+            string text = string.Join(" ",
+                MethodsSectionWriter.SelectionProcess(l.Seed % 2 == 0, s, humanReviewRequested: l.Seed % 3 == 0),
+                ExclusionReasons.Sentence(l.State.Phases.Screening) ?? "",
+                CitationMarkers.MarkedSentence(s.UncertainDecisions),
+                ThematicSynthesis.CoverageSentence(s.FullTextRetrieved, s.Included, Array.Empty<UncodedStudy>()));
+            Assert.True(LedgerGen.CountWording(text) is { Count: 0 } ok, $"{string.Join("; ", LedgerGen.CountWording(text))} in: {text}");
+        }, 500, l => l.ToString());
 
     [Fact]
     public void Two_sources_are_both_sources()
