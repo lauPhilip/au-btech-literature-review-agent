@@ -110,8 +110,8 @@ public static class SampleMetrics
         run.LlmMinutes = Math.Round(run.DurationMinutes * 2.3, 1);
         run.CostByStage = new()
         {
-            ["screening"] = new StageCost { Seconds = 300 + n * 20 },
-            ["citation-check"] = new StageCost { Seconds = 420 + n * 15 % 200 },
+            ["screening"] = new StageCost { Seconds = 300.0 + n * 20.0 },
+            ["citation-check"] = new StageCost { Seconds = 420.0 + n * 15.0 % 200.0 },
             ["writing"] = new StageCost { Seconds = 200 },
         };
         // Most tokens go to the main model and a fifth of the input to the fast one; run 7 used a model with no price, so its cost is a dash.
