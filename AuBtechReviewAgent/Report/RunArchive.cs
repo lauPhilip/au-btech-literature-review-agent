@@ -11,7 +11,7 @@ using Microsoft.Extensions.Logging;
 namespace AuBtechReviewAgent;
 
 // The downloadable archive of a run, for every kind of review. The core part is the same for all of them: the files
-// every run folder holds (its header, protocol, model calls, notes and metrics), always kept at the archive root when
+// every run folder holds (its header, protocol, model calls, notes, metrics and timeline), always kept at the archive root when
 // present, what each source returned exactly as received, the downloaded source texts with each PDF's record
 // (FullTextFile) beside it, and manifest.json with the SHA-256 of every file. A module adds what only it has: its
 // ledger and audit files (IReviewModule.ArchiveFiles) and the files it generates for the download, such as a LaTeX
@@ -29,7 +29,7 @@ public static class RunArchive
 {
     public static readonly IReadOnlyList<string> CoreFiles = new[]
     {
-        RunHeader.FileName, RunStore.ProtocolFile, "llm-calls.json", RunStore.NotesFile, "run-metrics.json", ReportEditLog.FileName,
+        RunHeader.FileName, RunStore.ProtocolFile, "llm-calls.json", RunStore.NotesFile, "run-metrics.json", ReportEditLog.FileName, RunTimeline.FileName,
     };
 
     public const string RawResponsesFolder = "SourceResponses";

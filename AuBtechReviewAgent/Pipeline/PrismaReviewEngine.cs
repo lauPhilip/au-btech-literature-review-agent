@@ -250,6 +250,7 @@ public partial class PrismaReviewEngine
                     CancelledUtc = ctx.State.CancelledUtc, CancelReason = ctx.State.CancelReason });
                 await File.WriteAllTextAsync(Path.Join(ctx.Workspace, "llm-calls.json"),
                     JsonSerializer.Serialize(new { ctx.State.RunSettings, Calls = chat.Calls }, new JsonSerializerOptions { WriteIndented = true }));
+                await RunTimeline.WriteAsync(ctx.Workspace, chat.Calls);
             }
             catch (Exception ex)
             {
