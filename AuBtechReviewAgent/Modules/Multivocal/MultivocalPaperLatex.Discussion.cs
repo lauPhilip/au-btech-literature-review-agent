@@ -5,11 +5,19 @@ using System.Text;
 
 namespace AuBtechReviewAgent;
 
-// The discussion of a multivocal paper (issues #460, #461): the answers to the research questions in one place, the
-// discussion that builds on them, the parts after it, and the conclusion; a part that could not be written is said in code.
+// The discussion of a multivocal paper (#460, #461): each research question with its answer in one place (the model's,
+// checked with the discussion, or the one written in code), the discussion that builds on them, the parts after it and
+// the conclusion, in the order the page and main.tex show them; a part that could not be written is said in code and
+// left out. A question answered in code is shown once in the results, by its answer in code, even when the paper file
+// holds theme sections for it; a paper written before #458 answered a relationship question with themes that grouped
+// every outcome, and its answer is now the pairing in code.
+//
+// The limitations of how the review was done are written in code (#460): what the model did, what the grey sources are,
+// and what the academic sources were read from. The writing prompts say this is written separately, so the model's
+// limitations of the evidence leave it out. The statement on the use of AI names only the parts the model actually
+// wrote in this paper.
 public static partial class MultivocalPaper
 {
-    /// <summary>The discussion's subsections, in the order the page and main.tex show them; a part not written is left out.</summary>
     public static List<PaperSection> DiscussionParts(MultivocalReportInput input, MultivocalPaperFile paper, MultivocalCitationAudit? audit)
     {
         var parts = new List<PaperSection>();
@@ -30,7 +38,6 @@ public static partial class MultivocalPaper
     public const string ImplicationsHeading = "Implications for practitioners";
     public const string FutureResearchHeading = "Implications for researchers";
 
-    /// <summary>Each question, then its answer: the model's, checked with the discussion, or the one written in code.</summary>
     public static PaperSection AnswersSection(MultivocalPaperFile paper)
     {
         var text = new StringBuilder();
@@ -43,11 +50,6 @@ public static partial class MultivocalPaper
         return new PaperSection(AnswersHeading, text.ToString().Trim(), latex.ToString());
     }
 
-    /// <summary>
-    /// The results as the paper shows them: a question answered in code is shown once, by its answer in code, even when
-    /// the paper file holds theme sections for it. A paper written before issue #458 answered a relationship question
-    /// with themes that grouped every outcome; its answer is now the pairing in code.
-    /// </summary>
     public static List<PaperResult> ShownResults(MultivocalReportInput input, MultivocalPaperFile paper)
     {
         var questions = input.Planned.Plan.Numbered().ToDictionary(q => q.Number, q => q.Question);
@@ -65,15 +67,9 @@ public static partial class MultivocalPaper
         return shown;
     }
 
-    /// <summary>The conclusion, when it was written; null otherwise (the discussion's text in code says why).</summary>
     public static PaperSection? ConclusionSection(MultivocalPaperFile paper) =>
         string.IsNullOrWhiteSpace(paper.Conclusion) ? null : new PaperSection("Conclusion", paper.Conclusion);
 
-    /// <summary>
-    /// The limitations of how the review was done, in code (issue #460): what the model did, what the grey sources are,
-    /// and what the academic sources were read from. The writing prompts say this is written separately, so the model's
-    /// limitations of the evidence leave it out.
-    /// </summary>
     public static string ReviewLimitations(MultivocalReportInput input)
     {
         var text = new StringBuilder(
@@ -89,7 +85,6 @@ public static partial class MultivocalPaper
         return text.ToString();
     }
 
-    /// <summary>The written parts the model wrote in this paper, for the statement on the use of AI: only what was written.</summary>
     public static string WrittenParts(MultivocalPaperFile paper)
     {
         var parts = new List<string> { "the theme sections" };
