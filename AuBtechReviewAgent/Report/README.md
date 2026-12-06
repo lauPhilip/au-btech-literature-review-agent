@@ -14,6 +14,7 @@ Everything a run hands over: the report and its paper, the methods text and the 
 | `PrismaReviewEngine.ReportCitations.cs` | The citation check, coverage of the included studies, and the report files |
 | `PrismaReviewEngine.References.cs` | Fills the gaps in the references before they are numbered |
 | `PrismaReviewEngine.Retractions.cs` | Checks the included studies for retractions before their full texts are read |
+| `PrismaReviewEngine.ReferenceReality.cs` | Checks each finished reference against its record, right after the enrichment |
 | `PrismaReviewEngine.ArtifactLinks.cs` | Puts the checked texts back into the artifact and checks its links |
 | `PrismaReviewEngine.Archive.cs` | Fills the shared paper shape for a systematic review and adds the bibliographies |
 | `PrismaReviewEngine.ArchiveFigures.cs`, `.ArchiveTables.cs` | The figures and tables of the systematic `main.tex` |
@@ -34,7 +35,7 @@ Everything a run hands over: the report and its paper, the methods text and the 
 | `CertaintyLatex.cs` | The certainty of the evidence in `main.tex` |
 | `AiUseStatement.cs` | The statement on AI use, with `AiUseSteps.cs` and `AiUseOversight.cs` (RAISE 8a to 8e) |
 | `AiMarking.cs` | The machine-readable marks that a report is AI-generated |
-| `ReferenceEnrichmentText.cs`, `RetractionCheckText.cs` | What the report says about the reference enrichment and the retraction check |
+| `ReferenceEnrichmentText.cs`, `RetractionCheckText.cs`, `ReferenceRealityText.cs` | What the report says about the reference enrichment, the retraction check and the reference check |
 | `PaperDeclarations.cs` | The declarations the authors must fill in, as placeholders |
 
 ## Checklists
@@ -58,6 +59,7 @@ Everything a run hands over: the report and its paper, the methods text and the 
 | `BibliographyExporter.cs` | BibTeX and RIS files |
 | `ReferenceEnricher.cs` | Asks Crossref, OpenAlex or arXiv to fill gaps; `ReferenceAnswers.cs` reads the answers and `ReferenceMerge.cs` fills the record |
 | `RetractionCheck.cs` | Checks DOIs for retractions, corrections and expressions of concern |
+| `ReferenceRealityCheck.cs` | Compares each reference's title, first author and year with its record at Crossref, OpenAlex or arXiv |
 | `CitationMarkers.cs` | Sorts and ranges the in-text citations of `main.tex`, and marks unconfirmed ones |
 
 ## The paper and its LaTeX
@@ -73,7 +75,7 @@ Everything a run hands over: the report and its paper, the methods text and the 
 
 ## The self-check
 
-`PaperSelfCheck.cs` checks a finished paper in code, without a model call, over one shape (`PaperCheckInput`) that any kind of review can fill. Its checks are split over `PaperSelfCheck.Numbers.cs`, `.Paper.cs`, `.Citations.cs`, `.Text.cs`, `.Synthesis.cs`, `.Claims.cs` and `.EarlierReviews.cs`. The systematic review fills it in `Modules/Systematic/SystematicSelfCheck.cs`.
+`PaperSelfCheck.cs` checks a finished paper in code, without a model call, over one shape (`PaperCheckInput`) that any kind of review can fill. Its checks are split over `PaperSelfCheck.Numbers.cs`, `.Paper.cs`, `.Citations.cs`, `.References.cs`, `.Text.cs`, `.Synthesis.cs`, `.Claims.cs` and `.EarlierReviews.cs`. The systematic review fills it in `Modules/Systematic/SystematicSelfCheck.cs`.
 
 ## The archive
 

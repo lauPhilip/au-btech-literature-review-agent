@@ -121,6 +121,7 @@ public partial class PrismaReviewEngine
         var request = ctx.Request;
 
         await EnrichReferencesAsync(ctx);
+        var reality = await CheckReferenceRealityAsync(ctx);
 
         var includedPapers = reviewState.Phases.Screening
             .Where(p => p.Decision.Equals("Included", StringComparison.OrdinalIgnoreCase))
@@ -134,7 +135,8 @@ public partial class PrismaReviewEngine
         {
             var log = includedPapers[i];
             var row = BuildRecord(log, i + 1);
-            row.IntegrityNote = RetractionCheckText.Note(reviewState.RetractionCheck, log.PaperId);
+            row.IntegrityNote = string.Join(" ", new[] { RetractionCheckText.Note(reviewState.RetractionCheck, log.PaperId), ReferenceRealityText.Note(reality, log.PaperId) }
+                .Where(n => n != null)) is { Length: > 0 } note ? note : null;
             reviewState.SynthesizedRecords.Add(row);
 
             ctx.Papers.TryGetValue(log.PaperId, out var paper);

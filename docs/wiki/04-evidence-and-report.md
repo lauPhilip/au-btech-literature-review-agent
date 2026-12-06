@@ -8,7 +8,7 @@ The code starts in `RetrieveFullTextsAsync` and `SynthesizeAsync` (`PrismaReview
 
 ```mermaid
 flowchart TD
-    INC["Included studies"] --> RC["Retraction check and<br/>reference enrichment"]
+    INC["Included studies"] --> RC["Retraction check, reference<br/>enrichment and reference check"]
     RC --> ORD["One reference order<br/>(APA), numbered 1 to n"]
     INC --> FT["Full texts: open access only,<br/>hidden text removed"]
     FT --> EX["Extraction and MMAT appraisal<br/>(every value has a checked quote)"]
@@ -29,6 +29,7 @@ flowchart TD
 | `peer-review-feedback.json` | The peer review's comments and every revision, kept or rejected |
 | `stylistic-transformation-ledger.json` | The language edit, before and after |
 | `reference-enrichment.json`, `retraction-check.json` | Every reference and retraction lookup and what it changed |
+| `reference-reality.json` | Every reference compared with its record at Crossref, OpenAlex or arXiv, and the verdict |
 | `certainty.json`, `artifact-links.json` | Every certainty rating; the check of every link in the diagram |
 | `report-edits.json` | The reviewer's edits after the run |
 | `grounded-outline.txt` | The outline, only when a fallback step needed it |
@@ -112,6 +113,10 @@ Every answer is saved in `SourceResponses/` under a name from its address, with 
 The methods text says in code how references were completed (`ReferenceEnrichmentText.Sentence`): how many were looked up and where, which were not and why, how many preprints were cited as published, which fields were gained, and that no model was involved. In the systematic review it ends the data collection item (PRISMA 9 to 11). A run without the file has no sentence.
 
 The multivocal review enriches its formal pool the same way (`MultivocalReferenceEnrichment`). After extraction, `MultivocalRunner.References.cs` passes the extracted academic sources to `ReferenceEnricher`; grey sources are never looked up. The ledger keeps records as the database gave them, and each entry that filled a field keeps the completed reference (`Completed`). `MultivocalSearcher.LoadLedger` attaches the file (`MultivocalLedger.References`, not saved with the ledger), so the reference list, main.tex, `references.bib`, `references.ris` and `screened.ris` cite the completed reference. The extraction's methods end with the same sentence, about "extracted academic sources". `Program.cs` sets `ReferenceLookup` with the systematic review's details; tests set a fake or leave it off.
+
+### Reference check
+
+Right after the enrichment, each finished reference is compared in code with its record at Crossref, OpenAlex or arXiv, and a reference that differs or is not found is marked for the reader, never changed. [Page 16](16-citation-checks.md#reference-check) describes the check and `reference-reality.json`.
 
 ### Retraction check
 
