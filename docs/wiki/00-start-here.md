@@ -86,7 +86,7 @@ The rest of the wiki is written for people who change the code, and most pages n
 | A manager, student or other non-technical reader | This page is enough to explain the tool. [Compliance](11-compliance.md) says how every report states that it was written with AI, and [accessibility](13-accessibility.md) what the site does for every user |
 | A software developer or engineer | [System overview](01-system-overview.md), then [the review pipeline](02-review-pipeline.md), then the page for the part you change. [Extending and testing](07-extending-and-testing.md) has the tests and rules, and `AGENTS.md` and `ARCHITECTURE.md` at the root of the repository have the map of the code |
 | Building another tool on top of it | [The API and the MCP server](09-api-and-mcp.md) |
-| Running it for others | [Web app, operations and deployment](06-web-app-and-operations.md) and [limits against overload and abuse](10-limits-and-abuse.md) |
+| Running it for others | [Operations and deployment](17-operations-and-deployment.md), [the web app](06-web-app-and-operations.md) and [limits against overload and abuse](10-limits-and-abuse.md) |
 
 The full list of pages, each with one line on what it covers, is on [the wiki's front page](README.md).
 
