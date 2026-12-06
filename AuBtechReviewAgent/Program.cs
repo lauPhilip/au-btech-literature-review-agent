@@ -68,6 +68,7 @@ builder.Services.AddScoped<AuBtechReviewAgent.UiStateContainer>();
 
 // Language model: Mistral (default) or any OpenAI-compatible server, e.g. a local Ollama (see the Llm section).
 var llmOptions = builder.Configuration.GetSection("Llm").Get<AuBtechReviewAgent.LlmOptions>() ?? new AuBtechReviewAgent.LlmOptions();
+AuBtechReviewAgent.LlmJson.RetryAsEditDefault = llmOptions.RetryAsEdit;
 // The shipped placeholder (YOUR_MISTRAL_API_KEY_PLACEHOLDER) and a value with nothing usable left after cleaning count as missing.
 string mistralApiKey = AuBtechReviewAgent.SecurityUtility.ConfiguredServerKey(builder.Configuration["MISTRAL_API_KEY"]);
 if (!llmOptions.IsOpenAICompatible && string.IsNullOrWhiteSpace(mistralApiKey))

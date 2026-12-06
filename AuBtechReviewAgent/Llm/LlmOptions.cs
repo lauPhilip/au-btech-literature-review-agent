@@ -24,6 +24,9 @@ namespace AuBtechReviewAgent;
 // its blind spots, so their kappa can look better than the real agreement. Empty, or the first screening's model: both
 // screenings use one model. The multivocal review uses it too (#792) and writes its protocol, method and statement on AI
 // use from the models used. The display names are for the methods text, e.g. "mistral-large-latest (Mistral API)".
+//
+// RetryAsEdit sends a rejected answer back as an edit of that answer rather than the whole prompt again (#1037). It is off
+// until the benchmark (#1018) shows it keeps the verdicts; Program.cs copies it into LlmJson.RetryAsEditDefault.
 public class LlmOptions
 {
     public string Provider { get; set; } = "Mistral";
@@ -63,6 +66,8 @@ public class LlmOptions
     public bool HasFastModel => !string.IsNullOrWhiteSpace(FastModel) && !FastModel.Trim().Equals(Model.Trim(), StringComparison.Ordinal);
 
     public string SecondScreenerModel { get; set; } = "";
+
+    public bool RetryAsEdit { get; set; }
 
     public string? SecondScreenerReasoningEffort { get; set; }
 
