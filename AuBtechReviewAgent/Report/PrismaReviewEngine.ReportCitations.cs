@@ -258,6 +258,7 @@ public partial class PrismaReviewEngine
                 .ToList(),
             BiasAssessmentItem = (MethodsSectionWriter.DataAndAppraisal(finalState.Extractions ?? new List<StudyExtraction>(), Llm.DisplayName) + " " +
                 ReferenceEnrichmentText.Sentence(ReferenceEnrichmentText.Load(GetWorkspaceFolderPath(sessionId)), "included study", "included studies") + " " +
+                ReferenceRealityText.Sentence(ReferenceRealityText.Load(GetWorkspaceFolderPath(sessionId))) + " " +
                 SecondaryStudy.MethodsSentence(secondary)).Trim(),
             ProtocolItem = MethodsSectionWriter.Protocol(finalState.ProtocolSha256, finalState.Timestamp, finalState.ResearchQuestions is { Count: > 0 }),
             SupportItem = _supportStatement,
