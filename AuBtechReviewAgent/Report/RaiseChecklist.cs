@@ -5,17 +5,21 @@ using System.Text;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>What the RAISE table needs to know of a run: which of its facts are on file. Filled in code from the ledger.</summary>
+// The appendix table of what RAISE (Responsible use of AI in evidence SynthEsis) and the 2025 joint position statement
+// of Cochrane, the Campbell Collaboration, JBI and the Collaboration for Environmental Evidence expect of evidence
+// synthesists, against where this paper reports it. Written in code with the same honest statuses as PrismaChecklist: a
+// point the tool does not meet is marked so, and a point only the authors can meet is left to them. The facts it needs
+// are filled in code from the ledger: whether the call log (llm-calls.json) gives a day for at least one step, so the
+// statement can name the dates, and Cohen's kappa of the two screenings (null when the run did not screen twice). All
+// text in the LaTeX table is escaped; the references and the one optional sentence on PRISMA-trAIce are in its note.
 public sealed record RaiseFacts
 {
     public bool ToolVersionKnown { get; init; }
     public bool ModelKnown { get; init; }
-    /// <summary>True when the call log (llm-calls.json) gives a day for at least one step, so the statement can name the dates.</summary>
     public bool CallsRecorded { get; init; }
     public bool HumanScreeningChecked { get; init; }
     public int HumanReviewed { get; init; }
     public int HumanOverrides { get; init; }
-    /// <summary>Cohen's kappa of the two screenings, or null when the run did not screen twice.</summary>
     public double? ScreeningKappa { get; init; }
     public int CitationsChecked { get; init; }
     public bool HasProtocol { get; init; }
@@ -36,12 +40,6 @@ public sealed record RaiseFacts
     };
 }
 
-/// <summary>
-/// The appendix table of what RAISE (Responsible use of AI in evidence SynthEsis) and the 2025 joint position statement of
-/// Cochrane, the Campbell Collaboration, JBI and the Collaboration for Environmental Evidence expect of evidence synthesists,
-/// against where this paper reports it. Written in code with the same honest statuses as <see cref="PrismaChecklist"/>:
-/// a point the tool does not meet is marked so, and a point only the authors can meet is left to them.
-/// </summary>
 public static class RaiseChecklist
 {
     public const string Raise = "RAISE working group, Responsible use of AI in evidence SynthEsis (RAISE) 1: recommendations for practice, Open Science Framework, 2025, doi:10.17605/OSF.IO/FWAUD";
@@ -89,7 +87,6 @@ public static class RaiseChecklist
         };
     }
 
-    /// <summary>The table in LaTeX with the label <paramref name="label"/>, all text escaped; the references and the one optional sentence on PRISMA-trAIce are in its note.</summary>
     public static string Latex(IReadOnlyList<ChecklistRow> rows, string label, Func<string, string> escape)
     {
         var sb = new StringBuilder();

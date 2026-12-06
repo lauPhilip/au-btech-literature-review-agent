@@ -10,16 +10,22 @@ using System.Text.RegularExpressions;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>One quote a public copy shortened, with a pointer to the full quote in the owner's archive.</summary>
-/// <param name="File">The file the quote is in, e.g. extraction.json.</param>
-/// <param name="Path">Where in that file, e.g. $[2].KeyFindings[0].Quote.</param>
-/// <param name="Source">The source it quotes: "reference 4", or "paper {id}" where no reference number is given.</param>
-/// <param name="Words">Words in the full quote.</param>
-/// <param name="KeptWords">Words the public copy keeps.</param>
-/// <param name="Sha256">SHA-256 of the full quote (UTF-8), to find and check it in the owner's archive.</param>
+// The rules for a copy of a run that anyone can read: the gallery's copy and the deposit archive for Zenodo or OSF. The
+// owner's own archive keeps every file as it is. Publishers' terms decide what a public copy may hold: the Scopus API
+// terms forbid showing Scopus data on a public website, and the STM permission guidelines (up to 400 words from a work)
+// cover publications, not public platforms. So a public copy leaves out the abstract of every screened record unless it
+// is arXiv's (by its id or its arXiv DOI; arXiv gives its metadata, abstracts included, under CC0), shortens each quote
+// to MaxQuoteWords words and quotes at most MaxWordsPerSource words of one source in all.
+//
+// A shortened quote ends with an ellipsis and ShortenedNote, so every page that shows it says so, and public-copy.json
+// records each one: the file and JSON path, the source, the words kept and the SHA-256 of the full quote (UTF-8), to
+// find and check it in the owner's archive. A quote's source is its reference number where the record has one
+// (extraction, codebook, citation audit), else the paper id; both name the same study within one run. The same quote in
+// two files is shortened the same way and counted once. Files are made public in name order so the word budget always
+// falls the same way; a file that is not valid JSON is left out (deleted) rather than publish what could not be
+// checked.
 public sealed record ShortenedQuote(string File, string Path, string Source, int Words, int KeptWords, string Sha256);
 
-/// <summary>What a public copy changed, written next to it as public-copy.json.</summary>
 public sealed class PublicCopyRecord
 {
     public string Rule { get; set; } = PublicCopy.RuleText;
@@ -29,16 +35,6 @@ public sealed class PublicCopyRecord
     public List<ShortenedQuote> Shortened { get; set; } = new();
 }
 
-/// <summary>
-/// The rules for a copy of a run that anyone can read: the gallery's copy and the deposit archive for Zenodo or OSF.
-/// The owner's own archive keeps every file as it is. Publishers' terms decide what a public copy may hold: the
-/// Scopus API terms forbid showing Scopus data on a public website, and the STM permission guidelines (up to 400 words
-/// from a work) cover publications, not public platforms. So a public copy leaves out the abstract of every screened
-/// record unless it is arXiv's (arXiv gives its metadata, abstracts included, under CC0), shortens each quote to
-/// <see cref="MaxQuoteWords"/> words and quotes at most <see cref="MaxWordsPerSource"/> words of one source in all.
-/// A shortened quote ends with an ellipsis and <see cref="ShortenedNote"/>, so every page that shows it says so, and
-/// the record keeps the SHA-256 of the full quote. The same quote in two files is shortened the same way and counted once.
-/// </summary>
 public sealed class PublicCopy
 {
     public const string RecordFile = "public-copy.json";
@@ -60,10 +56,6 @@ public sealed class PublicCopy
 
     public PublicCopyRecord Record { get; } = new();
 
-    /// <summary>
-    /// The public form of one JSON file, or the same text when nothing in it had to change. Null when the file is not
-    /// valid JSON: a public copy then leaves it out rather than publish what could not be checked.
-    /// </summary>
     public string? Redact(string fileName, string json)
     {
         JsonNode? root;
@@ -74,11 +66,6 @@ public sealed class PublicCopy
         return changed ? root.ToJsonString(Indented) : json;
     }
 
-    /// <summary>
-    /// Makes a folder's JSON files public in place, in name order so the word budget always falls the same way, and
-    /// writes <see cref="RecordFile"/>. A file that is not valid JSON is deleted. <paramref name="skip"/> names files
-    /// that hold no source text (the gallery's entry.json).
-    /// </summary>
     public static PublicCopyRecord ApplyToFolder(string folder, params string[] skip)
     {
         var copy = new PublicCopy();
@@ -99,7 +86,6 @@ public sealed class PublicCopy
 
     public string RecordJson() => JsonSerializer.Serialize(Record, Indented);
 
-    /// <summary>True for an abstract a public copy may keep: an arXiv record's (by its id or its arXiv DOI).</summary>
     public static bool IsOpenAbstract(JsonObject record)
     {
         string id = Text(record, "PaperId") ?? Text(record, "Id") ?? "";
@@ -139,7 +125,6 @@ public sealed class PublicCopy
         return changed;
     }
 
-    /// <summary>The quote as the public copy shows it; the same string when it fits within both limits.</summary>
     public string Shorten(string source, string quote, string file, string path)
     {
         var words = Regex.Split(quote.Trim(), @"\s+", RegexOptions.None, TimeSpan.FromSeconds(1)).Where(w => w.Length > 0).ToArray();
@@ -168,8 +153,6 @@ public sealed class PublicCopy
         return kept.Length == 0 ? 0 : kept.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Length;
     }
 
-    // The source a quote belongs to: the reference number where the record has one (extraction, codebook, citation
-    // audit), else the paper id. Both name the same study within one run.
     private static string? SourceOf(JsonObject obj)
     {
         foreach (var name in new[] { "ReferenceNumber", "Reference" })
