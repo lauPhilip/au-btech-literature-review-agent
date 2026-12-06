@@ -8,19 +8,34 @@ using Microsoft.SemanticKernel.ChatCompletion;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>The grounded outline, and one cited subsection per theme with its fill pass.</summary>
+// The grounded outline, and one cited subsection per theme with its fill pass. The outline is written before any prose
+// (STORM-style): a few themes and, per theme, the specific claims the sources' excerpts support with the reference
+// numbers that back each claim, so the prose is written against a claim map rather than in one uncontrolled pass. It is
+// kept as grounded-outline.txt, and on any failure it is empty (it never throws), so the writing grounds itself
+// directly on the excerpts.
+//
+// Each claim is written so its citation can back it (issue #248): the citation check judges the part of a sentence
+// attributed to each source, and calls it partly supported when that part adds a number, a qualifier, a scope, a causal
+// link or a comparison the source does not state, and a claim several sources are cited for together must be in each of
+// them. A source is named and cited once per clause (issue #674), and a marker is not a subject (issue #950). The
+// themes are written at most parallelism at a time and assembled in theme order; a theme that cannot be written is left
+// out and its coverage says so. Since none sees the others, a claim another theme already reports is pointed out
+// afterwards, in theme order (issue #464), and near-verbatim repeats are dropped (issue #967).
+//
+// The theme prompt gets the theme's own counts (issue #146), the research questions it answers (issue #124), the design
+// of its sources (issue #847) and which of its sources are reviews (issue #988), each only when the module gives it, so
+// the prompt is otherwise as before. The checks share one soft budget, so a subsection is never lost to wording (issues
+// #746 and #945); a theme of several sources in one sentence (issue #1010), a theme that still lists (issue #846), a
+// cause stated from surveys (issue #847) and a review's finding reported as its own (issue #988) are sent back once and
+// then kept with a note. A source left out of the theme is on file with its reason, and no fill pass puts it back
+// (issue #675). The heading is always the theme's name from the codebook, set in code, so the subsection, the overview
+// and the evidence map name a theme the same way (issue #165).
 public static partial class ReviewWriter
 {
     private sealed class OutlineAnswer { public List<OutlineTheme>? Themes { get; set; } }
     private sealed class OutlineTheme { public string Theme { get; set; } = ""; public List<OutlineClaim>? Claims { get; set; } }
     private sealed class OutlineClaim { public string Text { get; set; } = ""; public List<int>? Refs { get; set; } }
 
-    /// <summary>
-    /// The grounded outline, written before any prose (STORM-style): a few themes and, per theme, the specific claims
-    /// the sources' excerpts support with the reference numbers that back each claim, so the prose is written
-    /// against a claim map rather than in one uncontrolled pass. Kept as grounded-outline.txt. Returns an empty
-    /// string (never throws) on any failure, so the writing grounds itself directly on the excerpts.
-    /// </summary>
     public static async Task<string> WriteOutlineAsync(IChatCompletionService chat, WritingProfile profile, string topic, string goal,
         string sourceExcerpts, string referenceLines, Action<string>? warn = null)
     {
@@ -69,25 +84,14 @@ public static partial class ReviewWriter
         }
     }
 
-    /// <summary>
-    /// The prompt rule that writes each claim so its citation can back it (issue #248). The citation check judges the
-    /// part of a sentence attributed to each source, and calls it partly supported when that part adds a number, a
-    /// qualifier, a scope, a causal link or a comparison the source does not state; a claim several sources are
-    /// cited for together must be in each of them. Those are the claims the live runs lost after the repair.
-    /// </summary>
     public static string ClaimPerCitationRule(WritingProfile profile) =>
         $"Write so that each citation backs exactly what it is attached to: put a marker right after the claim it supports, one finding per citation, and cite several {profile.Sources} together only when each of them states the whole claim. " +
         $"When {profile.Sources} differ, give each its own claim and marker (\"one reports X [1], while another reports Y [2]\"); never attribute a comparison, ranking or trend across {profile.Sources} to a {profile.Source} that does not make it itself. " +
         $"Use no number, count or proportion (\"three approaches\", \"most {profile.Sources}\", \"four of six\") unless it is in the evidence or the facts above; a count of this review's own {profile.Sources} comes from those facts and takes no citation. " +
         $"Do not add a qualifier (\"always\", \"all\", \"widely\"), a scope or a causal link that the {profile.Source} does not state. " +
-        // Issue #674: "Li et al. propose ... [5]" named and cited one source in one clause; issue #950: "[7] demonstrates" as a subject.
         MarkerSubjectRule(profile) +
         " " + OwnReadingRule(profile) + " " + CitationLoadRule(profile);
 
-    /// <summary>
-    /// Writes one subsection per theme, at most <paramref name="parallelism"/> at a time, assembled in theme order.
-    /// A theme that cannot be written is left out and its coverage says so.
-    /// </summary>
     public static async Task<(List<SynthesisSection> Sections, List<ThemeCoverage> Coverage)> WriteThemesAsync(
         IChatCompletionService chat, WritingProfile profile, string goal, ReviewEvidence evidence, int referenceCount,
         int parallelism, Action<int, int>? written = null, Action<string>? warn = null)
@@ -114,14 +118,11 @@ public static partial class ReviewWriter
             coverage.Add(themeCoverage);
             if (section != null) sections.Add(section);
         }
-        // The themes are written at the same time, so none sees the others; a claim another theme already reports is
-        // pointed out afterwards, in theme order (issue #464).
         await RevisitRepeatsAsync(chat, profile, evidence, sections, coverage, referenceCount);
-        DropNearVerbatimRepeats(sections, coverage); // issue #967
+        DropNearVerbatimRepeats(sections, coverage);
         return (sections, coverage);
     }
 
-    /// <summary>One theme's subsection, with one fill pass for the theme's sources it does not cite yet.</summary>
     public static async Task<(SynthesisSection? Section, ThemeCoverage Coverage)> WriteThemeAsync(
         IChatCompletionService chat, WritingProfile profile, string goal, ReviewEvidence evidence, EvidenceTheme theme, int number,
         int referenceCount, Action<string>? warn = null)
@@ -133,15 +134,11 @@ public static partial class ReviewWriter
         string otherThemes = string.Join("; ", evidence.Themes.Where(t => t.Id != theme.Id).Select(t => ThemeNameInText(t.Name)));
         int paragraphs = ThematicSynthesis.ParagraphsFor(theme.Sources.Count);
         string s = profile.Source, ss = profile.Sources;
-        // The theme's own counts (issue #146), when the module gives them; without them the prompt is as before.
         string themeFacts = theme.Facts.Length == 0 ? ""
             : $"\nFACTS ABOUT THE {ss.ToUpperInvariant()} IN THIS THEME ({profile.BaseFactsFrom}; use them whenever you say how these {ss} were designed, and do not change them): {theme.Facts}";
-        // The research questions the theme answers (issue #124); without them the prompt is as before.
         string themeQuestion = theme.Question.Length == 0 ? "" : $"\nTHIS THEME ANSWERS: {theme.Question}";
 
-        // Issue #847: only when the module gives the design of its sources.
         string designRule = DesignClaimRule(evidence.DesignsKnown, profile) is { Length: > 0 } onDesign ? " " + onDesign : "";
-        // Issue #988: only when the theme cites a review of other studies.
         if (SecondaryFindingRule(evidence, theme.Sources) is { Length: > 0 } onReviews) designRule += " " + onReviews;
         string prompt = $$"""
             You are writing one subsection of {{profile.ResultsSection}} of {{profile.Review}}. The review used thematic synthesis; this subsection reports one theme.
@@ -191,20 +188,16 @@ public static partial class ReviewWriter
                     var outside = cited.Where(r => r < 1 || r > referenceCount).ToList();
                     if (outside.Count > 0) return $"citation numbers {string.Join(", ", outside)} are not in the reference list.";
                     return LeftOutProblem(a.LeftOut, a.Text, theme.Sources) ?? CitationLoadSendBack(a.Text, "subsection", Note);
-                }, "subsection", Note, 2, (a => OneSentenceThemeProblem(a.Text, theme.Sources.Count, profile), "a theme of several sources in one sentence"), // issue #1010
+                }, "subsection", Note, 2, (a => OneSentenceThemeProblem(a.Text, theme.Sources.Count, profile), "a theme of several sources in one sentence"),
                     (a => ListingProblem(a.Text!, theme.Sources.Count, profile), "a list of one-source summaries"),
                     (a => UnquantifiedFindingProblem(a.Text!, evidence), "a result without its figures"),
-                    // Issue #746: soft, sharing the budget above, so a subsection is never lost to wording.
                     (a => NumeralOpeningProblem(a.Text, "the subsection") ?? EmptyReportedByProblem(a.Text, "the subsection"), "a sentence that opens on a numeral or only says something is reported"),
                     (a => OtherThemeCaseProblem(a.Text, evidence.Themes.Where(t => t.Id != theme.Id).Select(t => t.Name)), "another theme named with its capitals"),
                     (a => OwnReadingCitedProblem(a.Text, "the subsection"), "the review's own reading cited to one study"),
-                    // Issue #945: soft, sharing the budget above.
                     (a => RepeatedNeighbourProblem(a.Text, "the subsection"), "a sentence that says the one before it again"),
-                    // Issue #846: sent back once; a theme that still lists is kept, and the note below says so.
                     (a => walksThrough(a.Text), "a walk through the studies one at a time"),
-                    // Issue #847: sent back once; a sentence that still states cause from surveys is kept, and the note below says so.
                     (a => causeFromSurveys(a.Text), "a cause claimed from cross-sectional, qualitative or case-study designs"),
-                    (a => reviewAsOwn(a.Text), "a review's finding reported as its own"), // issue #988, sent back once
+                    (a => reviewAsOwn(a.Text), "a review's finding reported as its own"),
                     (a => stockPhrase(a.Text), "a stock phrase of model-written text")),
                     repairAttempts: 3);
                 text = MethodsSectionWriter.StripMarkdownEmphasis(answer.Text!.Trim());
@@ -216,11 +209,8 @@ public static partial class ReviewWriter
                     Note($"The subsection was kept although a sentence still reports a review's finding as its own: {stillReview}");
                 if (StockPhraseProblem(text, "the subsection") is { } stillStock)
                     Note($"The subsection was kept although a sentence still uses a stock phrase: {stillStock}");
-                // A source left out of the theme is on file with its reason, and no fill pass puts it back (issue #675).
                 if (answer.LeftOut is { Count: > 0 } left)
                     coverage.LeftOut = left.Select(l => new UncodedStudy(l.Ref, l.Reason!.Trim())).ToList();
-                // The heading is always the theme's name from the codebook, set in code, so the subsection, the overview
-                // and the evidence map name a theme the same way (issue #165). The model's own heading is not used.
                 heading = theme.Name.Trim();
             }
         }

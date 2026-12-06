@@ -5,13 +5,17 @@ using System.Text.RegularExpressions;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// Future research framed with EPICOT (issue #850; Brown et al., BMJ 2006): a recommendation for research is useful when it
-/// names the gap exactly, so each point gives the state of the Evidence, the Population, the Intervention or exposure, the
-/// Comparison, the Outcome and the Time frame, those that apply. The model writes the points as JSON; code checks that each
-/// names at least a population or setting and an outcome, in its own words too, sends the answer back once, then keeps it and
-/// says so in the writing notes. The paragraph of the paper is the points' sentences, joined in code.
-/// </summary>
+// Future research framed with EPICOT (issue #850; Brown et al., BMJ 2006): a recommendation for research is useful when
+// it names the gap exactly, so each point gives the state of the Evidence, the Population, the Intervention or
+// exposure, the Comparison, the Outcome and the Time frame, those that apply. The model writes the points as JSON; code
+// checks that each names at least a population or setting and an outcome, in its own sentence too (two texts share a
+// word of four letters or more, compared on its first five letters), sends the answer back once, then keeps it and says
+// so in the writing notes. The paragraph of the paper is the points' sentences, joined in code; an answer without
+// points keeps the paragraph it gave.
+//
+// The paragraph is what was checked and what a reviewer may edit, so a point whose sentence it no longer holds word for
+// word (emphasis marks aside) is not kept as data either. Parts are trimmed, an empty part is null, and a point without
+// a sentence is left out. The checks are public for unit tests.
 public static partial class ReviewWriter
 {
     private sealed class ClosingAnswer
@@ -24,7 +28,6 @@ public static partial class ReviewWriter
         public List<string>? Answers { get; set; }
     }
 
-    /// <summary>One point of future research: the sentence the paper prints and the EPICOT parts that apply to it.</summary>
     public sealed class FuturePoint
     {
         public string? Point { get; set; }
@@ -36,7 +39,6 @@ public static partial class ReviewWriter
         public string? TimeFrame { get; set; }
     }
 
-    /// <summary>The prompt's third requirement: the paragraph as before, or the EPICOT points for a review that asks for them.</summary>
     private static string FutureRequirement(WritingProfile profile) => !profile.EpicotPoints
         ? $"\"futureResearch\": one paragraph on {profile.FutureResearchPart}: the open questions and missing kinds of study the results show, each tied by name to the theme it comes from. A proposal is the review's own reading and takes no citation: say what study is missing, not again what the {profile.Sources} found."
         : $"\"futureResearchPoints\": one to four points on {profile.FutureResearchPart}: the open questions and missing kinds of study the results show, each tied by name to the theme it comes from. " +
@@ -45,11 +47,9 @@ public static partial class ReviewWriter
           "\"outcome\" (what is measured; always give it) and \"timeFrame\" (follow-up or duration). Leave a part empty when it does not apply. " +
           $"A proposal is the review's own reading and takes no citation: say what study is missing, not again what the {profile.Sources} found.";
 
-    /// <summary>The JSON field the answer template shows for the future research.</summary>
     private static string FutureField(WritingProfile profile) => !profile.EpicotPoints ? "\"futureResearch\":\"...\""
         : "\"futureResearchPoints\":[{\"point\":\"...\",\"evidence\":\"...\",\"population\":\"...\",\"intervention\":\"\",\"comparison\":\"\",\"outcome\":\"...\",\"timeFrame\":\"\"}]";
 
-    /// <summary>The paragraph of the paper from the points' sentences; an answer without points keeps the paragraph it gave.</summary>
     private static ClosingAnswer ComposeFuture(ClosingAnswer a)
     {
         var sentences = (a.FutureResearchPoints ?? new()).Select(p => p.Point?.Trim()).Where(t => !string.IsNullOrWhiteSpace(t)).ToList();
@@ -57,7 +57,6 @@ public static partial class ReviewWriter
         return a;
     }
 
-    /// <summary>The points with every part trimmed and an empty part as null, those without a sentence left out.</summary>
     private static List<FuturePoint> Trimmed(IEnumerable<FuturePoint>? points)
     {
         static string? T(string? s) => string.IsNullOrWhiteSpace(s) ? null : s.Trim();
@@ -67,10 +66,6 @@ public static partial class ReviewWriter
             .ToList();
     }
 
-    /// <summary>
-    /// The points whose sentence the paragraph still holds, word for word apart from emphasis marks. The paragraph is what was
-    /// checked and what a reviewer may edit, so a point it no longer holds is not kept as data either. Public for unit tests.
-    /// </summary>
     public static List<FuturePoint> PointsIn(IEnumerable<FuturePoint>? points, string? paragraph)
     {
         if (string.IsNullOrWhiteSpace(paragraph)) return new();
@@ -80,14 +75,12 @@ public static partial class ReviewWriter
             .ToList();
     }
 
-    /// <summary>Whether two texts share a word of four letters or more, compared on its first five letters.</summary>
     private static bool ShareWord(string a, string b)
     {
         static HashSet<string> Words(string t) => Regex.Matches(t.ToLowerInvariant(), @"[a-z]{4,}", RegexOptions.None, TimeSpan.FromSeconds(1)).Select(m => m.Value.Length > 5 ? m.Value[..5] : m.Value).ToHashSet();
         return Words(a).Overlaps(Words(b));
     }
 
-    /// <summary>Why the future-research points cannot be kept as they are, or null: each names a population or setting and an outcome, and says so in its own sentence. Public for unit tests.</summary>
     public static string? FuturePointsProblem(IReadOnlyList<FuturePoint>? points, WritingProfile? profile = null)
     {
         if (profile is { EpicotPoints: false }) return null;
@@ -108,7 +101,6 @@ public static partial class ReviewWriter
         return null;
     }
 
-    /// <summary>A check on the points that returns its problem the first time only, so they are sent back once and then kept.</summary>
     private static Func<List<FuturePoint>?, string?> FuturePointsOnce(WritingProfile profile)
     {
         bool sent = false;

@@ -8,28 +8,32 @@ using Microsoft.SemanticKernel.ChatCompletion;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// The language edit (once called the stylistic pass): the model rewrites a written part into plain technical English
-/// based on ASD-STE100, at about 80 per cent (issue #599), and code keeps the rewrite only when it changes no number, no
-/// citation, no quotation and no technical name. A rewrite with a sentence over <see cref="PlainEnglish.MaxSentenceWords"/>
-/// words is sent back once; if it still has one, the text before the edit is kept. The edit may not bring in the first
-/// person (issue #676: "We removed 0 duplicates" in an abstract whose author is software): a sentence that says "we",
-/// "our" or "us" where the text before the edit did not is put back as it was (<see cref="WithoutAddedFirstPerson"/>).
-/// A rewrite that separates a count in words ("three patterns") from the items it counts, where the text before the edit
-/// kept them together, is refused, and the text before the edit is kept (issue #949, <see cref="AnnouncedCount"/>).
-/// A rewrite that leaves part of a cited sentence without its citation is refused too (issue #961): the rationale keeps
-/// only its cited sentences, so the uncited parts were left out and the rationale opened on "They solve this problem".
-/// The statement on AI use names it.
-/// </summary>
+// The language edit (once called the stylistic pass): the model rewrites a written part into plain technical English
+// based on ASD-STE100, at about 80 per cent (issue #599), and code keeps the rewrite only when it changes what the text
+// says in no way: it is not far longer or shorter, and it adds or drops no number in digits, no inline [n] citation, no
+// quotation and no technical name (a word with two capitals, PRISMA, LangChain, or with a letter and a digit, GPT-4,
+// Llama3). A refused rewrite keeps the original, and the ledger records why, so it shows the edit was tried. A rewrite
+// with a sentence over PlainEnglish.MaxSentenceWords words is sent back once, with the model's own long sentences; if
+// it still has one, the text before the edit is kept. Every ledger entry records PromptVersion, which is raised
+// whenever the prompt changes; a test pins it to a fingerprint of the prompt's fixed text and its retry block.
+//
+// The edit may not bring in the first person (issue #676: "We removed 0 duplicates" in an abstract whose author is
+// software). A sentence that says "we", "our" or "us" (lower case only, so "US" the country is not one) where the text
+// before the edit did not is put back as it was; when that cannot be done sentence by sentence, because the edit split
+// or joined sentences or paragraphs, the whole text before the edit is kept. A rewrite that separates a count in words
+// ("three patterns") from the items it counts, where the text before kept them together, is refused (issue #949,
+// AnnouncedCount). A rewrite that leaves part of a cited sentence without its citation is refused too (issue #961): in
+// a text with citations, the edit may not have more uncited sentences than the text before. The rationale keeps only
+// its cited sentences, so the uncited parts were left out and it opened on "They solve this problem"; a text without
+// citations (the abstract, the objectives) is never refused for this. The statement on AI use names the edit. Several
+// checks are public for unit tests.
 public static class StylisticRefinerUtility
 {
-    /// <summary>Raised whenever the prompt changes; every entry of the ledger records the version that wrote it.</summary>
     public const string PromptVersion = "language-edit-v6";
 
     private static readonly Lazy<string> Template = new(() => PromptTemplate.Hash(
         Prompt(PromptTemplate.Slot("text")) + "\n" + RetryBlock(new[] { (PromptTemplate.Slot("sentence"), 0) })));
 
-    /// <summary>The fingerprint of the prompt's fixed text, with its retry block, pinned to <see cref="PromptVersion"/> in a test.</summary>
     public static string TemplateSha256 => Template.Value;
 
     private static string Prompt(string rawText) => $$"""
@@ -60,7 +64,6 @@ public static class StylisticRefinerUtility
         Respond ONLY with the clean, refined academic text paragraph. Do not add introductions, conversational remarks, or markdown code blocks.
         """;
 
-    // Sent with the prompt when the first edit kept a sentence over the limit; the sentences are the model's own edit.
     private static string RetryBlock(IEnumerable<(string Sentence, int Words)> longSentences) =>
         $"\nYOUR FIRST EDIT HAD SENTENCES OF MORE THAN {PlainEnglish.MaxSentenceWords} WORDS. Edit the draft again, and split each of these into shorter sentences, keeping every citation marker with the claim it supports and every count with the items it counts:\n" +
         string.Join("\n", longSentences.Select(l => $"- \"{l.Sentence}\" ({l.Words} words)"));
@@ -86,7 +89,6 @@ public static class StylisticRefinerUtility
             return (rawText, Log(rawText, rawText, false, $"Language edit call failed: {ex.GetType().Name}"));
         }
 
-        // Keep the original and record why, so the ledger shows the rewrite was attempted and refused.
         if (CheckRewrite(rawText, refinedText) is { } rejection) return (rawText, Log(rawText, refinedText, false, rejection));
         if (WithoutAddedFirstPerson(rawText, refinedText, out string? voice) is not { } thirdPerson)
             return (rawText, Log(rawText, refinedText, false, voice!));
@@ -117,16 +119,8 @@ public static class StylisticRefinerUtility
         return (retried, Log(retried, retried, true, $"{first} The second edit split them." + (retriedVoice == null ? "" : " " + retriedVoice)));
     }
 
-    // The first person, which a text whose author is software never uses.
-    // "US" (the country) is not the first person, so "us" is matched in lower case only.
     private static readonly Regex FirstPerson = new(@"\b(?:[Ww]e|[Oo]urs?|[Oo]urselves|us)\b", RegexOptions.Compiled);
 
-    /// <summary>
-    /// The edit with every sentence that brings in the first person put back as it was before the edit, or null when that
-    /// cannot be done sentence by sentence (the edit split or joined sentences or paragraphs), so the whole text before the
-    /// edit is kept. <paramref name="note"/> says what was put back or why the edit was refused, or is null when the edit
-    /// added no first person. A sentence that said "we" before the edit may keep it. Public for unit tests.
-    /// </summary>
     public static string? WithoutAddedFirstPerson(string original, string edit, out string? note)
     {
         note = null;
@@ -162,17 +156,10 @@ public static class StylisticRefinerUtility
 
     private static string Sentences(int n) => n == 1 ? "1 sentence" : $"{n} sentences";
 
-    /// <summary>The flags of the text kept: long noun clusters and paragraphs, and any sentence still over the limit.</summary>
     private static List<string> FlagsFor(string kept) =>
         PlainEnglish.Flags(kept).Concat(PlainEnglish.LongSentences(kept)
             .Select(l => $"Sentence of {l.Words} words (more than {PlainEnglish.MaxSentenceWords}), as before the edit: \"{l.Sentence}\"")).ToList();
 
-    /// <summary>
-    /// Why <paramref name="rewrite"/> left part of a cited sentence without its citation, or null (issue #961): in a text
-    /// with citations, the edit has more sentences without a citation than the text before it. The rationale keeps only
-    /// its cited sentences, so such a part would be left out and the sentence after it could open on "They" with nothing
-    /// before it. A text without citations (the abstract, the objectives) is never refused for this. Public for unit tests.
-    /// </summary>
     public static string? UncitedSplitProblem(string original, string rewrite)
     {
         if (!Citation.IsMatch(original)) return null;
@@ -187,15 +174,8 @@ public static class StylisticRefinerUtility
     private static readonly Regex Citation = new(@"\[\d+(?:\s*[,–-]\s*\d+)*\]", RegexOptions.Compiled);
     private static readonly Regex Quotation = new(@"""([^""]{3,})""|“([^”]{3,})”", RegexOptions.Compiled);
 
-    // A technical name: a word with two capitals (PRISMA, LangChain) or with a letter and a digit (GPT-4, Llama3).
     private static readonly Regex TechnicalName = new(@"\b(?=[\w-]*\p{Lu}[\w-]*\p{Lu}|[\w-]*\p{L}[\w-]*\d|[\w-]*\d[\w-]*\p{L})[\p{L}\p{N}][\w-]*", RegexOptions.Compiled);
 
-    /// <summary>
-    /// A copy-edit should not change what the text says. Reject rewrites that are far longer or shorter than the
-    /// original, or that drop or add a number or an inline [n] citation, or drop a quotation or a technical name, or
-    /// separate a count in words from the items it counts where the original kept them together (issue #949).
-    /// Returns null when the rewrite is acceptable, otherwise the reason it was rejected.
-    /// </summary>
     public static string? CheckRewrite(string original, string rewrite)
     {
         if (string.IsNullOrWhiteSpace(rewrite)) return "Rewrite was empty.";
@@ -208,7 +188,6 @@ public static class StylisticRefinerUtility
         var citesAfter = Citation.Matches(rewrite).Select(m => m.Value).OrderBy(x => x).ToList();
         if (!citesBefore.SequenceEqual(citesAfter)) return "Rewrite changed the inline [n] citations.";
 
-        // Numbers written as digits (counts, years, percentages) must survive unchanged.
         var numsBefore = Regex.Matches(Regex.Replace(original, @"\[[^\]]*\]", ""), @"\d+(?:[.,]\d+)?").Select(m => m.Value).OrderBy(x => x).ToList();
         var numsAfter = Regex.Matches(Regex.Replace(rewrite, @"\[[^\]]*\]", ""), @"\d+(?:[.,]\d+)?").Select(m => m.Value).OrderBy(x => x).ToList();
         if (!numsBefore.SequenceEqual(numsAfter)) return "Rewrite added, removed or changed a number.";

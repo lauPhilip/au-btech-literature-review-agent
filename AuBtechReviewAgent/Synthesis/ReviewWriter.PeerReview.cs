@@ -8,21 +8,23 @@ using Microsoft.SemanticKernel.ChatCompletion;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>The automated peer review of every section, with one revision of those that got medium or high comments.</summary>
+// The automated peer review: one critique of all subsections and the discussion, then one revision of each section that
+// got medium or high comments. The sections are revised in place, and the revised discussion is returned with the log.
+// A revision that drops a citation the section had (and so lowers coverage) or cites outside the reference list is
+// rejected, and the original is kept. A discussion that could not be written is not reviewed, so no revision can write
+// one past its checks (issue #723). The critique names sections by ids such as "synthesis-2", which the reader never
+// sees, so a revision names a section by its heading in quotes.
+//
+// With research questions, the critique also sees the objective and the questions, and judges whether each section
+// serves its question. The critique gets the facts about the evidence base, the sources left out of the themes and the
+// sources of each theme (issue #447): in run cce1c6e4 it saw none of them, asserted a false fact about the study
+// designs, and the revision applied it. It may judge the sources only against the facts it is given, and a theme on one
+// source has nothing to compare. A theme revision that cites a source outside its theme is rejected in code; a source
+// the section cited before the revision stays allowed. A revision that adds a citation to a sentence that gives the
+// review's own reading across studies is sent back once and then rejected (issue #957), and the critique is told such a
+// sentence is correct without one. The theme check is public for unit tests.
 public static partial class ReviewWriter
 {
-    /// <summary>
-    /// One critique of all subsections and the discussion, then a revision of each section that received medium or
-    /// high comments. A revision that drops a citation the section had (and so lowers coverage) or cites outside the
-    /// reference list is rejected, and the original is kept. The sections are revised in place; the revised
-    /// discussion is returned with the log. With research questions, the critique also sees the objective and the
-    /// questions, and judges whether each section serves its question. The critique gets the facts about the evidence base,
-    /// the sources left out of the themes and the sources of each theme (issue #447): in run cce1c6e4 it saw none of
-    /// them, asserted a false fact about the study designs, and the revision applied it. A theme revision that cites a
-    /// source outside its theme is rejected in code. A revision that adds a citation to a sentence that gives the review's own
-    /// reading across studies is sent back once and then rejected (issue #957), and the critique is told such a sentence
-    /// is correct without one.
-    /// </summary>
     public static async Task<(PeerReviewLog Log, string Discussion)> PeerReviewAsync(IChatCompletionService chat, WritingProfile profile,
         List<SynthesisSection> sections, string discussion, ReviewEvidence evidence, int referenceCount, int parallelism, Action<string>? warn = null,
         string goal = "", IReadOnlyList<string>? questions = null, IReadOnlyList<string>? answers = null)
@@ -35,10 +37,8 @@ public static partial class ReviewWriter
             DiscussionBefore = discussion,
             Verdict = "No changes applied",
         };
-        // Issue #723: a discussion that could not be written is not reviewed, so no revision can write one past its checks.
         bool hasDiscussion = !string.IsNullOrWhiteSpace(discussion);
         var ids = sections.Select(x => x.Field).Concat(hasDiscussion ? new[] { "discussion" } : Array.Empty<string>()).ToList();
-        // The critique names sections by id; the reader never sees those ids, so a revision names a section by its heading.
         var headings = sections.GroupBy(x => x.Field, StringComparer.OrdinalIgnoreCase).ToDictionary(g => g.Key, g => g.First().Heading, StringComparer.OrdinalIgnoreCase);
         string Named(string text) => NameSections(text, headings);
         string sectionsText = string.Join("\n\n", sections.Select(x => $"[{x.Field}] {x.Heading}{ThemeSourcesLine(x, evidence, profile)}\n{x.Text}"))
@@ -121,8 +121,6 @@ public static partial class ReviewWriter
                     """;
                 try
                 {
-                    // Issue #957: a citation added to the review's own reading is sent back once; one left on the last try
-                    // rejects the revision below, and the original is kept.
                     var answer = await LlmJson.GetAsync<TextAnswer>(chat, revisePrompt, LlmJson.JsonMode(0.3), WithSoftGuard<TextAnswer>(a =>
                         string.IsNullOrWhiteSpace(a.Text) ? "text must not be empty." : CitationLoadSendBack(a.Text, "peer-review revision", warn, before),
                         a => OwnReadingCitationAddedProblem(before, a.Text, "the revision"), "peer-review revision", "a citation added to the review's own reading", warn, 1));
@@ -162,30 +160,22 @@ public static partial class ReviewWriter
         return (log, discussion);
     }
 
-    /// <summary>The sources of the theme a section reports, or null when it reports none the evidence knows.</summary>
     private static IReadOnlyList<int>? ThemeSources(SynthesisSection section, ReviewEvidence evidence) =>
         evidence.Themes.FirstOrDefault(t => t.Id.Length > 0 && t.Id == section.ThemeId)?.Sources;
 
     private static string Markers(IEnumerable<int> references) => string.Join(", ", references.OrderBy(r => r).Select(r => $"[{r}]"));
 
-    /// <summary>The line after a section's heading in the critique that names its theme's sources; empty for a section without a theme.</summary>
     private static string ThemeSourcesLine(SynthesisSection section, ReviewEvidence evidence, WritingProfile profile) =>
         ThemeSources(section, evidence) is { Count: > 0 } sources
             ? $" ({profile.Sources} of this theme: {Markers(sources)}{(sources.Count == 1 ? $"; it rests on one {profile.Source}" : "")})"
             : "";
 
-    /// <summary>The critique's rule for a theme on one source (issue #447): such a theme has nothing to compare.</summary>
     public static string OneSourceThemeRule(WritingProfile profile) =>
         $"for a theme that rests on one {profile.Source}, judge only whether it reports that {profile.Source} faithfully and says what one {profile.Source} can show; do not ask it to compare or to add depth from other {profile.Sources}";
 
-    /// <summary>The critique's rule on facts (issue #447): it may judge the sources only against the facts it is given.</summary>
     public static string CritiqueFactsRule(WritingProfile profile) =>
         $"Judge what a section says about the {profile.Sources} (how many there are, their designs, what they were read from) only against the facts about the evidence base below, and never state a fact about them that the facts do not give. A theme subsection may cite only the {profile.Sources} of its theme, named after its heading: do not ask it to add others, and do not ask any section to use a {profile.Source} left out of the themes.";
 
-    /// <summary>
-    /// Why a theme revision cites a source outside its theme, or null (issue #447). A source the section already cited
-    /// before the revision stays allowed. Public for unit tests.
-    /// </summary>
     public static string? OutsideTheme(string before, string after, IReadOnlyList<int> themeSources, WritingProfile profile)
     {
         var outside = ThematicSynthesis.CitedIn(after).Except(themeSources).Except(ThematicSynthesis.CitedIn(before)).ToList();
@@ -193,7 +183,6 @@ public static partial class ReviewWriter
             : $"it cites {Markers(outside)}, which {(outside.Count == 1 ? "is" : "are")} not among the {profile.Sources} of this theme ({Markers(themeSources)})";
     }
 
-    /// <summary>Replaces section ids such as "synthesis-2" (with or without brackets) by the section's heading in quotes.</summary>
     public static string NameSections(string text, IReadOnlyDictionary<string, string> headings)
     {
         if (headings.Count == 0 || string.IsNullOrEmpty(text)) return text;

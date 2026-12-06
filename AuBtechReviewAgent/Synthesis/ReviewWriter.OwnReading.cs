@@ -5,30 +5,30 @@ using System.Text.RegularExpressions;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// A sentence that gives the review's own reading across studies takes no citation, and a theme named in the discussion is
-/// one of the review's themes (issue #807, run eff15419). "The remaining gap is that the designs are heterogeneous [17]"
-/// and "Together they indicate that fault tolerance is verified mathematically [17]" cited one study for what the review
-/// reads across many, so a reader took each as that study's finding. The checks are soft: a sentence is sent back at most
-/// twice, then kept with a note on file.
-/// </summary>
+// A sentence that gives the review's own reading across studies takes no citation, and a theme named in the discussion
+// is one of the review's themes (issue #807, run eff15419). "The remaining gap is that the designs are heterogeneous
+// [17]" and "Together they indicate that fault tolerance is verified mathematically [17]" cited one study for what the
+// review reads across many, so a reader took each as that study's finding. The review's reading is a gap that remains,
+// what the studies show together, or a claim about a theme. A sentence with two or more citations is a claim made of
+// several sources and is left to the support check. A theme named in the text ("the evaluation theme") must have every
+// word of its name in the title of one theme. The checks are soft: a sentence is sent back at most twice, then kept
+// with a note on file.
+//
+// The peer review keeps the same rule (issue #957): in run 07eda61c it asked for citations on two uncited sentences
+// that read across studies, and its revision added them. A sentence of a revision is matched to the most alike sentence
+// of the text before (four in five of the words of the shorter one). If that one was uncited, the revision added the
+// citation and is sent back; if it was cited, it is not held against the revision; a sentence with no match is new and
+// is held to the writing step's rule of a single citation. The checks are public for unit tests.
 public static partial class ReviewWriter
 {
-    /// <summary>The prompt rule that keeps the review's own reading across studies free of a citation (issue #807).</summary>
     public static string OwnReadingRule(WritingProfile profile) =>
         $"A sentence that gives this review's own reading across {profile.Sources}, such as a gap that remains (\"The remaining gap is ...\"), what the {profile.Sources} indicate together (\"Together they indicate ...\") or what a theme as a whole shows, takes no citation: a citation makes a {profile.Source} look like its source. " +
         $"Cite only what one {profile.Source} states itself, and write the review's own reading without a marker.";
 
-    // The review's reading across studies: a gap that remains, what the studies show together, or a claim about a theme.
     private static readonly Regex OwnReading = new(
         @"\b(?:remaining|open|main|key)\s+(?:research\s+)?gaps?\b|\bgaps?\s+(?:is|are|remains?)\b|\btogether,?\s+(?:they|these|the\s+[\p{L}-]+(?:\s+[\p{L}-]+)?)\s+(?:indicate|suggest|show|point|imply|reveal)|\b(?:across|among)\s+(?:the|these|all)\s+(?:[\p{L}-]+\s+)?(?:studies|sources|papers|designs)\b|\b(?:the|this)\s+(?:[\p{L}-]+\s+){0,3}themes?\b",
         RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
-    /// <summary>
-    /// The first sentence that states the review's own reading across studies and carries a single citation, as a message,
-    /// or null (issue #807). A sentence with two or more citations is a claim made of several sources and is left to the
-    /// support check. Public for unit tests.
-    /// </summary>
     public static string? OwnReadingCitedProblem(string? text, string part)
     {
         foreach (var sentence in CitationSupportChecker.SplitSentences(text ?? ""))
@@ -37,20 +37,9 @@ public static partial class ReviewWriter
         return null;
     }
 
-    /// <summary>
-    /// The critique's rule on the review's own reading (issue #957): in run 07eda61c the peer review asked for citations
-    /// on two uncited sentences that read across studies, and its revision added them.
-    /// </summary>
     public static string CritiqueOwnReadingRule(WritingProfile profile) =>
         $"A sentence without a citation that reads across the {profile.Sources}, such as a gap that remains, what the {profile.Sources} show together or a claim about a theme as a whole, is this review's own reading and is correct without a citation: it is not a fault to report, so do not ask for a citation on it.";
 
-    /// <summary>
-    /// The first sentence of a revision that gives the review's own reading across studies and carries a citation the
-    /// text before did not give it, as a message, or null (issue #957). A sentence is matched to the most alike sentence of
-    /// <paramref name="before"/> (four in five of the words of the shorter one): if that one was uncited, the revision added the citation; if
-    /// it was cited, it is not held against the revision. A sentence with no match is new, and it is held to the writing
-    /// step's rule (<see cref="OwnReadingCitedProblem"/>): a single citation. Public for unit tests.
-    /// </summary>
     public static string? OwnReadingCitationAddedProblem(string? before, string? after, string part)
     {
         var earlier = CitationSupportChecker.SplitSentences(before ?? "")
@@ -84,10 +73,6 @@ public static partial class ReviewWriter
         "another", "single", "broad", "broader", "main", "central", "dominant", "a", "an", "one", "two", "three", "four", "five", "six", "and", "of", "whole", "overall",
     };
 
-    /// <summary>
-    /// The first sentence that names a theme ("the evaluation theme") that no theme of the review is called, as a message,
-    /// or null (issue #807): every word of the name must be in the title of one theme. Public for unit tests.
-    /// </summary>
     public static string? UnknownThemeNamedProblem(string? text, IEnumerable<string> themeNames, string part)
     {
         var names = themeNames.Select(n => (n ?? "").ToLowerInvariant()).Where(n => n.Length > 0).ToList();

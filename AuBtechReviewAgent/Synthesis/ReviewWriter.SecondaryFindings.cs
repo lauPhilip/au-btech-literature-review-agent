@@ -5,30 +5,23 @@ using System.Text.RegularExpressions;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// A finding taken from a secondary study is what that review found across the studies it read, not a finding of its own
-/// (issue #988). Run 63e454a5's theme on safety mechanisms said "HIL-integrated agentic test pipelines exhibit 15–25
-/// percentage point better fault coverage [devgan2025agentic]", the pooled figure of a systematic review of 25 primary
-/// sources, as if one study had measured it. The theme writer is told which sources are reviews, and a sentence that
-/// cites only reviews without saying so is sent back once.
-/// </summary>
+// A finding taken from a secondary study is what that review found across the studies it read, not a finding of its own
+// (issue #988). Run 63e454a5's theme on safety mechanisms said "HIL-integrated agentic test pipelines exhibit 15–25
+// percentage point better fault coverage [devgan2025agentic]", the pooled figure of a systematic review of 25 primary
+// sources, as if one study had measured it. The theme writer is told which sources are reviews; the rule is empty when
+// the evidence has no secondary study, so the prompt is as before. A sentence that cites only reviews and does not say
+// anywhere that its finding is a review's ("a systematic review reports", "across the 25 studies it reviewed", "a
+// meta-analysis pooled", "the survey found") is sent back once. A sentence that also cites a primary study is not
+// judged, since that study's own evidence backs the claim too. The checks are public for unit tests.
 public static partial class ReviewWriter
 {
-    // Words that say a finding comes from a review of other studies: "a systematic review reports", "across the 25 studies
-    // it reviewed", "a meta-analysis pooled", "the survey found". Read anywhere in the sentence that cites the review.
     private static readonly Regex ReviewWord = new(
         @"\b(?:reviews?|reviewed|reviewing|meta[\s-]?analys[ie]s|meta[\s-]?analytic|surveys?|surveyed|mapping|pooled|synthes(?:is|es|i[sz]ed|i[sz]ing)|tertiary|umbrella|" +
         @"(?:primary|reviewed|included|other|earlier|prior) (?:studies|sources|papers|work)|across (?:\d+|the|several|many|\w+teen|\w+ty(?:-\w+)?) (?:\w+ )?(?:studies|sources|papers))\b",
         RegexOptions.IgnoreCase | RegexOptions.Compiled, TimeSpan.FromSeconds(1));
 
-    /// <summary>Whether a sentence names its finding as a review's (<see cref="ReviewWord"/>). Public for unit tests.</summary>
     public static bool SaysItIsAReview(string sentence) => ReviewWord.IsMatch(WithoutQuotes(sentence));
 
-    /// <summary>
-    /// The first sentence that cites only secondary studies and does not say its finding is what a review found, as a
-    /// message, or null (issue #988). A sentence that also cites a primary study is not judged: the claim is then backed by
-    /// that study's own evidence as well. Empty <paramref name="secondary"/> never finds anything.
-    /// </summary>
     public static string? SecondaryFindingProblem(string? text, IReadOnlyDictionary<int, string> secondary, string part)
     {
         if (secondary.Count == 0) return null;
@@ -43,10 +36,6 @@ public static partial class ReviewWriter
         return null;
     }
 
-    /// <summary>
-    /// The prompt rule that reports a secondary study's findings as the review's (issue #988); empty when the evidence has
-    /// no secondary study, so the prompt is as before. Only the reviews among <paramref name="sources"/> are named.
-    /// </summary>
     public static string SecondaryFindingRule(ReviewEvidence evidence, IEnumerable<int> sources)
     {
         var here = sources.Distinct().Where(evidence.SecondaryStudies.ContainsKey).OrderBy(r => r).ToList();

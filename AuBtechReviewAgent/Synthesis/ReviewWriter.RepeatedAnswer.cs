@@ -5,31 +5,23 @@ using System.Text.RegularExpressions;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// The conclusion and the answers to the research questions (issue #117): the answers are printed just before the
-/// conclusion, so a conclusion sentence that restates one is sent back once and, if it is still there after the last
-/// try, dropped in code (issue #937).
-/// </summary>
+// The conclusion and the answers to the research questions (issue #117): the answers are printed just before the
+// conclusion, so a conclusion sentence that restates one is sent back once and, if it is still there after the last
+// try, dropped in code (issue #937). A sentence restates an answer when nearly all the content words of the shorter of
+// the two, common words left out, are in the other. The answers carry the citations, so nothing cited is lost, and each
+// dropped sentence is written to the notes. When no sentence is left, the paper says so in place of the conclusion: in
+// run c65968f9 one such sentence cost the paper its limitations, implications, future research and conclusion. The
+// checks are public for unit tests.
 public static partial class ReviewWriter
 {
-    /// <summary>
-    /// What the paper says in place of a conclusion whose every sentence restated an answer (issue #937): in run c65968f9
-    /// one such sentence cost the paper its limitations, implications, future research and conclusion.
-    /// </summary>
     public const string ConclusionRestatedText =
         "The conclusion was not written: every sentence of it restated an answer to a research question, and the answers above stand as the review's conclusion.";
 
-    /// <summary>The message that sends back a conclusion sentence that restates a printed answer, or null. Public for unit tests.</summary>
     public static string? RepeatedAnswerProblem(string? conclusion, IReadOnlyList<string>? printed) =>
         printed is { Count: > 0 } && RepeatedAnswer(conclusion ?? "", printed) is { } repeat
             ? $"conclusion sentence {repeat.Sentence} restates the answer to RQ{repeat.Answer}; the answers are printed just before the conclusion, so say what they mean together for the review objective instead."
             : null;
 
-    /// <summary>
-    /// <paramref name="conclusion"/> without the sentences that restate a printed answer (issue #937), each written to
-    /// <paramref name="notes"/>. The answers carry the citations, so nothing cited is lost; when no sentence is left,
-    /// <see cref="ConclusionRestatedText"/> says so in the paper. Public for unit tests.
-    /// </summary>
     public static string DropRepeatedAnswers(string? conclusion, IReadOnlyList<string>? printed, List<string> notes)
     {
         string text = conclusion ?? "";
@@ -48,7 +40,6 @@ public static partial class ReviewWriter
         return ConclusionRestatedText;
     }
 
-    /// <summary>Drops the restating sentences from a closing answer's conclusion and returns the notes on them.</summary>
     private static List<string> DroppedRepeats(ClosingAnswer answer, IReadOnlyList<string>? printed)
     {
         var notes = new List<string>();
@@ -56,7 +47,6 @@ public static partial class ReviewWriter
         return notes;
     }
 
-    /// <summary>Words too common to tell two sentences apart.</summary>
     private static readonly HashSet<string> CommonWords = new(StringComparer.Ordinal)
     {
         "that", "this", "with", "from", "their", "they", "them", "have", "were", "which", "also", "than", "these", "those",
@@ -67,11 +57,6 @@ public static partial class ReviewWriter
     private static HashSet<string> ContentWords(string sentence) =>
         Regex.Matches(sentence.ToLowerInvariant(), @"\p{L}{4,}").Select(m => m.Value).Where(w => !CommonWords.Contains(w)).ToHashSet();
 
-    /// <summary>
-    /// The first conclusion sentence that restates an answer to a research question, by number, or null (issue #117).
-    /// A sentence restates an answer when nearly all the content words of the shorter of the two are in the other.
-    /// Public for unit tests.
-    /// </summary>
     public static (int Sentence, int Answer)? RepeatedAnswer(string conclusion, IReadOnlyList<string> answers)
     {
         var answerSentences = answers
