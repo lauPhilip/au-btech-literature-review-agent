@@ -1,9 +1,9 @@
 @inherits MultivocalStartPart
 @inject AuBtechReviewAgent.MultivocalRunner Runner
 
-@* The panel's Sources found tab: every search with its hits, the searches skipped, and the sources found, each with
-   its screening decision and why, its quality score, its extracted values and its kept page. In the browser that
-   planned the run, a decision can be kept or changed and a page's text kept. *@
+@* The panel's Sources found tab, shown only once there is a ledger: every search with its hits, the searches skipped,
+   and the sources found, each with its screening decision and why, its quality score, its extracted values and its
+   kept page. In the browser that planned the run, a decision can be kept or changed and a page's text kept. *@
 
 <div class="flex-1 min-h-0 overflow-y-auto p-5 space-y-5 text-left">
     <div>
@@ -196,7 +196,7 @@
 </div>
 
 @code {
-    private AuBtechReviewAgent.MultivocalLedger ledger => Page.ledger!; // the tab is shown only once there is a ledger
+    private AuBtechReviewAgent.MultivocalLedger ledger => Page.ledger!;
     private AuBtechReviewAgent.MultivocalScreeningFile? screening => Page.screening;
     private AuBtechReviewAgent.MultivocalQualityFile? quality => Page.quality;
     private AuBtechReviewAgent.PlannedRun? planned => Page.planned;

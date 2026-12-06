@@ -13,7 +13,9 @@
    built from the same shared parts (Components/Paper): every citation in the written text is a button that opens what
    the check found, and the bar at the top steps through the citations that need attention. The written parts come
    from mlr-paper.json; the method, the data, the answers in code, the notes, the declarations and the references are
-   written in code from the run's files each time the page opens, as main.tex is. *@
+   written in code from the run's files each time the page opens, as main.tex is, so the lead and the tables always
+   match the map. A review with both pools shows them side by side, in the same table as the run view's funnel
+   (block I-6). *@
 
 <SeoHead Title="Grey literature review paper" Path="/mlr-paper" NoIndex="true" AiGeneratedBy="@articleInfo?.Models"
          Description="The paper of a grey literature review following the Garousi et al. (2019) guidelines, with every citation checked." />
@@ -126,7 +128,6 @@ else
                             <p>@AuBtechReviewAgent.MultivocalPaperParts.DataText(input)</p>
                             @if (input.Ledger.HasFormalPool)
                             {
-                                @* Both pools side by side, the same table as the run view's funnel (block I-6). *@
                                 <MultivocalPoolFunnel Grey="AuBtechReviewAgent.MultivocalPools.For(false, input.Ledger, input.Screening, input.Quality, input.Extraction)"
                                                       Formal="AuBtechReviewAgent.MultivocalPools.For(true, input.Ledger, input.Screening, input.Quality, input.Extraction)"
                                                       Kappa="input.Screening.Kappa" Screened="true" Assessed="true" Extracted="true" />
@@ -170,7 +171,6 @@ else
                                         var question = input.Planned.Plan.Numbered().FirstOrDefault(q => q.Number == current.Question).Question;
                                         @if (question != null && AuBtechReviewAgent.MultivocalPaperParts.AnsweredInCode(question.Type))
                                         {
-                                            @* Written in code each time from the run's files, so the lead and the tables always match the map. *@
                                             <p>@AuBtechReviewAgent.MultivocalPaperParts.CodeAnswerLead(input, current.Question, question)</p>
                                             @foreach (var table in AuBtechReviewAgent.MultivocalPaperParts.CodeAnswerTables(input, current.Question))
                                             {

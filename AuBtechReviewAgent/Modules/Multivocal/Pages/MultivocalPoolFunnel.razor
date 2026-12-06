@@ -1,5 +1,8 @@
 @* The source funnel of a review with both pools (block I-6): the grey and the academic pool side by side, from the
-   search to the extraction, each count from MultivocalPools. The themes and the paper follow below it, for both. *@
+   search to the extraction, each count from MultivocalPools. The themes and the paper follow below it, for both.
+   Sources are screened once, and twice where the rule asks (MultivocalSecondScreening); κ is on the random audit
+   sample only. The row of sources kept but not extracted makes each column add up from the kept sources to the
+   extracted ones (#467). *@
 
 <table class="w-full text-xs">
     <caption class="sr-only">Sources of each pool from the search to the extraction</caption>
@@ -26,7 +29,6 @@
             }
             @if (Grey.Second is { Targeted: true } g && Formal.Second is { } f)
             {
-                @* Screened once, and twice where the rule asks (MultivocalSecondScreening); κ on the random audit sample only. *@
                 @Row("Screened", Grey.Screened, Formal.Screened, true)
                 @Row("of which screened twice", g.ScreenedTwice, f.ScreenedTwice, false)
                 @Text("Targeted (included, unsure, flagged): agreed", $"{g.TargetedAgreed} of {g.TargetedTotal}", $"{f.TargetedAgreed} of {f.TargetedTotal}")
@@ -51,7 +53,6 @@
         {
             @if (Grey.NotExtracted + Formal.NotExtracted > 0)
             {
-                @* Kept but not extracted, so each column adds up from the kept sources to the extracted ones (#467). *@
                 @Row("− Could not be extracted", Grey.NotExtracted, Formal.NotExtracted, false)
             }
             @Row("Extracted", Grey.Extracted, Formal.Extracted, true)

@@ -1,8 +1,10 @@
 @inherits MultivocalStartPart
 @inject AuBtechReviewAgent.MultivocalRunner Runner
 
-@* The panel's Progress tab on /mlr/{id}: "Your review is ready" with the paper and the data appendix, or what can
-   be done with a run that stopped, the run's progress and funnel, and the offer of a browser notification. *@
+@* The panel's Progress tab on /mlr/{id}, shown only for a planned run: "Your review is ready" with the paper and the
+   data appendix, or what can be done with a run that stopped, the run's progress and funnel, and the offer of a
+   browser notification. Runs take a while and people switch tabs, so the browser can say when the run is done, as on
+   the systematic review's page. *@
 
 @{
     bool runRunning = Runner.IsRunning(planned.RunId);
@@ -58,7 +60,6 @@
     }
     @if (runRunning && notifyPermission is "default" or "granted")
     {
-        @* Runs take a while; people switch tabs. This asks the browser to say when the run is done, as on the systematic review's page. *@
         <p class="text-xs text-muted flex items-center gap-2">
             @if (notifyPermission == "granted")
             {
@@ -74,7 +75,6 @@
 </div>
 
 @code {
-    // Shown only for a planned run.
     private AuBtechReviewAgent.PlannedRun planned => Page.planned!;
     private string stage => Page.stage;
     private bool canEdit => Page.canEdit;

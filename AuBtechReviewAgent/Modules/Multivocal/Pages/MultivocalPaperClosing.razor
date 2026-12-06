@@ -1,7 +1,8 @@
 @* The paper's sections after the results (issues #460, #461): the discussion, opening with the answer to each research
    question, then its parts; the summary for practitioners; and the conclusion. The parts come from
    MultivocalPaper.DiscussionParts, as in main.tex, so the page and the paper cannot drift apart. The parts the model
-   wrote are shown with their checked citations; the parts written in code are plain text. *@
+   wrote are shown with their checked citations, through the parent's cited prose, where every citation is a button that
+   opens its check; the parts written in code are plain text and have no check fields. *@
 
 <section id="@AuBtechReviewAgent.ReportOutline.DiscussionId" data-report-section class="scroll-mt-20 space-y-5">
     <h2 class="font-display text-xl font-semibold tracking-tight text-heading">5. Discussion</h2>
@@ -67,10 +68,8 @@
     [Parameter, EditorRequired] public AuBtechReviewAgent.MultivocalPaperFile Paper { get; set; } = default!;
     [Parameter] public AuBtechReviewAgent.MultivocalCitationAudit? Audit { get; set; }
 
-    /// <summary>The parent's cited prose: a field and its text, with every citation a button that opens its check.</summary>
     [Parameter, EditorRequired] public Func<string, string, RenderFragment> Cited { get; set; } = default!;
 
-    // The parts the model wrote, by heading, and their check fields; a part written in code has none.
     private string? FieldOf(string heading) => heading switch
     {
         "Interpretation" when !string.IsNullOrWhiteSpace(Paper.Discussion) => AuBtechReviewAgent.MultivocalWriter.DiscussionField,

@@ -1,5 +1,6 @@
 @* The panel's first tab before a review is planned: what the review will do with the current answers, which of
-   its steps are built, and what the reviewer gets. *@
+   its steps are built, and what the reviewer gets. The stages are the same as the systematic review's preview, in the
+   guidelines' words, and the built ones are marked. *@
 
 <div class="flex-1 min-h-0 overflow-y-auto p-5 space-y-5 text-left font-sans">
     <div>
@@ -35,7 +36,6 @@
     [Parameter, EditorRequired] public AuBtechReviewAgent.MultivocalPlan Plan { get; set; } = default!;
     [Parameter] public bool CardOn { get; set; }
 
-    // What the review will do, with the current answers, and which of its steps are built.
     private IReadOnlyList<(string Title, string Text, bool Built)> PlanSteps
     {
         get
@@ -49,7 +49,6 @@
                 "saturation" => $"up to {p.TopHits} hits of each search string, until new sources add nothing new",
                 _ => "every hit of every search string",
             };
-            // The same stages as the systematic review's preview, in the guidelines' words; built ones are marked.
             return new List<(string, string, bool)>
             {
                 ("Protocol", "Your plan is written down before anything is searched, with a fingerprint.", true),
