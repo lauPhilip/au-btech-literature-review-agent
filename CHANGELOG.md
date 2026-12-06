@@ -73,6 +73,13 @@ When a sentence opens with a claim and a colon, and then cites two or more paper
 
 - A new setting, `Llm:RetryAsEdit`, sends a rejected answer back for the model to fix in place (#1037). It is off for now, so runs do not change.
 
+#### Reasoning effort
+
+> Most of a run's cost is the model thinking. A language edit thought as hard as an extraction.
+
+- A new setting, `Llm:StageReasoningEffort`, sets the reasoning effort for single stages, such as `style` (#1036). It is empty for now, so runs do not change.
+- A model that rejects one effort now loses only that effort, not the setting for every stage.
+
 ### 🐛 Bug fixes
 
 - Fixed a bug where the paged report could end a sheet on the heading of the certainty table, with the table on the next sheet.
