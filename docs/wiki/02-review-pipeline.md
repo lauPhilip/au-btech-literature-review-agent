@@ -1,91 +1,92 @@
 # 2. The review pipeline
 
-One method runs a whole review: `PrismaReviewEngine.RunReviewAsync(runId, request)` in `PrismaReviewEngine.cs`. It is short, and reading it is the fastest way into the codebase, because every other part of the engine is a step it calls. This page walks through it in order. The two following pages go into the steps in detail.
+A systematic review is one method: `PrismaReviewEngine.RunReviewAsync(runId, request)` in `Pipeline/PrismaReviewEngine.cs`. It is short, and it is the best way into the code, because every other part of the engine is a step it calls. This page walks through it in order, lists every model call by its stage name, and explains three rules that shape the whole run. The pages it links to give each step in detail.
 
 ## The shape of a run
 
 ```mermaid
 flowchart TD
-    A["RunReviewAsync<br/>resolve keys, create chat client,<br/>build the list of sources"] --> B["WriteProtocolAsync<br/>protocol.md + SHA-256"]
-    B --> Q{{"stage: Queued<br/>AcquireSlotAsync"}}
-    Q --> S1["stage: Screening"]
-    subgraph slot1["holds a run slot"]
-        S1 --> SS["SearchAndScreenAsync<br/>search strings, query all sources,<br/>de-duplicate, screen"]
-        SS --> CC{"CitationChaining?"}
-        CC -- yes --> CH["ChainCitationsAsync<br/>OpenAlex references + citing papers,<br/>screened the same way"]
-        CC -- no --> FD
-        CH --> FD["FinishDualScreeningStats<br/>Cohen's kappa"]
-    end
-    FD --> HR{"HumanScreeningReview?"}
-    HR -- yes --> AW["stage: AwaitingScreeningReview<br/>AwaitScreeningReviewAsync<br/>(no slot held while waiting)"]
-    HR -- no --> Q2
-    AW --> Q2{{"AcquireSlotAsync"}}
-    Q2 --> SY["stage: Synthesizing"]
-    subgraph slot2["holds a run slot"]
-        SY --> FT["RetrieveFullTextsAsync<br/>open-access PDFs, text chunks"]
-        FT --> SZ["SynthesizeAsync<br/>reference list, extraction + MMAT,<br/>report, citation checks"]
-    end
-    SZ --> DONE["stage: Complete"]
-    DONE --> FIN["finally: llm-calls.json,<br/>final ledger save, Unregister"]
+    A["Set up<br/>check input, keys, model, sources"] --> P["WriteProtocolAsync<br/>protocol.md + SHA-256"]
+    P --> Q1{{"Queued: AcquireSlotAsync"}}
+    Q1 --> S["Screening (holds a slot)<br/>SearchAndScreenAsync,<br/>ChainCitationsAsync, kappa"]
+    S --> H{"Human check?"}
+    H -- yes --> W["AwaitingScreeningReview<br/>no slot held"]
+    H -- no --> Q2
+    W --> Q2{{"AcquireSlotAsync"}}
+    Q2 --> Y["Synthesizing (holds a slot)<br/>retractions, full texts,<br/>SynthesizeAsync"]
+    Y --> D["Complete"]
+    D --> F["finally: llm-calls.json,<br/>last ledger save, Unregister"]
 ```
 
-A run moves through a fixed set of stages, stored in `ReviewStats.ProcessingStage` so the dashboard can show where it is: `Queued`, `Screening`, `AwaitingScreeningReview` (only with the human check), `Synthesizing`, and then `Complete`, `Failed`, `Interrupted` or `Cancelled`. The constants are at the top of `PrismaReviewEngine.cs`.
+A run moves through fixed stages, kept in `ReviewStats.ProcessingStage` so the page can show where it is. They are `Queued`, `Screening`, `AwaitingScreeningReview` (only with the human check) and `Synthesizing`, and then one of the endings `Complete`, `Failed`, `Interrupted` or `Cancelled`. The constants are at the top of `PrismaReviewEngine.cs`.
 
 ## Step by step
 
-**Setting up.** `ResolveKeys` decides which API keys to use: the visitor's own keys from `request.UserKeys` when given, otherwise the server's. The chat client is created by `LlmFactory.Create` (or the `ChatFactory` test hook) and wrapped in a `RecordingChatCompletionService`, so every model call of this run is recorded. The selected source keys are checked with `GetSourceAvailability`; a source that was ticked but has no usable key is not queried and is recorded in `UnavailableSources`, so the report says it was not searched instead of implying it was. All of this goes into a `RunContext`, the in-memory object that the rest of the run passes around.
+**Setting up.** `ReviewInputGuard.Check` cleans and checks what the reviewer typed; a request that fails it starts nothing. `ResolveKeys` picks the API keys: the visitor's own from `request.UserKeys` when given, otherwise the server's. `LlmFactory.CreateForReview` (or the `ChatFactory` test hook) creates the chat client, and a `RecordingChatCompletionService` wraps it so every model call is recorded ([page 1](01-system-overview.md#the-model-boundary)). `GetSourceAvailability` checks each chosen database. One that was ticked but has no usable key is not searched and is listed in `UnavailableSources`, so the report says it was not searched. All of this goes into a `RunContext`, the in-memory object the rest of the run passes around. The run folder gets its header `run.json` with the stage `Queued`.
 
-**Protocol.** `WriteProtocolAsync` writes `protocol.md` with the question, the research questions (one line each, "Research question 1 (RQ1)", when the reviewer gave any), criteria, sources, limits and screening set-up, and records its SHA-256 in the ledger. This happens before anything is searched, so the protocol's timestamp predates every result (PRISMA 2020 item 24).
+**Protocol.** `WriteProtocolAsync` writes `protocol.md`: the question, the research questions (one line each, as "Research question 1 (RQ1)"), the criteria, the sources, the limits and the screening set-up. Its SHA-256 goes into the ledger. This happens before any search, so the protocol's time stamp comes before every result (PRISMA 2020 item 24).
 
-**Cancelling.** The person who started a run can stop it with `CancelRun(runId, editKey, reason)` in `Pipeline/PrismaReviewEngine.Cancel.cs`, the one entry point for the page and a later API. Without the edit key, or for a run that is finished or unknown, it does nothing and returns false. The `RunCoordinator` keeps a cancellation token for each live run. A queued run leaves the line at once, and a run waiting for the human screening check stops waiting. A running one stops at its next safe point: `RecordingChatCompletionService` makes no new model call once the token is cancelled, and `RunReviewAsync` checks the token between steps. Every step writes its files whole, and the report page reads only a `Complete` run, so nothing a cancelled run leaves is read as finished. The run ends in the stage `Cancelled`, with `CancelledUtc` (when the owner asked) and `CancelReason` (one line, at most 300 characters, kept as data) in the ledger and in `run.json`, and `RunReviewAsync` throws `RunCancelledException`. After the last safe point the run counts as finished, so a cancel that comes later returns false. The folder is kept, with its log and the reason, until the normal clean-up.
+**Queue.** `AcquireSlotAsync` asks the `RunCoordinator` for one of `Runs:MaxConcurrentRuns` slots (3 by default). While it waits, the run shows its place in line. A run holds a slot only for the parts that call the model, so it takes one twice: once for search and screening, once for synthesis. It holds none while a person checks the screening.
 
-The grey literature runner (`MultivocalRunner.Cancel`, reached through `CancelRun` by `AddCanceller` in `Program.cs`) stops only between steps, because each of its steps writes its files and moves the stage on when it is done. The step that is running finishes, the runner's status ends as `Cancelled`, and `run.json` keeps the time and the reason. The stage stays at the step that comes next, so starting the run again continues from there. A refused key (HTTP 401 or 403) also stops it between steps (issue #983). The recorder of the start blocks every call after the first refusal, the runner asks it after each step, and the stage goes back to where that step began, since what the step decided with its calls refused is not the model's. The page then gives the same plain message as a systematic run ("The model key was refused: it expired on ..."), and a start with a good key runs that step again.
+**Search and screening** (`Search/PrismaReviewEngine.Search.cs`, `Screening/PrismaReviewEngine.Screening.cs`). The model proposes up to three extra search strings, which are added to the protocol as a dated amendment. Every database is queried with every string, all at once. Each record that comes back is either removed (a duplicate, outside the years, over the per-source cap) or screened, twice with dual screening. With citation chaining on, `ChainCitationsAsync` does the same for the references and citing papers of the included studies. `FinishDualScreeningStats` then works out Cohen's kappa. [Page 3](03-search-and-screening.md) has the details.
 
-**Queue.** `AcquireSlotAsync` asks the `RunCoordinator` for one of the `Runs:MaxConcurrentRuns` slots. While it waits, the run shows its place in line. The slot is held for the model-heavy parts only, which is why the run takes it twice: once for search and screening, once for synthesis, and not while it waits for a human.
+**Human check** (optional). With `HumanScreeningReview`, `AwaitScreeningReviewAsync` saves the ledger with the stage `AwaitingScreeningReview` and opens a gate in the coordinator. The page shows `ScreeningReviewPanel.razor`, the reviewer includes or excludes records, and `SubmitScreeningReview` releases the gate with their decisions. If nobody answers within `Runs:ScreeningReviewTimeoutHours` (24), the model's decisions stand and the ledger says so.
 
-**Search and screening** (`PrismaReviewEngine.Search.cs`, `PrismaReviewEngine.Screening.cs`). The model proposes up to three extra search strings, which are appended to the protocol as a dated amendment. Every source is then queried with every string, all sources in parallel. Each record returned is either removed (duplicate, outside the year range, over the per-source cap) or screened; with dual screening, twice. Citation chaining, when switched on, repeats the same admission and screening for the references and citing papers of the included studies. Details on [page 3](03-search-and-screening.md).
+**Synthesis** (`Report/PrismaReviewEngine.Report.cs`). `CheckRetractionsAsync` looks up the included studies' DOIs for retractions. `RetrieveFullTextsAsync` fetches legal open-access full texts and splits them into chunks. `SynthesizeAsync` fixes the reference numbers, extracts and appraises each study, builds the grounded context, and calls `GeneratePrismaChecklistReportWithRAGAsync` (`PrismaReviewEngine.ReportDraft.cs`). That method codes the studies into themes, writes one cited subsection per theme, the discussion and the closing sections, and checks and repairs the citations. [Page 4](04-evidence-and-report.md) covers the evidence, [page 12](12-thematic-synthesis.md) the themes, [page 18](18-discussion-and-answers.md) the discussion and answers, and [page 16](16-citation-checks.md) the citation checks.
 
-**Human review** (optional). With `HumanScreeningReview`, the run saves its ledger with the stage `AwaitingScreeningReview` and then opens a gate in the `RunCoordinator`. The dashboard shows `ScreeningReviewPanel.razor`, the user includes or excludes records, and `SubmitScreeningReview` releases the gate with their decisions. If nobody answers within `Runs:ScreeningReviewTimeoutHours`, the model's decisions are kept and the ledger says so.
+**Finishing.** Whatever happens, the `finally` block stores the run settings (model, version, temperatures, prompt fingerprint), saves the ledger and `run.json` one last time, writes `llm-calls.json`, and removes the run from the coordinator. A completed run also gets `run-metrics.json` (`WriteRunMetricsAsync`, `RunMetrics.Build`), which is added to the metrics store behind the Metrics page ([page 5](05-ledger-and-archive.md#the-metrics-store)). If a step throws, the `catch` block marks the run `Failed` with a cleaned-up message before throwing again, so the page never shows a run that silently stopped.
 
-**Synthesis** (`PrismaReviewEngine.Report.cs`). `RetrieveFullTextsAsync` fetches legal open-access full text for the included studies and splits it into chunks. `SynthesizeAsync` fixes the reference numbering, extracts and appraises each study, builds the grounded context, and calls `GeneratePrismaChecklistReportWithRAGAsync` (`PrismaReviewEngine.ReportDraft.cs`), which codes the studies into themes, writes one cited subsection per theme and the discussion, and checks and repairs its citations. Details on [page 4](04-evidence-and-report.md).
+### When the model cannot be used
 
-**Finishing.** Whatever happens, the `finally` block stores the run settings (model, version, temperatures, prompt fingerprint), saves the ledger one last time, writes `llm-calls.json`, and unregisters the run from the coordinator. For a completed run it also computes `run-metrics.json` (`WriteRunMetricsAsync`, `RunMetrics.Build`) and appends it to the metrics store, which feeds the Metrics page (see [page 6](06-web-app-and-operations.md)). If a step throws, the `catch` block marks the run `Failed` with a sanitised message before re-throwing, so the page never shows a run that silently stopped. The model can also end a run (issue #983). Each step catches its own model failure and carries on, so a run with an expired key once went through every stage and said "The report is ready". The run's recorder (`RecordingChatCompletionService`) now keeps the first 401 or 403 (`KeyRefused`, a `ModelKeyRefusedException` with the expiry date when the server gives one), and no later call reaches the model. The safe points between the stages (`Checkpoint`, in `PrismaReviewEngine.ModelFailures.cs`) then end the run `Failed` with a plain message: "The model key was refused: it expired on 2026-12-01. ...". After the synthesis, a run in which every model call failed ends `Failed` too (`AllModelCallsFailedException`). Neither is written to the metrics store, and the store also leaves out older runs whose every call failed (`RunMetricsStore.NoModelCallWorked`). The refused call is a model call in `llm-calls.json`, so under the quota rule such a run keeps its free run spent; the start form's key check below keeps most of them from starting at all.
+Each step catches its own model failures and carries on, so on its own a run with a dead key would pass every stage and end with an empty report. Two checks prevent that (`Pipeline/PrismaReviewEngine.ModelFailures.cs`). The recorder keeps the first HTTP 401 or 403 as `KeyRefused`, a `ModelKeyRefusedException` with the expiry date when the server gives one, and lets no later call through. The safe points between steps (`Checkpoint`) then end the run `Failed` with a plain message, such as "The model key was refused: it expired on 2026-12-01." After the synthesis, `CheckSomeModelCallWorked` ends a run `Failed` when every model call failed (`AllModelCallsFailedException`). Neither kind of run is added to the metrics store, which also skips older runs whose every call failed (`RunMetricsStore.NoModelCallWorked`). The refused call counts as a model call in `llm-calls.json`, so such a run keeps its free run spent. The start form's key check ([page 1](01-system-overview.md#how-a-click-becomes-a-run)) stops most of them from starting.
+
+## Cancelling
+
+The person who started a run can stop it with `CancelRun(runId, editKey, reason)` in `Pipeline/PrismaReviewEngine.Cancel.cs`, the one entry point for the page and the API. Without the right edit key, or for a run that is finished, unknown or already cancelled, it does nothing and returns false. The coordinator keeps a cancellation token for each live run. A queued run leaves the line at once, and a run waiting for the human check stops waiting. A running one stops at its next safe point: the recorder makes no new model call once the token is cancelled, and `RunReviewAsync` checks the token between steps. A run held by another server instance gets the request through the shared run index.
+
+Every step writes its files whole, and the report page reads only a `Complete` run, so nothing a cancelled run leaves behind is read as finished. The run ends in `Cancelled`, with `CancelledUtc` and `CancelReason` (one line, at most 300 characters, kept as data) in the ledger and in `run.json`, and `RunReviewAsync` throws `RunCancelledException`. After the last safe point the run counts as finished, so a later cancel returns false. The folder stays, with its log and the reason, until the normal clean-up.
+
+The multivocal runner is reached through the same call (`MultivocalRunner.Cancel`, added with `AddCanceller` in `Program.cs`). Each of its steps writes its files and moves the stage on when done, so it stops only between steps. The running step finishes, the status ends `Cancelled`, `run.json` keeps the time and the reason, and starting again continues from the next step. A refused key also stops it between steps: the recorder blocks every call after the first refusal, and the stage goes back to where that step began, since decisions made with refused calls are not the model's. The page shows the same plain message as a systematic run, and a start with a good key runs that step again.
 
 ## Every model call, by stage
 
-The `LlmStage` names below are what `llm-calls.json` records for each call, and what the run settings list temperatures for. Screening, extraction and the citation check run at temperature 0; the writing stages run slightly higher.
+The stage names below are what `llm-calls.json` records for each call and what the run settings list temperatures for. Screening, extraction and the citation checks run at temperature 0; the writing stages run a little higher.
 
-| Stage name | Method | File | Output |
+| Stage | Method | File | What it gives |
 |---|---|---|---|
-| `search-perspectives` | `GenerateSearchPerspectivesAsync` | Search | Up to three extra search strings (protocol amendment) |
-| `peer-review-filter` | `IsPeerReviewedAsync` | Screening | Only with the peer-reviewed-only filter |
-| `screening` | `ScreenPaperAsync` (first prompt) | Screening | Decision, reasoning, summary, confidence |
-| `screening-second` | `ScreenPaperAsync` (second prompt) | Screening | The independent second decision |
+| `search-perspectives` | `GenerateSearchPerspectivesAsync` | `PrismaReviewEngine.SearchStrings.cs` | Up to three extra search strings (protocol amendment) |
+| `peer-review-filter` | `IsPeerReviewedAsync` | `PrismaReviewEngine.ScreeningPrompt.cs` | Only with the peer-reviewed-only filter |
+| `screening` | `ScreenPaperAsync` (first prompt) | `PrismaReviewEngine.ScreeningPrompt.cs` | Decision, reasoning, summary, confidence |
+| `screening-second` | `ScreenPaperAsync` (second prompt) | `PrismaReviewEngine.ScreeningPrompt.cs` | The independent second decision |
 | `extraction` | `StudyExtractor.ExtractAsync` | `StudyExtractor.cs` | `extraction.json`: data and MMAT answers with quotes |
 | `outline` | `ReviewWriter.WriteOutlineAsync` | `ReviewWriter.Themes.cs` | `grounded-outline.txt`: themes, claims, reference numbers |
-| `report-draft` | inside `GeneratePrismaChecklistReportWithRAGAsync` | Report | Draft PRISMA items as JSON; its title, abstract, rationale and objectives are a fallback |
-| `front-matter` | `ReviewWriter.WriteFrontMatterAsync` | `ReviewWriter.cs` | Title, abstract, rationale and objectives, written last from the checked sections; numbers from code |
-| `style` | `StylisticRefinerUtility.RefineAcademicProseAsync` (the language edit; its prompt version is pinned in `Golden/prompt-versions.txt`) | `StylisticRefinerUtility.cs` | Abstract, rationale and objectives rewritten; `stylistic-transformation-ledger.json` |
+| `report-draft` | inside `GeneratePrismaChecklistReportWithRAGAsync` | `PrismaReviewEngine.ReportDraft.cs` | Draft PRISMA items as JSON; its front matter is a fallback |
 | `thematic-coding` | `ThematicSynthesis.CodeStudiesAsync` | `ThematicSynthesis.cs` | Codes per study, anchored to verified findings |
 | `thematic-codebook` | `ThematicSynthesis.BuildCodebookAsync` | `ThematicSynthesis.Codebook.cs` | Themes built from the codes |
-| `thematic-coding-second` | `ThematicSynthesis.SecondCodingAsync` | `ThematicSynthesis.Codebook.cs` | Independent theme assignment, kappa (with `Synthesis:DualCoding`) |
+| `thematic-coding-second` | `ThematicSynthesis.SecondCodingAsync` | `ThematicSynthesis.Codebook.cs` | Independent theme assignment and kappa (with `Synthesis:DualCoding`) |
 | `theme-sections` | `ReviewWriter.WriteThemeAsync` | `ReviewWriter.Themes.cs` | One cited subsection per theme |
-| `coverage-fill` | `ReviewWriter.WriteThemeAsync` | `ReviewWriter.Themes.cs` | Revision that adds the theme's uncited studies |
-| `discussion` | `ReviewWriter.WriteDiscussionAsync` | `ReviewWriter.Discussion.cs` | Discussion written from the subsections |
-| `artifact` | `ArtifactBuilder.BuildAsync` | `ArtifactBuilder.cs` | The diagram, table or list the reviewer asked for, built from the finished results |
-| `cited-sections` | `GenerateCitedSectionsAsync` | Report | Fallback only: synthesis and discussion in one call |
-| `automated-peer-review` | `ReviewWriter.PeerReviewAsync` (fallback: `PeerReviewAndReviseAsync`) | `ReviewWriter.PeerReview.cs` / Report | Critique and revision; `peer-review-feedback.json` |
-| `citation-check` | `CitationSupportChecker.CheckAsync` | `CitationSupportChecker.cs` | Verdict and quote per citation, judged on the attributed part of the sentence, with a second check for partly and not supported ones; `citation-audit.json` |
-| `citation-repair` | `CitationRepairer.RepairAsync`, `SecondPassAsync` | `CitationRepairer.cs`, `CitationRepairer.SecondPass.cs` | Rewrites or drops rejected citations, which are then checked again; a second pass removes what is still not supported |
+| `coverage-fill` | `ReviewWriter.WriteThemeAsync` | `ReviewWriter.Themes.cs` | A revision that adds the theme's uncited studies |
+| `theme-repeats` | `ReviewWriter.RevisitRepeatsAsync` | `ReviewWriter.ThemeShape.cs` | A theme's claim that another theme already reports, rewritten to refer to it |
+| `discussion` | `ReviewWriter.WriteDiscussionAndAnswersAsync` | `ReviewWriter.Discussion.cs` | The discussion and the answers to the research questions |
+| `automated-peer-review` | `ReviewWriter.PeerReviewAsync` (fallback: `PeerReviewAndReviseAsync`) | `ReviewWriter.PeerReview.cs` | Critique and revision; `peer-review-feedback.json` |
+| `closing` | `ReviewWriter.WriteClosingAsync` | `ReviewWriter.Closing.cs` | Limitations, implications, future research and the conclusion |
+| `artifact` | `ArtifactBuilder.BuildAsync` | `ArtifactBuilder.cs` | The diagram, table or list the reviewer asked for |
+| `front-matter` | `ReviewWriter.WriteFrontMatterAsync` | `ReviewWriter.cs` | Title, abstract, rationale and objectives, written last from the checked sections; numbers from code |
+| `style` | `StylisticRefinerUtility.RefineAcademicProseAsync` | `StylisticRefinerUtility.cs` | The language edit of the front matter; `stylistic-transformation-ledger.json`. Its prompt version is pinned in `Golden/prompt-versions.txt` |
+| `cited-sections` | `GenerateCitedSectionsAsync` | `PrismaReviewEngine.CitedSections.cs` | Fallback only: synthesis and discussion in one call |
+| `citation-check` | `CitationSupportChecker.CheckAsync` | `CitationSupportChecker.cs` | Verdict and quote per citation, with a second check for weak ones; `citation-audit.json`. Also checks the artifact's links (`ArtifactLinks.CheckAsync`) |
+| `citation-repair` | `CitationRepairer.RepairAsync`, `SecondPassAsync` | `CitationRepairer.cs`, `CitationRepairer.SecondPass.cs` | Rewrites or drops rejected citations, then checks again; the second pass removes what is still not supported |
+| `citation-repair-sense` | `RepairSense.CheckAsync` | `RepairSense.cs` | Whether a repaired paragraph still reads well, and a rewrite when it does not |
+| `citation-recheck` | `Grounding.RecheckAsync` | `Grounding.cs` | After the run: one citation checked again when the reviewer asks |
 
-Not everything in the report comes from the model. The methods sections (eligibility, information sources, search strategy, selection process, data collection and appraisal, protocol) are written in code by `MethodsSectionWriter` from the run's own numbers, so they can never disagree with what actually happened.
+The multivocal review also uses `extraction-support` and `practitioner-summary`, which a systematic run does not call. Not everything in the report comes from the model. The methods sections (eligibility, sources, search strategy, selection, data collection and appraisal, protocol) are written in code by `MethodsSectionWriter` from the run's own numbers, so they cannot disagree with what happened.
 
 ## Why the run is built this way
 
-Three design decisions run through the whole pipeline, and they explain code that might otherwise look over-careful.
+Three rules run through the whole pipeline. They explain code that might otherwise look over-careful.
 
-First, **the ledger is saved after every step.** `PublishAsync` writes `transparent-process.json` and raises `OnProgressUpdated`. That is what lets the page follow a run live, lets a user close the tab and come back, and lets a crashed or restarted run be marked honestly.
+First, **the ledger is saved after every step.** `PublishAsync` writes `transparent-process.json` and raises `OnProgressUpdated`. That lets the page follow a run live, lets a reviewer close the tab and come back, and lets a crashed or restarted run be marked honestly.
 
-Second, **results are applied in a fixed order even when work runs in parallel.** Sources are queried at the same time, and screening runs several records at once (`Llm:FastParallelism` or `Llm:QualityParallelism`), but the results are always applied in source order and candidate order. Duplicate decisions, reference numbers and the ledger therefore come out the same on every run with the same inputs, regardless of which request happened to answer first.
+Second, **results are applied in a fixed order, even when work runs in parallel.** The databases are queried at the same time, and screening handles several records at once (`Llm:FastParallelism`, 16, on the fast model, or `Llm:QualityParallelism`, 8). The results are still applied in source order and record order. So duplicate decisions, reference numbers and the ledger come out the same on every run with the same inputs, whichever request answered first.
 
-Third, **nothing the model says is trusted without a check in code.** Structured answers are validated (`LlmJson`), extraction and citation quotes must be found in the source text, reference numbers must exist in the list, the methods text is generated from data, a theme's studies are derived from its codes, and a revision may not drop a citation. Where a check fails, the result is marked (for example "unverifiable") rather than silently dropped.
+Third, **nothing the model says is trusted without a check in code.** Structured answers are validated (`LlmJson`). Extraction and citation quotes must be found in the source text. Reference numbers must exist in the list. The methods text is built from data, a theme's studies come from its codes, and a revision may not drop a citation. Where a check fails, the result is marked, for example "unverifiable", rather than silently dropped. [Page 7](07-extending-and-testing.md) shows how to add a step that keeps these rules.
