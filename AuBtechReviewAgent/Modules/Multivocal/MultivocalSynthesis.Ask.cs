@@ -142,9 +142,9 @@ public sealed partial class MultivocalSynthesiser
                     : pair.A.Literature == "formal" ? "within the state of the art" : "within the state of the practice",
             });
         }
-        if (outside > 0) notes.Add($"{outside} tension(s) named a value outside the theme; left out.");
-        if (oneSource > 0) notes.Add($"{oneSource} tension(s) were between values of one source only; left out.");
-        if (unchecked_ > 0) notes.Add($"{unchecked_} tension(s) named findings that are not example quotes of their two values from two sources; not cited.");
+        if (outside > 0) notes.Add($"Of the tensions the model gave, {outside} named a value outside the theme; {(outside == 1 ? "it was" : "they were")} left out.");
+        if (oneSource > 0) notes.Add($"Of the tensions the model gave, {PaperSelfCheck.Plural(oneSource, "was", "were")} between values of one source only; {(oneSource == 1 ? "it was" : "they were")} left out.");
+        if (unchecked_ > 0) notes.Add($"Of the tensions the model gave, {unchecked_} named findings that are not example quotes of their two values from two sources; {(unchecked_ == 1 ? "it is" : "they are")} not cited.");
         return tensions;
     }
 

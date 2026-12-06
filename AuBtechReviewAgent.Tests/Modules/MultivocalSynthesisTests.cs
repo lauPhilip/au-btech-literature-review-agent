@@ -134,14 +134,14 @@ public class MultivocalSynthesisTests : IDisposable
         var finding = file.Findings.Single(f => f.Value != "Other");
         Assert.Equal("Summarisation", finding.Value);
         Assert.Equal("page text", finding.EvidenceBasis);
-        Assert.Contains(file.Notes, n => n.Contains("1 extracted value(s) were left out"));
-        Assert.Contains(file.Notes, n => n.Contains("1 extracted value(s) only say the source does not address"));
+        Assert.Contains(file.Notes, n => n == "Of the extracted values, 1 was left out because its quote is no longer in the kept page text.");
+        Assert.Contains(file.Notes, n => n == "Of the extracted values, 1 only says the source does not address the question, so it is not a finding.");
         var notCoded = Assert.Single(file.NotCoded); // "Other" is listed in code, not themed by the model
         Assert.Equal(("RQ1", "Practice", 1), (notCoded.Question, notCoded.Attribute, notCoded.Sources));
         Assert.Equal(4, model.Prompts.Count); // the support check of the one source, then RQ1 only (themes, placement and the second placement; one source has no tensions)
         var unsupported = Assert.Single(file.Unsupported); // the quote is on the page but is not about retrieval
         Assert.Equal(("Retrieval", "We keep a running summary of the conversation.", "The quote is about summaries."), (unsupported.Value, unsupported.Quote, unsupported.Reason));
-        Assert.Contains(file.Notes, n => n.Contains("1 extracted value(s) were left out because their quote does not support the value"));
+        Assert.Contains(file.Notes, n => n == "Of the extracted values, 1 was left out because its quote does not support the value; it is listed with the reason.");
         Assert.Equal(new[] { "RQ1.1", "RQ1.2", "RQ2", "RQ3" }, file.Unanswered);
 
         var theme = Assert.Single(file.Themes);
@@ -154,5 +154,12 @@ public class MultivocalSynthesisTests : IDisposable
         var zip = RunArchive.Build(runId, folder, Array.Empty<(string, byte[])>(), ReviewModules.Find("multivocal")!.ArchiveFiles, null, null);
         using var archive = new System.IO.Compression.ZipArchive(new MemoryStream(zip));
         Assert.Contains(archive.Entries, e => e.FullName == MultivocalSynthesiser.SynthesisFile);
+    }
+
+    [Fact]
+    public void TheNotesOnLeftOutValuesSayOneOrManyWithoutOpeningOnANumeral()
+    {
+        Assert.Equal("Of the extracted values, 1 was left out.", MultivocalSynthesiser.OfValues(1, "was left out.", "were left out."));
+        Assert.Equal("Of the extracted values, 3 were left out.", MultivocalSynthesiser.OfValues(3, "was left out.", "were left out."));
     }
 }

@@ -27,10 +27,12 @@ public static partial class ThematicSynthesis
     public static string ReuseSentence(SynthesisReuse? reuse)
     {
         if (reuse == null || (reuse.CodingAnswersReused == 0 && !reuse.CodebookReused)) return "";
-        string coding = reuse.CodingAnswersReused == 0 ? ""
-            : $"{reuse.CodingAnswersReused} of {reuse.CodingAnswers} coding answer{(reuse.CodingAnswers == 1 ? "" : "s")}";
-        string what = coding.Length == 0 ? "The codebook was" : reuse.CodebookReused ? $"{coding} and the codebook were" : $"{coding} {(reuse.CodingAnswersReused == 1 ? "was" : "were")}";
-        return $"{what} reused from an earlier identical answer (same findings, research questions, criteria, model and prompt version); a reused answer passed the same checks in code again and is marked in thematic-codebook.json.";
+        const string Why = "from an earlier identical answer";
+        const string Same = " (same findings, research questions, criteria, model and prompt version); a reused answer passed the same checks in code again and is marked in thematic-codebook.json.";
+        if (reuse.CodingAnswersReused == 0) return $"The codebook was reused {Why}{Same}";
+        string verb = reuse.CodingAnswersReused == 1 ? "was" : "were";
+        string codebook = reuse.CodebookReused ? ", and so was the codebook" : "";
+        return $"Of the coding answers, {reuse.CodingAnswersReused} of {reuse.CodingAnswers} {verb} reused {Why}{codebook}{Same}";
     }
 
     private static async Task<(T Answer, bool FromCache)> CachedAnswerAsync<T>(IChatCompletionService chat, string prompt,

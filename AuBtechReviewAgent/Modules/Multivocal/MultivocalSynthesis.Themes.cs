@@ -46,7 +46,7 @@ public sealed partial class MultivocalSynthesiser
             try { placed = await AskPlacementAsync(chat, question, questionText, named, batch); }
             catch (LlmOutputException ex)
             {
-                file.Notes.Add($"{question}: {batch.Count} value(s) could not be placed by the model ({ex.Message}).");
+                file.Notes.Add($"{question}: {PaperSelfCheck.Plural(batch.Count, "value", "values")} could not be placed by the model ({ex.Message}).");
                 file.Unassigned.AddRange(batch.Select(g => new UnassignedFinding { Finding = g.Label, Reason = "Not placed: the model's answers failed the check." }));
                 continue;
             }

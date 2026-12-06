@@ -24,7 +24,7 @@ public static class GuideTenQuestions
             new("unsupported", "2. What happens when a citation is not supported?", new[]
             {
                 "Every tool makes mistakes. What counts is what it does with them. Ask what the tool does when a cited paper does not say what the sentence claims.",
-                "Here a second check reads the paper again first. A sentence that still fails is rewritten to say only what the paper says, or the citation is removed. Every change is kept, before and after, and a sentence the check could not confirm is marked with a dagger. The [citation checks](/docs/04-evidence-and-report#the-citation-checks) explain each step.",
+                "Here a second check reads the paper again first. A sentence that still fails is rewritten to say only what the paper says, or the citation is removed. Every change is kept, before and after, and a sentence the check could not confirm is marked with a dagger. The [citation checks](/docs/16-citation-checks) explain each step.",
             }),
             new("quotes", "3. Does every verdict rest on a quote you can find?", new[]
             {
