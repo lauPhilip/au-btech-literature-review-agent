@@ -3,7 +3,14 @@ using Microsoft.AspNetCore.Http;
 
 namespace AuBtechReviewAgent.Components.Pages;
 
-// The review widget other sites embed (issue #843): the short form, the start, and following the run.
+// The review widget other sites embed (issue #843): the short form, the start, and following the run. With no site
+// listed the widget does not exist, also for a visitor who reached this page by navigating inside the site. The
+// client's address is read while the page is prerendered (a plain request) and carried into the live connection. The
+// fields are off in the prerendered page and come on once the live connection runs.
+//
+// The fields live in this component only. The key is never written to storage, to the address or to a log, and it is
+// cleared as soon as the review has started. While the run goes, the saved ledger can be behind the live counters, so
+// the page takes whichever is further along and the bar never moves back.
 public partial class EmbedReview
 {
     [Inject] private EmbedOptions Embed { get; set; } = default!;
@@ -12,11 +19,8 @@ public partial class EmbedReview
     [Inject] private IHttpContextAccessor HttpContextAccessor { get; set; } = default!;
     [Inject] private NavigationManager Nav { get; set; } = default!;
 
-    // The client's address, read while the page is prerendered (a plain request) and carried into the live connection.
     [PersistentState] public string? PrerenderClientAddress { get; set; }
 
-    // The fields live in this component only. The key is never written to storage, to the address or to a log, and it is
-    // cleared as soon as the review has started.
     private string Query { get; set; } = "";
     private string Inclusion { get; set; } = "";
     private string Objective { get; set; } = "";
@@ -34,12 +38,10 @@ public partial class EmbedReview
 
     protected override void OnInitialized()
     {
-        // With no site listed the widget does not exist, also for a visitor who reached this page by navigating inside the site.
         if (!Embed.Enabled) { Nav.NotFound(); return; }
         PrerenderClientAddress ??= RunQuotaService.NormalizeClientAddress(HttpContextAccessor.HttpContext?.Connection.RemoteIpAddress);
     }
 
-    // False in the prerendered page, true once the live connection runs; the fields are off until then.
     private bool ready;
 
     protected override void OnAfterRender(bool firstRender)
@@ -94,7 +96,6 @@ public partial class EmbedReview
     {
         var saved = Engine.LoadState(runId);
         var latest = saved?.Stats ?? new ReviewStats { ProcessingStage = PrismaReviewEngine.StageQueued };
-        // The saved ledger can be behind the live counters; take whichever is further along, so the bar never moves back.
         if (Engine.LiveStats(runId) is { } live) lock (live) latest = RunProgress.KeepFurthest(live, latest);
         stats = RunProgress.KeepFurthest(stats, latest);
         stage = stats.ProcessingStage;

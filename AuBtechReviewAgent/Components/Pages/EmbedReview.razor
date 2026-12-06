@@ -6,7 +6,8 @@
 @* The review widget for other sites (issue #843): a short form that starts a review with the visitor's own Mistral key,
    then shows the step of seven and a link to the finished review. It talks only to this site; the page around the
    iframe never sees the key. EmbedReview.razor.cs holds what it does. There is no <form> element on purpose: before the
-   live connection opens, a form would send its fields, key included, in the address. *@
+   live connection opens, a form would send its fields, key included, in the address. The fields stay off until the
+   live connection is up, so nothing typed before then is lost. *@
 
 <SeoHead Title="Start a review" Path="/embed/review" NoIndex="true" Description="A review form to embed in another site." />
 
@@ -16,7 +17,6 @@
         @if (runId == Guid.Empty)
         {
             <h1 class="font-display text-xl font-semibold tracking-tight text-heading">Start a review</h1>
-            @* The fields stay off until the live connection is up, so nothing typed before then is lost. *@
             <p class="mt-1 text-sm text-muted">Say what to look for. The review runs on TraceableAI with your own Mistral key, and every citation in it is checked.</p>
 
             @if (errors.Count > 0)

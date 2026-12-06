@@ -1,7 +1,8 @@
 namespace AuBtechReviewAgent.Components.Pages;
 
-// Cancelling the run on the page (issue #197). Each state names the run it belongs to, so a new run on the same
-// page starts with a fresh card.
+// Cancelling the run on the page (issue #197). Each state names the run it belongs to, so a new run on the same page
+// starts with a fresh card. The card shows only to the browser with the edit key, and only while the run is alive here;
+// the engine checks the edit key again on the server when it cancels.
 public partial class Home
 {
     internal Guid confirmCancelFor;
@@ -9,7 +10,6 @@ public partial class Home
     internal Guid cancelProblemFor;
     internal string cancelReason = "";
 
-    /// <summary>The card shows only to the browser with the edit key, and only while the run is alive here.</summary>
     internal bool CanCancel => !Composing && canEdit && currentSessionId != Guid.Empty && ReviewEngine.IsRunActive(currentSessionId);
 
     internal bool ConfirmingCancel => confirmCancelFor == currentSessionId && currentSessionId != Guid.Empty;
@@ -28,7 +28,6 @@ public partial class Home
 
     internal void SetCancelReason(string reason) => cancelReason = reason;
 
-    /// <summary>Cancels the run through the engine, which checks the edit key again on the server.</summary>
     internal void CancelReview()
     {
         var runId = currentSessionId;
