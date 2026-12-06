@@ -10,10 +10,16 @@ using Microsoft.SemanticKernel.ChatCompletion;
 
 namespace AuBtechReviewAgent;
 
-// Checking every citation of the written paper against the kept page text of the source it cites.
+// Checking every citation of the written paper against the kept page text of the source it cites, and repairing the
+// rejected ones once. The prose is cleaned of Markdown, citations outside the reference list are stripped, and every
+// cited sentence goes through the shared grounding check. Only the kept page text is evidence: no search summary as a
+// stand-in, and no extraction quotes for a source whose kept text is missing or no longer matches its fingerprint, so
+// such a source is unverifiable rather than judged on what was once read from it. The answers the model wrote come
+// first, as the paper prints them; the answers in code are counted, not written, so they are not checked. The check
+// cache is keyed on the model that answers the checks, so a verdict of the main model is not reused as the fast
+// model's. A failed check puts the run back to "Written".
 public sealed partial class MultivocalWriter
 {
-    /// <summary>Checks every citation of a written paper against the kept page texts and repairs the rejected ones once.</summary>
     public async Task<MultivocalPaperFile> CheckAsync(Guid runId, string? editKey, IProgress<string>? progress = null)
     {
         if (!_runs.CanEdit(runId, editKey)) throw new InvalidOperationException("Only the browser that planned this run can check its paper.");
@@ -27,7 +33,6 @@ public sealed partial class MultivocalWriter
             var file = Load(runId) ?? throw new InvalidOperationException("Write the paper first.");
             await RunHeader.WriteAsync(folder, header with { Stage = StageChecking });
 
-            // Keyed on the model that answers the checks, so a verdict of the main model is not reused as the fast model's.
             bool fast = _checkModel != _model;
             var cache = new CheckCache(_cache, _checkModel, fast ? _model : null);
             var audit = await CheckPaperAsync(_chat(), input, file, page => _pages.ReadText(runId, page), _parallelism, progress, cache);
@@ -49,7 +54,6 @@ public sealed partial class MultivocalWriter
         }
     }
 
-    /// <summary>The field names the check gives the paper's parts.</summary>
     public const string RationaleField = "rationale";
     public const string DiscussionField = "discussion";
     public const string SummaryField = "summary";
@@ -58,7 +62,6 @@ public sealed partial class MultivocalWriter
     public const string FutureResearchField = "future-research";
     public const string ConclusionField = "conclusion";
 
-    /// <summary>The parts after the discussion, by their check field, with how to read and set each on the paper.</summary>
     private static IEnumerable<(string Field, Func<MultivocalPaperFile, string> Get, Action<MultivocalPaperFile, string> Set)> ClosingParts() => new (string, Func<MultivocalPaperFile, string>, Action<MultivocalPaperFile, string>)[]
     {
         (LimitationsField, f => f.Limitations, (f, t) => f.Limitations = t),
@@ -67,12 +70,6 @@ public sealed partial class MultivocalWriter
         (ConclusionField, f => f.Conclusion, (f, t) => f.Conclusion = t),
     };
 
-    /// <summary>
-    /// The check itself, on the paper in place: the prose is cleaned of Markdown, citations outside the reference list
-    /// are stripped, and every cited sentence goes through the shared grounding check against the kept page text of
-    /// the source it cites. A source whose kept text is missing, or no longer matches its fingerprint, is unverifiable:
-    /// its search summary is never used as evidence. The answers in code are not checked; they are counted, not written.
-    /// </summary>
     public static async Task<MultivocalCitationAudit> CheckPaperAsync(IChatCompletionService chat, MultivocalReportInput input, MultivocalPaperFile file,
         Func<PageSnapshot, string?> readText, int parallelism, IProgress<string>? progress = null, CheckCache? cache = null)
     {
@@ -88,7 +85,6 @@ public sealed partial class MultivocalWriter
         }
         var fields = new List<(string Field, string Text)> { (RationaleField, Plain(file.Rationale, RationaleField)) };
         fields.AddRange(file.Results.Where(r => r.Kind == "theme").Select(r => (r.Field, Plain(r.Text, r.Field))));
-        // The answers the model wrote come first, as the paper prints them; the answers in code are counted, not checked.
         fields.AddRange(file.Answers.Where(a => a.Kind == "written").Select(a => (a.Field, Plain(a.Text, a.Field))));
         fields.Add((DiscussionField, Plain(file.Discussion, DiscussionField)));
         fields.AddRange(ClosingParts().Where(p => !string.IsNullOrWhiteSpace(p.Get(file))).Select(p => (p.Field, Plain(p.Get(file), p.Field))));
@@ -101,8 +97,6 @@ public sealed partial class MultivocalWriter
         }
         audit.InvalidMarkersStripped = audit.Details.Count;
 
-        // The kept page text only: no summary as a stand-in, and no extraction quotes for a source whose kept text is
-        // missing or changed, so such a source is unverifiable rather than judged on what was once read from it.
         var sources = evidence.Sources.Where(s => s.Text != null).Select(s => s.Text! with { Abstract = "" }).ToList();
         var withText = sources.Where(s => s.HasFullText).Select(s => s.ReferenceNumber).ToHashSet();
         var quotes = evidence.VerifiedQuotes().Where(q => withText.Contains(q.Key)).ToDictionary(q => q.Key, q => q.Value);
