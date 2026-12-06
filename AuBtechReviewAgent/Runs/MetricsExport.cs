@@ -8,23 +8,23 @@ using System.Text.Json.Nodes;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// The run metrics as data for a paper (issue #416): /metrics/runs.csv and /metrics/runs.json, one row per finished
-/// run, and /metrics/stages.csv, the effort of each run by stage and by model. The columns are fixed and in a fixed
-/// order, so a script that reads them keeps working; docs/metrics-dictionary.md says what each one is, and a test keeps
-/// the two in step. Privacy as on the Metrics page: only the first eight characters of a run id (the whole id opens the
-/// run's archive), no research question or its hash, no paper text, no reviewer or user data.
-/// </summary>
+// The run metrics as data for a paper (issue #416): /metrics/runs.csv and /metrics/runs.json, one row per finished run,
+// and /metrics/stages.csv, the effort of each run by stage and by model in the long format a plot reads. The columns
+// are fixed and in a fixed order, so a script that reads them keeps working; docs/metrics-dictionary.md says what each
+// one is, and a test keeps the two in step. Privacy as on the Metrics page: only the first eight characters of a run id
+// (the whole id opens the run's archive), no research question or its hash, no paper text, no reviewer or user data.
+//
+// The CSV files list the oldest run first, with RFC 4180 quoting and invariant numbers; a leading =, +, - or @ in a
+// text cell is quoted with a ' so a spreadsheet does not run it. runs.json holds the CSV's columns with their types,
+// plus the effort by stage and by model and the grey sources by search.
 public static class MetricsExport
 {
     private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
 
-    /// <summary>One column: its name in the header and how a run's value is read (null for an empty cell).</summary>
     public sealed record Column(string Name, Func<RunMetrics, object?> Value);
 
     private static Column C(string name, Func<RunMetrics, object?> value) => new(name, value);
 
-    /// <summary>Every column of runs.csv and runs.json, in order.</summary>
     public static IReadOnlyList<Column> Columns(MetricsPrices? prices = null) => RunColumns
         .Concat(new[] { C("estimated_cost", r => (prices ?? MetricsPrices.None).Cost(r)), C("cost_currency", r => (prices ?? MetricsPrices.None).Cost(r) == null ? null : prices!.Currency) })
         .Concat(PoolColumns("grey", r => r.GreyPool)).Concat(PoolColumns("formal", r => r.FormalPool)).ToList();
@@ -95,14 +95,12 @@ public static class MetricsExport
         }
     }
 
-    /// <summary>The columns of stages.csv: one row per run and stage, and per run and model.</summary>
     public static readonly string[] StageColumns =
     {
         "run", "review_type", "tool_version", "group", "name", "calls", "retries", "failures", "calls_without_usage",
         "input_tokens", "cached_input_tokens", "output_tokens", "reasoning_tokens", "tokens", "seconds",
     };
 
-    /// <summary>runs.csv: a header and one line per run, oldest first; RFC 4180 quoting, invariant numbers.</summary>
     public static string RunsCsv(IEnumerable<RunMetrics> runs, MetricsPrices? prices = null)
     {
         var columns = Columns(prices);
@@ -113,7 +111,6 @@ public static class MetricsExport
         return sb.ToString();
     }
 
-    /// <summary>runs.json: an array with one object per run, the CSV's columns with their types, plus the effort by stage and by model and the grey sources by search.</summary>
     public static string RunsJson(IEnumerable<RunMetrics> runs, MetricsPrices? prices = null)
     {
         var columns = Columns(prices);
@@ -130,7 +127,6 @@ public static class MetricsExport
         return array.ToJsonString(new JsonSerializerOptions { WriteIndented = true });
     }
 
-    /// <summary>stages.csv: the effort of every run by stage ("stage") and by model ("model"), in the long format a plot reads.</summary>
     public static string StagesCsv(IEnumerable<RunMetrics> runs)
     {
         var sb = new StringBuilder();
@@ -155,7 +151,6 @@ public static class MetricsExport
     private static IEnumerable<RunMetrics> Ordered(IEnumerable<RunMetrics> runs) =>
         runs.OrderBy(r => r.CompletedUtc, StringComparer.Ordinal).ThenBy(r => r.RunId, StringComparer.Ordinal);
 
-    /// <summary>A CSV cell: numbers in invariant culture, booleans as true/false, text quoted when it needs to be; a leading =, +, - or @ in text is quoted with a ' so a spreadsheet does not run it.</summary>
     public static string Cell(object? value) => value switch
     {
         null => "",
