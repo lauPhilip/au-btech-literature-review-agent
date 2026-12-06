@@ -1,15 +1,59 @@
+// The app's start-up: its services, middleware and the addresses it maps outside the Razor pages. Pages format numbers
+// like the paper ("0.63", not the Danish server's "0,63"; Web/SiteCulture.cs). Log lines carry their scopes, so
+// everything a run writes includes its RunId; on the server the console log is one JSON object per line with a UTC
+// timestamp, in development readable text. Classes not created by dependency injection (engine, sources, cache) log
+// through AppLog.
+//
+// X-Forwarded-For is trusted only from the proxies in ReverseProxy:KnownProxies (none besides loopback by default), so
+// a visitor cannot pick the IP address the run quota counts against; under IIS in-process hosting (e.g. Simply.com) the
+// real client IP arrives without a forwarded header, so entries are only needed when a separate proxy sits in front,
+// and the forwarded headers are applied before any redirect is evaluated. Every plain HTTP address is rate-limited per
+// client address (Web/SiteRateLimits.cs), and the API chains its own limiter after it. Runs start over the Blazor
+// SignalR circuit, which HTTP rate limiting never sees: there the quota (RunQuotaService), the one fair line
+// (RunCoordinator) and the per-address limits on costly actions (ActionLimiter) apply. Limits:HmacSecret (optional)
+// names the limit counters alike on every instance, and a bad value stops the start; ConnectionStrings:Runs makes the
+// counters, the line, the run index and the heartbeat shared by every instance (Web/SharedLimits.cs, SharedRuns), and
+// with DataProtection:KeyDirectory sets the shared key ring (Web/KeyRing.cs). The quota and cache options are
+// registered for the privacy page.
+//
+// The language model is Mistral (default) or any OpenAI-compatible server, such as a local Ollama. The shipped
+// placeholder key, and a value with nothing usable left after cleaning, count as missing; for an optional source key a
+// placeholder means the source is skipped. OpenAlex, Semantic Scholar and Crossref need no key. Metrics and the gallery
+// are kept in App_Data so they outlive the run folders, the gallery by the owners' consent.
+//
+// The multivocal steps (planning, searches, screening, page snapshots, quality, map, extraction, synthesis, report and
+// paper) are registered as a preview, with the run folders and the one line shared with the systematic review, and
+// CancelRun reaches their runs too. Inside a run started by the runner, the steps use the run's recording service, so
+// their calls land in llm-calls.json. As in the systematic review, screenings and citation checks go to Llm:FastModel
+// and the second screening to Llm:SecondScreenerModel when set (#792), so the protocol, the method and the statement on
+// AI use say the two screenings are two models. The formal pool uses the systematic review's databases with the
+// server's keys, its seed step (the most-cited included academic sources built out through OpenAlex) is named in the
+// protocol with the server's settings, a formal source's open full text is fetched as there, and its references are
+// completed as the systematic review's are. Modules being built are shown as a preview in Development only
+// (ReviewModulesOptions). The REST API and the MCP server are off in production until Api:Enabled is set
+// (Api/README.md), and the page at /docs/api follows that switch; the start form asks Mistral about a typed key (#983);
+// the embeddable review widget is off until Embed:AllowedOrigins lists a site, and a bad entry is logged at start-up.
+//
+// Runs do not survive a restart (IIS recycles the app pool), so a run that was cut off is marked "Interrupted" and its
+// link shows what happened instead of a spinner that never stops. Every response carries the Content-Security-Policy
+// and the other security headers (SecurityHeaders), and a run's own pages and downloads stay out of search results
+// (SiteSeo). An error status with no body is shown to a browser as a page for that status (#798, Web/ErrorPages.cs).
+// Text is compressed as it is sent, and static files come pre-compressed from MapStaticAssets, which serves all of
+// wwwroot (ResponseCompressionSetup). The run downloads (Web/WorkspaceDownloads.cs) carry Last-Modified, an ETag and
+// the kept archive of a finished run; the deposit download takes the engine from the services, so a test host that
+// registers its own engine reaches its runs. The Metrics page's figures are served as CSV and JSON
+// (Web/MetricsDownloads.cs). robots.txt and the sitemap are for search engines, llms.txt says what the site is for
+// answer engines and agents (#610) with API lines that follow the switch, /health is for uptime monitoring
+// (SiteHealth), /health/live and /health/ready are for the load balancer, and security.txt says where to report a
+// vulnerability (RFC 9116, SECURITY.md).
+
 using AuBtechReviewAgent.Components;
 using Microsoft.AspNetCore.HttpOverrides;
 
-// Pages format numbers like the paper ("0.63", not the Danish server's "0,63"); see Web/SiteCulture.cs.
 AuBtechReviewAgent.SiteCulture.Apply();
 
 var builder = WebApplication.CreateBuilder(args);
 
-// 0. LOGGING
-// Log lines carry their scopes, so everything a run writes includes its RunId (see RunReviewAsync). On the
-// server the console log is one JSON object per line with a UTC timestamp, which log tools can filter by run;
-// in development it stays readable text.
 if (builder.Environment.IsDevelopment())
 {
     builder.Logging.AddSimpleConsole(options => { options.IncludeScopes = true; options.SingleLine = true; options.TimestampFormat = "HH:mm:ss "; });
@@ -24,12 +68,6 @@ else
     });
 }
 
-// 1. FORWARDED HEADERS CONFIGURATION
-// X-Forwarded-For is only trusted from proxies listed in ReverseProxy:KnownProxies (default: none besides
-// loopback). The old config cleared the trusted list, which meant any visitor could send their own
-// X-Forwarded-For header and pick the IP address the run quota counts against.
-// Under IIS in-process hosting (e.g. Simply.com) the real client IP arrives without any forwarded header,
-// so nothing needs to be listed there. Only add entries if a separate proxy sits in front of the app.
 builder.Services.Configure<ForwardedHeadersOptions>(options =>
 {
     options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
@@ -39,24 +77,17 @@ builder.Services.Configure<ForwardedHeadersOptions>(options =>
     }
 });
 
-// 2. RATE LIMITING AND OTHER LIMITS
-// Every plain HTTP address counts per client address (Web/SiteRateLimits.cs); the API chains its own limiter after
-// it. Runs start over the Blazor SignalR circuit, which HTTP rate limiting never sees: there the quota
-// (RunQuotaService), the one fair line (RunCoordinator) and the per-address limits on costly actions (ActionLimiter) apply.
 var siteLimits = builder.Configuration.GetSection("Site:Limits").Get<AuBtechReviewAgent.SiteLimitOptions>() ?? new AuBtechReviewAgent.SiteLimitOptions();
 AuBtechReviewAgent.SiteRateLimits.AddSiteRateLimits(builder.Services, siteLimits);
 builder.Services.AddSingleton(new AuBtechReviewAgent.ActionLimiter(builder.Configuration.GetSection("Site:ActionsPerHour").Get<Dictionary<string, int>>()));
 AuBtechReviewAgent.SiteRateLimits.LimitRequestBodies(builder, siteLimits);
 
 var quotaOptions = builder.Configuration.GetSection("Quota").Get<AuBtechReviewAgent.QuotaOptions>() ?? new AuBtechReviewAgent.QuotaOptions();
-builder.Services.AddSingleton(quotaOptions); // read by the privacy page
-// Limits:HmacSecret (optional) names the limit counters alike on every instance; a bad value stops the start here.
+builder.Services.AddSingleton(quotaOptions);
 var limitSecret = AuBtechReviewAgent.LimitSecret.FromConfiguration(builder.Configuration);
-// ConnectionStrings:Runs (optional) makes the counters shared by every instance (Web/SharedLimits.cs); unset, they stay in this instance.
 AuBtechReviewAgent.SharedLimits.Add(builder.Services, builder.Configuration);
 builder.Services.AddSingleton(sp => new AuBtechReviewAgent.RunQuotaService(
     quotaOptions, builder.Environment.IsDevelopment(), builder.Environment.ContentRootPath, hmacSecret: limitSecret, shared: sp.GetService<AuBtechReviewAgent.ILimitStore>()));
-// The shared key ring, when DataProtection:KeyDirectory or ConnectionStrings:Runs is set (Web/KeyRing.cs).
 AuBtechReviewAgent.KeyRing.Add(builder.Services, builder.Configuration);
 builder.Services.AddHttpContextAccessor();
 
@@ -66,17 +97,13 @@ builder.Services.AddRazorComponents()
 
 builder.Services.AddScoped<AuBtechReviewAgent.UiStateContainer>();
 
-// Language model: Mistral (default) or any OpenAI-compatible server, e.g. a local Ollama (see the Llm section).
 var llmOptions = builder.Configuration.GetSection("Llm").Get<AuBtechReviewAgent.LlmOptions>() ?? new AuBtechReviewAgent.LlmOptions();
 AuBtechReviewAgent.LlmJson.RetryAsEditDefault = llmOptions.RetryAsEdit;
-// The shipped placeholder (YOUR_MISTRAL_API_KEY_PLACEHOLDER) and a value with nothing usable left after cleaning count as missing.
 string mistralApiKey = AuBtechReviewAgent.SecurityUtility.ConfiguredServerKey(builder.Configuration["MISTRAL_API_KEY"]);
 if (!llmOptions.IsOpenAICompatible && string.IsNullOrWhiteSpace(mistralApiKey))
     throw new InvalidOperationException("MISTRAL_API_KEY is missing. Set it with dotnet user-secrets, or set Llm:Provider to OpenAICompatible.");
-// Optional keys: a placeholder means "not configured", so the source is skipped as when the key is missing.
 string elsevierApiKey = AuBtechReviewAgent.SecurityUtility.ConfiguredServerKey(builder.Configuration["ELSEVIER_API_KEY"]);
 string ieeeApiKey = AuBtechReviewAgent.SecurityUtility.ConfiguredServerKey(builder.Configuration["IEEE_API_KEY"]);
-// Optional Semantic Scholar key (the open sources OpenAlex, Semantic Scholar and Crossref need no key).
 var openSources = builder.Configuration.GetSection("OpenSources").Get<AuBtechReviewAgent.OpenSourcesOptions>() ?? new AuBtechReviewAgent.OpenSourcesOptions();
 string scholarApiKey = openSources.SemanticScholarApiKey;
 
@@ -88,19 +115,16 @@ builder.Services.AddSingleton(runsOptions);
 var cacheOptions = builder.Configuration.GetSection("Cache").Get<AuBtechReviewAgent.CacheOptions>() ?? new AuBtechReviewAgent.CacheOptions();
 var reviewCache = new AuBtechReviewAgent.ReviewCache(cacheOptions, builder.Environment.ContentRootPath);
 builder.Services.AddSingleton(reviewCache);
-builder.Services.AddSingleton(cacheOptions); // read by the privacy page
+builder.Services.AddSingleton(cacheOptions);
 
-// Per-run quality metrics, kept in App_Data/metrics so they outlive the run folders (see the Metrics section).
 var metricsOptions = builder.Configuration.GetSection("Metrics").Get<AuBtechReviewAgent.MetricsOptions>() ?? new AuBtechReviewAgent.MetricsOptions();
 var metricsStore = new AuBtechReviewAgent.RunMetricsStore(metricsOptions, builder.Environment.ContentRootPath);
 builder.Services.AddSingleton(metricsStore);
 
-// The gallery of example reports, kept in App_Data/gallery by the owners' consent (see the Gallery section).
 var galleryOptions = builder.Configuration.GetSection("Gallery").Get<AuBtechReviewAgent.GalleryOptions>() ?? new AuBtechReviewAgent.GalleryOptions();
 builder.Services.AddSingleton(galleryOptions);
 builder.Services.AddSingleton(sp => new AuBtechReviewAgent.GalleryStore(galleryOptions, builder.Environment.ContentRootPath, sp.GetRequiredService<AuBtechReviewAgent.RunStore>()));
 
-// Thematic synthesis, dual coding and citation repair (see the Synthesis section).
 var synthesisOptions = builder.Configuration.GetSection("Synthesis").Get<AuBtechReviewAgent.SynthesisOptions>() ?? new AuBtechReviewAgent.SynthesisOptions();
 
 var reviewEngine = new AuBtechReviewAgent.PrismaReviewEngine(mistralApiKey, elsevierApiKey, ieeeApiKey, scholarApiKey, supportStatement, runsOptions)
@@ -112,8 +136,7 @@ var reviewEngine = new AuBtechReviewAgent.PrismaReviewEngine(mistralApiKey, else
     MetricsStore = metricsStore,
 };
 builder.Services.AddSingleton(reviewEngine);
-builder.Services.AddSingleton(reviewEngine.Store); // the run folders, shared by every kind of review
-// The seed step of the formal pool is named in the protocol with the server's settings, as in the systematic review.
+builder.Services.AddSingleton(reviewEngine.Store);
 var multivocalPlanner = new AuBtechReviewAgent.MultivocalPlanner(reviewEngine.Store)
 {
     SeedStudies = Math.Clamp(openSources.SeedStudies, 0, 50),
@@ -121,100 +144,86 @@ var multivocalPlanner = new AuBtechReviewAgent.MultivocalPlanner(reviewEngine.St
     ScreeningModel = llmOptions.ModelFor("screening"),
     SecondScreenerModel = llmOptions.HasSecondScreenerModel ? llmOptions.SecondScreenerModel.Trim() : "",
 };
-builder.Services.AddSingleton(multivocalPlanner); // multivocal planning (preview)
+builder.Services.AddSingleton(multivocalPlanner);
 var multivocalSearcher = new AuBtechReviewAgent.MultivocalSearcher(reviewEngine.Store, multivocalPlanner, key => AuBtechReviewAgent.GreySourceCatalog.Create(key, openSources.ContactEmail),
-    reviewEngine.CreateServerSource); // the formal pool: the systematic review's databases, with the server's keys
-builder.Services.AddSingleton(multivocalSearcher); // multivocal grey searches (preview)
-// Inside a run started by the runner, the steps use the run's recording service, so their calls land in llm-calls.json.
-// As in the systematic review, the screenings and citation checks go to Llm:FastModel when one is set, and the second
-// screening to Llm:SecondScreenerModel when one is set (#792): the protocol, the method and the statement on AI use then
-// say that the two screenings are two models.
+    reviewEngine.CreateServerSource);
+builder.Services.AddSingleton(multivocalSearcher);
 var multivocalLlm = llmOptions;
 var multivocalChat = () => (Microsoft.SemanticKernel.ChatCompletion.IChatCompletionService?)AuBtechReviewAgent.LlmRecording.Current
     ?? AuBtechReviewAgent.LlmFactory.CreateForReview(multivocalLlm, mistralApiKey, runsOptions.MaxConcurrentRuns);
 var multivocalScreener = new AuBtechReviewAgent.MultivocalScreener(reviewEngine.Store, multivocalPlanner, multivocalSearcher,
     multivocalChat, reviewEngine.Cache, multivocalLlm.ModelFor("screening"), multivocalLlm.ParallelismFor("screening"), multivocalLlm.ModelFor)
 {
-    // The formal pool's seed step: the most-cited included academic sources built out through OpenAlex, as in the systematic review.
     CitationGraph = () => new AuBtechReviewAgent.OpenAlexSource(openSources.ContactEmail, openSources.OpenAlexApiKey),
     SeedStudies = multivocalPlanner.SeedStudies,
     SeedChainingPerDirection = multivocalPlanner.SeedChainingPerDirection,
 };
-builder.Services.AddSingleton(multivocalScreener); // grey screening (preview)
+builder.Services.AddSingleton(multivocalScreener);
 var multivocalPages = new AuBtechReviewAgent.MultivocalPages(reviewEngine.Store, multivocalSearcher, new AuBtechReviewAgent.PageFetcher(),
-    (paper, folder) => AuBtechReviewAgent.DocumentRAGUtility.IngestAndChunkPaperAsync(paper, folder, openSources.ContactEmail)); // a formal source's open full text
-builder.Services.AddSingleton(multivocalPages); // page snapshots (preview)
+    (paper, folder) => AuBtechReviewAgent.DocumentRAGUtility.IngestAndChunkPaperAsync(paper, folder, openSources.ContactEmail));
+builder.Services.AddSingleton(multivocalPages);
 var multivocalQuality = new AuBtechReviewAgent.MultivocalQualityAssessor(reviewEngine.Store, multivocalPlanner, multivocalSearcher, multivocalScreener,
     multivocalPages, multivocalChat, reviewEngine.Cache, llmOptions.Model, llmOptions.QualityParallelism);
-builder.Services.AddSingleton(multivocalQuality); // grey quality checklist (preview)
+builder.Services.AddSingleton(multivocalQuality);
 var multivocalMapper = new AuBtechReviewAgent.MultivocalMapper(reviewEngine.Store, multivocalPlanner, multivocalSearcher, multivocalQuality,
     multivocalChat, llmOptions.Model);
-builder.Services.AddSingleton(multivocalMapper); // systematic map (preview)
+builder.Services.AddSingleton(multivocalMapper);
 var multivocalExtractor = new AuBtechReviewAgent.MultivocalExtractor(reviewEngine.Store, multivocalPlanner, multivocalSearcher, multivocalQuality,
     multivocalMapper, multivocalPages, multivocalChat, reviewEngine.Cache, llmOptions.Model, llmOptions.QualityParallelism);
-builder.Services.AddSingleton(multivocalExtractor); // extraction (preview)
+builder.Services.AddSingleton(multivocalExtractor);
 var multivocalSynthesiser = new AuBtechReviewAgent.MultivocalSynthesiser(reviewEngine.Store, multivocalPlanner, multivocalSearcher, multivocalQuality,
     multivocalMapper, multivocalExtractor, multivocalPages, multivocalChat, llmOptions.Model, reviewEngine.Cache);
-builder.Services.AddSingleton(multivocalSynthesiser); // synthesis (preview)
+builder.Services.AddSingleton(multivocalSynthesiser);
 var multivocalReporter = new AuBtechReviewAgent.MultivocalReporter(reviewEngine.Store, multivocalPlanner, multivocalSearcher, multivocalScreener, multivocalPages,
     multivocalQuality, multivocalMapper, multivocalExtractor, multivocalSynthesiser);
-builder.Services.AddSingleton(multivocalReporter); // report, written in code (preview)
+builder.Services.AddSingleton(multivocalReporter);
 var multivocalWriter = new AuBtechReviewAgent.MultivocalWriter(reviewEngine.Store, multivocalReporter, multivocalPages, multivocalChat,
     llmOptions.Model, llmOptions.QualityParallelism, reviewEngine.Cache, metricsStore, llmOptions.ModelFor("citation-check"));
-builder.Services.AddSingleton(multivocalWriter); // writing and checking the paper (preview)
+builder.Services.AddSingleton(multivocalWriter);
 var multivocalRunner = new AuBtechReviewAgent.MultivocalRunner(reviewEngine.Store, multivocalSearcher, multivocalScreener, multivocalQuality,
     multivocalMapper, multivocalExtractor, multivocalSynthesiser, multivocalPages, multivocalWriter,
     () => AuBtechReviewAgent.LlmFactory.CreateForReview(multivocalLlm, mistralApiKey, runsOptions.MaxConcurrentRuns), llmOptions.Model)
     {
-        Coordinator = reviewEngine.Coordinator, // one line for every kind of review
-        // The formal pool's references are completed as the systematic review's are.
+        Coordinator = reviewEngine.Coordinator,
         ReferenceLookup = AuBtechReviewAgent.PrismaReviewEngine.DefaultReferenceLookup,
         ReferenceContact = openSources,
     };
-builder.Services.AddSingleton(multivocalRunner); // runs the steps one after another (preview)
-reviewEngine.AddCanceller(multivocalRunner.Cancel); // so CancelRun reaches grey literature runs too
-// Modules shown as a preview while they are being built (Development only; see ReviewModulesOptions).
+builder.Services.AddSingleton(multivocalRunner);
+reviewEngine.AddCanceller(multivocalRunner.Cancel);
 builder.Services.AddSingleton(AuBtechReviewAgent.ReviewModulesOptions.From(builder.Configuration, builder.Environment.IsDevelopment()));
 
 builder.Services.AddHostedService<AuBtechReviewAgent.SessionCleanupWorker>();
-AuBtechReviewAgent.SharedRuns.Add(builder.Services, builder.Configuration); // the shared line, index and heartbeat when ConnectionStrings:Runs is set
-AuBtechReviewAgent.LoadBalancerHealth.Add(builder.Services, builder.Configuration); // /health/live, /health/ready and the wait for runs on shutdown
-// The REST API and the MCP server: off in production until Api:Enabled is set (Api/README.md).
+AuBtechReviewAgent.SharedRuns.Add(builder.Services, builder.Configuration);
+AuBtechReviewAgent.LoadBalancerHealth.Add(builder.Services, builder.Configuration);
 bool apiEnabled = builder.Configuration.GetValue("Api:Enabled", builder.Environment.IsDevelopment());
-AuBtechReviewAgent.ApiEndpoints.AddMistralKeyCheck(builder.Services); // the start form asks Mistral about a typed key too (issue #983)
+AuBtechReviewAgent.ApiEndpoints.AddMistralKeyCheck(builder.Services);
 if (apiEnabled) AuBtechReviewAgent.ApiEndpoints.AddReviewApi(builder.Services);
-AuBtechReviewAgent.EmbedSetup.AddEmbed(builder.Services, builder.Configuration, apiEnabled); // the review widget other sites may frame (off until Embed:AllowedOrigins lists a site)
-AuBtechReviewAgent.ApiSwitch.Register(builder.Services, apiEnabled); // the page at /docs/api follows the switch
+AuBtechReviewAgent.EmbedSetup.AddEmbed(builder.Services, builder.Configuration, apiEnabled);
+AuBtechReviewAgent.ApiSwitch.Register(builder.Services, apiEnabled);
 
 AuBtechReviewAgent.ResponseCompressionSetup.AddTextCompression(builder.Services);
 
 var app = builder.Build();
 
-// Classes that are not created by dependency injection (engine, sources, cache) log through AppLog.
 AuBtechReviewAgent.AppLog.Factory = app.Services.GetRequiredService<ILoggerFactory>();
 var startupLog = AuBtechReviewAgent.AppLog.For("Startup");
 startupLog.LogInformation("Language model: {Model}", llmOptions.DisplayName);
 if (string.IsNullOrWhiteSpace(openSources.ContactEmail))
     startupLog.LogWarning("OpenSources:ContactEmail is not set. OpenAlex, Crossref and Unpaywall ask for a contact e-mail; Unpaywall does not work without one.");
 
-// Runs do not survive a restart (IIS recycles the app pool when idle and on a schedule). Mark any run that
-// was cut off as "Interrupted" so its link shows what happened instead of a spinner that never stops.
 AuBtechReviewAgent.SharedRuns.Attach(app.Services, reviewEngine, app.Configuration);
 int interrupted = reviewEngine.MarkInterruptedRuns();
 if (interrupted > 0) startupLog.LogInformation("Marked {Count} unfinished run(s) as interrupted.", interrupted);
 
-// Apply Forwarded Headers immediately before evaluating redirection paths
 app.UseForwardedHeaders();
 
-// Content-Security-Policy and other security headers on every response (see SecurityHeaders).
 bool isDevelopment = app.Environment.IsDevelopment();
-var embedOptions = app.Services.GetRequiredService<AuBtechReviewAgent.EmbedOptions>(); // read here, so a bad entry is logged at startup
+var embedOptions = app.Services.GetRequiredService<AuBtechReviewAgent.EmbedOptions>();
 app.Use(async (context, next) =>
 {
     context.Response.OnStarting(() =>
     {
         AuBtechReviewAgent.SecurityHeaders.Apply(context.Response.Headers, isDevelopment, context.Request.Path, embedOptions);
-        // A run's own pages and downloads stay out of search results (see SiteSeo).
         if (AuBtechReviewAgent.SiteSeo.IsNoIndexPath(context.Request.Path.Value))
             context.Response.Headers["X-Robots-Tag"] = "noindex, nofollow";
         return Task.CompletedTask;
@@ -227,13 +236,10 @@ if (!app.Environment.IsDevelopment())
     app.UseExceptionHandler("/error/500", createScopeForErrors: true);
     app.UseHsts();
 }
-// An error status with no body is shown to a browser as a page for that status (issue #798, Web/ErrorPages.cs).
 AuBtechReviewAgent.ErrorPages.Use(app);
 
 app.UseHttpsRedirection();
 AuBtechReviewAgent.EmbedSetup.UseEmbed(app);
-// Text data is compressed as it is sent; static files come pre-compressed from MapStaticAssets, which serves all of
-// wwwroot (UseStaticFiles before it answered first, without the compressed copies). See ResponseCompressionSetup.
 AuBtechReviewAgent.ResponseCompressionSetup.UseTextCompression(app);
 app.UseAntiforgery();
 app.MapStaticAssets();
@@ -241,26 +247,20 @@ app.MapStaticAssets();
 app.UseRateLimiter();
 AuBtechReviewAgent.SiteRateLimits.UseRequestBodyLimit(app, siteLimits);
 
-// The run downloads, with Last-Modified, an ETag and the kept archive of a finished run (Web/WorkspaceDownloads.cs).
 AuBtechReviewAgent.WorkspaceDownloads.MapWorkspaceDownloads(app, reviewEngine, multivocalWriter, multivocalReporter);
-// The engine from the services, which is reviewEngine itself, so a test host that registers its own engine reaches its runs.
 AuBtechReviewAgent.DepositDownload.MapDepositDownload(app, app.Services.GetRequiredService<AuBtechReviewAgent.PrismaReviewEngine>(), multivocalWriter);
 
-// The Metrics page's figures as CSV and JSON, for papers about the tool (Web/MetricsDownloads.cs).
 AuBtechReviewAgent.MetricsDownloads.MapMetricsDownloads(app, metricsStore, app.Services.GetRequiredService<AuBtechReviewAgent.ReviewModulesOptions>(), metricsOptions.Prices);
 
-// For search engines: which pages to crawl, and the list of public pages (see SiteSeo).
 var siteConfiguration = app.Configuration;
 app.MapGet("/robots.txt", (HttpRequest request) =>
     Results.Text(AuBtechReviewAgent.SiteSeo.RobotsTxt(AuBtechReviewAgent.SiteSeo.BaseUrl(siteConfiguration, request)), "text/plain; charset=utf-8"));
-// What the site is and which pages matter, for answer engines and agents (issue #610); the API lines follow the switch.
 app.MapGet("/llms.txt", (HttpRequest request) =>
     Results.Text(AuBtechReviewAgent.LlmsTxt.Build(AuBtechReviewAgent.SiteSeo.BaseUrl(siteConfiguration, request), apiEnabled), "text/plain; charset=utf-8"));
 var siteBuilt = AuBtechReviewAgent.SiteSeo.BuildDate();
 app.MapGet("/sitemap.xml", (HttpRequest request, AuBtechReviewAgent.GalleryStore gallery, AuBtechReviewAgent.ReviewModulesOptions modules) =>
     Results.Text(AuBtechReviewAgent.SiteSeo.SitemapXml(AuBtechReviewAgent.SiteSeo.BaseUrl(siteConfiguration, request), siteBuilt,
         AuBtechReviewAgent.GalleryCard.SitemapPages(gallery, modules).Concat(AuBtechReviewAgent.WikiDocs.SitemapPages)), "application/xml; charset=utf-8"));
-// For uptime monitoring: storage, model configuration and how the databases have been answering (SiteHealth).
 bool serverModelKey = !string.IsNullOrWhiteSpace(mistralApiKey) && !mistralApiKey.Contains("PLACEHOLDER", StringComparison.OrdinalIgnoreCase);
 app.MapGet("/health", () =>
 {
@@ -270,7 +270,6 @@ app.MapGet("/health", () =>
 
 AuBtechReviewAgent.LoadBalancerHealth.Map(app);
 
-// Where to report a vulnerability (RFC 9116); see SECURITY.md.
 app.MapGet("/.well-known/security.txt", (HttpRequest request) =>
     Results.Text(AuBtechReviewAgent.SiteSeo.SecurityTxt(AuBtechReviewAgent.SiteSeo.BaseUrl(siteConfiguration, request), DateTime.UtcNow), "text/plain; charset=utf-8"));
 
