@@ -1,6 +1,9 @@
 @* The edit box of the checked editor: the reviewer rewrites one sentence beside the quotes its citations rest on,
    and "Check and save" checks every citation in the new sentence against the papers before the edit is kept
-   (PrismaReviewEngine.EditReportSentenceAsync). The page owns the edit and its state; this box shows it. *@
+   (PrismaReviewEngine.EditReportSentenceAsync). The page owns the edit and its state; this box shows it, with the
+   part of the report in plain words (EditView.FieldLabel), why an edit was refused or failed, the saved edit with its
+   new verdicts, and the edits used ("3 of 100 edits used"). A new sentence, or the same one after a save, starts from
+   its text as the report reads now; a refused edit keeps what was typed. *@
 
 <section id="@BoxId" aria-label="@($"Edit sentence {Sentence + 1} of {Label}")" @onkeydown="KeyDown"
          class="mt-3 border border-heading bg-page p-4 font-sans text-[15px] leading-relaxed text-ink print:hidden">
@@ -66,27 +69,20 @@
     public const string BoxId = "sentence-editor";
     public const string TextId = "sentence-editor-text";
 
-    /// <summary>The sentence's number in its text, from 0.</summary>
     [Parameter] public int Sentence { get; set; }
 
-    /// <summary>The part of the report, in plain words (<see cref="AuBtechReviewAgent.EditView.FieldLabel"/>).</summary>
     [Parameter] public string Label { get; set; } = "the report";
 
-    /// <summary>The sentence as the report reads now; the box starts with it.</summary>
     [Parameter] public string Original { get; set; } = "";
 
-    /// <summary>The verdicts the sentence has now, with their quotes.</summary>
     [Parameter] public IReadOnlyList<AuBtechReviewAgent.CitationSupportResult> Checks { get; set; } = Array.Empty<AuBtechReviewAgent.CitationSupportResult>();
 
     [Parameter] public bool Checking { get; set; }
 
-    /// <summary>Why the edit was refused or failed, in plain words.</summary>
     [Parameter] public string? Error { get; set; }
 
-    /// <summary>The saved edit with its new verdicts, once the check is done.</summary>
     [Parameter] public AuBtechReviewAgent.ReportEdit? Result { get; set; }
 
-    /// <summary>"3 of 100 edits used".</summary>
     [Parameter] public string UsedLine { get; set; } = "";
 
     [Parameter] public Func<int, string?> SourceTitle { get; set; } = _ => null;
@@ -99,7 +95,6 @@
 
     protected override void OnParametersSet()
     {
-        // A new sentence (or the same one after a save) starts from its text; a refused edit keeps what was typed.
         if (startedFrom != Original)
         {
             startedFrom = Original;
