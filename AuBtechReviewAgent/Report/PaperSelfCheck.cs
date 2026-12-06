@@ -51,7 +51,8 @@ public sealed record PaperTheme(string Name, IReadOnlyList<int> Sources, string?
 
 public sealed record PaperQuestion(string Id, string Question, string Answer, string? Certainty = null);
 
-public sealed record PaperReference(int Number, string Text, int? Year, string? Venue, string? Doi, string? Title = null, int FieldsCompleted = 0);
+public sealed record PaperReference(int Number, string Text, int? Year, string? Venue, string? Doi, string? Title = null, int FieldsCompleted = 0,
+    ReferenceRealityEntry? Reality = null);
 
 public sealed class PaperCheckInput
 {
