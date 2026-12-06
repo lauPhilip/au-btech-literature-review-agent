@@ -99,6 +99,7 @@ builder.Services.AddScoped<AuBtechReviewAgent.UiStateContainer>();
 
 var llmOptions = builder.Configuration.GetSection("Llm").Get<AuBtechReviewAgent.LlmOptions>() ?? new AuBtechReviewAgent.LlmOptions();
 AuBtechReviewAgent.LlmJson.RetryAsEditDefault = llmOptions.RetryAsEdit;
+var stageEffortWarnings = llmOptions.CheckStageReasoningEffort();
 string mistralApiKey = AuBtechReviewAgent.SecurityUtility.ConfiguredServerKey(builder.Configuration["MISTRAL_API_KEY"]);
 if (!llmOptions.IsOpenAICompatible && string.IsNullOrWhiteSpace(mistralApiKey))
     throw new InvalidOperationException("MISTRAL_API_KEY is missing. Set it with dotnet user-secrets, or set Llm:Provider to OpenAICompatible.");
@@ -208,6 +209,7 @@ var app = builder.Build();
 AuBtechReviewAgent.AppLog.Factory = app.Services.GetRequiredService<ILoggerFactory>();
 var startupLog = AuBtechReviewAgent.AppLog.For("Startup");
 startupLog.LogInformation("Language model: {Model}", llmOptions.DisplayName);
+foreach (string warning in stageEffortWarnings) startupLog.LogWarning("{Warning}", warning);
 if (string.IsNullOrWhiteSpace(openSources.ContactEmail))
     startupLog.LogWarning("OpenSources:ContactEmail is not set. OpenAlex, Crossref and Unpaywall ask for a contact e-mail; Unpaywall does not work without one.");
 

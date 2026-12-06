@@ -100,6 +100,6 @@ public static class LlmFactory
         if (options.IsOpenAICompatible)
             return new OpenAICompatibleChatService(options.BaseUrl, options.Model, options.ApiKey);
 
-        return new OpenAICompatibleChatService(MistralEndpoint(options), options.Model, mistralApiKey, MistralHttp, options.ReasoningEffort);
+        return new OpenAICompatibleChatService(MistralEndpoint(options), options.Model, mistralApiKey, MistralHttp, options.ReasoningEffort, options.StageReasoningEffort);
     }
 }
