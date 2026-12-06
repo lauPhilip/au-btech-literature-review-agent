@@ -2,8 +2,10 @@
    their retries and failures, the tokens in and out (with the reasoning part of the output) and the summed call time,
    all from run-metrics.json, which counts them from llm-calls.json. When the deployment sets a price table
    (Metrics:Prices), an estimated cost per run follows, worked out at today's prices (issue #504); without one the
-   table counts tokens only. The cached share of the input, the stage with the most call time and, with prices, the cost per included
-   study are worked out from the same file (Runs/RunInsights.cs). Runs made before these were counted show a dash. The cells use the page's classes (Metrics.razor.cs). *@
+   table counts tokens only. The cached share of the input, the stage with the most call time and, with prices, the
+   cost per included study are worked out from the same file (Runs/RunInsights.cs). Runs made before these were
+   counted show a dash, and a mean is taken over the runs that counted the figure. The cells use the page's classes
+   (Metrics.razor.cs). *@
 
 @using System.Globalization
 
@@ -100,10 +102,8 @@
 @code {
     private static readonly CultureInfo Culture = CultureInfo.InvariantCulture;
 
-    /// <summary>The runs, oldest first, as the page holds them.</summary>
     [Parameter, EditorRequired] public IReadOnlyList<AuBtechReviewAgent.RunMetrics> Runs { get; set; } = Array.Empty<AuBtechReviewAgent.RunMetrics>();
 
-    /// <summary>The price table for the estimated cost; off by default, and then the table counts tokens only.</summary>
     [Parameter] public AuBtechReviewAgent.MetricsPrices Prices { get; set; } = AuBtechReviewAgent.MetricsPrices.None;
 
     [Parameter] public bool Grey { get; set; }
@@ -120,7 +120,6 @@
 
     private static string Count(long? n) => n is long v ? v.ToString("N0", Culture) : "–";
 
-    // The mean over the runs that counted the figure; a dash when none did.
     private static string Mean(IEnumerable<double?> values, string format)
     {
         var known = values.Where(v => v.HasValue).Select(v => v!.Value).ToList();

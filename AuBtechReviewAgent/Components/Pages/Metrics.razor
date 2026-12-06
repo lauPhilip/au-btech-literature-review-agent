@@ -280,7 +280,6 @@
         <th scope="col" class="@ThClass text-right"><span class="mr-1.5 inline-block h-2.5 w-2.5 @swatch" aria-hidden="true"></span>@label</th>
     };
 
-    // The run's short id; maintainers get a link to its report (the multivocal paper for a grey literature run).
     private RenderFragment RunCell(AuBtechReviewAgent.RunMetrics r) => __builder =>
     {
         string id = AuBtechReviewAgent.MetricsOverview.ShortId(r.RunId);
