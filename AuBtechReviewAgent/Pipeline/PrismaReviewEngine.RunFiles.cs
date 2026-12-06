@@ -110,7 +110,7 @@ public partial class PrismaReviewEngine
         }
         catch (Exception ex)
         {
-            _log.LogWarning("Could not mark an interrupted run: {Message}", SanitizeLogMessage(ex.Message));
+            _log.LogWarning("Could not mark an interrupted run: {Message}", LogText.Sanitize(ex.Message));
             return false;
         }
     }

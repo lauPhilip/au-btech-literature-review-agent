@@ -33,7 +33,7 @@ public sealed partial class MultivocalPages
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            fullText = new FullTextResult(Array.Empty<DocumentChunk>(), $"none (download failed: {PrismaReviewEngine.SanitizeLogMessage(ex.Message)})", null);
+            fullText = new FullTextResult(Array.Empty<DocumentChunk>(), $"none (download failed: {LogText.Sanitize(ex.Message)})", null);
         }
 
         string fullTextText = string.Join(ChunkBreak, fullText.Chunks.Select(c => c.Text.Trim()).Where(t => t.Length > 0));

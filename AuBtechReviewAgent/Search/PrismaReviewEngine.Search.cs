@@ -220,7 +220,7 @@ public partial class PrismaReviewEngine
         catch (Exception ex)
         {
             log.Status = "Faulted / Refused Connection";
-            log.ErrorMessage = SanitizeLogMessage(ex.Message);
+            log.ErrorMessage = LogText.Sanitize(ex.Message);
             _log.LogWarning("Run {RunId}: {Source} failed on \"{Query}\": {Message}", ctx.RunId, source.SourceName, query, log.ErrorMessage);
         }
 

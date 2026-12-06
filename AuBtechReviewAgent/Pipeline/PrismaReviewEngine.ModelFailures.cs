@@ -25,6 +25,6 @@ public partial class PrismaReviewEngine
     {
         AllModelCallsFailedException all => all.PlainMessage,
         _ when (ModelKeyRefusedException.From(ex) ?? ctx.Chat.KeyRefused) is { } refused => refused.PlainMessage,
-        _ => $"The run stopped with an error: {SanitizeLogMessage(ex.Message)}",
+        _ => $"The run stopped with an error: {LogText.Sanitize(ex.Message)}",
     };
 }

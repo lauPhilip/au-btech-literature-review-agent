@@ -92,7 +92,7 @@ public partial class PrismaReviewEngine
             }
             catch (Exception ex)
             {
-                _log.LogInformation("Run {RunId}: full text for the re-check not available: {Message}", runId, SanitizeLogMessage(ex.Message));
+                _log.LogInformation("Run {RunId}: full text for the re-check not available: {Message}", runId, LogText.Sanitize(ex.Message));
                 fullText = new FullTextResult(Array.Empty<DocumentChunk>(), "none", null);
             }
             if (fullText.Chunks.Count > 0 && (!state.FullTextSources.TryGetValue(record.PaperId, out var had) || had.StartsWith("none", StringComparison.Ordinal)))
@@ -169,7 +169,7 @@ public partial class PrismaReviewEngine
         }
         catch (Exception ex) when (ex is IOException or JsonException or InvalidOperationException or UnauthorizedAccessException)
         {
-            _log.LogWarning("Could not update the citation-check sentence after a re-check: {Message}", SanitizeLogMessage(ex.Message));
+            _log.LogWarning("Could not update the citation-check sentence after a re-check: {Message}", LogText.Sanitize(ex.Message));
         }
     }
 }

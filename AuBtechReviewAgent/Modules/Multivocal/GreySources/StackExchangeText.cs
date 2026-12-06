@@ -121,7 +121,7 @@ public sealed class StackExchangeText
         if (GreyJson.Long(root, "error_id") is long errorId)
         {
             string name = GreyJson.Str(root, "error_name");
-            string message = PrismaReviewEngine.SanitizeLogMessage(GreyJson.Str(root, "error_message"));
+            string message = LogText.Sanitize(GreyJson.Str(root, "error_message"));
             if (message.Length > 200) message = message[..200];
             return (null, $"the Stack Exchange API refused the request ({errorId} {name}: {message})".Replace(":  )", ")"));
         }

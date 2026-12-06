@@ -47,7 +47,7 @@ public sealed partial class MultivocalScreener
         }
 
         progress?.Report($"Building out from the {record.Seeds.Count} most-cited included academic source{(record.Seeds.Count == 1 ? "" : "s")}");
-        var results = await CitationSeeds.BuildOutAsync(CitationGraph(), record, PrismaReviewEngine.SanitizeLogMessage,
+        var results = await CitationSeeds.BuildOutAsync(CitationGraph(), record, LogText.Sanitize,
             n => progress?.Report($"{n} of {record.Seeds.Count} seed look-ups"));
 
         string rawFolder = Path.Join(_runs.FolderOf(runId), RunArchive.RawResponsesFolder);

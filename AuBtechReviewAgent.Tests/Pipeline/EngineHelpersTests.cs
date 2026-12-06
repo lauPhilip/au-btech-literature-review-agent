@@ -70,7 +70,7 @@ public class EngineHelpersTests : IDisposable
     [Fact]
     public void AnErrorMessageIsOneLineWithAnythingLikeAKeyRedacted() =>
         Assert.Equal("GET ?apiKey=[REDACTED_API_CREDENTIAL] failed  403",
-            PrismaReviewEngine.SanitizeLogMessage("GET ?apiKey=abcdefghijklmnopqrstuvwxyz0123 failed\r\n403"));
+            LogText.Sanitize("GET ?apiKey=abcdefghijklmnopqrstuvwxyz0123 failed\r\n403"));
 
     [Fact]
     public void AnotherModuleGetsADatabaseOnlyWithTheServersOwnKey()

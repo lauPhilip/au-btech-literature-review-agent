@@ -36,7 +36,7 @@ public partial class PrismaReviewEngine
         }
         catch (Exception ex)
         {
-            _log.LogWarning("Run {RunId}: reference enrichment failed: {Message}", ctx.RunId, SanitizeLogMessage(ex.Message));
+            _log.LogWarning("Run {RunId}: reference enrichment failed: {Message}", ctx.RunId, LogText.Sanitize(ex.Message));
         }
     }
 

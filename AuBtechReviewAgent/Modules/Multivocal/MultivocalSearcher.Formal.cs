@@ -98,7 +98,7 @@ public sealed partial class MultivocalSearcher
                 }
                 catch (Exception ex) when (ex is not OutOfMemoryException)
                 {
-                    log.Error = PrismaReviewEngine.SanitizeLogMessage($"{ex.GetType().Name}: {ex.Message}");
+                    log.Error = LogText.Sanitize($"{ex.GetType().Name}: {ex.Message}");
                     _log.LogWarning("Run {RunId}: academic search {Source} failed: {Message}", runId, key, log.Error);
                 }
 

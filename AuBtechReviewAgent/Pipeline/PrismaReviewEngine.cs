@@ -224,7 +224,7 @@ public partial class PrismaReviewEngine
             try { await PublishAsync(ctx); }
             catch (Exception publishEx)
             {
-                _log.LogWarning("Could not save the ledger of the failed run: {Message}", SanitizeLogMessage(publishEx.Message));
+                _log.LogWarning("Could not save the ledger of the failed run: {Message}", LogText.Sanitize(publishEx.Message));
             }
             throw;
         }

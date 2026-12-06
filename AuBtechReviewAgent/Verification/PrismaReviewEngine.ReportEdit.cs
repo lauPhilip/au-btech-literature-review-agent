@@ -165,7 +165,7 @@ public partial class PrismaReviewEngine
             }
             catch (Exception ex)
             {
-                _log.LogInformation("Kept full text for an edit check not readable: {Message}", SanitizeLogMessage(ex.Message));
+                _log.LogInformation("Kept full text for an edit check not readable: {Message}", LogText.Sanitize(ex.Message));
             }
         }
         return new ReferencedPaper(reference, record.PaperId, record.Title, paper.Abstract, chunks);

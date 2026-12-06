@@ -164,7 +164,7 @@ public partial class PrismaReviewEngine
             }
             catch (Exception ex)
             {
-                _log.LogWarning("Could not save thematic-codebook.json: {Message}", SanitizeLogMessage(ex.Message));
+                _log.LogWarning("Could not save thematic-codebook.json: {Message}", LogText.Sanitize(ex.Message));
             }
         }
         finalState.Stats.StudiesCitedInSynthesis = citedStudies.Count;
@@ -215,7 +215,7 @@ public partial class PrismaReviewEngine
         }
         catch (Exception ex)
         {
-            _log.LogWarning("Could not save citation-audit.json: {Message}", SanitizeLogMessage(ex.Message));
+            _log.LogWarning("Could not save citation-audit.json: {Message}", LogText.Sanitize(ex.Message));
         }
 
         string checkSentence = check.Steps?.Paragraph(supportSummary) ?? supportSummary.ToSentence();

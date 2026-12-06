@@ -59,7 +59,7 @@ public sealed partial class MultivocalPages
                 catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
                 {
                     answer = new StackExchangeBatch(new Dictionary<long, StackExchangeThread>(), Array.Empty<string>(),
-                        $"the Stack Exchange API could not be reached ({PrismaReviewEngine.SanitizeLogMessage(ex.Message)})");
+                        $"the Stack Exchange API could not be reached ({LogText.Sanitize(ex.Message)})");
                 }
                 var raw = await SaveRawAsync(runId, answer.RawResponses);
                 foreach (var (record, _, id) in batch)

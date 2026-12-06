@@ -68,7 +68,7 @@ public partial class PrismaReviewEngine
         try { await PublishAsync(ctx); }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            _log.LogWarning("Could not save the ledger of the cancelled run: {Message}", SanitizeLogMessage(ex.Message));
+            _log.LogWarning("Could not save the ledger of the cancelled run: {Message}", LogText.Sanitize(ex.Message));
         }
     }
 }

@@ -89,8 +89,8 @@ public partial class PrismaReviewEngine
         }
         catch (Exception ex)
         {
-            book.FallbackReason = $"the codebook could not be built ({SanitizeLogMessage(ex.Message)})";
-            _log.LogWarning("Thematic codebook failed, falling back to the single-pass synthesis: {Message}", SanitizeLogMessage(ex.Message));
+            book.FallbackReason = $"the codebook could not be built ({LogText.Sanitize(ex.Message)})";
+            _log.LogWarning("Thematic codebook failed, falling back to the single-pass synthesis: {Message}", LogText.Sanitize(ex.Message));
             return result;
         }
         if (book.Themes.Count == 0)
@@ -109,7 +109,7 @@ public partial class PrismaReviewEngine
         var evidence = SystematicEvidence.Build(book, state.SynthesizedRecords, papers, extractions, questions);
         result.Evidence = evidence;
         var profile = WritingProfile.Systematic;
-        void Warn(string message) => _log.LogWarning("{Message}", SanitizeLogMessage(message));
+        void Warn(string message) => _log.LogWarning("{Message}", LogText.Sanitize(message));
         ReportProgress(runId, state, RunProgress.Synthesis, RunProgress.Phase(RunProgress.SynthesisPhases, 3, 0), $"Writing {book.Themes.Count} theme subsections");
         var (sections, coverage) = await ReviewWriter.WriteThemesAsync(chat, profile, goal, evidence, referenceCount, Llm.QualityParallelism,
             (n, total) => ReportProgress(runId, state, RunProgress.Synthesis, RunProgress.Phase(RunProgress.SynthesisPhases, 3, (double)n / total), $"Theme subsections: {Of(n, total, "written")}"),

@@ -212,7 +212,7 @@ public static class SystematicSelfCheck
         try { WriteFile(folder, state); }
         catch (Exception ex)
         {
-            Microsoft.Extensions.Logging.LoggerExtensions.LogWarning(log, "The self-check was not written: {Message}", PrismaReviewEngine.SanitizeLogMessage(ex.Message));
+            Microsoft.Extensions.Logging.LoggerExtensions.LogWarning(log, "The self-check was not written: {Message}", LogText.Sanitize(ex.Message));
         }
     }
 

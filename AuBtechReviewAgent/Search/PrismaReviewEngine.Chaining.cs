@@ -31,7 +31,7 @@ public partial class PrismaReviewEngine
         {
             await throttle.WaitAsync();
             try { return (seed, await graph.GetCitationNeighboursAsync(NormalizeDoi(seed.Doi)!, perDirection), null); }
-            catch (Exception ex) { return (seed, null, SanitizeLogMessage(ex.Message)); }
+            catch (Exception ex) { return (seed, null, LogText.Sanitize(ex.Message)); }
             finally { throttle.Release(); }
         }
         ReportProgress(ctx.RunId, ctx.State, RunProgress.Chaining, 0, $"Looking up references and citing papers of {seeds.Count} included stud{(seeds.Count == 1 ? "y" : "ies")}");

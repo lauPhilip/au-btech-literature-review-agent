@@ -77,7 +77,7 @@ public partial class PrismaReviewEngine
         }
         catch (Exception ex)
         {
-            _log.LogWarning("Search strings: falling back to the primary query only: {Message}", SanitizeLogMessage(ex.Message));
+            _log.LogWarning("Search strings: falling back to the primary query only: {Message}", LogText.Sanitize(ex.Message));
         }
 
         return perspectives;

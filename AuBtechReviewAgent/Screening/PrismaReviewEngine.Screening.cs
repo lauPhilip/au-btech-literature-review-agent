@@ -88,8 +88,8 @@ public partial class PrismaReviewEngine
         }
         catch (Exception ex)
         {
-            _log.LogWarning("Run {RunId}: screening failed for '{Title}': {Message}", ctx.RunId, paper.Title, SanitizeLogMessage(ex.Message));
-            return new ScreeningOutcome(paper, sourceName, false, null, null, 0, flags, SanitizeLogMessage(ex.Message));
+            _log.LogWarning("Run {RunId}: screening failed for '{Title}': {Message}", ctx.RunId, paper.Title, LogText.Sanitize(ex.Message));
+            return new ScreeningOutcome(paper, sourceName, false, null, null, 0, flags, LogText.Sanitize(ex.Message));
         }
     }
 

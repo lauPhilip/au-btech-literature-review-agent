@@ -4,9 +4,9 @@ namespace AuBtechReviewAgent;
 
 // Error messages and other outside text go to logs and ledgers on one line, so a crafted value cannot add fake lines
 // (log forging), and with anything that looks like a key redacted.
-public partial class PrismaReviewEngine
+public static class LogText
 {
-    public static string SanitizeLogMessage(string message)
+    public static string Sanitize(string message)
     {
         if (string.IsNullOrEmpty(message)) return string.Empty;
         string oneLine = message.Replace("\r", " ").Replace("\n", " ");
