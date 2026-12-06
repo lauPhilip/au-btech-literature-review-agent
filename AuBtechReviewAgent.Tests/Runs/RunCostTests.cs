@@ -78,6 +78,17 @@ public class RunCostTests
         // By the model the call was sent to, not the dated name the provider reported.
         Assert.Equal(new[] { "large", "small" }, m.CostByModel!.Keys);
         Assert.Equal(1274L, m.CostByModel["small"].Tokens);
+        Assert.Null(m.Timeline);
+
+        var timed = Calls();
+        for (int i = 0; i < timed.Count; i++)
+        {
+            timed[i].StartedUtc = $"2026-12-06 10:00:0{i}.000 UTC";
+            timed[i].EndedUtc = $"2026-12-06 10:00:0{i + 2}.500 UTC";
+        }
+        m.AddCost(timed);
+        Assert.Equal((3, 4500L, 3), (m.Timeline!.Calls, m.Timeline.SpanMs, m.Timeline.MostAtOnce));
+        Assert.Contains("\"Timeline\"", JsonSerializer.Serialize(m));
     }
 
     [Fact]
@@ -92,6 +103,7 @@ public class RunCostTests
         Assert.Null(m.ReasoningTokens);
         Assert.Null(m.LlmMinutes);
         Assert.Null(m.CostByModel);
+        Assert.Null(m.Timeline);
         Assert.Null(m.CostByStage["screening"].OutputTokens);
         Assert.Equal(12.5, m.CostByStage["screening"].Seconds);
         Assert.Equal("systematic", m.Type);

@@ -29,7 +29,8 @@ namespace AuBtechReviewAgent;
 // include the cached ones, output tokens include the reasoning ones, and the summed call minutes can exceed the run's
 // duration because calls run side by side. CostByModel groups by the model the call was sent to: a failed call has no
 // reported model, and the provider may report a dated name. ReviewType ("systematic" or "multivocal", issue #415) is
-// null in older lines, where Type reads it from the setting Module.
+// null in older lines, where Type reads it from the setting Module. Timeline is the run's timeline from its call log
+// (Runs/RunTimeline.cs, #1035), left out of lines whose calls have no end times.
 public class VerdictCounts
 {
     public int Total { get; set; }
@@ -159,6 +160,9 @@ public partial class RunMetrics
 
     public string? ReviewType { get; set; }
 
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public RunTimeline? Timeline { get; set; }
+
     [System.Text.Json.Serialization.JsonIgnore]
     public string Type => ReviewType ?? (Settings.TryGetValue("Module", out var module) && module == "multivocal" ? "multivocal" : "systematic");
 
@@ -194,5 +198,6 @@ public partial class RunMetrics
         CostByStage = calls.GroupBy(c => c.Stage).OrderBy(g => g.Key, StringComparer.Ordinal).ToDictionary(g => g.Key, g => StageCost.Of(g));
         CostByModel = calls.GroupBy(c => string.IsNullOrEmpty(c.ModelRequested) ? "unknown" : c.ModelRequested)
             .OrderBy(g => g.Key, StringComparer.Ordinal).ToDictionary(g => g.Key, g => StageCost.Of(g));
+        Timeline = RunTimeline.OrNull(calls);
     }
 }

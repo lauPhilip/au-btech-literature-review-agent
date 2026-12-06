@@ -32,6 +32,8 @@ namespace AuBtechReviewAgent;
 // left out of the ledger, unless it differs from the first screening's (#777). PromptSequenceSha256 hashes the sorted
 // prompt hashes: calls run several at once, so their order varies between otherwise identical runs; the set does not.
 // RetryForm says how LlmJson sent a rejected answer back ("resend" or "edit", #1037); it is left out of a first call.
+// EndedUtc is when the call returned or failed, retries included, in StartedUtc's format, so the two give the run's
+// timeline (#1035, Runs/RunTimeline.cs); it is measured on the same clock as DurationMs and left out of older logs.
 public class LlmCallRecord
 {
     public int Sequence { get; set; }
@@ -52,6 +54,11 @@ public class LlmCallRecord
 
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public string? RetryForm { get; set; }
+
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? EndedUtc { get; set; }
+
+    public const string TimeFormat = "yyyy-MM-dd HH:mm:ss.fff 'UTC'";
 }
 
 public class RunSettingsRecord
@@ -147,10 +154,11 @@ public class RecordingChatCompletionService : IChatCompletionService
         _stop.ThrowIfCancellationRequested();
         if (_refused is { } refused) throw new ModelKeyRefusedException(refused.Status, refused.ExpiredOn);
         string prompt = string.Join("\n", chatHistory.Select(m => m.Content));
+        DateTime started = DateTime.UtcNow;
         var record = new LlmCallRecord
         {
             Stage = LlmStage.Name,
-            StartedUtc = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss.fff UTC"),
+            StartedUtc = started.ToString(LlmCallRecord.TimeFormat, System.Globalization.CultureInfo.InvariantCulture),
             ModelRequested = (_inner as IStageModels)?.ModelFor(LlmStage.Name) ?? _model,
             Temperature = ReadTemperature(executionSettings),
             PromptSha256 = Sha256(prompt),
@@ -172,7 +180,7 @@ public class RecordingChatCompletionService : IChatCompletionService
                 record.ModelReported = result.FirstOrDefault()?.ModelId;
                 record.Usage = ReadUsage(result.FirstOrDefault());
                 record.ReasoningEffort = ReadReasoningEffort(result.FirstOrDefault());
-                Finish(record, stopwatch);
+                Finish(record, stopwatch, started);
                 return result;
             }
             catch (Exception ex) when (!cancellationToken.IsCancellationRequested && _retry.NextWait(ex, attempt) is { } wait)
@@ -182,7 +190,7 @@ public class RecordingChatCompletionService : IChatCompletionService
             catch (Exception ex)
             {
                 record.Outcome = $"failed: {ex.GetType().Name}";
-                Finish(record, stopwatch);
+                Finish(record, stopwatch, started);
                 _refused ??= ModelKeyRefusedException.From(ex);
                 throw;
             }
@@ -236,9 +244,10 @@ public class RecordingChatCompletionService : IChatCompletionService
         ?? typeof(RecordingChatCompletionService).Assembly.GetName().Version?.ToString()
         ?? "unknown";
 
-    private void Finish(LlmCallRecord record, Stopwatch stopwatch)
+    private void Finish(LlmCallRecord record, Stopwatch stopwatch, DateTime started)
     {
         record.DurationMs = stopwatch.ElapsedMilliseconds;
+        record.EndedUtc = started.AddMilliseconds(record.DurationMs).ToString(LlmCallRecord.TimeFormat, System.Globalization.CultureInfo.InvariantCulture);
         lock (_lock)
         {
             record.Sequence = _calls.Count + 1;

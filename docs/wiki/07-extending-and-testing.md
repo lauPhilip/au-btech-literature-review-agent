@@ -69,7 +69,7 @@ In CI, `tools/a11y/run-checks.sh` runs the checks against one app in four lanes 
 
 **No unused private members.** `.editorconfig` makes IDE0051 (unused private member) and IDE0052 (private member never read) warnings, and both project files set `EnforceCodeStyleInBuild`, so `dotnet build` reports them. Remove the member.
 
-**Small commits.** A commit changes at most three files, builds and passes the tests on its own, starts with `(feat): `, `(fix): `, `(add): ` or `(docs): `, and ends with the line `Co-Authored-By: Philip Lau <philip15@live.dk>`. A pull request has at most nine commits, merges not counted. The release check job runs `tools/ReleaseCheck/commit_rules.py` on every pull request and fails on any commit that breaks a rule; a rename counts as one file, and Dependabot's pull requests are not checked. Run it before you push: `python3 tools/ReleaseCheck/commit_rules.py origin/master..HEAD`.
+**Small commits.** A commit changes at most three files (a commit that renames a file may change more, so the rename and its mentions go together), builds and passes the tests on its own, starts with `(feat): `, `(fix): `, `(add): ` or `(docs): `, and ends with the line `Co-Authored-By: Philip Lau <philip15@live.dk>`. A pull request has at most nine commits, merges not counted. The release check job runs `tools/ReleaseCheck/commit_rules.py` on every pull request and fails on any commit that breaks a rule; a rename counts as one file, and Dependabot's pull requests are not checked. Run it before you push: `python3 tools/ReleaseCheck/commit_rules.py origin/master..HEAD`.
 
 ## Tests
 
