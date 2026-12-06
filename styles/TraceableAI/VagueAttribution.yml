@@ -1,0 +1,14 @@
+# An opinion given to an unnamed crowd. Source: Wikipedia, "Signs of AI writing" (CC BY-SA), section "Vague
+# attributions and overgeneralization of opinions". A review names the studies and counts them instead.
+# Vale joins the raw lines into one expression, so each alternative but the last ends with "|".
+extends: existence
+message: "'%s' gives a view to an unnamed group; name the studies and say how many."
+level: warning
+ignorecase: true
+raw:
+  - '(?:'
+  - '\b(?:many\s+|some\s+|most\s+)?(?:experts|observers|critics|commentators|scholars)\s+(?:have\s+)?(?:argued?|say|said|agreed?|believed?|noted?|cited|suggested?|warned?)\b|'
+  - '\b(?:it\s+is\s+)?widely\s+(?:believed|accepted|recogni[sz]ed|acknowledged|regarded|considered|held)\b|'
+  - '\bindustry\s+reports\b|'
+  - '\b(?:it\s+is\s+)?(?:generally|commonly|often)\s+(?:argued|believed|accepted|agreed)\b'
+  - ')'

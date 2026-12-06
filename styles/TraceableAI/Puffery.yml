@@ -1,0 +1,23 @@
+# Promotional words and claims of significance a review has not measured. Source: Wikipedia, "Signs of AI writing"
+# (CC BY-SA), sections "Promotional and advertisement-like language" and "Undue emphasis on significance, legacy, and
+# broader trends". "Cutting-edge" is added because the language edit already bans it
+# (StylisticRefinerUtility). "Testament" and "pivotal" are in AIVocabulary, so they are not counted twice.
+extends: existence
+message: "'%s' praises or inflates; state what was found and let the reader judge its weight."
+level: warning
+ignorecase: true
+tokens:
+  - groundbreaking
+  - cutting-edge
+  - renowned
+  - profound(?:ly)?
+  - a diverse array
+  - commitment to
+  - (?:is|are|was|were|stands? as|serves? as) a reminder
+  - (?:a|an) (?:vital|crucial|significant|key) role
+  - indelible mark
+  - deeply rooted
+  - setting the stage for
+  - (?:key|major) turning point
+  - (?:marks?|marking|represents?|representing) a (?:significant |major |fundamental )?(?:shift|turning point|milestone)
+  - focal point

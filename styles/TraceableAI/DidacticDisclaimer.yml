@@ -1,0 +1,14 @@
+# Throat-clearing that tells the reader what matters instead of saying it. Source: Wikipedia, "Signs of AI writing"
+# (CC BY-SA), section "Didactic disclaimers".
+# Vale joins the raw lines into one expression, so each alternative but the last ends with "|".
+extends: existence
+message: "'%s' is filler; drop it and state the point."
+level: warning
+ignorecase: true
+raw:
+  - '(?:'
+  - '\bit\s+is\s+(?:important|crucial|critical|essential|worth)\s+(?:to\s+(?:note|remember|consider|highlight|emphasi[sz]e|mention)|noting|mentioning|remembering)\b|'
+  - '\bit\s+(?:should|must)\s+be\s+(?:noted|emphasi[sz]ed|stressed|remembered)\b|'
+  - '\b(?:worth|important)\s+noting\b|'
+  - '\bneedless\s+to\s+say\b'
+  - ')'

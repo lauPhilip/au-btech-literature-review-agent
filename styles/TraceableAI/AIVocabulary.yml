@@ -1,0 +1,23 @@
+# Words language models overuse. Source: Wikipedia, "Signs of AI writing" (CC BY-SA), section "High density of 'AI
+# vocabulary' words". Only the words that are rare in plain academic English are listed; "key", "crucial", "robust",
+# "enhance", "valuable" and "interplay" are left out, since a review uses them in their plain sense ("robust to the prompt"), and
+# "underscore" counts only as a verb, not as the "_" character.
+extends: existence
+message: "'%s' is a word language models overuse; say plainly what the studies found."
+level: warning
+ignorecase: true
+tokens:
+  - delv(?:e|es|ed|ing)
+  - tapestr(?:y|ies)
+  - testament
+  - underscor(?:ed|ing)
+  - underscores? (?:the|that|how|its|their|a|an)
+  - pivotal
+  - intricac(?:y|ies)
+  - intricate(?:ly)?
+  - meticulous(?:ly)?
+  - showcas(?:e|es|ed|ing)
+  - bolster(?:s|ed|ing)?
+  - garner(?:s|ed|ing)?
+  - vibrant
+  - evolving landscape
