@@ -10,17 +10,26 @@ using Microsoft.SemanticKernel.ChatCompletion;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// Thematic synthesis stage: codes the included studies from their verified findings, groups the codes into
-/// themes, then hands the evidence to the writing stages every kind of review shares (<see cref="ReviewWriter"/>):
-/// one cited subsection per theme from that theme's studies only, a fill pass so every study of a theme is cited,
-/// the discussion from the subsections and the automated peer review. Cited sentences the support check rejects are
-/// repaired later. Every step is recorded (thematic-codebook.json, peer-review-feedback.json,
-/// citation-audit.json) and every model answer is checked in code before it is used.
-/// </summary>
+// Thematic synthesis stage. In order: the coding of the included studies from their verified findings, the codebook
+// that groups the codes into themes, a second, independent coding (reported, it does not change the themes; it runs
+// while the subsections are written, is awaited after them and records its own failure instead of throwing), one cited
+// subsection per theme from that theme's studies only, each with its coverage fill pass so every study of a theme is
+// cited (written in parallel, assembled in theme order), the answers to the research questions and then the discussion
+// that builds on them (issue #446), and the peer review per section with the same coverage guard. The writing stages
+// are shared by every kind of review (ReviewWriter), and so is the citation repair of cited sentences the support check
+// rejects (Verification/CitationRepairer.cs).
+//
+// The research questions go to every step from the coding on (issues #124 and #430); without them the prompts are as
+// before, and the codebook also gets the eligibility criteria as the reviewer typed them. Coding and codebook answers
+// are reused from an identical earlier prompt to the same model, so a rerun on the same studies gets the same themes;
+// the counts go to thematic-codebook.json and the methods text. A result without sections means the synthesis falls
+// back to the single-pass writer, with the reason in ThematicCodebook.FallbackReason. Every step is recorded
+// (thematic-codebook.json, peer-review-feedback.json, citation-audit.json), and every model answer is checked in code
+// before it is used. The settings are the "Synthesis" section (thematic synthesis, dual coding and citation repair).
+// The result also keeps the answers (null without questions or when they failed) and the evidence the sections were
+// written from, for the closing sections written after them.
 public partial class PrismaReviewEngine
 {
-    /// <summary>Thematic synthesis, dual coding and citation repair settings ("Synthesis" section).</summary>
     public SynthesisOptions Synthesis { get; init; } = new();
 
     private sealed class ThematicResult
@@ -29,19 +38,12 @@ public partial class PrismaReviewEngine
         public List<SynthesisSection> Sections { get; } = new();
         public string Discussion { get; set; } = "";
 
-        /// <summary>The answers to the research questions, written with the discussion (issue #446); null without questions or when it failed.</summary>
         public IReadOnlyList<string>? Answers { get; set; }
         public PeerReviewLog? PeerReview { get; set; }
 
-        /// <summary>The evidence the sections were written from, for the closing sections written after them.</summary>
         public ReviewEvidence? Evidence { get; set; }
     }
 
-    /// <summary>
-    /// Runs coding, codebook, optional second coding, theme subsections with the coverage fill pass, the
-    /// discussion and the per-section peer review. Returns a result without sections when the synthesis has
-    /// to fall back to the single-pass writer (the reason is in <see cref="ThematicCodebook.FallbackReason"/>).
-    /// </summary>
     private async Task<ThematicResult> RunThematicSynthesisAsync(Guid runId,
         IChatCompletionService chat, string query, string objective, ReviewState state,
         IReadOnlyList<ReferencedPaper> papers, int referenceCount)
@@ -50,13 +52,9 @@ public partial class PrismaReviewEngine
         var result = new ThematicResult { Codebook = book };
         var extractions = state.Extractions ?? new List<StudyExtraction>();
         string goal = string.IsNullOrWhiteSpace(objective) ? query : objective;
-        // The research questions go to every step from the coding on (issues #124, #430); without them the prompts are as before.
         var questions = state.ResearchQuestions ?? new List<string>();
-        // Coding and codebook answers are reused from an identical earlier prompt to the same model, so a rerun on the same
-        // studies gets the same themes; the counts go to thematic-codebook.json and the methods text.
         if (Cache.Enabled) book.Reuse = new SynthesisReuse();
 
-        // 1. Coding
         List<ThematicCode> codes;
         using (LlmStage.Begin("thematic-coding"))
         {
@@ -75,7 +73,6 @@ public partial class PrismaReviewEngine
             return result;
         }
 
-        // 2. Codebook
         try
         {
             ReportProgress(runId, state, RunProgress.Synthesis, RunProgress.Phase(RunProgress.SynthesisPhases, 2, 0), $"Grouping {codes.Count} codes into themes");
@@ -102,9 +99,6 @@ public partial class PrismaReviewEngine
             return result;
         }
 
-        // 3. Second, independent coding (reported, does not change the themes). The subsections do not use it, so it
-        //    runs while they are written and is awaited after them.
-        //    SecondCodingAsync records its own failure instead of throwing.
         Task<SecondCoding>? secondCoding = null;
         if (Synthesis.DualCoding)
         {
@@ -112,8 +106,6 @@ public partial class PrismaReviewEngine
                 secondCoding = ThematicSynthesis.SecondCodingAsync(chat, book.Themes, codes);
         }
 
-        // 4. One subsection per theme, each with its own coverage fill pass (shared by every kind of review:
-        //    Synthesis/ReviewWriter.cs). Written in parallel, assembled in theme order.
         var evidence = SystematicEvidence.Build(book, state.SynthesizedRecords, papers, extractions, questions);
         result.Evidence = evidence;
         var profile = WritingProfile.Systematic;
@@ -131,7 +123,6 @@ public partial class PrismaReviewEngine
             return result;
         }
 
-        // 5. The answers to the research questions, then the discussion that builds on them, from the subsections (issue #446)
         ReportProgress(runId, state, RunProgress.Synthesis, RunProgress.Phase(RunProgress.SynthesisPhases, 4, 0), "Writing the discussion");
         using (LlmStage.Begin("discussion"))
         {
@@ -143,7 +134,6 @@ public partial class PrismaReviewEngine
             (result.Discussion, result.Answers) = (written.Text, written.Answers);
         }
 
-        // 6. Peer review, per section, with the same coverage guard as the fill pass
         ReportProgress(runId, state, RunProgress.Synthesis, RunProgress.Phase(RunProgress.SynthesisPhases, 5, 0), "Automated peer review");
         using (LlmStage.Begin("automated-peer-review"))
             (result.PeerReview, result.Discussion) = await ReviewWriter.PeerReviewAsync(chat, profile, result.Sections, result.Discussion, evidence, referenceCount, Llm.QualityParallelism, Warn, goal, questions, result.Answers);
@@ -151,13 +141,10 @@ public partial class PrismaReviewEngine
         return result;
     }
 
-    // ─── Citation repair (in Verification/CitationRepairer.cs, shared by every kind of review) ───────────────
-
     public static string RemoveReference(string sentence, int reference) => CitationRepairer.RemoveReference(sentence, reference);
 
     public static bool NeedsRepair(CitationSupportResult r) => CitationRepairer.NeedsRepair(r);
 
-    /// <summary>The run's eligibility criteria as the reviewer typed them, for the codebook; empty when none was given.</summary>
     private static string CriteriaForCodebook(ReviewState state) => string.Join("\n", new[]
     {
         string.IsNullOrWhiteSpace(state.InclusionCriteria) ? null : $"Include: {state.InclusionCriteria.Trim()}",

@@ -10,7 +10,15 @@ using Microsoft.SemanticKernel.ChatCompletion;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>Builds the artifact with one model call, validates it in code, and draws diagrams.</summary>
+// Builds the artifact (a flowchart, concept map, table or bullet list) from the checked results with one model call,
+// validates the answer in code (AGENTS.md rule 1) and draws diagrams as Mermaid and, through ArtifactTikz, as TikZ.
+// Every citation must be in the reference list, and the model's ids are replaced by our own; a repeated id keeps its
+// first box. A concept-map box is a short concept of at most MaxConceptWords words without its markers, a noun phrase
+// with no claim word (ReviewWriter.ThinOverclaimWord), with a citation only at its end and never without one (issues
+// #967 and #986; run b0ead76c's box 9 was a whole sentence, and run 63e454a5 drew a box no study backs). Such a box is
+// sent back, and on the last try it is left out and recorded in DroppedBoxes, but a map is never emptied in code. A
+// link no single study states is the review's own reading and is drawn dashed (issue #571). If the artifact cannot be
+// built, Error says so.
 public static class ArtifactBuilder
 {
     public const int MaxNodes = 16, MaxEdges = 24, MaxColumns = 6, MaxRows = 15, MaxBullets = 12;
@@ -39,7 +47,6 @@ public static class ArtifactBuilder
             $$"""{"title":"...","caption":"one sentence on what the list contains","bullets":["one point with [n]"]}  (3 to {{MaxBullets}} bullets, each one or two sentences)""",
     };
 
-    /// <summary>Asks for the artifact, validates it and returns it (with Error set when it could not be built).</summary>
     public static async Task<ReviewArtifact> BuildAsync(IChatCompletionService chat, string requested, string instruction,
         string objective, string results, string referenceList, int referenceCount)
     {
@@ -82,7 +89,6 @@ public static class ArtifactBuilder
 
         try
         {
-            // Issue #967: a concept-map box that is not a short concept is sent back; on the last try it is left out below.
             var answer = await LlmJson.GetAsync<Answer>(chat, prompt, PrismaReviewEngine.JsonMode(0.2),
                 (a, lastTry) => Validate(a, requested, referenceCount) ?? (lastTry ? null : ConceptBoxesProblem(a, requested)));
             string kind = requested == ArtifactKinds.Custom ? Normalize(a: answer.Format) : requested;
@@ -93,13 +99,13 @@ public static class ArtifactBuilder
             {
                 var ids = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
                 var notConcepts = kind == ArtifactKinds.ConceptMap ? answer.Nodes!.Where(n => ConceptBoxProblem(n.Label) != null).ToList() : new();
-                if (answer.Nodes!.Count - notConcepts.Count < 2) notConcepts.Clear(); // a map is never emptied in code
+                if (answer.Nodes!.Count - notConcepts.Count < 2) notConcepts.Clear();
                 artifact.DroppedBoxes = notConcepts.Select(n => $"{Clean(n.Label, 200)} ({ConceptBoxProblem(n.Label)})").ToList();
                 foreach (var node in answer.Nodes!.Except(notConcepts).Take(MaxNodes))
                 {
                     string modelId = node.Id.Trim();
                     string id = $"n{ids.Count + 1}";
-                    if (!ids.TryAdd(modelId, id)) continue; // a repeated id: the first box with it wins
+                    if (!ids.TryAdd(modelId, id)) continue;
                     artifact.Nodes.Add(new ArtifactNode { Id = id, Label = Clean(node.Label, 200) });
                 }
                 foreach (var edge in (answer.Edges ?? new()).Take(MaxEdges))
@@ -125,23 +131,14 @@ public static class ArtifactBuilder
         return artifact;
     }
 
-    /// <summary>The most words of a concept-map box, citation markers left out (issue #967).</summary>
     public const int MaxConceptWords = 8;
 
-    /// <summary>The prompt rule on concept-map boxes, which <see cref="ConceptBoxProblem"/> checks.</summary>
     public static readonly string ConceptBoxRule =
         $"every box label is a short concept of at most {MaxConceptWords} words, a noun phrase and never a sentence, with no claim words such as \"demonstrates\" or \"significantly\"; every box ends with the [n] of the study it comes from, and no citation stands inside a label";
 
     private static readonly Regex Words = new(@"[\p{L}\d][\p{L}\d'’-]*", RegexOptions.Compiled, TimeSpan.FromSeconds(1));
     private static readonly Regex InnerMarker = new(@"\[\s*\d+(?:\s*[,–-]\s*\d+)*\s*\](?=.*\p{L})", RegexOptions.Compiled, TimeSpan.FromSeconds(1));
 
-    /// <summary>
-    /// Why a concept-map box is not a short concept, or null (issue #967): run b0ead76c's box 9 was a whole sentence, "A
-    /// simulation study [1] demonstrates that ... significantly outperform ...". A box has at most <see cref="MaxConceptWords"/>
-    /// words without its markers, a citation only at its end, no word that claims a result (<see cref="ReviewWriter.ThinOverclaimWord"/>),
-    /// and a citation (issue #986).
-    /// Public for unit tests.
-    /// </summary>
     public static string? ConceptBoxProblem(string? label)
     {
         string text = label ?? "";
@@ -149,12 +146,10 @@ public static class ArtifactBuilder
         if (words > MaxConceptWords) return $"the box \"{text.Trim()}\" has {words} words; a box names a concept in at most {MaxConceptWords} words, not a sentence";
         if (InnerMarker.IsMatch(text)) return $"the box \"{text.Trim()}\" has a citation inside it; a citation may only end a box";
         if (ReviewWriter.ThinOverclaimWord(text, testReported: false) is { } claim) return $"the box \"{text.Trim()}\" says \"{claim}\"; a box names a concept and claims no result";
-        // Issue #986: run 63e454a5 drew a box that no study backs; a concept of the map comes from a study.
         if (CitationSupportChecker.ReferencesIn(text).Count == 0) return $"the box \"{text.Trim()}\" cites no study; every box ends with the [n] of the study it comes from";
         return null;
     }
 
-    /// <summary>The first concept-map box that is not a short concept, as a message, or null; other kinds of artifact are not checked.</summary>
     private static string? ConceptBoxesProblem(Answer a, string requested)
     {
         string kind = requested == ArtifactKinds.Custom ? Normalize(a.Format) : requested;
@@ -208,7 +203,6 @@ public static class ArtifactBuilder
         return t.Length > max ? t[..max].TrimEnd() + "…" : t;
     }
 
-    /// <summary>Mermaid source for a diagram artifact. Labels are quoted so brackets and citations are safe.</summary>
     public static string ToMermaid(ReviewArtifact a)
     {
         if (!a.IsDiagram || a.Nodes.Count == 0) return "";
@@ -216,7 +210,6 @@ public static class ArtifactBuilder
         var sb = new StringBuilder();
         sb.AppendLine(a.Kind == ArtifactKinds.Flowchart ? "flowchart TD" : "flowchart LR");
         foreach (var n in a.Nodes) sb.AppendLine($"    {n.Id}[\"{Q(n.Label)}\"]");
-        // A link no single study states is the review's own reading and is drawn dashed (issue #571).
         foreach (var e in a.Edges)
         {
             string arrow = e.Check == ArtifactLinks.Reading ? "-.->" : "-->";
@@ -225,6 +218,5 @@ public static class ArtifactBuilder
         return sb.ToString().TrimEnd();
     }
 
-    /// <summary>A TikZ picture for main.tex, laid out by <see cref="ArtifactTikz"/>.</summary>
     public static string ToTikz(ReviewArtifact a, Func<string, string> escape) => ArtifactTikz.Draw(a, escape);
 }

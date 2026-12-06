@@ -6,22 +6,36 @@ using System.Text.RegularExpressions;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>Something the clean-up took out of, or changed in, a section's text.</summary>
+// Keeps the report's prose plain. The writing prompts ask for paragraphs only (every prose-writing prompt carries the
+// same instruction), but models still write Markdown: "### Technical Challenges" headings, bullet lists and pipe
+// tables, which the report page and main.tex would show as raw symbols. This turns them back into prose. Heading lines
+// are removed and the paragraph that follows stays. List items become sentences of one paragraph, so their text and
+// citations are kept and checked; "Technical: Prioritise ..." stays as it is, and a fragment without an end mark gets a
+// full stop. Pipe tables (a row followed by a |---|---| separator, the rows after it and a caption line right before
+// it) are taken out of the prose, since a table belongs in the artifact, and logged, never silently lost. Emphasis,
+// inline code and links lose their markup but keep their words; [n] markers are not links. Every change is listed. It
+// runs before the citation check, so the checked sentences are exactly the ones shown.
+//
+// How the citations of a text are written (issue #725): markers side by side become one ("[9][2][11]" -> "[2, 9, 11]"),
+// a marker gets a space before it ("economics[4]"), and a sentence or clause that opens with a bare marker names what
+// it is ("[9] describes" -> "Study [9] describes", with the review's word for one cited work), since the rule on
+// citations asks for no bare marker as a subject (issue #950). That covers a marker opening a sentence (not after "et
+// al.", "e.g." or "i.e."), one glued to the stop before it ("[1, 2].[1] proposes", issue #743), one after an opening
+// clause before a verb ending in -s or -ed and not after another marker, so "[1], [2] and [3]" is left alone (issue
+// #743), and one after a semicolon or colon (issue #950, run 07eda61c). "Study [1]" is written with a capital wherever
+// it stands, as the issue that named it asks.
+//
+// A citation at the end of a sentence for a study the sentence already names is removed, so "[5] warns that X [5]."
+// becomes "[5] warns that X." (issue #125). A study is named when its marker is read as a word of the sentence,
+// followed by a word as in "[5] warns" or "Study [6] reports"; "[3] and [7] show" names [7] but not [3], which a later
+// claim may still need. Only the sentence's last marker loses references, and only when nothing but punctuation follows
+// it; "A [3]; B [3]." stays, because there each marker carries a claim of its own. The same holds inside a sentence
+// (issue #568): "[4] identifies A and B [4], while [1] highlights C" loses the second [4], since the marker just before
+// it names the same study and it closes that clause (punctuation, "and", "or", "but", "while" or "whereas" follows).
 public record FormattingChange(string Field, string Kind, string Text);
 
-/// <summary>
-/// Keeps the report's prose plain. The writing prompts ask for paragraphs only, but models still write
-/// Markdown: "### Technical Challenges" headings, bullet lists and pipe tables, which the report page and
-/// main.tex would show as raw symbols. This turns them back into prose:
-///  - heading lines are removed (the paragraph that follows stays);
-///  - list items become sentences of one paragraph, so their text and citations are kept and checked;
-///  - tables are taken out of the prose (a table belongs in the artifact) and logged, never silently lost;
-///  - emphasis, inline code and links lose their markup but keep their words.
-/// It runs before the citation check, so the checked sentences are exactly the ones shown.
-/// </summary>
 public static class ProseCleaner
 {
-    /// <summary>The instruction every prose-writing prompt carries.</summary>
     public const string PlainProseRule =
         "Write plain paragraphs separated by a blank line: no Markdown, no headings, no bullet or numbered lists, no tables and no bold or italics.";
 
@@ -29,10 +43,6 @@ public static class ProseCleaner
     private static readonly Regex ListItem = new(@"^\s{0,6}(?:[-*+•]|\d{1,2}[.)])\s+(.*)$", RegexOptions.Compiled);
     private static readonly Regex TableSeparator = new(@"^\s*\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)+\|?\s*$", RegexOptions.Compiled);
 
-    /// <summary>
-    /// The text as plain prose. <paramref name="source"/> is the word for one cited work ("study", "source"), used when a
-    /// sentence opens with a bare marker.
-    /// </summary>
     public static (string Text, List<FormattingChange> Changes) Clean(string? text, string field, string source = "study")
     {
         var changes = new List<FormattingChange>();
@@ -60,8 +70,6 @@ public static class ProseCleaner
             string line = lines[i].Trim();
             if (line.Length == 0) { FlushParagraph(); continue; }
 
-            // A pipe table: a row followed by a |---|---| separator, plus all rows after it. A caption line
-            // right before it ("Table 1. ...") goes with it.
             if (line.Count(c => c == '|') >= 2 && i + 1 < lines.Length && TableSeparator.IsMatch(lines[i + 1]))
             {
                 FlushList();
@@ -101,13 +109,12 @@ public static class ProseCleaner
         FlushParagraph();
 
         string result = string.Join("\n\n", paragraphs.Where(p => p.Length > 0));
-        result = Regex.Replace(result, @"`([^`\n]+)`", "$1");                       // inline code
-        result = Regex.Replace(result, @"\[([^\]\n]+)\]\((https?://[^)\s]+)\)", "$1");  // links, not [n] markers
-        result = Regex.Replace(result, @"(?<=\s|^)#{1,6}\s+", "");                     // a heading marker left inside a line
+        result = Regex.Replace(result, @"`([^`\n]+)`", "$1");
+        result = Regex.Replace(result, @"\[([^\]\n]+)\]\((https?://[^)\s]+)\)", "$1");
+        result = Regex.Replace(result, @"(?<=\s|^)#{1,6}\s+", "");
         result = MethodsSectionWriter.StripMarkdownEmphasis(result);
         result = Regex.Replace(result, @"[ \t]{2,}", " ");
         result = CitationForm(result, field, source, changes);
-        // Walk the sentences in order and copy the text between them unchanged, so paragraph breaks stay.
         var once = new StringBuilder(result.Length);
         int copied = 0;
         foreach (var sentence in CitationSupportChecker.SplitSentences(result))
@@ -125,37 +132,25 @@ public static class ProseCleaner
 
     private static readonly Regex Marker = new(@"\s*\[(\d+(?:\s*[,–-]\s*\d+)*)\]", RegexOptions.Compiled);
 
-    // A marker written onto a word: "economics[4]".
     private static readonly Regex GluedMarker = new(@"(?<=[\p{L}\p{N}])(?=\[\d+(?:\s*[,–-]\s*\d+)*\])", RegexOptions.Compiled);
 
-    // A marker that opens a sentence as its subject: "... value. [9] describes". Not after "et al.", "e.g." or "i.e.".
     private static readonly Regex OpeningMarker = new(
         @"(?<=(?:^|\n|(?<!\bal|\be\.g|\bi\.e)[.!?]["")]?[ \t]+))\[(\d+(?:\s*[,–-]\s*\d+)*)\](?=[ \t]+\p{Ll})", RegexOptions.Compiled);
 
-    // A marker glued to the stop before it and used as a subject: "[1, 2].[1] proposes" (issue #743).
     private static readonly Regex StopGluedMarker = new(@"(?<=[.!?])(?=\[\d+(?:\s*[,–-]\s*\d+)*\][ \t]+\p{Ll})", RegexOptions.Compiled);
 
-    // A marker that is the subject after an opening clause: "Based on abstract-only evidence, [1] suggests" (issue #743).
-    // Only before a verb ending in -s or -ed, and not after another marker, so a list such as "[1], [2] and [3]" is left alone.
     private static readonly Regex CommaMarker = new(
         @"(?<=[^\]\s],[ \t]+)\[(\d+(?:\s*[,–-]\s*\d+)*)\](?=[ \t]+(?!(?:as|thus|this|its|plus|across|us|is)\b)\p{Ll}+(?:s|ed)\b)", RegexOptions.Compiled);
 
-    // A marker that is the subject of a clause after a semicolon or colon: "gains [1]; [7] demonstrates" (issue #950, run 07eda61c).
     private static readonly Regex ClauseMarker = new(
         @"(?<=[;:][ \t]+)\[(\d+(?:\s*[,–-]\s*\d+)*)\](?=[ \t]+(?!(?:as|thus|this|its|plus|across|us|is)\b)\p{Ll}+(?:s|ed)\b)", RegexOptions.Compiled);
 
-    /// <summary>
-    /// How the citations of a text are written (issue #725): markers side by side become one ("[9][2][11]" -> "[2, 9, 11]"),
-    /// a marker gets a space before it, and a sentence or clause that opens with a bare marker names what it is ("[9] describes" ->
-    /// "Study [9] describes"), since the rule on citations asks for no bare marker as a subject (issue #950). Each change is listed.
-    /// </summary>
     private static string CitationForm(string text, string field, string source, List<FormattingChange> changes)
     {
         string merged = CitationMarkers.MergeAdjacent(text);
         if (merged != text) changes.Add(new FormattingChange(field, "citations side by side merged", text));
         string spaced = StopGluedMarker.Replace(GluedMarker.Replace(merged, " "), " ");
         if (spaced != merged) changes.Add(new FormattingChange(field, "space put before a citation", merged));
-        // "Study [1]" is written with a capital wherever it stands, as the issue that named it asks ("evidence, Study [1] suggests").
         string Name(Match m)
         {
             string word = CitationSupportChecker.ReferencesIn(m.Value).Count < 2 ? source
@@ -167,13 +162,6 @@ public static class ProseCleaner
         return named;
     }
 
-    /// <summary>
-    /// Removes the citation at the end of a sentence for a study the sentence already names, so "[5] warns that X [5]."
-    /// becomes "[5] warns that X." (issue #125). A study is named when its marker is read as a word of the sentence:
-    /// followed by a word, as in "[5] warns" or "Study [6] reports". Only the sentence's last marker loses references,
-    /// and only when nothing but punctuation follows it; a marker that ends one clause and is repeated at the end of
-    /// the next ("A [3]; B [3].") stays, because there each marker carries a claim of its own. Public for unit tests.
-    /// </summary>
     public static string DropRepeatedCitations(string sentence)
     {
         sentence = DropRepeatedInClause(sentence);
@@ -186,7 +174,6 @@ public static class ProseCleaner
         foreach (var m in markers.Take(markers.Count - 1))
         {
             string after = sentence[(m.Index + m.Length)..].TrimStart();
-            // "[3] and [7] show" names [7] (the subject's verb follows it) but not [3], which a later claim may still need.
             if (after.Length > 0 && char.IsLetter(after[0]) && !Regex.IsMatch(after, @"^(and|or|nor)\b", RegexOptions.IgnoreCase))
                 named.UnionWith(CitationSupportChecker.ReferencesIn(m.Value));
         }
@@ -198,11 +185,6 @@ public static class ProseCleaner
         return sentence[..last.Index] + replacement + sentence[(last.Index + last.Length)..];
     }
 
-    /// <summary>
-    /// The same inside a sentence (issue #568): "[4] identifies A and B [4], while [1] highlights C" becomes "[4] identifies
-    /// A and B, while [1] highlights C". A marker goes when the marker just before it names the same study and it closes
-    /// that clause: punctuation, "and", "or", "but", "while" or "whereas" follows it.
-    /// </summary>
     private static string DropRepeatedInClause(string sentence)
     {
         var markers = Marker.Matches(sentence).Cast<Match>().ToList();
@@ -216,7 +198,7 @@ public static class ProseCleaner
             bool closes = after.Length == 0 || ",;:)".Contains(after[0]) || Regex.IsMatch(after, @"^(and|or|but|while|whereas)\b", RegexOptions.IgnoreCase);
             var refs = CitationSupportChecker.ReferencesIn(m.Value);
             if (!names || !closes || !refs.All(CitationSupportChecker.ReferencesIn(previous.Value).Contains)) continue;
-            kept.Remove(m.Index, m.Length); // from the end backwards, so the earlier markers keep their positions
+            kept.Remove(m.Index, m.Length);
         }
         return kept.ToString();
     }
@@ -225,7 +207,6 @@ public static class ProseCleaner
     {
         s = s.Trim();
         if (s.Length == 0) return s;
-        // "Technical: Prioritise ..." stays as it is; a fragment without an end mark gets a full stop.
         return Regex.IsMatch(s, @"[.!?]$|[.!?]\s*\[[\d,\s–-]+\]$") ? s : s + ".";
     }
 }

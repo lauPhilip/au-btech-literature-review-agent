@@ -4,14 +4,18 @@ using System.Linq;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// The certainty of the evidence behind each answer to a research question, rated in code with no model call. The
-/// rule is inspired by GRADE-CERQual and GRADE but is an automated approximation, not a formal assessment made by
-/// people: it starts at a level set by how many sources are empirical, then lowers it one level for each serious
-/// concern (methodological limitations, reading from the abstract only, coherence, adequacy of data, relevance),
-/// to very low at most. Every concern names its reason and its sources. A sensitivity check counts what an answer
-/// still rests on without the sources read from the abstract only and without those that fail their appraisal.
-/// </summary>
+// The certainty of the evidence behind each answer to a research question, rated in code with no model call. The rule
+// is inspired by GRADE-CERQual and GRADE but is an automated approximation, not a formal assessment made by people: it
+// starts at a level set by how many sources are empirical, then lowers it one level for each serious concern
+// (methodological limitations, reading from the abstract only, coherence, adequacy of data, relevance), to very low at
+// most. A domain is a serious concern when more than the rule's share of the sources is affected. Every concern names
+// its reason and its sources, and each count gets its own words (run b0ead76c wrote "All one study are empirical.",
+// issue #963). The sources behind an answer are those it cites and those of the themes mapped to its question, in
+// number order. Coherence comes from the second, independent coding of the quotes: a source whose place in a theme of
+// the question the two codings disagree on does not fit the answer's evidence cleanly. Relevance comes from the
+// questions the codes name: a source none of whose codes bears on the question is indirect evidence for it. A
+// sensitivity check counts what an answer still rests on without the sources read from the abstract only and without
+// those that fail their appraisal. The table shows the answer's first sentence, at most 25 words.
 public static partial class EvidenceCertainty
 {
     public const string Limitations = "Methodological limitations";
@@ -24,11 +28,9 @@ public static partial class EvidenceCertainty
     public const string Serious = "serious concern";
     public const string NotAssessed = "not assessed";
 
-    /// <summary>The sources behind an answer: those it cites and those of the themes mapped to its question, in number order.</summary>
     public static List<int> SourcesBehind(CertaintyQuestion q) =>
         q.Cited.Concat(q.Themes.SelectMany(t => t.Sources)).Distinct().OrderBy(r => r).ToList();
 
-    /// <summary>Every answer's rating, in question order.</summary>
     public static List<CertaintyAssessment> Assess(IEnumerable<CertaintyQuestion> questions, IReadOnlyCollection<CertaintySource> sources,
         CertaintyRule? rule = null, CertaintyWords? words = null) =>
         questions.OrderBy(q => q.Number).Select(q => Assess(q, sources, rule ?? CertaintyRule.Default, words ?? CertaintyWords.Systematic)).ToList();
@@ -56,7 +58,6 @@ public static partial class EvidenceCertainty
         int empirical = n - notEmpirical.Count;
         var start = notEmpirical.Count == 0 ? CertaintyLevel.High
             : empirical >= rule.ModerateStartShare * n ? CertaintyLevel.Moderate : CertaintyLevel.Low;
-        // Run b0ead76c: "All one study are empirical." (issue #963). Each count gets its own words.
         string kinds = notEmpirical.Count == 1 ? "a position paper, system description or review" : "position papers, system descriptions or reviews";
         string startReason = notEmpirical.Count == 0
             ? n == 1 ? $"The one {words.Source} is empirical." : n == 2 ? $"Both {words.Sources} are empirical." : $"All {Count(n, words)} are empirical."
@@ -93,7 +94,6 @@ public static partial class EvidenceCertainty
         };
     }
 
-    /// <summary>A domain that is a serious concern when more than the rule's share of the sources is affected.</summary>
     private static CertaintyDomain ShareDomain(string name, List<int> affected, int n, CertaintyRule rule, CertaintyWords words, Func<int, string> what, string none)
     {
         if (affected.Count == 0) return new CertaintyDomain { Domain = name, Concern = NoConcern, Reason = none };
@@ -103,10 +103,6 @@ public static partial class EvidenceCertainty
         return new CertaintyDomain { Domain = name, Concern = serious ? Serious : NoConcern, Reason = reason, Sources = affected };
     }
 
-    /// <summary>
-    /// Coherence from the second, independent coding of the quotes: a source whose place in a theme of this question the
-    /// two codings disagree on does not fit the answer's evidence cleanly.
-    /// </summary>
     private static CertaintyDomain CoherenceDomain(string id, IReadOnlyList<int>? contested, List<int> behind, int n, CertaintyRule rule, CertaintyWords words)
     {
         if (contested == null)
@@ -126,7 +122,6 @@ public static partial class EvidenceCertainty
         return new CertaintyDomain { Domain = Adequacy, Concern = serious ? Serious : NoConcern, Reason = reason, Sources = serious ? behind : new() };
     }
 
-    /// <summary>Relevance from the questions the codes name: a source none of whose codes bears on this question is indirect evidence for it.</summary>
     private static CertaintyDomain RelevanceDomain(string id, List<CertaintySource> studies, CertaintyRule rule, CertaintyWords words)
     {
         var tagged = studies.Where(s => s.Questions != null).ToList();
@@ -149,7 +144,6 @@ public static partial class EvidenceCertainty
         };
     }
 
-    /// <summary>The answer's first sentence, for the table; at most 25 words.</summary>
     public static string AnswerInBrief(string answer)
     {
         string first = CitationSupportChecker.SplitSentences(answer ?? "").FirstOrDefault()?.Trim() ?? "";
