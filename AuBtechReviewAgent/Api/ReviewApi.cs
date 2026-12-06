@@ -7,16 +7,19 @@ using Microsoft.Extensions.Logging;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// What the REST API and the MCP server do, in one place: start a systematic review with the caller's own keys,
-/// and read where it stands. Both doors call these methods, so they share the input guard, the run slots, the
-/// queue and the limits with each other and with the New review form.
-///
-/// The caller's Mistral key goes into the run's <see cref="ReviewRequest"/> and nowhere else. The engine resolves
-/// it into the chat service and never writes the request's keys (the protocol is written with UserKeys = null).
-/// There are no free reviews here: without the caller's own key nothing starts, and the server's key is never a
-/// fallback, because a request with a key never falls back to it.
-/// </summary>
+// What the REST API and the MCP server do, in one place: start a systematic review with the caller's own keys, and read
+// where it stands. Both doors call these methods, so they share the input guard, the run slots, the queue and the
+// limits with each other and with the New review form. A start and a dry run (Plan) both call Prepare, so they refuse
+// the same requests for the same reasons. No databases asked for means every one the caller's keys reach.
+//
+// The caller's Mistral key goes into the run's ReviewRequest and nowhere else. The engine resolves it into the chat
+// service and never writes the request's keys (the protocol is written with UserKeys = null). There are no free reviews
+// here: without the caller's own key nothing starts, and the server's key is never a fallback. A key Mistral refuses
+// never takes a place in the line (issue #856); Mistral not answering is not a refusal. A full line, or a client with
+// its share, is refused before a start is counted. Starting is what costs, so starts are limited per key and per
+// address to as many an hour as the form allows with an own key (Quota:OwnKeyRunsPerHour; 0 means no limit), shared
+// across instances when ConnectionStrings:Runs is set (issue #851). The run does not carry the request's context for
+// the minutes it takes. Why a run failed is in its ledger, logged by the engine; only the exception's type is logged here.
 public sealed partial class ReviewApi
 {
     public const int DefaultMaxResults = 5;
@@ -35,13 +38,9 @@ public sealed partial class ReviewApi
         _quota = quota;
         _fingerprint = fingerprint;
         _keyCheck = keyCheck;
-        // Starting a review is what costs: per key and per address, as many runs an hour as the form allows
-        // with an own key (Quota:OwnKeyRunsPerHour; 0 means no limit there, and none here). Shared across
-        // instances when ConnectionStrings:Runs is set (issue #851).
         _starts = new StartLimits(limits ?? new MemoryLimitStore(), fingerprint, quota.Options.OwnKeyRunsPerHour);
     }
 
-    /// <summary>Checks the request as the form does, then starts the run and answers at once.</summary>
     public async Task<ApiResult<ReviewStarted>> StartAsync(StartReviewBody? body, ApiCallerKeys? keys, string clientAddress, string baseUrl)
     {
         if (keys == null || keys.Mistral.Length == 0) return ApiProblems.MissingKey();
@@ -53,10 +52,8 @@ public sealed partial class ReviewApi
         if (problems.Count > 0) return ApiProblems.Invalid("Some fields need a change before the review can start.", problems);
         if (check.Flags.Count > 0 && !body.AcceptFlaggedInput) return ApiProblems.Flagged(check.Flags.Select(f => f.ToString()).ToList());
 
-        // A key Mistral refuses never takes a place in the line (issue #856). Mistral not answering is not a refusal: the run starts as before.
         if (await _keyCheck.IsRefusedAsync(LlmFactory.MistralEndpoint(_engine.Llm), keys.Mistral)) return ApiProblems.KeyRefused();
 
-        // The same line as the form: a full line, or a client with its share, is refused before a start is counted.
         var runId = Guid.NewGuid();
         var admission = _engine.Coordinator.TryAdmit(runId, clientAddress);
         if (!admission.Admitted) return ApiProblems.Busy(admission);
@@ -68,7 +65,6 @@ public sealed partial class ReviewApi
 
         string editKey = _engine.ClaimRun(runId);
         var engine = _engine;
-        // The run must not carry this request's context (its HttpContext, its logging scope) for the minutes it takes.
         using (ExecutionContext.SuppressFlow())
         {
             _ = Task.Run(async () =>
@@ -76,7 +72,6 @@ public sealed partial class ReviewApi
                 try { await engine.RunReviewAsync(runId, request); }
                 catch (Exception ex)
                 {
-                    // The reason is in the run's ledger, and the engine logged it with the run id; only the type here.
                     Log.LogDebug("API run {RunId} ended with {Error}", runId, ex.GetType().Name);
                 }
             });
@@ -85,10 +80,6 @@ public sealed partial class ReviewApi
         return ApiResult<ReviewStarted>.Ok(new ReviewStarted(runId, editKey, PrismaReviewEngine.StageQueued, LinksFor(runId, baseUrl)));
     }
 
-    /// <summary>
-    /// Builds the run's request from the body and checks it as the form does. A start and a dry run (<see cref="Plan"/>) both
-    /// call it, so they refuse the same requests for the same reasons.
-    /// </summary>
     private (ReviewRequest Request, InputCheck Check, List<string> Problems) Prepare(StartReviewBody body, UserApiKeys userKeys)
     {
         var problems = new List<string>();
@@ -113,7 +104,6 @@ public sealed partial class ReviewApi
         return (request, check, problems);
     }
 
-    /// <summary>The databases asked for, checked against the catalogue; none asked for means every one the keys reach.</summary>
     private List<string> PickSources(List<string>? asked, UserApiKeys keys, List<string> problems)
     {
         if (asked == null || asked.Count == 0)
@@ -131,6 +121,5 @@ public sealed partial class ReviewApi
         $"{baseUrl}/api/v1/reviews/{runId}",
         $"{baseUrl}/review/{runId}");
 
-    /// <summary>A value the caller sent, cut short for an error message.</summary>
     internal static string Clip(string value) => value.Length <= 40 ? value : value[..40] + "…";
 }
