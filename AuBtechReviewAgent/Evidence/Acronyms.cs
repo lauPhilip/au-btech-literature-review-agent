@@ -6,16 +6,16 @@ using System.Text.RegularExpressions;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// The acronyms a paper defines in its own text, "hardware-in-the-loop (HIL)", and their use in the extracted findings
-/// (issue #984). In run 63e454a5 a finding kept "HIL-integrated agentic test pipelines" bare, and the theme writer read
-/// HIL as human-in-the-loop in a paper on automotive software validation. The long form is found the way Schwartz and
-/// Hearst (2003) find it: the letters of the short form are matched, from the last, against the words just before the
-/// parentheses, and the first letter must start a word. Only the paper's own text is read, never the model's.
-/// </summary>
+// The acronyms a paper defines in its own text, "hardware-in-the-loop (HIL)", and their use in the extracted findings
+// (issue #984). In run 63e454a5 a finding kept "HIL-integrated agentic test pipelines" bare, and the theme writer read
+// HIL as human-in-the-loop in a paper on automotive software validation. A short form is two to eight letters in
+// parentheses with at least two capitals ("(HIL)", "(LLMs)"). Its long form is found the way Schwartz and Hearst (2003)
+// find it: the letters of the short form are matched, from the last, against the words just before the parentheses, the
+// first letter must start a word, and the long form holds no bracket or sentence end. Only the paper's own text is read,
+// never the model's. A finding gets the long form at the first use of each acronym, unless the acronym is already in
+// parentheses or the finding already holds its long form; the edits are made from the last back so positions still hold.
 public static class Acronyms
 {
-    // "(HIL)", "(MARL)", "(LLMs)": two to eight letters with at least two capitals, in parentheses.
     private static readonly Regex ShortForm = new(@"\(([A-Z][A-Za-z0-9]{1,7})\)", RegexOptions.Compiled, TimeSpan.FromSeconds(1));
     private static readonly Regex Token = new(@"\b[A-Z][A-Za-z0-9]{1,7}\b", RegexOptions.Compiled, TimeSpan.FromSeconds(1));
 
@@ -23,7 +23,6 @@ public static class Acronyms
 
     private static bool LooksLikeAcronym(string s) => Key(s).Count(char.IsUpper) >= 2;
 
-    /// <summary>The acronyms <paramref name="text"/> defines, each with the long form of its first definition.</summary>
     public static Dictionary<string, string> DefinedIn(string? text)
     {
         var found = new Dictionary<string, string>(StringComparer.Ordinal);
@@ -40,7 +39,6 @@ public static class Acronyms
         return found;
     }
 
-    /// <summary>The long form of <paramref name="shortForm"/> at the end of <paramref name="before"/>, or null (Schwartz and Hearst).</summary>
     public static string? LongForm(string shortForm, string before)
     {
         int s = shortForm.Length - 1, l = before.Length - 1;
@@ -53,18 +51,12 @@ public static class Acronyms
             l--; s--;
         }
         int start = l + 1;
-        // The long form starts at the word of its first letter and has no bracket or sentence end inside it.
         string longForm = before[start..].Trim().TrimEnd(',', ';', ':');
         if (longForm.Length <= shortForm.Length || longForm.IndexOfAny(new[] { '(', ')', '.', ';', ':' }) >= 0) return null;
         if (longForm.Split(' ', '-').Length < 2) return null;
         return longForm;
     }
 
-    /// <summary>
-    /// <paramref name="value"/> with the first use of each acronym the paper defines written out ("hardware-in-the-loop
-    /// (HIL)-integrated pipelines"), and the acronyms it wrote out. An acronym already in parentheses, or whose long
-    /// form the value already holds, is left as it is.
-    /// </summary>
     public static (string Value, List<string> Expanded) Expand(string value, IReadOnlyDictionary<string, string> defined)
     {
         var expanded = new List<string>();
@@ -79,7 +71,6 @@ public static class Acronyms
             edits.Add((m.Index, m.Value, longForm));
             expanded.Add(key);
         }
-        // From the last edit back, so the positions of the earlier ones still hold.
         var result = new StringBuilder(value);
         foreach (var (at, acronym, longForm) in edits.OrderByDescending(e => e.At))
             result.Remove(at, acronym.Length).Insert(at, $"{longForm} ({acronym})");
