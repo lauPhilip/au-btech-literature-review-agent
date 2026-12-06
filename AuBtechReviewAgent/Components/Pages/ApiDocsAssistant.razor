@@ -1,5 +1,6 @@
-@* The API documentation page (ApiDocs.razor), part 3: the MCP server for AI assistants. The configuration comes
-   first, then what to say, then the eight tools; the tool names are checked against ReviewMcpTools in a test. *@
+@* The API documentation page (ApiDocs.razor), part 3: the MCP server for AI assistants. The configuration, with this
+   server's address, comes first, then what to say, then the eight tools in the order a review uses them; the tool
+   names are checked against ReviewMcpTools in a test. *@
 
 <section id="assistant" class="mt-12 scroll-mt-6" aria-labelledby="assistant-title">
     <h2 id="assistant-title" class="font-display text-xl font-semibold tracking-tight text-heading">Use it from an AI assistant</h2>
@@ -43,12 +44,10 @@
 </section>
 
 @code {
-    /// <summary>The address of this server, for the configuration.</summary>
     [Parameter, EditorRequired] public string BaseUrl { get; set; } = "";
 
     private const string Code = ApiDocsStart.Code;
 
-    /// <summary>Every tool of ReviewMcpTools, in the order a review uses them.</summary>
     public static readonly (string Tool, string Does)[] Tools =
     {
         ("plan_literature_review", "Checks the same fields before a start. Shows the protocol, the search strings, the databases and the keys. Starts nothing."),
