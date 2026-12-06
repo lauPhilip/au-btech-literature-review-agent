@@ -6,27 +6,32 @@ using System.Text;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>One record from a labelled screening dataset (e.g. an ASReview / SYNERGY CSV).</summary>
+// Measuring screening against human decisions and reporting agreement. A confusion matrix against a gold standard gives
+// recall (the metric that matters most in SLR screening), specificity, precision, F1, accuracy, Cohen's kappa and PABAK
+// (Byrt, Bishop and Carlin, 1993). Kappa alone misleads when nearly every decision is the same, so it is given beside the
+// raw agreement, PABAK and n. Both screenings come from two prompts of the same model, so the figures measure how robust
+// the decisions are to the prompt, not inter-rater reliability; the report says so. The helpers of the screening
+// evaluation tool (tools/ScreeningEval) read an ASReview-style CSV (RFC 4180; the SYNERGY datasets,
+// github.com/asreview/synergy-dataset), skip unlabelled rows, build the review subject as a run does, and draw a
+// reproducible sample (fixed seed) that keeps every relevant record and weights the excluded ones back up. They are in
+// the main project so they are unit-tested with the rest.
 public record LabelledRecord(string Id, string Title, string Abstract, bool Included, string Year = "", string Authors = "", string Doi = "");
 
-/// <summary>Confusion matrix of screening decisions against a human gold standard, with the usual metrics.</summary>
 public record ScreeningConfusion(double TruePositives, double FalsePositives, double TrueNegatives, double FalseNegatives)
 {
     public double Total => TruePositives + FalsePositives + TrueNegatives + FalseNegatives;
 
-    /// <summary>Share of truly relevant papers the model included. The metric that matters most in SLR screening.</summary>
     public double Recall => Ratio(TruePositives, TruePositives + FalseNegatives);
     public double Specificity => Ratio(TrueNegatives, TrueNegatives + FalsePositives);
     public double Precision => Ratio(TruePositives, TruePositives + FalsePositives);
     public double F1 => Precision + Recall <= 0 ? 0 : 2 * Precision * Recall / (Precision + Recall);
     public double Accuracy => Ratio(TruePositives + TrueNegatives, Total);
 
-    /// <summary>Agreement between model and human beyond chance (0 = chance, 1 = perfect).</summary>
     public double CohensKappa
     {
         get
         {
-            if (Total <= 0) return 0; // counts are never negative, so this means "no records"
+            if (Total <= 0) return 0;
             double observed = Accuracy;
             double pYes = (TruePositives + FalsePositives) / Total * ((TruePositives + FalseNegatives) / Total);
             double pNo = (TrueNegatives + FalseNegatives) / Total * ((TrueNegatives + FalsePositives) / Total);
@@ -35,7 +40,6 @@ public record ScreeningConfusion(double TruePositives, double FalsePositives, do
         }
     }
 
-    /// <summary>Prevalence- and bias-adjusted kappa (Byrt, Bishop &amp; Carlin, 1993): 2 × raw agreement − 1 for two categories.</summary>
     public double Pabak => Total <= 0 ? 0 : 2 * Accuracy - 1;
 
     private static double Ratio(double a, double b) => b <= 0 ? 0 : a / b;
@@ -54,18 +58,10 @@ public record ScreeningConfusion(double TruePositives, double FalsePositives, do
     }
 }
 
-/// <summary>
-/// How agreement between two codings or screenings is reported. Kappa alone misleads when nearly every decision is the
-/// same (it drops although almost everything agrees), so it is given beside the raw agreement, PABAK and n. Both
-/// decisions come from two prompts of the same model, so the figures measure how robust the decisions are to the
-/// prompt, not inter-rater reliability between independent reviewers; the report says so.
-/// </summary>
 public static class Agreement
 {
-    /// <summary>PABAK for two categories from the count of agreements: 2 × agreed / total − 1.</summary>
     public static double Pabak(int agreed, int total) => total <= 0 ? 0 : 2.0 * agreed / total - 1;
 
-    /// <summary>"raw agreement 95% (19 of 20); Cohen's kappa = 0.40; PABAK = 0.90; n = 20", kappa left out when unknown.</summary>
     public static string Figures(int agreed, int total, double? kappa)
     {
         var inv = CultureInfo.InvariantCulture;
@@ -74,7 +70,6 @@ public static class Agreement
         return $"raw agreement {raw}% ({agreed} of {total}){k}; PABAK = {Pabak(agreed, total).ToString("0.00", inv)}; n = {total}";
     }
 
-    /// <summary>The figures beside kappa as a sentence: "Raw agreement was 95% (19 of 20), PABAK = 0.90, n = 20. "</summary>
     public static string Sentence(int agreed, int total)
     {
         var inv = CultureInfo.InvariantCulture;
@@ -82,30 +77,15 @@ public static class Agreement
         return $"Raw agreement was {raw}% ({agreed} of {total}), PABAK = {Pabak(agreed, total).ToString("0.00", inv)}, n = {total}. ";
     }
 
-    /// <summary>The sentence that says what the figures measure, for the screening or the thematic coding.</summary>
     public static string SameModelSentence(string what) =>
         $"The two {what} are two prompts of the same model, so their agreement measures how robust the decisions are to the prompt, not inter-rater reliability between independent reviewers. ";
 }
 
-/// <summary>
-/// Helpers for the screening evaluation tool (tools/ScreeningEval): reading a labelled dataset and drawing
-/// a reproducible sample. Kept in the main project so they are unit-tested with the rest.
-/// </summary>
 public static class ScreeningEvaluation
 {
-    /// <summary>
-    /// The review's subject for the screening prompt, from the tool's --topic and --questions ("RQ one | RQ two"), built
-    /// as a run builds it (<see cref="SubjectCheck.ReviewSubject"/>), so the evaluation measures the prompt a run sends.
-    /// Empty without --topic and --questions: the prompt then has no subject check, unlike a run's.
-    /// </summary>
     public static string Subject(string? topic, string? questions) =>
         SubjectCheck.ReviewSubject((questions ?? "").Split('|', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries), topic ?? "");
 
-    /// <summary>
-    /// Reads an ASReview-style CSV: columns "title", "abstract" and a label column ("label_included",
-    /// "included" or "label", with 1/0, true/false or yes/no). Optional: "record_id"/"id", "year", "authors", "doi".
-    /// The SYNERGY datasets (github.com/asreview/synergy-dataset) export in this format.
-    /// </summary>
     public static List<LabelledRecord> LoadCsv(string csvText)
     {
         var rows = ParseCsv(csvText);
@@ -129,7 +109,7 @@ public static class ScreeningEvaluation
             var row = rows[r];
             string Get(int i) => i >= 0 && i < row.Count ? row[i].Trim() : "";
             if (row.All(string.IsNullOrWhiteSpace)) continue;
-            if (!TryParseLabel(Get(label), out bool included)) continue; // unlabelled rows are skipped
+            if (!TryParseLabel(Get(label), out bool included)) continue;
             records.Add(new LabelledRecord(
                 id >= 0 && Get(id).Length > 0 ? Get(id) : $"row{r}",
                 Get(title), Get(abs), included, Get(year), Get(authors), Get(doi)));
@@ -147,12 +127,6 @@ public static class ScreeningEvaluation
         }
     }
 
-    /// <summary>
-    /// Keeps every relevant record and at most <paramref name="maxExcluded"/> randomly chosen irrelevant ones
-    /// (fixed seed, so the same sample is drawn every time). Relevant papers are rare in real screening data,
-    /// so this keeps the cost down while recall stays exact. The returned weight scales the excluded counts
-    /// back up to the full dataset when estimating precision and specificity.
-    /// </summary>
     public static (List<LabelledRecord> Sample, double ExcludedWeight) Sample(IReadOnlyList<LabelledRecord> records, int? maxExcluded, int seed = 42)
     {
         var included = records.Where(r => r.Included).ToList();
@@ -165,7 +139,6 @@ public static class ScreeningEvaluation
         return (included.Concat(chosen).ToList(), weight);
     }
 
-    /// <summary>RFC 4180 CSV parser: quoted fields, doubled quotes, commas and newlines inside quotes.</summary>
     public static List<List<string>> ParseCsv(string text)
     {
         var rows = new List<List<string>>();
