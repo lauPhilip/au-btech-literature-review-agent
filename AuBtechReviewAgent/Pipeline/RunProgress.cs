@@ -5,11 +5,21 @@ using System.Linq;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// The steps a run goes through as the dashboard shows them, how much of the run each one takes, and the
-/// overall percentage. The engine sets the current step, how far it is (0 to 1) and a short detail in
-/// <see cref="ReviewStats"/>; the percentage is computed from those, so it only moves forward.
-/// </summary>
+// The steps a run goes through as the dashboard shows them, how much of the run each one takes, and the overall
+// percentage. The engine sets the current step, how far it is (0 to 1), a short detail and what it works on now (the
+// subject, live only) in ReviewStats; the percentage is computed from those, so it only moves forward. Optional steps
+// are in a run's plan only when they were asked for. The Writing step is made of phases (outline and draft, coding,
+// codebook, theme subsections, discussion, peer review, artifact), and so is Citation checks (first check, second
+// check, repair).
+//
+// The dashboard gets progress from live events and from the saved ledger it re-reads every few seconds. The ledger is
+// saved less often, so it can be behind; for the same run the view keeps whichever is further along, so the bar never
+// moves back, and keeps the subject on screen, which the ledger never holds. The engine keeps each running run's live
+// counters, so a page opened mid-run shows the step the run is really in; a reader locks the object while reading it.
+// Reporting progress only changes those counters and is cheap inside loops: a step change is always sent, updates within
+// a step at most every 400 ms, and within a step the bar never goes back (parallel work can report out of order). When
+// the step the run page shows changes, it is saved to the step file (#981) with the server's memory as it begins
+// (#980), in the ledger and in the step file, which a crash cannot lose.
 public static class RunProgress
 {
     public const string Search = "search";
@@ -22,7 +32,6 @@ public static class RunProgress
     public const string Checking = "checking";
     public const string Done = "done";
 
-    /// <summary>Label and rough share of the run's time for every step.</summary>
     public static readonly IReadOnlyDictionary<string, (string Label, int Weight)> Steps = new Dictionary<string, (string, int)>
     {
         [Search] = ("Search", 8),
@@ -35,7 +44,6 @@ public static class RunProgress
         [Checking] = ("Citation checks", 15),
     };
 
-    /// <summary>The steps of one run, in order; the optional ones only when they were asked for.</summary>
     public static List<string> Plan(bool citationChaining, bool humanReview)
     {
         var plan = new List<string> { Search, Screening };
@@ -45,7 +53,6 @@ public static class RunProgress
         return plan;
     }
 
-    /// <summary>Overall progress from 0 to 100.</summary>
     public static int Percent(ReviewStats stats)
     {
         if (stats.ProgressStep == Done || stats.ProcessingStage == PrismaReviewEngine.StageComplete) return 100;
@@ -57,11 +64,6 @@ public static class RunProgress
         return (int)Math.Floor(done * 100 / total);
     }
 
-    /// <summary>
-    /// The dashboard gets progress from two places: live events, and the saved ledger it re-reads every few
-    /// seconds. The ledger is saved less often, so it can be behind. For the same run, keep whichever is
-    /// further along, so the bar never moves back.
-    /// </summary>
     public static ReviewStats KeepFurthest(ReviewStats? shown, ReviewStats incoming)
     {
         if (shown == null || shown.RunStartedUtc == null || shown.RunStartedUtc != incoming.RunStartedUtc) return incoming;
@@ -71,7 +73,6 @@ public static class RunProgress
             incoming.ProgressFraction = shown.ProgressFraction;
             incoming.ProgressDetail = shown.ProgressDetail;
         }
-        // The ledger never holds the subject (it is live only), so a re-read of the same step keeps the one on screen.
         if (incoming.ProgressSubject.Length == 0 && incoming.ProgressStep == shown.ProgressStep) incoming.ProgressSubject = shown.ProgressSubject;
         return incoming;
     }
@@ -79,7 +80,6 @@ public static class RunProgress
     private static double Position(ReviewStats s) =>
         s.ProgressStep == Done ? double.MaxValue : s.ProgressPlan.IndexOf(s.ProgressStep) + Math.Clamp(s.ProgressFraction, 0, 0.999);
 
-    /// <summary>"done", "current" or "pending" for one step of the plan.</summary>
     public static string StateOf(ReviewStats stats, string step)
     {
         if (stats.ProgressStep == Done || stats.ProcessingStage == PrismaReviewEngine.StageComplete) return "done";
@@ -88,34 +88,22 @@ public static class RunProgress
         return index < current ? "done" : index == current ? "current" : "pending";
     }
 
-    /// <summary>Fraction of a step made of phases: phase <paramref name="phase"/> of the given boundaries, <paramref name="within"/> done.</summary>
     public static double Phase(double[] boundaries, int phase, double within) =>
         boundaries[phase] + (boundaries[phase + 1] - boundaries[phase]) * Math.Clamp(within, 0, 1);
 
-    // Writing: outline and draft, coding, codebook, theme subsections, discussion, peer review, artifact.
     public static readonly double[] SynthesisPhases = { 0, 0.15, 0.45, 0.5, 0.8, 0.87, 0.93, 1 };
-    // Citation checks: first check, second check, repair.
     public static readonly double[] CheckingPhases = { 0, 0.6, 0.75, 1 };
 }
 
 public partial class PrismaReviewEngine
 {
-    // When each run last sent a progress event, so a fast loop sends a few updates per second, not hundreds.
     private readonly ConcurrentDictionary<Guid, long> _lastProgressTicks = new();
 
-    // The live counters of each running run. The ledger is saved only at certain points (not while the review is
-    // written and checked), so a page opened mid-run reads these to show the step the run is really in.
     private readonly ConcurrentDictionary<Guid, ReviewStats> _liveStats = new();
 
-    /// <summary>The live counters of a running run, or null when it is not running here. Lock the object while reading it.</summary>
     public ReviewStats? LiveStats(Guid runId) => _liveStats.TryGetValue(runId, out var stats) ? stats : null;
     private static readonly long ProgressInterval = TimeSpan.FromMilliseconds(400).Ticks;
 
-    /// <summary>
-    /// Sets the run's current step, how far it is, a short detail and what it works on now (the subject, live only), and tells the dashboard. Only the
-    /// in-memory counters change here; the ledger is saved at the usual points, so this is cheap to call
-    /// from inside loops. A step change is always sent; updates within a step at most every 400 ms.
-    /// </summary>
     private void ReportProgress(Guid runId, ReviewState state, string step, double fraction, string detail = "", string subject = "")
     {
         var stats = state.Stats;
@@ -125,7 +113,6 @@ public partial class PrismaReviewEngine
         {
             int shownBefore = ReviewSteps.Current(stats, "");
             stepChanged = stats.ProgressStep != step;
-            // Within a step the bar never goes back (parallel work can report out of order).
             double value = Math.Clamp(fraction, 0, 1);
             stats.ProgressFraction = stepChanged ? value : Math.Max(stats.ProgressFraction, value);
             stats.ProgressStep = step;
@@ -133,8 +120,6 @@ public partial class PrismaReviewEngine
             stats.ProgressSubject = subject;
             shownStepChanged = stepChanged || ReviewSteps.Current(stats, "") != shownBefore;
         }
-        // Issue #981: the step the run page shows is saved whenever it changes, so a restart knows where the run stopped.
-        // Issue #980: with the server's memory as the step begins, in the ledger and in the step file, which a crash cannot lose.
         if (shownStepChanged)
         {
             var memory = MemoryReading.Now(step);
