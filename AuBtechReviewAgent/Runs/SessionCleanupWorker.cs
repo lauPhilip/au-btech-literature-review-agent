@@ -8,12 +8,13 @@ using Microsoft.Extensions.Logging;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// Deletes run folders (WorkspaceStore/{runId}) once they are older than Runs:RetentionDays. A folder's age
-/// is the newest write time of any file inside it: the folder's own timestamp does not change when the
-/// ledger inside is rewritten, which is why runs used to be deleted 30-60 minutes after they started,
-/// sometimes while still running. Runs that are active in this process are never deleted.
-/// </summary>
+// Deletes run folders (WorkspaceStore/{runId}) once they are older than Runs:RetentionDays, checking every hour, and
+// prunes the expired cache files. A folder's age is the newest write time of any file inside it: the folder's own
+// timestamp does not change when the ledger inside is rewritten, which is why runs used to be deleted 30-60 minutes
+// after they started, sometimes while still running. Runs that are active in this process, and the example run, are
+// never deleted. A kept archive (RunArchiveCache) is written when someone downloads the run; that is not activity, so
+// neither the kept file nor the folder time it changes keeps the run longer, and the folder's own time counts only when
+// it is empty. PurgeExpiredRuns is static so it can be unit-tested.
 public class SessionCleanupWorker : BackgroundService
 {
     private readonly ILogger<SessionCleanupWorker> _logger;
@@ -40,7 +41,7 @@ public class SessionCleanupWorker : BackgroundService
             {
                 PurgeExpiredRuns(_runs.WorkspaceRoot,
                     TimeSpan.FromDays(Math.Max(1, _options.RetentionDays)), DateTime.UtcNow,
-                    id => _runs.IsActive(id) || _runs.IsDemoRun(id), _logger); // the example run is kept
+                    id => _runs.IsActive(id) || _runs.IsDemoRun(id), _logger);
                 int pruned = _cache?.Prune() ?? 0;
                 if (pruned > 0) _logger.LogInformation("Removed {Count} expired cache file(s).", pruned);
             }
@@ -53,7 +54,6 @@ public class SessionCleanupWorker : BackgroundService
         }
     }
 
-    /// <summary>Deletes expired run folders and returns how many were deleted. Static so it can be unit-tested.</summary>
     public static int PurgeExpiredRuns(string workspaceStore, TimeSpan retention, DateTime utcNow, Func<Guid, bool> isActive, ILogger? logger = null)
     {
         if (!Directory.Exists(workspaceStore)) return 0;
@@ -83,8 +83,6 @@ public class SessionCleanupWorker : BackgroundService
 
     public static DateTime LastActivityUtc(string dir)
     {
-        // A kept archive (RunArchiveCache) is written when someone downloads the run. That is not activity, so neither
-        // the kept file nor the folder time it changes keeps the run longer; the folder's time counts only when it is empty.
         var times = Directory.EnumerateFiles(dir, "*", SearchOption.AllDirectories)
             .Where(f => !RunArchiveCache.IsCacheFile(Path.GetFileName(f)))
             .Select(f => File.GetLastWriteTimeUtc(f))
