@@ -243,7 +243,9 @@ public static partial class MethodsSectionWriter
             sentences.Add($"{Studies(nonEmpirical, rangeDash)} {(nonEmpirical.Count == 1 ? "was" : "were")} classified as non-empirical (for example reviews or position papers), to which MMAT does not apply.");
         // Issue #148: a study with only a title is not called non-empirical; it was not appraised at all.
         if (noText.Count > 0)
-            sentences.Add($"{Studies(noText, rangeDash)} {(noText.Count == 1 ? "was" : "were")} not appraised, because neither an abstract nor a full text was available.");
+            sentences.Add(sentences.Count == 0
+                ? $"{Studies(noText, rangeDash)} {(noText.Count == 1 ? "was" : "were")} not appraised, because neither an abstract nor a full text was available."
+                : $"Neither an abstract nor a full text was available for {Studies(noText, rangeDash)}, so {(noText.Count == 1 ? "it was" : "they were")} not appraised.");
         return sentences.Count == 0 ? "" : "Not shown: " + string.Join(" ", sentences);
     }
 

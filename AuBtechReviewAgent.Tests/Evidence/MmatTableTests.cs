@@ -84,8 +84,14 @@ public class MmatTableTests
         Assert.Equal("Not shown: 1 study ([2]) was not appraised, because neither an abstract nor a full text was available.",
             MethodsSectionWriter.NotAppraisedNote(new[] { Study(1, "qualitative"), Study(2, StudyExtractor.NotAppraised) }));
         Assert.Equal("Not shown: 2 studies ([1] and [4]) were classified as non-empirical (for example reviews or position papers), to which MMAT does not apply. " +
-                     "2 studies ([2] and [3]) were not appraised, because neither an abstract nor a full text was available.",
+                     "Neither an abstract nor a full text was available for 2 studies ([2] and [3]), so they were not appraised.",
             MethodsSectionWriter.NotAppraisedNote(new[] { Study(1, "not_empirical"), Study(2, StudyExtractor.NotAppraised), Study(3, StudyExtractor.NotAppraised), Study(4, "not_empirical") }));
+        Assert.EndsWith("Neither an abstract nor a full text was available for 1 study ([2]), so it was not appraised.",
+            MethodsSectionWriter.NotAppraisedNote(new[] { Study(1, "not_empirical"), Study(2, StudyExtractor.NotAppraised) }));
+        Assert.Equal("", MethodsSectionWriter.NotAppraisedNote(new[] { Study(1, "qualitative") }));
+        foreach (int n in new[] { 0, 1, 3 })
+            Assert.Null(ReviewWriter.NumeralOpeningProblem(MethodsSectionWriter.NotAppraisedNote(
+                new[] { Study(9, "not_empirical") }.Concat(Enumerable.Range(1, n).Select(i => Study(i, StudyExtractor.NotAppraised)))), "the MMAT note"));
     }
 
     [Fact]
