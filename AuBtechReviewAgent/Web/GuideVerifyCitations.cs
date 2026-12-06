@@ -52,7 +52,7 @@ public static class GuideVerifyCitations
                 "Software can take over most of this, if it keeps to the same three checks. For the first, it should never let a model write a reference at all. The references should come from the records a database returned, looked up again by their DOI, and checked for retraction notices.",
                 "For the second, a model can read the cited passages and judge each sentence. But its judgement must come with the quote it rests on. A verdict without a quote should not count.",
                 "For the third, code can look for the quote in the paper's text. It may ignore case, spaces and punctuation, but not one changed word. A quote that cannot be found turns the verdict into \"could not be confirmed\", whatever the model said.",
-                "Last, the software should keep every verdict with its quote, so you can check any of them. In TraceableAI this is the [citation check](/docs/04-evidence-and-report#the-citation-checks), and the [model card](/model-card#steps) says which steps code does and which the model does. The [glossary](/glossary#group-verdicts) explains each verdict.",
+                "Last, the software should keep every verdict with its quote, so you can check any of them. In TraceableAI this is the [citation check](/docs/16-citation-checks), and the [model card](/model-card#steps) says which steps code does and which the model does. The [glossary](/glossary#group-verdicts) explains each verdict.",
             }),
             new("limits", "What the checks cannot tell you", new[]
             {
