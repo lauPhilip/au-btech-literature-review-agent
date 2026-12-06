@@ -124,7 +124,7 @@ public class ReviewApiTests
         await host.WaitForFinishedStatusAsync(client, id);
         var status = await client.GetFromJsonAsync<JsonElement>($"/api/v1/reviews/{id}");
 
-        if (status.GetProperty("stage").GetString() != PrismaReviewEngine.StageComplete) Assert.Fail(status.ToString());
+        if (status.GetProperty("stage").GetString() != RunStages.StageComplete) Assert.Fail(status.ToString());
         Assert.Equal(7, status.GetProperty("step").GetInt32());
         Assert.Equal(7, status.GetProperty("steps").GetInt32());
         Assert.Equal(100, status.GetProperty("percent").GetInt32());

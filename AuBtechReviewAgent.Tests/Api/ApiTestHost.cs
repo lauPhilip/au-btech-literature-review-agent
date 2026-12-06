@@ -117,7 +117,7 @@ internal sealed class ApiTestHost : WebApplicationFactory<Program>
         while (true)
         {
             status = await client.GetFromJsonAsync<JsonElement>($"/api/v1/reviews/{id}");
-            if (PrismaReviewEngine.IsFinishedStage(status.GetProperty("stage").GetString()) || DateTime.UtcNow >= until) break;
+            if (RunStages.IsFinishedStage(status.GetProperty("stage").GetString()) || DateTime.UtcNow >= until) break;
             await Task.Delay(PollInterval);
         }
         await WaitForRunAsync(id, TimeSpan.FromSeconds(30));

@@ -10,7 +10,7 @@
 {
     <p class="mx-auto mt-4 max-w-[760px] px-4 text-xs text-not-supported" role="alert">@Page.quotaNotice</p>
 }
-@if (Page.stage == AuBtechReviewAgent.PrismaReviewEngine.StageComplete)
+@if (Page.stage == AuBtechReviewAgent.RunStages.StageComplete)
 {
     <RunSummaryCard Stats="Page.State.Stats" RunId="Page.currentSessionId" Tally="Page.citationTally" Objective="@Page.ObjectiveShown()">
         <Main><FullTextFlagsNote Flags="Page.runInfo?.FullTextFlags" />@Page.LogPanel()</Main>
@@ -24,14 +24,14 @@ else
         <Notice>
             @if (!string.IsNullOrEmpty(Page.failureMessage))
             {
-                bool cancelled = Page.stage == AuBtechReviewAgent.PrismaReviewEngine.StageCancelled;
+                bool cancelled = Page.stage == AuBtechReviewAgent.RunStages.StageCancelled;
                 <div class="mt-4 rounded-field border p-3 text-sm @(cancelled ? "border-line bg-active text-ink" : "border-not-supported-border bg-not-supported-fill text-not-supported")" role="@(cancelled ? "status" : "alert")">
                     <p>@Page.failureMessage</p>
                     @if (cancelled)
                     {
                         <button type="button" @onclick="EventCallback.Factory.Create(Page, Page.StartNewDraft)" class="ui-btn-secondary mt-3 min-h-[44px]">Start a new review</button>
                     }
-                    else if (Page.stage is AuBtechReviewAgent.PrismaReviewEngine.StageFailed or AuBtechReviewAgent.PrismaReviewEngine.StageInterrupted)
+                    else if (Page.stage is AuBtechReviewAgent.RunStages.StageFailed or AuBtechReviewAgent.RunStages.StageInterrupted)
                     {
                         <p class="mt-1.5 text-xs">
                             Run <span class="font-mono select-all">@Page.currentSessionId</span> · version @Home.AppVersionShort ·
@@ -84,7 +84,7 @@ else
                 <CancelRunCard Asking="Page.ConfirmingCancel" Requested="Page.CancelRequested" Problem="@Page.CancelProblem" Reason="@Page.cancelReason"
                                OnAsk="EventCallback.Factory.Create(Page, Page.AskToCancel)" OnKeep="EventCallback.Factory.Create(Page, Page.KeepRunning)"
                                OnConfirm="EventCallback.Factory.Create(Page, Page.CancelReview)" OnReason="@(EventCallback.Factory.Create<string>(Page, Page.SetCancelReason))"
-                               Queued="@(Page.stage == AuBtechReviewAgent.PrismaReviewEngine.StageQueued)" />
+                               Queued="@(Page.stage == AuBtechReviewAgent.RunStages.StageQueued)" />
             }
             @Page.RunCard()
         </Side>

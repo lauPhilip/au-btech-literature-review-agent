@@ -250,7 +250,7 @@ public partial class PrismaReviewEngine
     public static string? UnfinishedNotice(ReviewState? state)
     {
         string? stage = state?.Stats.ProcessingStage;
-        string? how = stage switch { StageInterrupted => "was interrupted", StageFailed => "stopped with an error", StageCancelled => "was cancelled", _ => null };
+        string? how = stage switch { RunStages.StageInterrupted => "was interrupted", RunStages.StageFailed => "stopped with an error", RunStages.StageCancelled => "was cancelled", _ => null };
         if (how == null) return null;
         string at = RunStepFile.StepTitle(state!.Stats, stage!) is { } step ? $" at the {step} step" : "";
         return $"This review did not finish. The run {how}{at}, so the parts it did not reach read \"Pending\". This file is a record of the run, not a finished review.";

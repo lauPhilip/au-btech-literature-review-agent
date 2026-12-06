@@ -34,15 +34,15 @@ public partial class Home
     internal string TabTitle()
     {
         if (!Composing && isSearching) return $"{AuBtechReviewAgent.RunProgress.Percent(State.Stats)}% · Your review";
-        if (!Composing && finishedWhileOpen && stage == AuBtechReviewAgent.PrismaReviewEngine.StageComplete) return "✓ Review ready";
-        if (!Composing && finishedWhileOpen && AuBtechReviewAgent.PrismaReviewEngine.IsFinishedStage(stage)) return "Run stopped · Your review";
+        if (!Composing && finishedWhileOpen && stage == AuBtechReviewAgent.RunStages.StageComplete) return "✓ Review ready";
+        if (!Composing && finishedWhileOpen && AuBtechReviewAgent.RunStages.IsFinishedStage(stage)) return "Run stopped · Your review";
         return RunId != null && !Composing ? "Your review" : "Start a review";
     }
 
     internal void OnRunFinished()
     {
         finishedWhileOpen = true;
-        bool ok = stage == AuBtechReviewAgent.PrismaReviewEngine.StageComplete;
+        bool ok = stage == AuBtechReviewAgent.RunStages.StageComplete;
         _ = NotifyAsync(ok ? "Your review is ready" : "Your review stopped",
             ok ? "The report and its checked citations are ready in TraceableAI." : "Open TraceableAI to see what happened.");
     }
@@ -68,12 +68,12 @@ public partial class Home
     internal string Announcement()
     {
         if (Composing || !hasRun) return "";
-        if (stage == AuBtechReviewAgent.PrismaReviewEngine.StageComplete) return "The review is complete. The report is ready.";
-        if (stage == AuBtechReviewAgent.PrismaReviewEngine.StageFailed) return "The run failed. " + (failureMessage ?? "");
-        if (stage == AuBtechReviewAgent.PrismaReviewEngine.StageInterrupted) return "The run was interrupted.";
-        if (stage == AuBtechReviewAgent.PrismaReviewEngine.StageCancelled) return failureMessage ?? "The run was cancelled.";
+        if (stage == AuBtechReviewAgent.RunStages.StageComplete) return "The review is complete. The report is ready.";
+        if (stage == AuBtechReviewAgent.RunStages.StageFailed) return "The run failed. " + (failureMessage ?? "");
+        if (stage == AuBtechReviewAgent.RunStages.StageInterrupted) return "The run was interrupted.";
+        if (stage == AuBtechReviewAgent.RunStages.StageCancelled) return failureMessage ?? "The run was cancelled.";
         if (awaitingReview) return "The run is waiting for you to check the screening decisions.";
-        if (stage == AuBtechReviewAgent.PrismaReviewEngine.StageQueued) return "The run is waiting for a free slot.";
+        if (stage == AuBtechReviewAgent.RunStages.StageQueued) return "The run is waiting for a free slot.";
         var line = AuBtechReviewAgent.LiveActivity.ForSystematic(State.Stats, stage, queuePosition);
         return liveAnnouncer.Next(line?.Announce ?? "The run has started.", DateTime.UtcNow);
     }
@@ -188,7 +188,7 @@ public partial class Home
             completedUtc = null;
             awaitingReview = false;
             reviewLogs = null;
-            stage = AuBtechReviewAgent.PrismaReviewEngine.StageQueued;
+            stage = AuBtechReviewAgent.RunStages.StageQueued;
             isSearching = true;
             rawJsonLogs = "{\n  \"status\": \"Starting run...\"\n}";
 

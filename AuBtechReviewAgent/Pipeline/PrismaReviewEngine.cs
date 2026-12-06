@@ -162,19 +162,19 @@ public partial class PrismaReviewEngine
         }
 
         Directory.CreateDirectory(ctx.Workspace);
-        var header = new RunHeader(sessionId, ReviewModules.ForCard(ctx.State.Method).Key, ctx.State.Method, ctx.State.Stats.RunStartedUtc ?? DateTime.UtcNow, StageQueued);
+        var header = new RunHeader(sessionId, ReviewModules.ForCard(ctx.State.Method).Key, ctx.State.Method, ctx.State.Stats.RunStartedUtc ?? DateTime.UtcNow, RunStages.StageQueued);
         try
         {
             await RunHeader.WriteAsync(ctx.Workspace, header);
 
             await WriteProtocolAsync(ctx);
 
-            ctx.State.Stats.ProcessingStage = StageQueued;
+            ctx.State.Stats.ProcessingStage = RunStages.StageQueued;
             await PublishAsync(ctx);
 
             using (await AcquireSlotAsync(ctx))
             {
-                ctx.State.Stats.ProcessingStage = StageScreening;
+                ctx.State.Stats.ProcessingStage = RunStages.StageScreening;
                 await PublishAsync(ctx);
                 await SearchAndScreenAsync(ctx, yearFrom, yearTo);
                 Checkpoint(ctx);
@@ -192,7 +192,7 @@ public partial class PrismaReviewEngine
             using (await AcquireSlotAsync(ctx))
             {
                 stop.ThrowIfCancellationRequested();
-                ctx.State.Stats.ProcessingStage = StageSynthesizing;
+                ctx.State.Stats.ProcessingStage = RunStages.StageSynthesizing;
                 await PublishAsync(ctx);
                 await CheckRetractionsAsync(ctx);
                 await RetrieveFullTextsAsync(ctx);
@@ -203,7 +203,7 @@ public partial class PrismaReviewEngine
             Coordinator.Close(sessionId);
             stop.ThrowIfCancellationRequested();
 
-            ctx.State.Stats.ProcessingStage = StageComplete;
+            ctx.State.Stats.ProcessingStage = RunStages.StageComplete;
             ctx.State.Stats.ProgressStep = RunProgress.Done;
             ctx.State.Stats.ProgressFraction = 1;
             ctx.State.Stats.ProgressDetail = "";
@@ -218,7 +218,7 @@ public partial class PrismaReviewEngine
         catch (Exception ex)
         {
             _log.LogError(ex, "Run {RunId} failed during {Stage}", sessionId, ctx.State.Stats.ProcessingStage);
-            ctx.State.Stats.ProcessingStage = StageFailed;
+            ctx.State.Stats.ProcessingStage = RunStages.StageFailed;
             ctx.State.FailureMessage = FailureText(ctx, ex);
             ctx.State.CompletedUtc = DateTime.UtcNow;
             try { await PublishAsync(ctx); }
@@ -244,7 +244,7 @@ public partial class PrismaReviewEngine
             {
                 _log.LogWarning("Run {RunId}: could not write llm-calls.json: {Message}", sessionId, ex.Message);
             }
-            if (ctx.State.Stats.ProcessingStage == StageComplete)
+            if (ctx.State.Stats.ProcessingStage == RunStages.StageComplete)
                 await WriteRunMetricsAsync(ctx);
             Coordinator.Unregister(sessionId);
             _lastProgressTicks.TryRemove(sessionId, out _);

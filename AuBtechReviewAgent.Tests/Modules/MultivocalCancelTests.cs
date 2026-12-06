@@ -65,7 +65,7 @@ public class MultivocalCancelTests : IDisposable
         Assert.False(twice);
         var status = runner.StatusOf(runId)!;
         Assert.False(status.Running);
-        Assert.Equal(PrismaReviewEngine.StageCancelled, status.Step);
+        Assert.Equal(RunStages.StageCancelled, status.Step);
         Assert.Contains("Wrong sources", status.Error);
 
         // The search finished and the run stopped before the screening, which is where it continues.

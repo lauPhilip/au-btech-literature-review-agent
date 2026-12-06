@@ -74,12 +74,12 @@ public partial class Home
         State.PassedPeerReviewCount = s.PassedPeerReviewCheck;
         State.FailedPeerReviewCount = s.FailedPeerReviewCheck;
         stage = s.ProcessingStage;
-        citationTally = stage == AuBtechReviewAgent.PrismaReviewEngine.StageComplete
+        citationTally = stage == AuBtechReviewAgent.RunStages.StageComplete
             ? AuBtechReviewAgent.VerdictTally.ForRun(Runs.FolderOf(currentSessionId), s) : null;
         queuePosition = s.QueuePosition;
         failureMessage = state.FailureMessage;
         completedUtc = state.CompletedUtc;
-        awaitingReview = stage == AuBtechReviewAgent.PrismaReviewEngine.StageAwaitingReview && ReviewEngine.IsAwaitingScreeningReview(currentSessionId);
+        awaitingReview = stage == AuBtechReviewAgent.RunStages.StageAwaitingReview && ReviewEngine.IsAwaitingScreeningReview(currentSessionId);
         if (awaitingReview) reviewLogs ??= state.Phases.Screening.ToList();
         else reviewLogs = null;
         if (rawJson != null) rawJsonLogs = rawJson;
@@ -103,7 +103,7 @@ public partial class Home
     {
         awaitingReview = false;
         reviewLogs = null;
-        stage = AuBtechReviewAgent.PrismaReviewEngine.StageSynthesizing;
+        stage = AuBtechReviewAgent.RunStages.StageSynthesizing;
         StateHasChanged();
     }
 
@@ -154,16 +154,16 @@ public partial class Home
             stage = updatedStats.ProcessingStage;
             queuePosition = updatedStats.QueuePosition;
             excludedCount = updatedStats.Excluded + updatedStats.FailedPeerReviewCheck;
-            if (stage == AuBtechReviewAgent.PrismaReviewEngine.StageAwaitingReview && !awaitingReview)
+            if (stage == AuBtechReviewAgent.RunStages.StageAwaitingReview && !awaitingReview)
             {
                 var state = ReviewEngine.LoadState(currentSessionId);
                 if (state != null) ApplyState(state, null);
             }
-            if (AuBtechReviewAgent.PrismaReviewEngine.IsFinishedStage(stage))
+            if (AuBtechReviewAgent.RunStages.IsFinishedStage(stage))
             {
                 if (isSearching) OnRunFinished();
                 isSearching = false;
-                if (stage == AuBtechReviewAgent.PrismaReviewEngine.StageComplete)
+                if (stage == AuBtechReviewAgent.RunStages.StageComplete)
                     citationTally = AuBtechReviewAgent.VerdictTally.ForRun(Runs.FolderOf(currentSessionId), updatedStats);
             }
             
@@ -171,6 +171,6 @@ public partial class Home
         });
     }
 
-    internal string? QueueText() => stage == AuBtechReviewAgent.PrismaReviewEngine.StageQueued
+    internal string? QueueText() => stage == AuBtechReviewAgent.RunStages.StageQueued
         ? ReviewEngine.Coordinator.PlaceOf(currentSessionId)?.Text : null;
 }

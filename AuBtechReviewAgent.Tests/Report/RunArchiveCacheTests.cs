@@ -138,7 +138,7 @@ public class RunArchiveCacheTests : IDisposable
     [Fact]
     public void OnlyAFinishedRunThatIsNotRunningMayBeKept()
     {
-        var run = new RunHeader(Guid.NewGuid(), "systematic", "systematic", DateTime.UtcNow, PrismaReviewEngine.StageComplete);
+        var run = new RunHeader(Guid.NewGuid(), "systematic", "systematic", DateTime.UtcNow, RunStages.StageComplete);
         Assert.True(RunArchiveCache.IsFinished(run, active: false));
         Assert.False(RunArchiveCache.IsFinished(run, active: true));
         Assert.False(RunArchiveCache.IsFinished(run with { Stage = "Screening" }, active: false));

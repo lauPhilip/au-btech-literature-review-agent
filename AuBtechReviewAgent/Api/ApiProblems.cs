@@ -37,7 +37,7 @@ public static class ApiProblems
         "Slow down a little. This key or this address has made too many calls in the last minute.");
 
     public static ApiProblem NotReady(string stage) => new(409, "The report is not ready",
-        PrismaReviewEngine.IsFinishedStage(stage)
+        RunStages.IsFinishedStage(stage)
             ? $"The review ended as \"{stage}\" without a report. Its status says why."
             : "The review is still running. Follow its status, and ask again when the stage is \"Complete\".",
         new Dictionary<string, object?> { ["stage"] = stage });
@@ -49,7 +49,7 @@ public static class ApiProblems
         "Only the edit key that came back when this review started can cancel it.");
 
     public static ApiProblem NotCancellable(string stage) => new(409, "The review is not running",
-        PrismaReviewEngine.IsFinishedStage(stage)
+        RunStages.IsFinishedStage(stage)
             ? $"The review has already ended as \"{stage}\", so there is nothing to cancel."
             : "The review is not running on this server, or it is being cancelled already. Its status shows where it stands.",
         new Dictionary<string, object?> { ["stage"] = stage });

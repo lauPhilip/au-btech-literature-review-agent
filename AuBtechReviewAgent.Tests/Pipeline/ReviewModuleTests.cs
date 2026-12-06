@@ -61,7 +61,7 @@ public class ReviewModuleTests : IDisposable
         Assert.Equal(runId, header.RunId);
         Assert.Equal("systematic", header.Module);
         Assert.Equal("systematic", header.Card);
-        Assert.Equal(PrismaReviewEngine.StageComplete, header.Stage);
+        Assert.Equal(RunStages.StageComplete, header.Stage);
         Assert.NotNull(header.CompletedUtc);
         Assert.True(header.StartedUtc <= header.CompletedUtc);
 
@@ -93,15 +93,15 @@ public class ReviewModuleTests : IDisposable
         var runId = Guid.NewGuid();
         string folder = Path.Join(_root, runId.ToString("N"));
         Directory.CreateDirectory(folder);
-        var state = new ReviewState { Stats = new ReviewStats { ProcessingStage = PrismaReviewEngine.StageScreening } };
+        var state = new ReviewState { Stats = new ReviewStats { ProcessingStage = RunStages.StageScreening } };
         File.WriteAllText(Path.Join(folder, "transparent-process.json"), JsonSerializer.Serialize(state));
         File.WriteAllText(Path.Join(folder, RunHeader.FileName),
-            new RunHeader(runId, "systematic", "systematic", DateTime.UtcNow, PrismaReviewEngine.StageQueued).ToJson());
+            new RunHeader(runId, "systematic", "systematic", DateTime.UtcNow, RunStages.StageQueued).ToJson());
 
         Assert.Equal(1, engine.MarkInterruptedRuns());
 
         var header = engine.LoadHeader(runId)!;
-        Assert.Equal(PrismaReviewEngine.StageInterrupted, header.Stage);
+        Assert.Equal(RunStages.StageInterrupted, header.Stage);
         Assert.NotNull(header.CompletedUtc);
     }
 }

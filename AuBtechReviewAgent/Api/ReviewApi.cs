@@ -77,7 +77,7 @@ public sealed partial class ReviewApi
             });
         }
         Log.LogInformation("API run {RunId} started", runId);
-        return ApiResult<ReviewStarted>.Ok(new ReviewStarted(runId, editKey, PrismaReviewEngine.StageQueued, LinksFor(runId, baseUrl)));
+        return ApiResult<ReviewStarted>.Ok(new ReviewStarted(runId, editKey, RunStages.StageQueued, LinksFor(runId, baseUrl)));
     }
 
     private (ReviewRequest Request, InputCheck Check, List<string> Problems) Prepare(StartReviewBody body, UserApiKeys userKeys)

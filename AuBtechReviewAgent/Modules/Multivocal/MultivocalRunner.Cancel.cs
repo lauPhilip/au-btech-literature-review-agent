@@ -42,7 +42,7 @@ public sealed partial class MultivocalRunner
         _stops.TryRemove(runId, out _);
         if (_runs.LoadHeader(runId) is { } header)
             await RunHeader.WriteAsync(_runs.FolderOf(runId), header with { CancelledUtc = stop.RequestedUtc, CancelReason = stop.Reason });
-        Set(runId, new MultivocalRunStatus(false, PrismaReviewEngine.StageCancelled, null,
+        Set(runId, new MultivocalRunStatus(false, RunStages.StageCancelled, null,
             $"The run was cancelled by the person who started it. Reason: {stop.Reason} Start it again to continue from this step."));
         return true;
     }

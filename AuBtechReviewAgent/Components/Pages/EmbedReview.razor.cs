@@ -32,8 +32,8 @@ public partial class EmbedReview
 
     private Guid runId;
     private string? editKey;
-    private string stage = PrismaReviewEngine.StageQueued;
-    private ReviewStats stats = new() { ProcessingStage = PrismaReviewEngine.StageQueued };
+    private string stage = RunStages.StageQueued;
+    private ReviewStats stats = new() { ProcessingStage = RunStages.StageQueued };
     private Timer? timer;
 
     protected override void OnInitialized()
@@ -95,11 +95,11 @@ public partial class EmbedReview
     private void Refresh()
     {
         var saved = Engine.LoadState(runId);
-        var latest = saved?.Stats ?? new ReviewStats { ProcessingStage = PrismaReviewEngine.StageQueued };
+        var latest = saved?.Stats ?? new ReviewStats { ProcessingStage = RunStages.StageQueued };
         if (Engine.LiveStats(runId) is { } live) lock (live) latest = RunProgress.KeepFurthest(live, latest);
         stats = RunProgress.KeepFurthest(stats, latest);
         stage = stats.ProcessingStage;
-        if (PrismaReviewEngine.IsFinishedStage(stage)) { timer?.Dispose(); timer = null; }
+        if (RunStages.IsFinishedStage(stage)) { timer?.Dispose(); timer = null; }
         StateHasChanged();
     }
 

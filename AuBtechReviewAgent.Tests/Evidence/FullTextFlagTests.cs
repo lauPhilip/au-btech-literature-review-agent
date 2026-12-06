@@ -33,7 +33,7 @@ public class FullTextFlagTests : PipelineFeatureRun
         await engine.RunReviewAsync(runId, Request());
 
         var state = engine.LoadState(runId)!;
-        Assert.Equal(PrismaReviewEngine.StageComplete, state.Stats.ProcessingStage);
+        Assert.Equal(RunStages.StageComplete, state.Stats.ProcessingStage);
         var entry = Assert.Single(state.FullTextFlags!);
         Assert.Equal(poisoned, entry.PaperId);
         Assert.False(string.IsNullOrEmpty(entry.Title));
@@ -69,7 +69,7 @@ public class FullTextFlagTests : PipelineFeatureRun
         await engine.RunReviewAsync(runId, Request());
 
         var state = engine.LoadState(runId)!;
-        Assert.Equal(PrismaReviewEngine.StageComplete, state.Stats.ProcessingStage);
+        Assert.Equal(RunStages.StageComplete, state.Stats.ProcessingStage);
         var entry = Assert.Single(state.FullTextFlags!);
         Assert.Equal(hiding, entry.PaperId);
         Assert.Equal(new HiddenTextRemoved(33, 0), entry.Removed);

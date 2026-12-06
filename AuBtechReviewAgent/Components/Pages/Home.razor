@@ -202,7 +202,7 @@ else
 
     internal RenderFragment RunCard() => __builder =>
     {
-        bool finished = !isSearching && AuBtechReviewAgent.PrismaReviewEngine.IsFinishedStage(stage);
+        bool finished = !isSearching && AuBtechReviewAgent.RunStages.IsFinishedStage(stage);
         var questions = runInfo?.ResearchQuestions ?? AuBtechReviewAgent.ReviewInputGuard.ResearchQuestionLines(researchQuestionsText);
         <div class="ui-card p-4 sm:p-5 @(isSearching ? "max-sm:hidden" : "")">
             <h2 class="font-display text-base font-semibold text-heading">This run</h2>
@@ -230,7 +230,7 @@ else
                     @SettingRow("Model", ReviewEngine.Llm.Model)
                 </dl>
             </details>
-            @if (stage == AuBtechReviewAgent.PrismaReviewEngine.StageComplete)
+            @if (stage == AuBtechReviewAgent.RunStages.StageComplete)
             {
                 <button type="button" @onclick="ToggleLog" aria-expanded="@(showLog ? "true" : "false")" class="min-h-[44px] text-sm font-medium text-heading underline underline-offset-2">@(showLog ? "Hide the ledger (JSON)" : "View the ledger (JSON)")</button>
             }

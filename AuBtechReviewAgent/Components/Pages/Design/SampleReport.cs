@@ -177,7 +177,7 @@ public static class SampleReport
             RunSettings = new RunSettingsRecord { Model = "sample-model", AppVersion = "0.4.0+sample00" },
             Stats = new ReviewStats
             {
-                ProcessingStage = PrismaReviewEngine.StageComplete,
+                ProcessingStage = RunStages.StageComplete,
                 TotalIdentified = 412, DuplicatesRemoved = 96, OutsideDateRange = 18, CappedBeyondMaxResults = 0,
                 Screened = 298, Excluded = 292, Included = 6, FullTextRetrieved = 5,
                 DualScreened = 298, ScreeningDisagreements = 11, ScreeningKappa = 0.81,

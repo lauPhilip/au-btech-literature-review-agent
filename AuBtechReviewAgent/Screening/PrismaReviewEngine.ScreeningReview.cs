@@ -15,7 +15,7 @@ public partial class PrismaReviewEngine
     private async Task AwaitScreeningReviewAsync(RunContext ctx)
     {
         var state = ctx.State;
-        state.Stats.ProcessingStage = StageAwaitingReview;
+        state.Stats.ProcessingStage = RunStages.StageAwaitingReview;
         ReportProgress(ctx.RunId, state, RunProgress.Review, 0, "Waiting for your screening decisions");
         await PublishAsync(ctx);
         Coordinator.OpenScreeningReview(ctx.RunId);

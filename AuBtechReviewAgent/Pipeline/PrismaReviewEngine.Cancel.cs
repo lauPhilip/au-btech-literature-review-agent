@@ -59,7 +59,7 @@ public partial class PrismaReviewEngine
     {
         var request = Coordinator.CancelRequest(ctx.RunId);
         _log.LogInformation("Run {RunId} was cancelled during {Stage}.", ctx.RunId, ctx.State.Stats.ProcessingStage);
-        ctx.State.Stats.ProcessingStage = StageCancelled;
+        ctx.State.Stats.ProcessingStage = RunStages.StageCancelled;
         ctx.State.Stats.QueuePosition = 0;
         ctx.State.CancelledUtc = request?.RequestedUtc ?? DateTime.UtcNow;
         ctx.State.CancelReason = request?.Reason ?? NoCancelReason;

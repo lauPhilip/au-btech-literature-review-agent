@@ -41,7 +41,7 @@ public class CitationCountTests
         // The run's figures were written before the edit: five checked, two removed.
         stats = new ReviewStats
         {
-            ProcessingStage = PrismaReviewEngine.StageComplete, Included = 3, TotalIdentified = 20,
+            ProcessingStage = RunStages.StageComplete, Included = 3, TotalIdentified = 20,
             CitationsChecked = 5, CitationsSupported = 3, CitationsPartiallySupported = 1, CitationsNotSupported = 1, CitationsRemoved = 2,
         };
         return folder;

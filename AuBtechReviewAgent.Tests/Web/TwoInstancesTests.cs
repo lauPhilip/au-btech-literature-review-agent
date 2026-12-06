@@ -159,7 +159,7 @@ public sealed class TwoInstancesTests : IDisposable
 
         var (id, editKey) = await StartAsync(onA);
         Assert.True(a.ModelEntered.Wait(TimeSpan.FromSeconds(30)), "the run on A should reach the model");
-        Assert.False(PrismaReviewEngine.IsFinishedStage(await StageAsync(onB, id))); // B reads the run A holds
+        Assert.False(RunStages.IsFinishedStage(await StageAsync(onB, id))); // B reads the run A holds
 
         using var cancel = new HttpRequestMessage(HttpMethod.Delete, $"/api/v1/reviews/{id}?reason=changed+my+mind");
         cancel.Headers.Add(ApiEndpoints.EditKeyHeader, editKey);
@@ -168,7 +168,7 @@ public sealed class TwoInstancesTests : IDisposable
 
         a.Heartbeat.Tick(); // A's next beat passes the request on
         gate.Set();
-        Assert.True(await UntilAsync(async () => await StageAsync(onB, id) == PrismaReviewEngine.StageCancelled), "the run should end as Cancelled");
+        Assert.True(await UntilAsync(async () => await StageAsync(onB, id) == RunStages.StageCancelled), "the run should end as Cancelled");
         Assert.True(await UntilAsync(() => Task.FromResult(!a.Engine.IsRunActive(id)), 10), "the ended run should leave the index");
     }
 
@@ -183,21 +183,21 @@ public sealed class TwoInstancesTests : IDisposable
         var lost = Guid.NewGuid();
         b.Engine.ClaimRun(lost);
         var state = new ReviewState();
-        state.Stats.ProcessingStage = PrismaReviewEngine.StageScreening;
+        state.Stats.ProcessingStage = RunStages.StageScreening;
         string folder = Path.Join(_root, "runs", lost.ToString("N"));
         File.WriteAllText(Path.Join(folder, "transparent-process.json"), JsonSerializer.Serialize(state));
-        await RunHeader.WriteAsync(folder, new RunHeader(lost, ReviewMethod.SystematicKey, "systematic", DateTime.UtcNow, PrismaReviewEngine.StageScreening));
+        await RunHeader.WriteAsync(folder, new RunHeader(lost, ReviewMethod.SystematicKey, "systematic", DateTime.UtcNow, RunStages.StageScreening));
         var gone = DateTime.UtcNow.AddMinutes(-5);
         shared.Index.Upsert(lost, "a-gone", gone);
         shared.Queue.TryEnqueue(lost, "client:gone", "a-gone", gone, 5, 5);
         Assert.Equal(lost, shared.Queue.TryClaim("a-gone", 1, 1, gone));
 
         var (waiting, _) = await StartAsync(onB);
-        Assert.Equal(PrismaReviewEngine.StageQueued, await StageAsync(onB, waiting)); // the one slot is not B's to give
+        Assert.Equal(RunStages.StageQueued, await StageAsync(onB, waiting)); // the one slot is not B's to give
 
         b.Heartbeat.Tick();
-        Assert.True(await UntilAsync(async () => await StageAsync(onB, waiting) == PrismaReviewEngine.StageComplete), "the waiting run should get the freed slot and finish");
-        Assert.Equal(PrismaReviewEngine.StageInterrupted, await StageAsync(onB, lost));
+        Assert.True(await UntilAsync(async () => await StageAsync(onB, waiting) == RunStages.StageComplete), "the waiting run should get the freed slot and finish");
+        Assert.Equal(RunStages.StageInterrupted, await StageAsync(onB, lost));
         Assert.True(await UntilAsync(() => Task.FromResult(shared.Queue.Claimed() == 0), 10), "no slot should stay held");
     }
 

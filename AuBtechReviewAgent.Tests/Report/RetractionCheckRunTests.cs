@@ -55,7 +55,7 @@ public class RetractionCheckRunTests : IDisposable
         await engine.RunReviewAsync(runId, new ReviewRequest("agent loops", "Map agent loop safety", "Agent architecture", "Agronomy", 5, SelectedSources: new[] { "arxiv" }));
 
         var state = engine.LoadState(runId)!;
-        Assert.Equal(PrismaReviewEngine.StageComplete, state.Stats.ProcessingStage);
+        Assert.Equal(RunStages.StageComplete, state.Stats.ProcessingStage);
         var retracted = state.Phases.Screening.Single(l => l.PaperId == "SCHOLAR_w");
         Assert.Equal("Excluded", retracted.Decision);
         Assert.Equal(ExclusionReasons.Retracted, retracted.ExclusionReason);

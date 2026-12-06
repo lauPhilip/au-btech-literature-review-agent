@@ -276,7 +276,7 @@ public class MethodQualityTests : IDisposable
         var ex = await Assert.ThrowsAsync<PrismaReviewEngine.RecheckException>(() =>
             engine.RecheckCitationAsync(runId, green.Field, green.SentenceIndex, green.Reference));
         Assert.Contains("Only partly supported and not supported", ex.Message);
-        Assert.Equal(PrismaReviewEngine.StageComplete, state.Stats.ProcessingStage);
+        Assert.Equal(RunStages.StageComplete, state.Stats.ProcessingStage);
     }
 
     [Fact]

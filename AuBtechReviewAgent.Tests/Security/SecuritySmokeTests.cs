@@ -64,7 +64,7 @@ public class SecuritySmokeTests
         Assert.Equal(HttpStatusCode.Accepted, started.StatusCode);
         var id = (await started.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
         var status = await host.WaitForFinishedStatusAsync(client, id);
-        Assert.Equal(PrismaReviewEngine.StageComplete, status.GetProperty("stage").GetString());
+        Assert.Equal(RunStages.StageComplete, status.GetProperty("stage").GetString());
 
         // What the run wrote, read back from its files on disk: the ledger and the protocol.
         string folder = host.Engine.Store.FolderOf(id);

@@ -2,7 +2,7 @@ namespace AuBtechReviewAgent;
 
 // The names of the stages of a run. They are written to ReviewStats.ProcessingStage and read by the dashboard, the run
 // list and the archive; the multivocal review adds its own stage names. A run in a finished stage does no more work.
-public partial class PrismaReviewEngine
+public static class RunStages
 {
     public const string StageQueued = "Queued";
     public const string StageScreening = "Screening";

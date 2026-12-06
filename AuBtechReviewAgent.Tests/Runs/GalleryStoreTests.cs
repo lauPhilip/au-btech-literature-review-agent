@@ -21,7 +21,7 @@ public class GalleryStoreTests : IDisposable
         var id = Guid.NewGuid();
         string key = runs.ClaimRun(id);
         string folder = runs.FolderOf(id);
-        await RunHeader.WriteAsync(folder, new RunHeader(id, "systematic", "systematic", DateTime.UtcNow, PrismaReviewEngine.StageComplete, DateTime.UtcNow));
+        await RunHeader.WriteAsync(folder, new RunHeader(id, "systematic", "systematic", DateTime.UtcNow, RunStages.StageComplete, DateTime.UtcNow));
         var state = new ReviewState
         {
             ReviewObjective = objective,

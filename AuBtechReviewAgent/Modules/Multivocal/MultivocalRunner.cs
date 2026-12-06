@@ -169,7 +169,7 @@ public sealed partial class MultivocalRunner
                 checkedNow |= stage is MultivocalWriter.StageWritten or MultivocalWriter.StageChecking;
             }
             if (checkedNow && _writer != null) await _writer.WriteMetricsAsync(runId);
-            if (StatusOf(runId)?.Step != PrismaReviewEngine.StageCancelled) Set(runId, new MultivocalRunStatus(false, "Done", null, null));
+            if (StatusOf(runId)?.Step != RunStages.StageCancelled) Set(runId, new MultivocalRunStatus(false, "Done", null, null));
         }
         catch (Exception ex) when (ex is InvalidOperationException or ArgumentException or LlmOutputException or HttpRequestException or TaskCanceledException)
         {

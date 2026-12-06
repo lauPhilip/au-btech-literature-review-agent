@@ -14,10 +14,10 @@
 
 @{
     int percent = AuBtechReviewAgent.RunProgress.Percent(Stats);
-    bool failed = Stage is AuBtechReviewAgent.PrismaReviewEngine.StageFailed or AuBtechReviewAgent.PrismaReviewEngine.StageInterrupted
-        or AuBtechReviewAgent.PrismaReviewEngine.StageCancelled;
-    bool queued = Stage == AuBtechReviewAgent.PrismaReviewEngine.StageQueued;
-    bool waitingForYou = Stage == AuBtechReviewAgent.PrismaReviewEngine.StageAwaitingReview;
+    bool failed = Stage is AuBtechReviewAgent.RunStages.StageFailed or AuBtechReviewAgent.RunStages.StageInterrupted
+        or AuBtechReviewAgent.RunStages.StageCancelled;
+    bool queued = Stage == AuBtechReviewAgent.RunStages.StageQueued;
+    bool waitingForYou = Stage == AuBtechReviewAgent.RunStages.StageAwaitingReview;
     int current = AuBtechReviewAgent.ReviewSteps.Current(Stats, Stage);
     string barColor = failed ? "bg-not-supported-chart" : "bg-heading";
     bool liveShown = Running && !failed;
@@ -163,8 +163,8 @@
     private string Eyebrow(bool failed, bool queued, bool waitingForYou, int current)
     {
         string of = $"step {AuBtechReviewAgent.ReviewSteps.Number(current)} of {AuBtechReviewAgent.ReviewSteps.Count}";
-        if (Stage == AuBtechReviewAgent.PrismaReviewEngine.StageInterrupted) return $"Review interrupted · {of}";
-        if (Stage == AuBtechReviewAgent.PrismaReviewEngine.StageCancelled) return $"Review cancelled · {of}";
+        if (Stage == AuBtechReviewAgent.RunStages.StageInterrupted) return $"Review interrupted · {of}";
+        if (Stage == AuBtechReviewAgent.RunStages.StageCancelled) return $"Review cancelled · {of}";
         if (failed) return $"Review stopped · {of}";
         if (queued) return QueuePosition > 0 ? $"Review waiting · number {QueuePosition} in line" : "Review waiting for a free slot";
         if (waitingForYou) return $"Review paused · {of}";
@@ -194,13 +194,13 @@
 
     private string CurrentLabel()
     {
-        if (Stage == AuBtechReviewAgent.PrismaReviewEngine.StageQueued)
+        if (Stage == AuBtechReviewAgent.RunStages.StageQueued)
             return !string.IsNullOrEmpty(QueueText) ? $"Waiting for a free run slot. {QueueText}"
                 : QueuePosition > 0 ? $"Waiting for a free run slot (number {QueuePosition} in line)" : "Waiting for a free run slot";
-        if (Stage == AuBtechReviewAgent.PrismaReviewEngine.StageAwaitingReview) return "Waiting for your screening decisions";
-        if (Stage == AuBtechReviewAgent.PrismaReviewEngine.StageFailed) return "The run stopped with an error";
-        if (Stage == AuBtechReviewAgent.PrismaReviewEngine.StageInterrupted) return "The run was interrupted";
-        if (Stage == AuBtechReviewAgent.PrismaReviewEngine.StageCancelled) return "The run was cancelled";
+        if (Stage == AuBtechReviewAgent.RunStages.StageAwaitingReview) return "Waiting for your screening decisions";
+        if (Stage == AuBtechReviewAgent.RunStages.StageFailed) return "The run stopped with an error";
+        if (Stage == AuBtechReviewAgent.RunStages.StageInterrupted) return "The run was interrupted";
+        if (Stage == AuBtechReviewAgent.RunStages.StageCancelled) return "The run was cancelled";
         return AuBtechReviewAgent.ReviewSteps.Label(Stats, "Writing the protocol");
     }
 

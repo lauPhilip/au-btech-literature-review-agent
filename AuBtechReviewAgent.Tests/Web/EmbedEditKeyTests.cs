@@ -60,7 +60,7 @@ public class EmbedEditKeyTests
             .StartAsync("agent loops", "Agent architecture", "", VisitorKey, false, "10.0.0.21", "http://localhost");
         var started = Assert.IsType<ReviewStarted>(start.Started);
         var until = DateTime.UtcNow.AddSeconds(90);
-        while (DateTime.UtcNow < until && !PrismaReviewEngine.IsFinishedStage(
+        while (DateTime.UtcNow < until && !RunStages.IsFinishedStage(
                    host.Engine.LiveStats(started.Id)?.ProcessingStage ?? host.Engine.LoadState(started.Id)?.Stats.ProcessingStage ?? ""))
             await Task.Delay(ApiTestHost.PollInterval);
         await host.WaitForRunAsync(started.Id, TimeSpan.FromSeconds(30));

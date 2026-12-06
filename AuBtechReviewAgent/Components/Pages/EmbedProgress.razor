@@ -7,9 +7,9 @@
 @{
     int percent = RunProgress.Percent(Stats);
     int current = ReviewSteps.Current(Stats, Stage);
-    bool done = Stage == PrismaReviewEngine.StageComplete;
-    bool stopped = PrismaReviewEngine.IsFinishedStage(Stage) && !done;
-    bool queued = Stage == PrismaReviewEngine.StageQueued;
+    bool done = Stage == RunStages.StageComplete;
+    bool stopped = RunStages.IsFinishedStage(Stage) && !done;
+    bool queued = Stage == RunStages.StageQueued;
     string label = done ? "Done" : stopped ? "Stopped" : queued ? "Waiting for a free slot" : ReviewSteps.Label(Stats, "Writing the protocol");
 }
 

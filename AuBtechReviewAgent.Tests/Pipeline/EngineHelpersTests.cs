@@ -39,15 +39,15 @@ public class EngineHelpersTests : IDisposable
     {
         Assert.Equal(new[] { "Queued", "Screening", "AwaitingScreeningReview", "Synthesizing", "Complete", "Failed", "Interrupted", "Cancelled" }, new[]
         {
-            PrismaReviewEngine.StageQueued, PrismaReviewEngine.StageScreening, PrismaReviewEngine.StageAwaitingReview, PrismaReviewEngine.StageSynthesizing,
-            PrismaReviewEngine.StageComplete, PrismaReviewEngine.StageFailed, PrismaReviewEngine.StageInterrupted, PrismaReviewEngine.StageCancelled,
+            RunStages.StageQueued, RunStages.StageScreening, RunStages.StageAwaitingReview, RunStages.StageSynthesizing,
+            RunStages.StageComplete, RunStages.StageFailed, RunStages.StageInterrupted, RunStages.StageCancelled,
         });
-        Assert.True(PrismaReviewEngine.IsFinishedStage("Complete"));
-        Assert.True(PrismaReviewEngine.IsFinishedStage("Failed"));
-        Assert.True(PrismaReviewEngine.IsFinishedStage("Interrupted"));
-        Assert.True(PrismaReviewEngine.IsFinishedStage("Cancelled"));
-        Assert.False(PrismaReviewEngine.IsFinishedStage("Synthesizing"));
-        Assert.False(PrismaReviewEngine.IsFinishedStage(null));
+        Assert.True(RunStages.IsFinishedStage("Complete"));
+        Assert.True(RunStages.IsFinishedStage("Failed"));
+        Assert.True(RunStages.IsFinishedStage("Interrupted"));
+        Assert.True(RunStages.IsFinishedStage("Cancelled"));
+        Assert.False(RunStages.IsFinishedStage("Synthesizing"));
+        Assert.False(RunStages.IsFinishedStage(null));
         Assert.Equal("mistral-large-latest", PrismaReviewEngine.ModelId);
     }
 
@@ -99,7 +99,7 @@ public class EngineHelpersTests : IDisposable
 
         string folder = Path.Join(_root, runId.ToString("N"));
         var state = engine.LoadState(runId)!;
-        Assert.Equal(PrismaReviewEngine.StageComplete, state.Stats.ProcessingStage);
+        Assert.Equal(RunStages.StageComplete, state.Stats.ProcessingStage);
         Assert.Equal(new[] { "arxiv", "scopus" }, state.SelectedSources);
         Assert.Equal(new[] { "scopus" }, state.UnavailableSources);
         // The fingerprint is of protocol.md as written before the search; the search strings are appended after it.
@@ -110,7 +110,7 @@ public class EngineHelpersTests : IDisposable
         Assert.NotNull(state.CompletedUtc);
         Assert.NotNull(state.RunSettings);
         Assert.True(File.Exists(Path.Join(folder, "llm-calls.json")));
-        Assert.Equal(PrismaReviewEngine.StageComplete, engine.LoadHeader(runId)!.Stage);
+        Assert.Equal(RunStages.StageComplete, engine.LoadHeader(runId)!.Stage);
 
         var metrics = JsonSerializer.Deserialize<RunMetrics>(File.ReadAllText(Path.Join(folder, "run-metrics.json")))!;
         Assert.Equal(new[]
@@ -132,13 +132,13 @@ public class EngineHelpersTests : IDisposable
         var runId = Guid.NewGuid();
         string folder = Path.Join(_root, runId.ToString("N"));
         Directory.CreateDirectory(folder);
-        var state = new ReviewState { Stats = new ReviewStats { ProcessingStage = PrismaReviewEngine.StageSynthesizing, QueuePosition = 2 } };
+        var state = new ReviewState { Stats = new ReviewStats { ProcessingStage = RunStages.StageSynthesizing, QueuePosition = 2 } };
         File.WriteAllText(Path.Join(folder, "transparent-process.json"), JsonSerializer.Serialize(state));
         Directory.CreateDirectory(Path.Join(_root, "not-a-run"));
 
         Assert.Equal(1, engine.MarkInterruptedRuns());
         var marked = engine.LoadState(runId)!;
-        Assert.Equal((PrismaReviewEngine.StageInterrupted, 0), (marked.Stats.ProcessingStage, marked.Stats.QueuePosition));
+        Assert.Equal((RunStages.StageInterrupted, 0), (marked.Stats.ProcessingStage, marked.Stats.QueuePosition));
         Assert.Equal("The server restarted while this run was in progress, so it could not finish. Please start it again.", marked.FailureMessage);
         Assert.NotNull(marked.CompletedUtc);
         Assert.Equal(0, engine.MarkInterruptedRuns());

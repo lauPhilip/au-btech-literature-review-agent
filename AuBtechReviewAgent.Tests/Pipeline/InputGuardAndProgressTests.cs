@@ -119,7 +119,7 @@ public class InputGuardAndProgressTests : IDisposable
         Assert.Contains("## Input check", protocol);
         Assert.Contains("tries to give the model new instructions", protocol);
         // The prompts tell the model how to treat the reviewer's fields.
-        Assert.Equal(PrismaReviewEngine.StageComplete, state.Stats.ProcessingStage);
+        Assert.Equal(RunStages.StageComplete, state.Stats.ProcessingStage);
     }
 
     [Fact]

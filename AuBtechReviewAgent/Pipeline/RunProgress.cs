@@ -55,7 +55,7 @@ public static class RunProgress
 
     public static int Percent(ReviewStats stats)
     {
-        if (stats.ProgressStep == Done || stats.ProcessingStage == PrismaReviewEngine.StageComplete) return 100;
+        if (stats.ProgressStep == Done || stats.ProcessingStage == RunStages.StageComplete) return 100;
         var plan = stats.ProgressPlan.Count > 0 ? stats.ProgressPlan : Plan(false, false);
         int total = plan.Sum(s => Steps.TryGetValue(s, out var d) ? d.Weight : 0);
         int index = plan.IndexOf(stats.ProgressStep);
@@ -82,7 +82,7 @@ public static class RunProgress
 
     public static string StateOf(ReviewStats stats, string step)
     {
-        if (stats.ProgressStep == Done || stats.ProcessingStage == PrismaReviewEngine.StageComplete) return "done";
+        if (stats.ProgressStep == Done || stats.ProcessingStage == RunStages.StageComplete) return "done";
         int current = stats.ProgressPlan.IndexOf(stats.ProgressStep), index = stats.ProgressPlan.IndexOf(step);
         if (current < 0 || index < 0) return "pending";
         return index < current ? "done" : index == current ? "current" : "pending";

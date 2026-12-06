@@ -86,7 +86,7 @@ public class AiUseFlagCountTests : PipelineFeatureRun
         await engine.RunReviewAsync(runId, Request());
 
         var state = engine.LoadState(runId)!;
-        Assert.Equal(PrismaReviewEngine.StageComplete, state.Stats.ProcessingStage);
+        Assert.Equal(RunStages.StageComplete, state.Stats.ProcessingStage);
         Assert.Contains($"The full text of 1 of {state.Stats.FullTextRetrieved} included ", AiUseStatement.Methods(state, runId));
         Assert.Contains("it was flagged for the reviewer and changed no decision.", AiUseStatement.Methods(state, runId));
     }

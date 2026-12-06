@@ -22,8 +22,8 @@ public sealed partial class ReviewApi
         if (header == null) return ApiProblems.NoRun();
         if (header.Module != ReviewMethod.SystematicKey) return ApiProblems.NotSystematic();
         var state = _engine.LoadState(runId);
-        string stage = state?.Stats.ProcessingStage ?? PrismaReviewEngine.StageQueued;
-        if (state == null || stage != PrismaReviewEngine.StageComplete) return ApiProblems.NotReady(stage);
+        string stage = state?.Stats.ProcessingStage ?? RunStages.StageQueued;
+        if (state == null || stage != RunStages.StageComplete) return ApiProblems.NotReady(stage);
 
         string folder = _engine.Store.FolderOf(runId);
         var report = Read<PrismaReport>(Path.Join(folder, "prisma-report.json"));

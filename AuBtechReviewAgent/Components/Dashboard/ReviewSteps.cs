@@ -37,8 +37,8 @@ public static class ReviewSteps
     public static int Current(ReviewStats stats, string stage)
     {
         if (stats.ProgressStep == RunProgress.Done
-            || stage == PrismaReviewEngine.StageComplete
-            || stats.ProcessingStage == PrismaReviewEngine.StageComplete) return Count;
+            || stage == RunStages.StageComplete
+            || stats.ProcessingStage == RunStages.StageComplete) return Count;
         return stats.ProgressStep switch
         {
             RunProgress.Search => Search,
@@ -46,7 +46,7 @@ public static class ReviewSteps
             RunProgress.FullText or RunProgress.Extraction => Evidence,
             RunProgress.Synthesis => stats.ProgressFraction >= ArtifactFrom ? Artifact : Writing,
             RunProgress.Checking => Checking,
-            _ => stage == PrismaReviewEngine.StageQueued ? -1 : Protocol,
+            _ => stage == RunStages.StageQueued ? -1 : Protocol,
         };
     }
 

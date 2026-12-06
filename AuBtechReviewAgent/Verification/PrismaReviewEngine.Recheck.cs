@@ -61,7 +61,7 @@ public partial class PrismaReviewEngine
         {
             if (Coordinator.ActiveRunIds.Contains(runId)) throw new RecheckException("The run is still going; citations can be checked again once it has finished.");
             var state = LoadState(runId) ?? throw new RecheckException("This run could not be found. It may have expired and been deleted.");
-            if (state.Stats.ProcessingStage != StageComplete) throw new RecheckException("Only citations of a finished run can be checked again.");
+            if (state.Stats.ProcessingStage != RunStages.StageComplete) throw new RecheckException("Only citations of a finished run can be checked again.");
 
             string workspace = GetWorkspaceFolderPath(runId);
             string auditPath = Path.Join(workspace, "citation-audit.json");

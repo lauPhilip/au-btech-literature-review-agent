@@ -20,8 +20,8 @@ public sealed partial class ReviewApi
         var header = _engine.LoadHeader(runId);
         if (header == null) return ApiProblems.NoRun();
         if (header.Module != ReviewMethod.SystematicKey) return ApiProblems.NotSystematic();
-        string stage = _engine.LoadState(runId)?.Stats.ProcessingStage ?? PrismaReviewEngine.StageQueued;
-        if (stage != PrismaReviewEngine.StageComplete) return ApiProblems.NotReady(stage);
+        string stage = _engine.LoadState(runId)?.Stats.ProcessingStage ?? RunStages.StageQueued;
+        if (stage != RunStages.StageComplete) return ApiProblems.NotReady(stage);
 
         var downloads = DownloadsFor(runId, baseUrl);
         ApiReviewFile? file = wanted switch

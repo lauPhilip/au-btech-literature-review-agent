@@ -67,14 +67,14 @@ public class LiveActivityTests
     [Fact]
     public void TheHumanCheckAndTheQueueAreWaitsNotWork()
     {
-        Assert.Equal("your-check", Line(Stats(RunProgress.Review, "Waiting for your screening decisions"), PrismaReviewEngine.StageAwaitingReview).Kind);
-        var queued = Line(Stats(""), PrismaReviewEngine.StageQueued, 3);
+        Assert.Equal("your-check", Line(Stats(RunProgress.Review, "Waiting for your screening decisions"), RunStages.StageAwaitingReview).Kind);
+        var queued = Line(Stats(""), RunStages.StageQueued, 3);
         Assert.Equal("Waiting in line for a free run slot", queued.Text);
         Assert.Equal("number 3 in line", queued.Count);
         Assert.Equal("queue", queued.Kind);
-        Assert.Null(Line(Stats(""), PrismaReviewEngine.StageQueued).Count);
+        Assert.Null(Line(Stats(""), RunStages.StageQueued).Count);
         // The shared line's own words, with the rough wait, win over the bare number.
-        var worded = LiveActivity.ForSystematic(Stats(""), PrismaReviewEngine.StageQueued, 4, "You are 4th in line, about 25 minutes.")!;
+        var worded = LiveActivity.ForSystematic(Stats(""), RunStages.StageQueued, 4, "You are 4th in line, about 25 minutes.")!;
         Assert.Equal("You are 4th in line, about 25 minutes.", worded.Count);
     }
 
@@ -138,9 +138,9 @@ public class LiveActivityTests
     [Fact]
     public void AFinishedOrStoppedRunHasNoLine()
     {
-        Assert.Null(LiveActivity.ForSystematic(Stats(RunProgress.Done), PrismaReviewEngine.StageComplete, 0));
-        Assert.Null(LiveActivity.ForSystematic(Stats(RunProgress.Screening), PrismaReviewEngine.StageFailed, 0));
-        Assert.Null(LiveActivity.ForSystematic(Stats(RunProgress.Screening), PrismaReviewEngine.StageCancelled, 0));
+        Assert.Null(LiveActivity.ForSystematic(Stats(RunProgress.Done), RunStages.StageComplete, 0));
+        Assert.Null(LiveActivity.ForSystematic(Stats(RunProgress.Screening), RunStages.StageFailed, 0));
+        Assert.Null(LiveActivity.ForSystematic(Stats(RunProgress.Screening), RunStages.StageCancelled, 0));
     }
 
     [Fact]

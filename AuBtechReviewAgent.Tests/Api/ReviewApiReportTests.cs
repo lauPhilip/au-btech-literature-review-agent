@@ -23,7 +23,7 @@ public class ReviewApiReportTests
         var client = host.CreateClient();
         var id = await host.RunReviewAsync(client, Key);
         var status = await client.GetFromJsonAsync<JsonElement>($"/api/v1/reviews/{id}");
-        Assert.Equal(PrismaReviewEngine.StageComplete, status.GetProperty("stage").GetString());
+        Assert.Equal(RunStages.StageComplete, status.GetProperty("stage").GetString());
 
         using var response = await client.GetAsync($"/api/v1/reviews/{id}/report");
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
