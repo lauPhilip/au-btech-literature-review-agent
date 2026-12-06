@@ -6,14 +6,20 @@ using System.Text;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// Writes the PRISMA methods items (5 Eligibility, 6 Information sources, 7 Search strategy, 8 Selection
-/// process) from what the run actually did, instead of asking the language model to describe it.
-/// The model used to get these wrong in ways a reader cannot spot: it listed databases that were never
-/// queried, called preprints "peer-reviewed" with the filter switched off, and described "a researcher
-/// manually reviewed borderline cases" in a pipeline with no human step. These are facts about the run,
-/// so they are rendered from the run's own configuration and ledger.
-/// </summary>
+// Writes the PRISMA methods items (5 Eligibility, 6 Information sources, 7 Search strategy, 8 Selection process) from
+// what the run actually did, instead of asking the language model to describe it. The model used to get these wrong in
+// ways a reader cannot spot: it listed databases that were never queried, called preprints "peer-reviewed" with the
+// filter switched off, and described "a researcher manually reviewed borderline cases" in a pipeline with no human
+// step. These are facts about the run, so they are rendered from the run's own configuration and ledger.
+//
+// The arXiv category limit is stated when the run had one, as ArxivSource.QueryUrl writes it to the query (#774). The
+// cap counts records that go on to screening, after duplicates and the year filter, so a source can show more records
+// identified in the flow diagram than the cap (#150). The extra search strings are reported as actually run, against
+// how many sources and with what each added (#562), since a source stops taking strings once its cap is filled; older
+// runs without yields state only the rule. The seed step of citation chaining, shared by every kind of review, is
+// written from the seed record on file. A model's name is bracketed once, with further details after commas (#120), and
+// a low kappa despite high agreement gets a sentence explaining that most agreement is expected by chance when nearly
+// every record gets the same decision (#122).
 public static partial class MethodsSectionWriter
 {
     public const string ScreeningModelName = "Mistral Large (mistral-large-latest)";
@@ -49,7 +55,6 @@ public static partial class MethodsSectionWriter
         else
         {
             sb.Append($"The following sources were searched on {runDateUtc:yyyy-MM-dd} (UTC): {JoinNatural(selectedSourceNames.Except(unavailableSourceNames).ToList())}. ");
-            // The limit is written to the arXiv query by ArxivSource.QueryUrl (issue #774); a run without one keeps its text.
             if (arxivCategories is { Count: > 0 })
                 sb.Append($"The arXiv search was limited to the subject {(arxivCategories.Count == 1 ? "category" : "categories")} {ArxivCategories.Natural(arxivCategories)}; the other sources were not limited by subject. ");
         }
@@ -88,15 +93,6 @@ public static partial class MethodsSectionWriter
         return sb.ToString().Trim();
     }
 
-    /// <summary>
-    /// The sentences on the seed step of citation chaining, shared by every kind of review, from the seed record on file:
-    /// how the seeds were ranked, that code chose them from included records only, and what building out kept. Empty
-    /// without a seed record.
-    /// </summary>
-    /// <param name="seeds">The seed record on file.</param>
-    /// <param name="records">What the seeds are, in the singular ("included record").</param>
-    /// <param name="listed">The sentence that says where the seeds are listed.</param>
-    /// <param name="failedChainedOrdinarily">True when a seed whose look-up failed is chained the ordinary way instead (the systematic review).</param>
     public static string SeedChaining(SeedChainingRecord? seeds, string records = "included record", string listed = "The appendix lists the seeds. ",
         bool failedChainedOrdinarily = true)
     {
@@ -154,8 +150,6 @@ public static partial class MethodsSectionWriter
             sb.Append("No additional search strings were used. ");
         }
 
-        // The cap counts records that go on to screening, after duplicates and the year filter, so a source can
-        // show more records identified in the flow diagram than the cap (issue #150).
         bool yearFilter = yearFrom > 0 && yearTo > 0;
         sb.Append($"At most {maxResultsPerSource} record{(maxResultsPerSource == 1 ? "" : "s")} from each source went on to screening, across all search strings. ");
         sb.Append(yearFilter
@@ -176,11 +170,6 @@ public static partial class MethodsSectionWriter
         return sb.ToString();
     }
 
-    /// <summary>
-    /// Which of the extra search strings were run, against how many sources, and what each one added, written from the
-    /// searches the run actually made (issue #562): a source stops taking strings once its cap is filled, so a later
-    /// string can run against some sources or none. Without yields (older runs) only the rule is stated.
-    /// </summary>
     private static string SearchStringsRun(IReadOnlyList<SearchStringYield>? yields)
     {
         const string rule = "The search strings were run in order, and a source stopped taking further strings once its cap was filled. ";
@@ -213,11 +202,6 @@ public static partial class MethodsSectionWriter
         return sb.ToString();
     }
 
-    /// <summary>
-    /// A model's name in brackets for the methods text, with any further details (and <paramref name="details"/>)
-    /// after commas, so a name that already carries brackets is not bracketed twice: "mistral-small-latest (Mistral
-    /// API)" with "temperature 0" becomes "(mistral-small-latest, Mistral API, temperature 0)" (issue #120).
-    /// </summary>
     public static string ModelInBrackets(string model, string? details = null)
     {
         string name = (model ?? "").Trim();
@@ -226,11 +210,6 @@ public static partial class MethodsSectionWriter
         return string.IsNullOrWhiteSpace(details) ? $"({inner})" : $"({inner}, {details})";
     }
 
-    /// <summary>
-    /// A sentence for when the screenings agreed on most records but kappa is still low, as a reader would
-    /// otherwise take it for a mistake (issue #122): when nearly every record gets the same decision, most of
-    /// the agreement is expected by chance, which is what kappa takes away. Empty otherwise.
-    /// </summary>
     public static string KappaNote(int agreed, int total, double? kappa)
     {
         if (kappa is not double k || total <= 0 || k >= 0.2 || agreed < 0.7 * total) return "";
