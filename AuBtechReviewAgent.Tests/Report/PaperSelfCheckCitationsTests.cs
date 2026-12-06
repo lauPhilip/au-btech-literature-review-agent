@@ -92,6 +92,11 @@ public class PaperSelfCheckCitationsTests
 
         Assert.Equal(CheckOutcome.Pass, check.Outcome);
         Assert.Equal("4 entries, all cited and all in the list.", check.Summary);
+
+        var confirmed = Refs(4).Select(r => r with { Reality = Reality(r.Number, RealityStatus.Confirmed) }).ToList();
+        var real = SelfCheckPaper.Check(WithRefs(SelfCheckPaper.Input(discussion: "Author et al. (2024) saw the same [2]."), confirmed), "references");
+        Assert.Equal(CheckOutcome.Pass, real.Outcome);
+        Assert.Equal("4 entries, all cited and all in the list; 4 of 4 entries confirmed against Crossref, OpenAlex or arXiv.", real.Summary);
     }
 
     [Fact]
@@ -107,6 +112,42 @@ public class PaperSelfCheckCitationsTests
         var duplicate = SelfCheckPaper.Check(WithRefs(SelfCheckPaper.Input(), twice), "references");
         Assert.Equal(CheckOutcome.Fault, duplicate.Outcome);
         Assert.Contains(duplicate.Evidence, e => e.Text == "[1] and [4]" && e.Detail.Contains("more than once"));
+
+        var other = Refs(4);
+        other[1] = other[1] with { Reality = Reality(2, RealityStatus.Mismatch, ("first author", "Author", "Lee")) };
+        var mismatch = SelfCheckPaper.Check(WithRefs(SelfCheckPaper.Input(), other), "references");
+        Assert.Equal(CheckOutcome.Fault, mismatch.Outcome);
+        Assert.Contains(mismatch.Evidence, e => e.Text == "[2]" && e.Detail == "Reference differs from Crossref's record: the first author there is Lee.");
+
+        var named = SelfCheckPaper.Check(WithRefs(SelfCheckPaper.Input(discussion: "Smith et al. (2023) and Author and Lee (2021) saw the same [1]."), Refs(4)), "references");
+        Assert.Equal(CheckOutcome.Fault, named.Outcome);
+        Assert.Equal(2, named.Evidence.Count(e => e.Field == "discussionItem"));
+        Assert.Contains(named.Evidence, e => e.Detail.StartsWith("Names \"Smith et al. (2023)\", but no entry in the reference list has Smith as its first author."));
+        Assert.Contains(named.Evidence, e => e.Detail.StartsWith("Names \"Author and Lee (2021)\", but the entries with Author as first author are from 2024"));
+        Assert.EndsWith("; 2 authors and years in the text match no entry.", named.Summary);
+    }
+
+    private static ReferenceRealityEntry Reality(int number, string status, params (string Field, string Reference, string Registry)[] differences) => new()
+    {
+        PaperId = $"P{number}", Status = status, Service = ReferenceAnswers.Crossref, Reason = "Crossref did not answer (failed: 503)",
+        Lookups = { new ReferenceLookupLog { Service = ReferenceAnswers.Crossref } },
+        Differences = differences.Select(d => new ReferenceFieldDifference { Field = d.Field, Reference = d.Reference, Registry = d.Registry }).ToList(),
+    };
+
+    [Theory]
+    [InlineData("Smith et al. (2023) found it [1].", "Smith", 2023)]
+    [InlineData("As Smith and Lee, 2021 argue [1].", "Smith", 2021)]
+    [InlineData("This was shown before (Smith, 2019) [1].", "Smith", 2019)]
+    [InlineData("Doe (2020b) reports it [1].", "Doe", 2020)]
+    [InlineData("Since March (2024) the tool runs [1].", null, 0)]
+    [InlineData("GPT-4 (2023) and PRISMA 2020 are named [1].", null, 0)]
+    [InlineData("In 2023 the rate rose [1].", null, 0)]
+    public void AnAuthorWithAYearIsReadFromProse(string sentence, string? name, int year)
+    {
+        var found = PaperSelfCheck.AuthorYearMentions(sentence);
+
+        if (name == null) Assert.Empty(found);
+        else Assert.Equal((name, year), (Assert.Single(found).Name, Assert.Single(found).Year));
     }
 
     [Fact]
@@ -119,6 +160,15 @@ public class PaperSelfCheckCitationsTests
         var check = SelfCheckPaper.Check(WithRefs(SelfCheckPaper.Input(), refs), "references");
 
         Assert.Equal(CheckOutcome.Note, check.Outcome);
+        var doubtful = refs.ToList();
+        doubtful[0] = doubtful[0] with { Reality = Reality(1, RealityStatus.Mismatch, ("year", "2024", "2023")) };
+        doubtful[2] = doubtful[2] with { Reality = Reality(3, RealityStatus.NotFound) };
+        doubtful[3] = doubtful[3] with { Reality = Reality(4, RealityStatus.NotChecked) };
+        var notes = SelfCheckPaper.Check(WithRefs(SelfCheckPaper.Input(), doubtful), "references");
+        Assert.Equal(CheckOutcome.Note, notes.Outcome);
+        Assert.Contains(notes.Evidence, e => e.Text == "[1]" && e.Detail.EndsWith("the year there is 2023."));
+        Assert.Contains(notes.Evidence, e => e.Text == "[3]" && e.Detail.StartsWith("Reference not confirmed"));
+        Assert.Contains(notes.Evidence, e => e.Text == "[4]" && e.Detail == "Not checked against a registry: Crossref did not answer (failed: 503).");
         Assert.Contains(check.Evidence, e => e.Text == "[5]" && e.Detail.Contains("cited nowhere"));
         Assert.Equal("5 entries; the reference completion filled 3 fields in 1; 1 without a year, 1 without a DOI.", check.Summary);
     }

@@ -47,8 +47,11 @@ public class ReferenceEnrichmentRunTests : IDisposable
         using var archive = new ZipArchive(new MemoryStream(engine.GenerateWorkspaceArchiveFromDisk(runId)));
         string Read(string name) { using var r = new StreamReader(archive.GetEntry(name)!.Open()); return r.ReadToEnd(); }
 
-        // The enrichment asks Crossref once; the retraction check (RetractionCheck.cs) also asks it for update notices.
-        Assert.Single(asked, u => u.Contains("crossref") && !u.Contains("filter=updates:"));
+        // The enrichment asks Crossref once; the retraction check (RetractionCheck.cs) also asks it for update notices, and the
+        // reference check reuses the saved record and searches the studies without a DOI by title.
+        Assert.Single(asked, u => u.Contains("crossref") && !u.Contains("filter=updates:") && !u.Contains("query.bibliographic="));
+        Assert.Single(asked, u => u.Contains("api.openalex.org/works?search=Agent%20governance"));
+        Assert.Contains(@"\newline\textit{Reference not confirmed: no record of this work was found at Crossref or OpenAlex.}", Read("main.tex").Replace(LatexBreaks.Break, ""));
         Assert.Single(asked, u => u.Contains("crossref") && u.Contains("filter=updates:"));
         Assert.Contains(@"} Doe, J., \& Liu, J.-W. (2025). Agent loops for safe orchestration.\ \textit{Future Internet}, \textit{12}(3), 45–60.\ \url{https://doi.org/10.3390/fi1234567}", Read("main.tex"));
         string bib = Read("references.bib");
@@ -57,6 +60,14 @@ public class ReferenceEnrichmentRunTests : IDisposable
         Assert.Contains("VL  - 12", Read("references.ris"));
         // The methods text says how the references were completed, in code from reference-enrichment.json.
         Assert.Contains("the reference of the one included study with a DOI or arXiv number was looked up in code at Crossref by that identifier, and it gained the full author list, the volume, the issue and the pages.\nNo language model was involved", Read("main.tex").Replace("\r\n", "\n")); // one sentence per line
+
+        Assert.Contains("After the references were completed, each of the 2 references was checked in code against Crossref or OpenAlex", Read("main.tex").Replace("\r\n", "\n"));
+        var reality = JsonSerializer.Deserialize<ReferenceRealityFile>(Read(ReferenceRealityFile.FileName))!;
+        Assert.Equal(new[] { RealityStatus.Confirmed, RealityStatus.NotFound }, reality.References.OrderBy(r => r.PaperId).Select(r => r.Status));
+        Assert.Equal("saved answer reused", reality.References.Single(r => r.Doi != null).Lookups[0].Status);
+        var references = JsonSerializer.Deserialize<PaperSelfCheckFile>(Read(PaperSelfCheckFile.FileName))!.Checks.Single(c => c.Id == "references");
+        Assert.Contains(references.Evidence, e => e.Detail == "Reference not confirmed: no record of this work was found at Crossref or OpenAlex.");
+        Assert.Contains("1 of 2 entries confirmed against Crossref, OpenAlex or arXiv", references.Summary);
 
         var audit = JsonSerializer.Deserialize<ReferenceEnrichmentFile>(Read(ReferenceEnrichmentFile.FileName))!;
         var entry = Assert.Single(audit.References, r => r.Doi == "10.3390/fi1234567");

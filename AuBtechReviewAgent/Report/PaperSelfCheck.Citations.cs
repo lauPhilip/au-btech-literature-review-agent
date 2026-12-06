@@ -15,7 +15,8 @@ namespace AuBtechReviewAgent;
 // The citation check's counts on the run page and in the report are compared, and each one that differs is named. A
 // note is added when more than half of the diagram's links, counted before the cap on dashed links, are the review's
 // own reading (#680), and when the concept map was shown as a list because its boxes mostly stood alone (#986). An
-// arXiv preprint names arXiv as its venue, as APA 7 (10.8) asks (#678).
+// arXiv preprint names arXiv as its venue, as APA 7 (10.8) asks (#678). Whether each entry matches its record and whether
+// the authors the text names with a year are in the list is read in PaperSelfCheck.References.cs.
 public static partial class PaperSelfCheck
 {
     private static string Percent(int part, int whole) => whole == 0 ? "0%" : (100.0 * part / whole).ToString("0", CultureInfo.InvariantCulture) + "%";
@@ -134,7 +135,9 @@ public static partial class PaperSelfCheck
             Id = "references",
             Title = "References complete and consistent",
             Explanation = "Every [n] in the text should point to an entry in the reference list, and every entry should be cited. No work should be listed twice. " +
-                "An entry without a year, a venue or a DOI is harder for a reader to find; the reference completion fills such gaps from Crossref, OpenAlex or arXiv where it can.",
+                "An entry without a year, a venue or a DOI is harder for a reader to find; the reference completion fills such gaps from Crossref, OpenAlex or arXiv where it can. " +
+                "Each entry is also checked against its record there: a different title or first author is a fault, and a different year or no record is a note. " +
+                "An author named with a year in the text, such as \"Smith et al. (2023)\", must be an entry's first author with that year.",
         };
         var listed = input.References.Select(r => r.Number).ToHashSet();
         var cited = input.Parts.Where(p => p.Kind != PaperPartKind.ConceptMap).SelectMany(p => ThematicSynthesis.CitedIn(p.Text)).ToHashSet();
@@ -171,12 +174,21 @@ public static partial class PaperSelfCheck
             outcomes.Add(CheckOutcome.Note);
             check.Evidence.Add(new("References", "", RefList(numbers), $"No {what}."));
         }
+        foreach (var (evidence, outcome) in RealityEvidence(input))
+        {
+            outcomes.Add(outcome);
+            check.Evidence.Add(evidence);
+        }
+        var named = AuthorYearEvidence(input);
+        if (named.Count > 0) outcomes.Add(CheckOutcome.Fault);
+        check.Evidence.AddRange(named);
         int completed = input.References.Count(r => r.FieldsCompleted > 0);
         check.Outcome = Worst(outcomes.ToArray());
         check.Summary = $"{Plural(input.References.Count, "entry", "entries")}" +
             (dangling.Count + unused.Count == 0 ? ", all cited and all in the list" : "") +
             (completed > 0 ? $"; the reference completion filled {Plural(input.References.Sum(r => r.FieldsCompleted), "field", "fields")} in {completed}" : "") +
-            (lacking.Any(l => l.Item2.Count > 0) ? "; " + string.Join(", ", lacking.Where(l => l.Item2.Count > 0).Select(l => $"{l.Item2.Count} without a {l.Item1}")) : "") + ".";
+            (lacking.Any(l => l.Item2.Count > 0) ? "; " + string.Join(", ", lacking.Where(l => l.Item2.Count > 0).Select(l => $"{l.Item2.Count} without a {l.Item1}")) : "") +
+            RealitySummary(input) + (named.Count > 0 ? $"; {Plural(named.Count, "author and year", "authors and years")} in the text match no entry" : "") + ".";
         return check;
     }
 }
