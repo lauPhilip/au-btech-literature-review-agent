@@ -3,11 +3,26 @@ using System.Linq;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// The systematic review's evidence in the shared shape (<see cref="ReviewEvidence"/>): every synthesised record
-/// with its APA reference line, its study type and method, its verified key findings and its paper text, and the
-/// themes of the codebook with the codes that put each study in them.
-/// </summary>
+// The systematic review's evidence in the shared shape (ReviewEvidence): every synthesised record with its APA
+// reference line, its study type and method, its verified key findings and its paper text, and the themes of the
+// codebook with the codes that put each study in them. A study with a paper but no record of its own still gets a
+// source, so its evidence is never lost. A theme's writer sees only the findings its codes rest on (#745), and each
+// theme carries the questions the codebook says it answers (#124).
+//
+// The certainty of each answer is also rated before the answers exist, from the themes mapped to each question alone,
+// since an answer's own citations are not known yet (#847). The facts about the evidence base for the discussion, the
+// limitations and the front matter come from the extraction, never from the model. Designs are grouped by their MMAT
+// category, one of a few fixed values, so a summary cannot list one design under several free-text names (#147), and
+// every category is listed with its count, so a summary can only repeat the extraction (#115). Each study is listed
+// with its design as its authors name it, its category and what it was read from (#146), so a sentence that names a
+// design or counts the abstract-only studies is written from facts; studies with neither abstract nor full text are
+// counted on their own (#148), and a failed extraction is named as such. A theme's facts say how many of its studies
+// were read in full and from the abstract only.
+//
+// A study is weak evidence on its own when nothing was extracted, it had no text, it is not empirical, or it fails more
+// than half of the MMAT criteria it was appraised on ("can't tell", which mostly means the abstract does not say, is
+// not a failure); a study without an extraction is not judged. The rationale then does not open on such a study alone
+// as established fact.
 public static class SystematicEvidence
 {
     public static ReviewEvidence Build(ThematicCodebook book, IReadOnlyList<IncludedPaperMetricRow> records,
@@ -32,7 +47,6 @@ public static class SystematicEvidence
                 CannotShowCause = StudyDesign.CannotShowCauseOf(e),
             };
         }).ToList();
-        // A study with a paper but no record of its own still gets a source, so its evidence is never lost.
         sources.AddRange(papers.Where(p => records.All(r => r.ReferenceNumber != p.ReferenceNumber)).Select(p =>
         {
             byExtraction.TryGetValue(p.ReferenceNumber, out var e);
@@ -55,11 +69,9 @@ public static class SystematicEvidence
             Description = t.Description,
             Sources = t.Studies.ToList(),
             Codes = t.Studies.ToDictionary(r => r, r => (IReadOnlyList<string>)book.Codes.Where(c => c.Reference == r && t.CodeIds.Contains(c.Id)).Select(c => c.Label).ToList()),
-            // The findings the theme's codes rest on, so its writer sees only those of each study (issue #745).
             FindingIds = t.Studies.ToDictionary(r => r, r => (IReadOnlyList<string>)book.Codes.Where(c => c.Reference == r && t.CodeIds.Contains(c.Id))
                 .SelectMany(c => c.FindingIds).Distinct(StringComparer.OrdinalIgnoreCase).ToList()),
             Facts = ThemeFacts(t.Studies, byExtraction),
-            // The questions the codebook says the theme answers, with their text (issue #124).
             Question = string.Join("; ", questions.Select((q, i) => (Id: ReviewWriter.QuestionId(i), Text: q.Trim()))
                 .Where(q => t.Questions?.Contains(q.Id) == true).Select(q => $"{q.Id}: {q.Text}")),
         }).ToList();
@@ -71,10 +83,6 @@ public static class SystematicEvidence
         };
     }
 
-    /// <summary>
-    /// The certainty of each answer before the answers exist: rated as the paper's certainty table rates it, but from the
-    /// themes mapped to each question alone, since an answer's own citations are not known yet (issue #847). Null without questions.
-    /// </summary>
     public static IReadOnlyList<AnswerCertainty>? PriorCertainty(ThematicCodebook book, IReadOnlyList<StudyExtraction> extractions, IReadOnlyList<string> questions)
     {
         if (questions.Count == 0) return null;
@@ -82,20 +90,11 @@ public static class SystematicEvidence
         return SystematicCertainty.Assess(report, book, extractions)?.Answers.Select(a => new AnswerCertainty(ReviewWriter.QuestionId(a.Number - 1), a.Overall)).ToList();
     }
 
-    /// <summary>
-    /// Facts about the evidence base for the discussion, the limitations and the front matter, from the extraction (not
-    /// the model). The designs are grouped by their MMAT category, one of a few fixed values, so a summary of the designs
-    /// cannot list one design under several free-text names (issue #147); every category is listed with its count, so
-    /// a summary can only repeat the extraction (issue #115). Then each study is listed with its design as its authors
-    /// name it, its category and what it was read from, so a sentence that names the design of a cited study or counts
-    /// the abstract-only studies can be written from facts (issue #146). A study whose extraction failed is named as such.
-    /// </summary>
     public static string BaseFacts(IReadOnlyList<StudyExtraction> extractions)
     {
         if (extractions.Count == 0) return "(no extraction data)";
         int fullText = extractions.Count(e => e.EvidenceBasis == "full text");
         int notEmpirical = extractions.Count(e => e.AppraisalCategory == "not_empirical");
-        // Studies with neither an abstract nor a full text (issue #148) are counted on their own, not as abstract-only.
         int noText = extractions.Count(e => e.AppraisalCategory == StudyExtractor.NotAppraised);
         var withCategory = extractions.Where(e => e.Error == null && !string.IsNullOrWhiteSpace(e.AppraisalCategory)).ToList();
         var categories = withCategory
@@ -112,11 +111,6 @@ public static class SystematicEvidence
                $" Each study's design as its authors name it, its MMAT category and what it was read from (name the design of a cited study, or count the studies read from the abstract only, only as given here): {perStudy}.";
     }
 
-    /// <summary>
-    /// Facts about one theme's studies (issue #146): how many were read in full text and how many from the abstract
-    /// only, and their MMAT categories, each with the studies it counts, so a theme's subsection can say "three of the
-    /// four studies were read from the abstract" only when it is so.
-    /// </summary>
     public static string ThemeFacts(IReadOnlyCollection<int> studies, IReadOnlyDictionary<int, StudyExtraction> byExtraction)
     {
         if (studies.Count == 0) return "";
@@ -141,11 +135,6 @@ public static class SystematicEvidence
         return read + designs;
     }
 
-    /// <summary>
-    /// Why a study is weak evidence on its own, from its extraction and appraisal, or null: nothing was extracted, it had
-    /// no text, it is not empirical, or it fails more than half of the MMAT criteria it was appraised on ("can't tell", which mostly
-    /// means the abstract does not say, is not a failure). A study without an extraction is not judged. Used so the rationale does not open on such a study alone as established fact.
-    /// </summary>
     public static string? WeakBecause(StudyExtraction? e)
     {
         if (e == null) return null;
@@ -157,15 +146,12 @@ public static class SystematicEvidence
         return null;
     }
 
-    /// <summary>The included studies that are weak evidence on their own (<see cref="WeakBecause"/>), by reference number.</summary>
     public static IReadOnlyDictionary<int, string> WeakSources(IEnumerable<StudyExtraction> extractions) =>
         extractions.Select(e => (e.ReferenceNumber, Why: WeakBecause(e))).Where(x => x.Why != null)
             .GroupBy(x => x.ReferenceNumber).ToDictionary(g => g.Key, g => g.First().Why!);
 
-    /// <summary>An MMAT category as the tables print it, e.g. "quantitative descriptive".</summary>
     public static string CategoryLabel(string category) => category.Trim().Replace('_', ' ');
 
-    /// <summary>One study for the facts: "[3] survey, quantitative descriptive, abstract only".</summary>
     private static string StudyFact(StudyExtraction e)
     {
         if (e.Error != null) return $"[{e.ReferenceNumber}] nothing extracted";
