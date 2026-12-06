@@ -4,17 +4,15 @@ using System.Security.Cryptography;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// The secret behind every limit counter's HMAC (Limits:HmacSecret, base64, at least 32 bytes). With one secret on every
-/// instance, a key or an address gets the same counter name everywhere, and a restart keeps the names. Without it each
-/// instance uses a random secret of its own, as before. The secret is never logged or put into a message.
-/// </summary>
+// The secret behind every limit counter's HMAC (Limits:HmacSecret, base64, at least 32 bytes). With one secret on every
+// instance, a key or an address gets the same counter name everywhere, and a restart keeps the names. Without it each
+// instance uses a random secret of its own that lives only in that process, as before. A value that is not base64, or
+// shorter than 32 bytes, stops the start. The secret is never logged or put into a message.
 public static class LimitSecret
 {
     public const int MinBytes = 32;
     public const string Setting = "Limits:HmacSecret";
 
-    /// <summary>The secret from configuration, or null when none is set. A value that is not base64, or shorter than 32 bytes, stops the start.</summary>
     public static byte[]? FromConfiguration(IConfiguration configuration) => Parse(configuration[Setting]);
 
     public static byte[]? Parse(string? base64)
@@ -31,6 +29,5 @@ public static class LimitSecret
         return bytes;
     }
 
-    /// <summary>The configured secret, or a new random one that lives only in this process.</summary>
     public static byte[] OrRandom(byte[]? configured) => configured ?? RandomNumberGenerator.GetBytes(MinBytes);
 }

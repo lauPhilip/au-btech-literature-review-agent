@@ -5,31 +5,25 @@ using System.Threading.Tasks;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// The upload on /verify, made safe for a small server. One archive check may unpack up to
-/// <see cref="RunManifest.MaxUnpackedBytes"/> in memory, so only one runs at a time across the whole site, and a second
-/// visitor is asked to try again in a minute. The upload itself goes to a temporary file that is deleted when it is
-/// closed, not to memory, and it must be a .zip that starts like one: anything else is refused before it is read.
-/// </summary>
+// The upload on /verify, made safe for a small server. One archive check may unpack up to RunManifest.MaxUnpackedBytes
+// in memory, so only one runs at a time across the whole site, and a second visitor is asked to try again in a minute.
+// The upload itself goes to a temporary file that is deleted when it is closed, not to memory. It must be a .zip that
+// starts like one (PK\3\4) and is at least 22 bytes, the size of a zip's end record alone: anything else is refused before
+// it is read.
 public static class ArchiveUpload
 {
     public const int MaxMb = 200;
 
     private static readonly SemaphoreSlim OneAtATime = new(1, 1);
 
-    /// <summary>Why the file is refused before it is read; null when its name and size are fine.</summary>
     public static string? Refuse(string fileName, long size)
     {
         if (!fileName.EndsWith(".zip", StringComparison.OrdinalIgnoreCase)) return "Only a .zip run archive can be checked.";
         if (size > MaxMb * 1024L * 1024L) return $"The file is larger than {MaxMb} MB.";
-        if (size < 22) return "The file is too small to be a zip archive."; // a zip's end record alone is 22 bytes
+        if (size < 22) return "The file is too small to be a zip archive.";
         return null;
     }
 
-    /// <summary>
-    /// Copies the upload to a temporary file and checks it, or returns null when another check is running. Throws
-    /// <see cref="InvalidDataException"/> when the file does not start like a zip archive.
-    /// </summary>
     public static async Task<RunManifest.ArchiveCheck?> CheckAsync(Stream upload, CancellationToken cancellationToken = default)
     {
         if (!await OneAtATime.WaitAsync(0, cancellationToken)) return null;

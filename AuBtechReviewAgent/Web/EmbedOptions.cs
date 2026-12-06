@@ -7,12 +7,12 @@ using Microsoft.Extensions.Logging;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// The sites that may put the review widget (/embed/review) in a frame, from Embed:AllowedOrigins. The list is empty by
-/// default and the default lives here, not in appsettings.json: with no origin listed the widget does not exist (its
-/// address answers 404), so a deployment shows nothing until its operator lists the sites. Each entry must be an exact
-/// origin, https://host[:port], or http://localhost[:port] for a test; anything else is left out and logged once at startup.
-/// </summary>
+// The sites that may put the review widget (/embed/review) in a frame, from Embed:AllowedOrigins. The list is empty by
+// default and the default lives here, not in appsettings.json: with no origin listed the widget does not exist (its
+// address answers 404), so a deployment shows nothing until its operator lists the sites. Each entry must be an exact
+// origin, https://host[:port], or http://localhost[:port] for a test: no path, query, user details, wildcard or other
+// scheme, at most one closing slash, and no port that is the scheme's default. Anything else is left out and named once
+// in the log at startup. Kept origins are lower case, without a trailing slash, each once.
 public sealed class EmbedOptions
 {
     public const string Section = "Embed:AllowedOrigins";
@@ -20,16 +20,12 @@ public sealed class EmbedOptions
 
     public EmbedOptions(IReadOnlyList<string> origins) => Origins = origins;
 
-    /// <summary>The listed origins that passed the check, lower case, without a trailing slash, each once.</summary>
     public IReadOnlyList<string> Origins { get; }
 
-    /// <summary>Whether any site may embed the widget; the widget's address answers 404 when not.</summary>
     public bool Enabled => Origins.Count > 0;
 
-    /// <summary>Whether a request path belongs to the widget (/embed and everything under it).</summary>
     public static bool IsEmbedPath(PathString path) => path.StartsWithSegments(PathPrefix, StringComparison.OrdinalIgnoreCase);
 
-    /// <summary>The origin written exactly as https://host[:port] (http only for localhost), or null for anything else: a path, a query, user details, a wildcard, another scheme.</summary>
     public static string? Exact(string? value)
     {
         if (string.IsNullOrWhiteSpace(value)) return null;
@@ -39,13 +35,11 @@ public sealed class EmbedOptions
         bool localhost = uri.Host.Equals("localhost", StringComparison.OrdinalIgnoreCase);
         bool schemeOk = uri.Scheme == Uri.UriSchemeHttps || (uri.Scheme == Uri.UriSchemeHttp && localhost);
         if (!schemeOk || uri.UserInfo.Length > 0 || uri.Query.Length > 0 || uri.Fragment.Length > 0) return null;
-        // Only the origin itself, with at most one closing slash: no path, and no port that is the scheme's default.
         string bare = text.EndsWith('/') ? text[..^1] : text;
         if (!bare.Equals(uri.GetLeftPart(UriPartial.Authority), StringComparison.OrdinalIgnoreCase)) return null;
         return uri.GetLeftPart(UriPartial.Authority).ToLowerInvariant();
     }
 
-    /// <summary>Reads the list. An entry that is not an exact origin is left out and named in the log; a listed duplicate counts once.</summary>
     public static EmbedOptions From(IConfiguration configuration, ILogger? log = null)
     {
         var listed = configuration.GetSection(Section).Get<string[]>() ?? Array.Empty<string>();

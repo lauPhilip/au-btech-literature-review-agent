@@ -10,21 +10,21 @@ using Microsoft.OpenApi;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// Whether the REST API and the MCP server are on (Api:Enabled, read once in Program.cs). The documentation page
-/// at <see cref="DocsPath"/> follows it: with the switch off the page answers 404 and no page links to it.
-/// </summary>
+// Whether the REST API and the MCP server are on (Api:Enabled, read once in Program.cs). The documentation page at
+// DocsPath follows it: with the switch off the page answers 404 and no page links to it. With the API on, the OpenAPI
+// description points at that page; it is made per request, so the link carries the address the reader came on (or
+// Site:PublicUrl). The description also lists the MCP address with the two answers a client of it must expect that the
+// MCP protocol does not describe: a 403 problem for a foreign Origin header (#853) and a 500 problem for an unexpected
+// exception (#855).
 public sealed record ApiSwitch(bool Enabled)
 {
     public const string DocsPath = "/docs/api";
     public const string DocsLabel = "API and MCP";
 
-    /// <summary>Registers the switch, and with the API on points the OpenAPI description at the documentation page.</summary>
     public static void Register(IServiceCollection services, bool enabled)
     {
         services.AddSingleton(new ApiSwitch(enabled));
         if (!enabled) return;
-        // The description is made per request, so the link carries the address the reader came on (or Site:PublicUrl).
         services.Configure<OpenApiOptions>("v1", options => options.AddDocumentTransformer((document, context, _) =>
         {
             var services = context.ApplicationServices;
@@ -42,10 +42,6 @@ public sealed record ApiSwitch(bool Enabled)
         }));
     }
 
-    /// <summary>
-    /// Lists the MCP address with the two answers a client of it must expect that the MCP protocol does not describe: a 403
-    /// problem for a foreign Origin header (issue #853) and a 500 problem for an unexpected exception (issue #855).
-    /// </summary>
     private static void AddMcpPath(OpenApiDocument document)
     {
         OpenApiResponse Problem(string description) => new()

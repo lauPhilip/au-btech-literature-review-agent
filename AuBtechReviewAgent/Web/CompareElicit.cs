@@ -1,9 +1,7 @@
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// TraceableAI and Elicit (issue #629), the closest of the tools compared. Elicit publishes test results, so the
-/// answer here is this site's own numbers over every finished review (/citation-numbers), not a counter-claim.
-/// </summary>
+// TraceableAI and Elicit (issue #629), the closest of the tools compared. Elicit publishes test results, so the
+// answer here is this site's own numbers over every finished review (/citation-numbers), not a counter-claim.
 public static class CompareElicit
 {
     public const string Path = Compare.BasePath + "/elicit";

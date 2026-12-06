@@ -4,11 +4,12 @@ using System.Linq;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// Plain-language explanations of the terms the app uses. Shown as hover and focus help wherever a term
-/// appears (Components/Layout/Term.razor) and as a list on the /glossary page, so the wording is the same
-/// everywhere. Keep each explanation to one or two short sentences a first-year student understands.
-/// </summary>
+// Plain-language explanations of the terms the app uses. Shown as hover and focus help wherever a term appears
+// (Components/Layout/Term.razor) and as a list on the /glossary page, so the wording is the same everywhere. Keep each
+// explanation to one or two short sentences a first-year student understands. An unknown key gives no entry, so a typo
+// shows plain text, not an error. The page's side list has three groups, in order: how a review is done, the verdicts,
+// and what a run gives you; anything not a verdict or an output is method. The search matches term or explanation, case
+// ignored, and an empty query returns every entry.
 public static class Glossary
 {
     public sealed record Entry(string Key, string Term, string Explanation);
@@ -69,20 +70,16 @@ public static class Glossary
 
     private static readonly Dictionary<string, Entry> ByKey = All.ToDictionary(e => e.Key, StringComparer.OrdinalIgnoreCase);
 
-    /// <summary>The entry for a key, or null when there is none (a typo then shows plain text, not an error).</summary>
     public static Entry? Find(string key) => ByKey.TryGetValue(key, out var entry) ? entry : null;
 
-    /// <summary>The groups of the glossary page's side list, in order: how a review is done, the verdicts, and what a run gives you.</summary>
     public static readonly IReadOnlyList<string> Groups = new[] { "Method", "Verdicts", "Output" };
 
     private static readonly HashSet<string> VerdictKeys = new(StringComparer.OrdinalIgnoreCase) { "supported", "partly-supported", "not-supported", "abstract-only", "unverifiable", "removed" };
     private static readonly HashSet<string> OutputKeys = new(StringComparer.OrdinalIgnoreCase) { "artifact", "archive" };
 
-    /// <summary>The group an entry belongs to (one of <see cref="Groups"/>); anything not a verdict or an output is method.</summary>
     public static string GroupOf(Entry entry) =>
         VerdictKeys.Contains(entry.Key) ? "Verdicts" : OutputKeys.Contains(entry.Key) ? "Output" : "Method";
 
-    /// <summary>The entries whose term or explanation contains the query (case ignored); all of them for an empty query.</summary>
     public static IReadOnlyList<Entry> Search(string? query)
     {
         string q = query?.Trim() ?? "";

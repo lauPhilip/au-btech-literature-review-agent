@@ -3,17 +3,13 @@ using System.Linq;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// The last section of the guide on verifying AI citations: the three checks as they went for one review in the
-/// gallery, written in code from the figures stored with it (issue #631). The review's title is never part of a
-/// paragraph, so a title can never be read as a link; the page shows it as text inside its own link.
-/// </summary>
+// The last section of the guide on verifying AI citations: the three checks as they went for one review in the
+// gallery, written in code from the figures stored with it (issue #631). The review shown is the most recently changed
+// systematic review in the gallery whose verdicts were recorded; a review whose card is switched off, and a multivocal
+// one, stay out, as on /gallery. The paragraphs hold no link and none of the review's own text; its title is never part
+// of a paragraph, so a title can never be read as a link, and the page shows it as text inside its own link.
 public static class GuideExample
 {
-    /// <summary>
-    /// The review to show: the most recently changed systematic review in the gallery whose verdicts were recorded, or
-    /// null when there is none. A review whose card is switched off, and a multivocal one, stay out, as on /gallery.
-    /// </summary>
     public static GalleryEntry? Pick(IEnumerable<GalleryEntry> shown, ReviewModulesOptions modules) =>
         shown.Where(e => modules.Shows(e.Card) && e.Module == ReviewModules.Default.Key && e.Citations.HasVerdicts && e.Citations.Checked > 0)
             .OrderByDescending(e => e.LastChangedUtc)
@@ -24,7 +20,6 @@ public static class GuideExample
 
     public const string Intro = "Here are the three checks as they went for one review in the gallery of example reports:";
 
-    /// <summary>The checks for one review, as plain paragraphs with no link and none of the review's own text.</summary>
     public static IReadOnlyList<string> Paragraphs(GalleryEntry e)
     {
         var c = e.Citations;

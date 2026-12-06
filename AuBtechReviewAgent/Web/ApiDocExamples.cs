@@ -2,18 +2,17 @@ using System.Linq;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// Every request and answer the API documentation page (/docs/api) shows, in one place. ApiDocsPageTests sends each
-/// request to the real API with the fake model, and checks that each answer has exactly the property names and
-/// nesting of the real one, so the page cannot drift from the API. The values are made up but realistic.
-/// </summary>
+// Every request and answer the API documentation page (/docs/api) shows, in one place: the start body and its plan,
+// a finished report, its evidence and its cited sentences (each cut to one item per list), the problem answer to a start
+// without a key, and the MCP server in a client's JSON configuration such as Claude Code's .mcp.json. ApiDocsPageTests
+// sends each request to the real API with the fake model, and checks that each answer has exactly the property names and
+// nesting of the real one, so the page cannot drift from the API. The values are made up but realistic.
 public static class ApiDocExamples
 {
     public const string RunId = "3f2c9a4e-8b1d-4c6f-9e27-5a0d1b7c4e83";
     public const string EditKey = "q7Rk2vXbN9mWc4TfLp8sHj3YdZa6Ue1GoKiEw5Bn0Mx";
     public const string Reason = "Wrong search words";
 
-    /// <summary>The body of the first call: the two required fields and an objective.</summary>
     public const string StartBody = """
         {
           "searchWords": "AI agents error recovery",
@@ -48,7 +47,6 @@ public static class ApiDocExamples
           -d '{Indent(StartBody, 2).TrimStart()}'
         """;
 
-    /// <summary>The plan for <see cref="StartBody"/>; the protocol is cut short here, and the real answer has all of it.</summary>
     public const string Plan = """
         {
           "canStart": true,
@@ -101,7 +99,6 @@ public static class ApiDocExamples
 
     public static string ReportCurl(string baseUrl) => $"curl {baseUrl}/api/v1/reviews/{RunId}/report";
 
-    /// <summary>A finished report, cut to one item in each list.</summary>
     public const string Report = $$"""
         {
           "id": "{{RunId}}",
@@ -175,7 +172,6 @@ public static class ApiDocExamples
 
     public static string EvidenceCurl(string baseUrl) => $"curl {baseUrl}/api/v1/reviews/{RunId}/evidence";
 
-    /// <summary>The evidence of a finished review, cut to one study and one item in each list.</summary>
     public const string Evidence = $$"""
         {
           "id": "{{RunId}}",
@@ -222,7 +218,6 @@ public static class ApiDocExamples
 
     public static string CitationsCurl(string baseUrl) => $"curl {baseUrl}/api/v1/reviews/{RunId}/citations";
 
-    /// <summary>Every cited sentence of a finished review, cut to one item.</summary>
     public const string Citations = $$"""
         {
           "id": "{{RunId}}",
@@ -260,7 +255,6 @@ public static class ApiDocExamples
         }
         """;
 
-    /// <summary>The answer to a start without a key, with the API's own title and detail (ApiProblems).</summary>
     public static string Problem()
     {
         var problem = ApiProblems.MissingKey();
@@ -274,7 +268,6 @@ public static class ApiDocExamples
             """;
     }
 
-    /// <summary>The MCP server in a client's JSON configuration, such as Claude Code's .mcp.json.</summary>
     public static string McpConfig(string baseUrl) => $$"""
         {
           "mcpServers": {
