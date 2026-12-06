@@ -8,7 +8,7 @@ The code starts in `RetrieveFullTextsAsync` and `SynthesizeAsync` (`PrismaReview
 
 ```mermaid
 flowchart TD
-    INC["Included studies"] --> RC["Retraction check and<br/>reference enrichment"]
+    INC["Included studies"] --> RC["Retraction check, reference<br/>enrichment and reference check"]
     RC --> ORD["One reference order<br/>(APA), numbered 1 to n"]
     INC --> FT["Full texts: open access only,<br/>hidden text removed"]
     FT --> EX["Extraction and MMAT appraisal<br/>(every value has a checked quote)"]
@@ -29,6 +29,7 @@ flowchart TD
 | `peer-review-feedback.json` | The peer review's comments and every revision, kept or rejected |
 | `stylistic-transformation-ledger.json` | The language edit, before and after |
 | `reference-enrichment.json`, `retraction-check.json` | Every reference and retraction lookup and what it changed |
+| `reference-reality.json` | Every reference compared with its record at Crossref, OpenAlex or arXiv, and the verdict |
 | `certainty.json`, `artifact-links.json` | Every certainty rating; the check of every link in the diagram |
 | `report-edits.json` | The reviewer's edits after the run |
 | `grounded-outline.txt` | The outline, only when a fallback step needed it |
@@ -112,6 +113,20 @@ Every answer is saved in `SourceResponses/` under a name from its address, with 
 The methods text says in code how references were completed (`ReferenceEnrichmentText.Sentence`): how many were looked up and where, which were not and why, how many preprints were cited as published, which fields were gained, and that no model was involved. In the systematic review it ends the data collection item (PRISMA 9 to 11). A run without the file has no sentence.
 
 The multivocal review enriches its formal pool the same way (`MultivocalReferenceEnrichment`). After extraction, `MultivocalRunner.References.cs` passes the extracted academic sources to `ReferenceEnricher`; grey sources are never looked up. The ledger keeps records as the database gave them, and each entry that filled a field keeps the completed reference (`Completed`). `MultivocalSearcher.LoadLedger` attaches the file (`MultivocalLedger.References`, not saved with the ledger), so the reference list, main.tex, `references.bib`, `references.ris` and `screened.ris` cite the completed reference. The extraction's methods end with the same sentence, about "extracted academic sources". `Program.cs` sets `ReferenceLookup` with the systematic review's details; tests set a fake or leave it off.
+
+### Reference check
+
+The model never writes a reference: the list is built in code from the database records (rule 2). A record can still be wrong. A database can give a DOI to the wrong work, a duplicate merge can keep the wrong year, or a source can return junk. So, right after the enrichment, `CheckReferenceRealityAsync` (`Report/PrismaReviewEngine.ReferenceReality.cs`, `Report/ReferenceRealityCheck.cs`) compares each included study's finished reference with what a registry holds for it. No model takes part.
+
+| The reference has | It is looked up at |
+|---|---|
+| A Crossref DOI | Crossref (`works/{doi}`), then OpenAlex (`works/doi:{doi}`) when Crossref does not know it or does not answer |
+| An arXiv number, and no other DOI | The arXiv API, by its number |
+| Neither | Crossref by title (`query.bibliographic`), then OpenAlex (`search`); only a record whose title shares at least 90 % of its words counts |
+
+The check compares three fields. Titles match when they have the same words (`ReferenceAnswers.SameTitle`) or share at least 85 % of them. First authors match by family name, with accents and case ignored. The year matches any of the record's print, online and issue years, so an article online in 2023 and in print in 2024 matches both. The outcome is `confirmed`, `mismatch` (with each field, the reference's value and the record's), `not found`, or `not checked` when a service did not answer. Answers are saved like the enrichment's and under the same names, so a record the enrichment fetched is not asked for again.
+
+A mismatch never changes the reference. The note under its title in Table A.1, main.tex and the page names the differing fields and the record's values (`ReferenceRealityText.Note`), and so does a reference that was not found. The data collection item ends with a sentence in code (`ReferenceRealityText.Sentence`) that says how many references were confirmed, differed, were not found or could not be checked. Check 8 of the self-check reports them ([page 15](15-paper-and-latex.md)). Fake sources check nothing unless a test sets `ReferenceLookup`. The multivocal review does not run this check yet. Its grey sources have no registry record, so they would need another check.
 
 ### Retraction check
 
