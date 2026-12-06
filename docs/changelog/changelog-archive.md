@@ -1,6 +1,6 @@
 # Changelog archive
 
-These are the notes of versions 0.1.0 to 0.5.0, moved here from [CHANGELOG.md](../CHANGELOG.md) so that file stays under 300 lines. Newer versions are in CHANGELOG.md.
+These are the notes of versions 0.1.0 to 0.5.0, moved here from [CHANGELOG.md](../../CHANGELOG.md) so that file stays under 300 lines. Newer versions are in CHANGELOG.md.
 
 ## [0.5.0] - 2026-11-23
 

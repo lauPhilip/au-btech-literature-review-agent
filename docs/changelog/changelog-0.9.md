@@ -1,6 +1,6 @@
 # Changelog: version 0.9
 
-These are the notes of versions 0.9.2, 0.9.1 and 0.9.0, moved here from [CHANGELOG.md](../CHANGELOG.md) so that file stays under 300 lines. Newer versions are in CHANGELOG.md, version 0.8.0 is in [changelog-0.8.md](changelog-0.8.md), version 0.7.0 is in [changelog-0.7.md](changelog-0.7.md), version 0.6.0 is in [changelog-0.6.md](changelog-0.6.md), and older ones are in [the changelog archive](changelog-archive.md).
+These are the notes of versions 0.9.2, 0.9.1 and 0.9.0, moved here from [CHANGELOG.md](../../CHANGELOG.md) so that file stays under 300 lines. Newer versions are in CHANGELOG.md, version 0.8.0 is in [changelog-0.8.md](changelog-0.8.md), version 0.7.0 is in [changelog-0.7.md](changelog-0.7.md), version 0.6.0 is in [changelog-0.6.md](changelog-0.6.md), and older ones are in [the changelog archive](changelog-archive.md).
 
 ## [0.9.2] - 2026-12-04
 
