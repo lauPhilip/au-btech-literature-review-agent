@@ -82,4 +82,4 @@ A run goes through the same steps as the guidelines' phases, and the tables belo
 | `MultivocalLiveActivity.cs` | The live line of a running review |
 | `MultivocalRunLog.cs` | The call log and the metrics |
 
-The pages are in `Pages/`, with its own README. The tests are in `AuBtechReviewAgent.Tests/Modules/`, beside the module kit. The run folder is described on [wiki page 19](../../../docs/wiki/19-multivocal-run-folder.md), the screening on [wiki page 20](../../../docs/wiki/20-multivocal-screening.md), and the plan and its open work in [docs/roadmap/mlr-todo.md](../../../docs/roadmap/mlr-todo.md).
+The pages are in `Pages/`, with its own README. The tests are in `AuBtechReviewAgent.Tests/Modules/Multivocal/`, one folder beside the module kit. The run folder is described on [wiki page 19](../../../docs/wiki/19-multivocal-run-folder.md), the screening on [wiki page 20](../../../docs/wiki/20-multivocal-screening.md), and the plan and its open work in [docs/roadmap/mlr-todo.md](../../../docs/roadmap/mlr-todo.md).
