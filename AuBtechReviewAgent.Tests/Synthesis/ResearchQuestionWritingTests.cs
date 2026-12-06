@@ -58,7 +58,7 @@ public class ResearchQuestionWritingTests : IDisposable
         // The front matter does not ask for the objectives: they are written in code from the protocol.
         string front = Prompt("You are writing the title, abstract, rationale and objectives");
         Assert.Contains("4. \"objectives\" are written in code from the research questions above; do not write them.", front);
-        Assert.EndsWith("{\"title\":\"...\",\"abstract\":\"...\",\"rationale\":\"... [n] ...\"}", front.TrimEnd());
+        Assert.EndsWith("{\"title\":\"...\",\"background\":\"...\",\"results\":\"...\",\"limitations\":\"...\",\"interpretation\":\"...\",\"rationale\":\"... [n] ...\"}", front.TrimEnd());
         // It is written after the closing sections, from the answers and the conclusion as given text (issue #446).
         Assert.Contains($"\nRQ1: {Answer}\nRQ2: {ReviewWriter.UnansweredText(WritingProfile.Systematic)}\n\nCONCLUSION (written and checked before this step; the abstract ends on the same reading, in its own words):\nSafe agent loops need recovery and oversight, while certification is still open.\n", front);
         var report = System.Text.Json.JsonSerializer.Deserialize<PrismaReport>(File.ReadAllText(Path.Join(_root, runId.ToString("N"), "prisma-report.json")))!;

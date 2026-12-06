@@ -85,5 +85,13 @@ public class SystematicSelfCheckTests
         Assert.Equal(CheckOutcome.Note, check.Outcome);
         Assert.Equal("Not cited: placed in no theme: about design, not safety", check.Evidence[0].Detail);
         Assert.Equal("Rests on one study: the only study of defects", check.Evidence[1].Detail);
+
+        // Issue #1030: in a structured abstract the parts written in code are code text, so the number check reads only the model's parts.
+        report.AbstractItem = "Background: Agents slip.\n\nMethods: The search covered arXiv on 2026-12-06 (UTC).\n\nResults: "
+            + AbstractFrame.CountsText(state.Stats, 1, 1) + " Agents cut defects.\n\nRegistration: The review was not registered.";
+        var input = SystematicSelfCheck.Input(report, state, new SystematicSelfCheck.Audit(null, null, 0, Array.Empty<UncodedStudy>()));
+        Assert.Equal("Agents slip.\n\nAgents cut defects.", input.Parts.Single(p => p.Kind == PaperPartKind.Abstract).Text);
+        Assert.Contains("2026-12-06", input.Parts.Single(p => p.Kind == PaperPartKind.CodeWritten && p.Field == "abstractItem").Text);
+        Assert.Equal(CheckOutcome.Pass, PaperSelfCheck.Run(input).Checks.Single(c => c.Id == "numbers").Outcome);
     }
 }

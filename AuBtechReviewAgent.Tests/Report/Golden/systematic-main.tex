@@ -101,7 +101,26 @@
 {\color{lightgray}\hrule}
 
 \begin{abstract}
-We screened the records and included 2 studies, grouped into 1 theme: agent loops recover from faults through supervisor checks, while governance layers audit agent actions.
+\textbf{Background.} Agent loops act on tools and data without a person approving each step.
+
+\textbf{Objectives.} The objective set in the protocol was “Map agent loop safety”.
+
+\textbf{Methods.} The search covered arXiv on DATE (UTC).
+Records were eligible if they met the inclusion criterion “Agent architecture” and not the exclusion criterion “Agronomy”. Study quality was appraised with the Mixed Methods Appraisal Tool (MMAT, 2018).
+The findings were synthesised thematically, in words, without a meta-analysis.
+
+\textbf{Results.} Of 3 records identified, no duplicates were found and 3 were screened.
+The review included 2 studies, grouped into 1 theme.
+Agent loops recover from faults through supervisor checks, while governance layers audit agent actions.
+
+\textbf{Limitations.} Both studies were read from their abstracts only, so the evidence is thin.
+
+\textbf{Interpretation.} Together, recovery and audits point to a layered way of keeping agent loops safe.
+
+\textbf{Funding.} To be completed by the authors.
+
+\textbf{Registration.} The review was not registered.
+Its protocol was fingerprinted before the search and is in the run archive.
 \end{abstract}
 \noindent{\small\textbf{Keywords:} agent loops; recovery and oversight; agent orchestration safety; agent fault recovery\par}
 \vspace{12pt}
@@ -516,7 +535,32 @@ Publishers ask for the use of AI to be disclosed in different places. Each state
 \paragraph{Methods}
 \textit{Springer Nature and Wiley ask for the disclosure in the methods section.} This review was conducted with TraceableAI (version VERSION), an open-source tool that runs PRISMA 2020 systematic reviews with the large language model mistral-large-latest, on DAY (run RUNID). The review protocol (question, eligibility criteria and sources) was written by the authors and fingerprinted before the search. The model was used for generating additional search phrasings, screening titles and abstracts against the eligibility criteria, extracting study data and appraising quality with the Mixed Methods Appraisal Tool, coding findings into themes and drafting the synthesis and checking each citation against the cited paper. The abstract and introduction were then given a language edit by the model into plain technical English (based on ASD-STE100). Code kept an edit only when it changed no number, citation, quotation or technical name and left no sentence of more than 30 words; the text before and after each edit is on file. Every record was screened twice by independent prompts; disagreements were kept and flagged (Cohen's kappa = 1.00). Screening decisions were not checked by a human reviewer within the tool. Of 5 citations in the generated text, 5 were judged supported by the cited paper, 0 partly supported and 0 not supported; a supporting verdict counted only when its quote was found verbatim in the paper. The complete record of the run (protocol, search responses, every screening decision and model call, and the citation audit) is available as a fingerprinted archive. The person who ran this review is responsible for checking this output and for how it is used. The steps, models, checks and limits are set out in the statement on the use of artificial intelligence in the declarations.\par
 \begin{tabularx}{\textwidth}{l >{\hsize=0.9\hsize}Y >{\hsize=1.0\hsize}Y >{\hsize=1.1\hsize}Y}
-\caption{RAISE points for evidence synthesists}\label{tab:A.6}\\
+\caption{PRISMA 2020 for Abstracts checklist}\label{tab:A.6}\\
+\toprule
+\textbf{Item} & \textbf{Topic} & \textbf{Where reported} & \textbf{Status} \\
+\midrule
+\endfirsthead%
+\toprule
+\textbf{Item} & \textbf{Topic} & \textbf{Where reported} & \textbf{Status} \\
+\midrule
+\endhead%
+1 & Title & Title & In part: the title names the report a pilot systematic search, because the search was too small\\ \addlinespace
+2 & Objectives & Objectives (Abstract) & Reported\\ \addlinespace
+3 & Eligibility criteria & Methods (Abstract) & Reported\\ \addlinespace
+4 & Information sources & Methods (Abstract) & Reported\\ \addlinespace
+5 & Risk of bias & Methods (Abstract) & Reported\\ \addlinespace
+6 & Synthesis of results (methods) & Methods (Abstract) & Reported\\ \addlinespace
+7 & Included studies & Results (Abstract) & In part: the number of studies is given; the number of participants is not extracted\\ \addlinespace
+8 & Synthesis of results & Results (Abstract) & Reported\\ \addlinespace
+9 & Limitations of evidence & Limitations (Abstract) & Reported\\ \addlinespace
+10 & Interpretation & Interpretation (Abstract) & Reported\\ \addlinespace
+11 & Funding & Funding (Abstract) & For the authors: the run recorded no funding statement\\ \addlinespace
+12 & Registration & Registration (Abstract) & For the authors: the tool does not register a review; the abstract says it was not registered\\ \addlinespace
+\bottomrule
+\end{tabularx}
+\vspace{2pt}\noindent{\scriptsize The checklist is written in code from what the abstract holds. The objectives, methods, counts, funding and registration are written in code from the run's record; the background, findings, limitations and interpretation are written by the model and checked in code. Item numbers follow Page et~al.\ (2021), The PRISMA 2020 statement, BMJ 372:n71, Box 2.\par}
+\begin{tabularx}{\textwidth}{l >{\hsize=0.9\hsize}Y >{\hsize=1.0\hsize}Y >{\hsize=1.1\hsize}Y}
+\caption{RAISE points for evidence synthesists}\label{tab:A.7}\\
 \toprule
 \textbf{Point} & \textbf{What RAISE expects} & \textbf{Where reported} & \textbf{Status} \\
 \midrule
@@ -542,7 +586,7 @@ Publishers ask for the use of AI to be disclosed in different places. Each state
 \end{tabularx}
 \vspace{2pt}\noindent{\scriptsize The points are written in code from what this paper holds, in the order of the position statement (Flemyng, Noel-Storr, Macura, Gartlehner, Thomas, Meerpohl, Jordan, Minx, Eisele-Metzger, Hamel, Jemioło, Porritt \& Grainger (2025), Position statement on artificial intelligence (AI) use in evidence synthesis across Cochrane, the Campbell Collaboration, JBI, and the Collaboration for Environmental Evidence 2025, JBI Evidence Synthesis 23(11), 2162–2166, doi:\allowbreak{}10.\allowbreak{}11124/\allowbreak{}JBIES-25-00480) and of RAISE (RAISE working group, Responsible use of AI in evidence SynthEsis (RAISE) 1: recommendations for practice, Open Science Framework, 2025, doi:\allowbreak{}10.\allowbreak{}17605/\allowbreak{}OSF.\allowbreak{}IO/\allowbreak{}FWAUD). A point the tool does not meet is marked as not done with the reason; a point only the authors can meet is left to them. The reporting guideline PRISMA-trAIce (JMIR AI, 2025) asks for similar details of AI use, but the PRISMA Executive does not endorse it, so this table follows RAISE.\par}
 \begin{tabularx}{\textwidth}{l >{\hsize=0.9\hsize}Y >{\hsize=1.0\hsize}Y >{\hsize=1.1\hsize}Y}
-\caption{PRISMA-S checklist for the search}\label{tab:A.7}\\
+\caption{PRISMA-S checklist for the search}\label{tab:A.8}\\
 \toprule
 \textbf{Item} & \textbf{Topic} & \textbf{Where reported} & \textbf{Status} \\
 \midrule
@@ -571,7 +615,7 @@ Publishers ask for the use of AI to be disclosed in different places. Each state
 \end{tabularx}
 \vspace{2pt}\noindent{\scriptsize The search is written in code, so this table is too. An item the tool does not carry out is marked as not done with the reason. Item numbers and topics follow Rethlefsen, Kirtley, Waffenschmidt, Ayala, Moher, Page \& Koffel (2021), PRISMA-S: an extension to the PRISMA statement for reporting literature searches in systematic reviews, Systematic Reviews 10, 39, doi:\allowbreak{}10.\allowbreak{}1186/\allowbreak{}s13643-020-01542-z.\par}
 \begin{tabularx}{\textwidth}{l >{\hsize=0.9\hsize}Y >{\hsize=1.0\hsize}Y >{\hsize=1.1\hsize}Y}
-\caption{SWiM items for the synthesis}\label{tab:A.8}\\
+\caption{SWiM items for the synthesis}\label{tab:A.9}\\
 \toprule
 \textbf{Item} & \textbf{What SWiM asks} & \textbf{Where reported} & \textbf{Status} \\
 \midrule
@@ -593,7 +637,7 @@ Publishers ask for the use of AI to be disclosed in different places. Each state
 \end{tabularx}
 \vspace{2pt}\noindent{\scriptsize The findings were synthesised in words, so SWiM applies in place of the statistical items of PRISMA 2020. The table is written in code from the run. An item the tool does not carry out is marked as not done with the reason. Items follow Campbell, McKenzie, Sowden, Katikireddi, Brennan, Ellis, Hartmann-Boyce, Ryan, Shepperd, Thomas, Welch \& Thomson (2020), Synthesis without meta-analysis (SWiM) in systematic reviews: reporting guideline, BMJ 368, l6890, doi:\allowbreak{}10.\allowbreak{}1136/\allowbreak{}bmj.\allowbreak{}l6890.\par}
 \begin{tabularx}{\textwidth}{l >{\hsize=0.9\hsize}Y >{\hsize=1.0\hsize}Y >{\hsize=1.1\hsize}Y}
-\caption{Self-appraisal against AMSTAR 2}\label{tab:A.9}\\
+\caption{Self-appraisal against AMSTAR 2}\label{tab:A.10}\\
 \toprule
 \textbf{Item} & \textbf{What AMSTAR 2 asks} & \textbf{Where reported} & \textbf{Status} \\
 \midrule
@@ -628,7 +672,7 @@ Publishers ask for the use of AI to be disclosed in different places. Each state
 \par
 \vspace{4pt}\noindent{\scriptsize An asterisk marks a critical domain of AMSTAR 2. The table is written in code from the run's ledger, and a status is Yes only when the ledger shows the thing was done as AMSTAR 2 asks. The tool gives no overall confidence rating: AMSTAR 2's authors advise against a score, and the tool does not judge its own review. Items follow Shea, Reeves, Wells, Thuku, Hamel, Moran, Moher, Tugwell, Welch, Kristjansson \& Henry (2017), AMSTAR 2: a critical appraisal tool for systematic reviews that include randomised or non-randomised studies of healthcare interventions, or both, BMJ 358, j4008, doi:\allowbreak{}10.\allowbreak{}1136/\allowbreak{}bmj.\allowbreak{}j4008, and the domains follow Whiting, Savović, Higgins, Caldwell, Reeves, Shea, Davies, Kleijnen \& Churchill (2016), ROBIS: a new tool to assess risk of bias in systematic reviews was developed, Journal of Clinical Epidemiology 69, 225–234, doi:\allowbreak{}10.\allowbreak{}1016/\allowbreak{}j.\allowbreak{}jclinepi.\allowbreak{}2015.\allowbreak{}06.\allowbreak{}005.\par}
 \begin{tabularx}{\textwidth}{l >{\hsize=0.9\hsize}Y >{\hsize=1.0\hsize}Y >{\hsize=1.1\hsize}Y}
-\caption{PRISMA 2020 checklist}\label{tab:A.10}\\
+\caption{PRISMA 2020 checklist}\label{tab:A.11}\\
 \toprule
 \textbf{Item} & \textbf{Topic} & \textbf{Where reported} & \textbf{Status} \\
 \midrule
@@ -638,7 +682,7 @@ Publishers ask for the use of AI to be disclosed in different places. Each state
 \midrule
 \endhead%
 1 & Title & Line above the title & In part: the line above the title names the report a pilot systematic search, not a systematic review, because the search was too small; the title names it so too\\ \addlinespace
-2 & Abstract & Abstract & In part: the abstract does not yet follow the PRISMA 2020 for Abstracts checklist\\ \addlinespace
+2 & Abstract & Abstract, Table~\ref{tab:A.6} & Reported\\ \addlinespace
 3 & Rationale & Rationale (Introduction) & Reported\\ \addlinespace
 4 & Objectives & Objectives (Introduction) & Reported\\ \addlinespace
 5 & Eligibility criteria & Eligibility Criteria (Methodology) & Reported\\ \addlinespace

@@ -131,6 +131,20 @@ public partial class PrismaReviewEngine
 
         string title = (report.TitleItem ?? "Systematic Review Manuscript").Replace("[Source Context Anchor 1]", "").Trim();
         int nextTable = int.Parse(appendixTables.Next[2..]);
+        string? abstractTable = null;
+        if (state != null && AbstractChecklist.IsStructured(report.AbstractItem))
+        {
+            abstractTable = $"Table A.{nextTable}";
+            appendixLatex += AbstractChecklist.Latex(AbstractChecklist.Rows(new AbstractChecklistFacts
+            {
+                Title = title,
+                IsPilot = SearchAdequacy.IsPilot(state),
+                SearchDated = state.SearchLogs.Count > 0 && state.Timestamp != default,
+                IncludedStudies = records.Count,
+                Appraised = state.Extractions?.Any(e => e.Error == null && e.Appraisal.Count > 0) == true,
+                FundingDeclared = PaperDeclarations.Funding(report.SupportItem) != PaperDeclarations.ToComplete,
+            }), $"tab:A.{nextTable++}", EscapeLatexText);
+        }
         if (state != null)
         {
             appendixLatex += RaiseChecklist.Latex(RaiseChecklist.Rows(RaiseFacts.From(state, AiUseSteps.DatedSteps(AiUseSteps.From(calls)), !string.IsNullOrWhiteSpace(report.ProtocolItem),
@@ -147,6 +161,7 @@ public partial class PrismaReviewEngine
         }
         appendixLatex += PrismaChecklist.Latex(PrismaChecklist.Rows(new PrismaChecklistFacts
         {
+            AbstractTable = abstractTable,
             Title = title,
             IsPilot = SearchAdequacy.IsPilot(state),
             HasResearchQuestions = questions.Count > 0,
