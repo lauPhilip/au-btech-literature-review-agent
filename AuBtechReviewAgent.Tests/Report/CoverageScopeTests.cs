@@ -21,7 +21,7 @@ public class CoverageScopeTests : IDisposable
         if (prompt.Contains("You are writing the Discussion section"))
             return """{"text":"Recovery matters most [1]."}""";
         if (prompt.Contains("You are writing the title, abstract, rationale and objectives"))
-            return """{"title":"Agent loops: a systematic review","abstract":"We screened the records and included 2 studies.","rationale":"Governance layers audit agent actions [2].","objectives":"To map agent loops."}""";
+            return """{"title":"Agent loops: a systematic review","abstract":"We screened the records and included 2 studies.","background":"Agent loops act without a person approving each step.","results":"Agent loops recover from faults through supervisor checks.","limitations":"Both studies were read from their abstracts only.","interpretation":"Recovery and audits point to a layered way of keeping agent loops safe.","rationale":"Governance layers audit agent actions [2].","objectives":"To map agent loops."}""";
         return ReviewWriterTests.Respond(prompt);
     }
 

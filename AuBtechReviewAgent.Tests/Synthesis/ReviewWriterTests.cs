@@ -11,7 +11,8 @@ namespace AuBtechReviewAgent.Tests;
 /// the automated peer review with its revision, and the grounded outline written before them. A whole systematic review runs offline with a fake model that codes
 /// the studies, builds the codebook and answers every writing prompt, and the prompts the writing stages sent are
 /// compared, word for word, with the prompts the systematic review sent before the stages were shared
-/// (Golden/systematic-writing-prompts.txt). Set UPDATE_GOLDEN=1 to write the file again after a deliberate change.
+/// (Golden/systematic-writing-prompts.txt). The day of the search, which the abstract's methods give (issue #1030), is
+/// blanked. Set UPDATE_GOLDEN=1 to write the file again after a deliberate change.
 /// </summary>
 public class ReviewWriterTests : IDisposable
 {
@@ -70,7 +71,7 @@ public class ReviewWriterTests : IDisposable
         if (prompt.Contains("You are the author revising one section"))
             return """{"text":"Agent loops recover from faults through supervisor checks [1], while governance layers audit agent actions [2]."}""";
         if (prompt.Contains("You are writing the title, abstract, rationale and objectives"))
-            return """{"title":"Recovery and oversight in agent loops: a systematic review","abstract":"We screened the records and included 2 studies, grouped into 1 theme: agent loops recover from faults through supervisor checks, while governance layers audit agent actions.","rationale":"Agent loops act on tools and data without a person approving each step [1].","objectives":"To map how agent loops are kept safe."}""";
+            return """{"title":"Recovery and oversight in agent loops: a systematic review","abstract":"We screened the records and included 2 studies, grouped into 1 theme: agent loops recover from faults through supervisor checks, while governance layers audit agent actions.","background":"Agent loops act on tools and data without a person approving each step.","results":"Agent loops recover from faults through supervisor checks, while governance layers audit agent actions.","limitations":"Both studies were read from their abstracts only, so the evidence is thin.","interpretation":"Together, recovery and audits point to a layered way of keeping agent loops safe.","rationale":"Agent loops act on tools and data without a person approving each step [1].","objectives":"To map how agent loops are kept safe."}""";
         return PipelineTests.Respond(prompt);
     }
 
@@ -95,7 +96,7 @@ public class ReviewWriterTests : IDisposable
             foreach (var prompt in prompts.Where(p => p.Contains(marker)).OrderBy(p => p, StringComparer.Ordinal))
                 sb.Append("=== ").AppendLine(marker).AppendLine(prompt.Replace("\r\n", "\n"));
         var report = System.Text.Json.JsonSerializer.Deserialize<PrismaReport>(File.ReadAllText(Path.Join(_root, runId.ToString("N"), "prisma-report.json")))!;
-        return (sb.ToString().Replace("\r\n", "\n"), engine.LoadState(runId)!, report);
+        return (Regex.Replace(sb.ToString().Replace("\r\n", "\n"), @"\b\d{4}-\d{2}-\d{2}\b", "DATE"), engine.LoadState(runId)!, report);
     }
 
     [Fact]
