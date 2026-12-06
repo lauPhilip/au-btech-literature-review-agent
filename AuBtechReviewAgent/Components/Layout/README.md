@@ -10,7 +10,7 @@ The frame that every page shares, and small parts that many pages use. A compone
 | `LandingLayout.razor` | The frame of the home page: the header without the places, and the landing footer |
 | `EmbedLayout.razor` | The frame of the review widget that other sites put in a frame: no header and no footer |
 | `DocPage.razor` | The template of the trust pages (About, Model card, Privacy, Glossary, Verify) with a side list of sections |
-| `GuideBody.razor` | The sections of a guide or concept page from `Web/Guide.cs` |
+| `GuideBody.razor` | The sections of a guide or concept page from `Web/Guides.cs` |
 | `SiteHeader.razor` | The top bar, with the "Skip to content" link |
 | `SiteFooter.razor` | The footer, with the links to the trust pages |
 

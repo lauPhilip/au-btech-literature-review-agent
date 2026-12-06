@@ -7,7 +7,7 @@ The website around the review: what search engines and readers get, the security
 | File | What it is |
 |---|---|
 | `Glossary.cs` | The plain-language explanations of the terms the app uses, for the help and `/glossary` |
-| `Guide.cs` | The method guides under `/guides` (class `Guides`), with `GuideVerifyCitations.cs`, `GuideTenQuestions.cs` and `GuideExample.cs` |
+| `Guides.cs` | The method guides under `/guides`, with `GuideVerifyCitations.cs`, `GuideTenQuestions.cs` and `GuideExample.cs` |
 | `TraceableReview.cs` | The page that defines a traceable literature review |
 | `Compare.cs` | The comparison pages under `/compare`, with one file per tool compared (`CompareElicit.cs`, `CompareRayyan.cs` and so on) and `CompareOverview.cs` |
 | `CitationNumbers.cs` | The site's own citation numbers, computed from the metrics store; its words are in `CitationNumbersText.cs` |

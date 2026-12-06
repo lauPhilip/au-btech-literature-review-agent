@@ -13,7 +13,7 @@ Every word on these pages is written in the repository, as the glossary is. No m
 | `/traceable-literature-review` | `Web/TraceableReview.cs` |
 | `/citation-numbers` | `Web/CitationNumbersText.cs` for the words, `Web/CitationNumbers.cs` for the figures |
 
-`Web/Guide.cs` holds the shape the pages share (`Guides.Page` and `Guides.Section`). It lists all four in `Guides.All`: the definition, the two guides, then the numbers.
+`Web/Guides.cs` holds the shape the pages share (`Guides.Page` and `Guides.Section`). It lists all four in `Guides.All`: the definition, the two guides, then the numbers.
 
 A paragraph may hold a link, written as in Markdown: the words in square brackets, followed by the address in round brackets. `Guides.Parts` splits the paragraph into text and links. Only an address on this site, or an `https` address, is read as a link, so a `javascript:` or `http:` address stays text. The page renders every part as text. Nothing in a paragraph is ever read as markup.
 
