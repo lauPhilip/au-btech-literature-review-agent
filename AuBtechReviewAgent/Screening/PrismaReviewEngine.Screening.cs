@@ -7,7 +7,15 @@ using Microsoft.Extensions.Logging;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>Screening stage: peer-review filter, (dual) screening of each record and the human review step.</summary>
+// The screening stage: the peer-review filter and the (dual) screening of each record. Records are screened several at
+// a time (Llm:FastParallelism with a fast model, else Llm:QualityParallelism), but the results are applied to the ledger
+// strictly in candidate order, so the ledger and counters come out the same on every run. The two screenings are
+// independent (different prompts, separate cache keys) and run at the same time. A decision is cached by prompt version,
+// prompt fingerprint, screener, model and record, and is never reused under another model or an edited prompt; the
+// screener first checks the record's subject (#962). A failed model call is logged as not screened and counted, never
+// dropped. Every injection hit is logged, but only a strong one marks the decision uncertain (#472). A disagreement is
+// resolved towards inclusion, as in human dual screening, and flagged for a person. A record without an abstract was
+// judged on its title alone, so its decision is low-confidence. Cohen's kappa is computed once all records are screened.
 public partial class PrismaReviewEngine
 {
     private sealed record ScreeningOutcome(
@@ -20,10 +28,6 @@ public partial class PrismaReviewEngine
         IReadOnlyList<string> Flags,
         string? Error);
 
-    /// <summary>
-    /// Screens the candidates several at a time (Llm:FastParallelism with a fast model, else Llm:QualityParallelism), but applies the results to the
-    /// ledger strictly in candidate order, so the ledger and counters come out the same on every run.
-    /// </summary>
     private async Task ScreenCandidatesAsync(RunContext ctx, List<(AcademicPaper Paper, string SourceName)> candidates, string origin)
     {
         if (candidates.Count == 0) return;
@@ -64,8 +68,6 @@ public partial class PrismaReviewEngine
                 if (!peerReviewed) return new ScreeningOutcome(paper, sourceName, true, null, null, 0, flags, null);
             }
 
-            // The two screenings are independent (different prompts, separate cache keys), so they run at the same
-            // time; each call keeps its own stage label, which is taken when the call starts.
             Task<(ScreeningAnswer Answer, bool FromCache)> firstTask;
             Task<(ScreeningAnswer Answer, bool FromCache)>? secondTask = null;
             using (LlmStage.Begin("screening"))
@@ -79,7 +81,7 @@ public partial class PrismaReviewEngine
                 var (only, onlyHit) = await firstTask;
                 return new ScreeningOutcome(paper, sourceName, false, only, null, onlyHit ? 1 : 0, flags, null);
             }
-            await Task.WhenAll(firstTask, secondTask); // a failure of either is thrown here, and both are observed
+            await Task.WhenAll(firstTask, secondTask);
             var (first, firstHit) = await firstTask;
             var (second, secondHit) = await secondTask;
             return new ScreeningOutcome(paper, sourceName, false, first, second, (firstHit ? 1 : 0) + (secondHit ? 1 : 0), flags, null);
@@ -94,10 +96,7 @@ public partial class PrismaReviewEngine
     private async Task<(ScreeningAnswer Answer, bool FromCache)> ScreenWithCacheAsync(RunContext ctx, AcademicPaper paper, bool secondScreener)
     {
         var r = ctx.Request;
-        // Issue #962: the screener first checks that the record is about the subject of the research questions.
         string subject = SubjectCheck.ReviewSubject(r.ResearchQuestions, r.Query);
-        // The model that makes this screening, so a decision is never reused under another model, and the fingerprint of
-        // the prompt's fixed text, so it is never reused under an edited prompt either.
         string key = ReviewCache.Key(ScreeningPromptVersion, ScreeningTemplateSha256(secondScreener), secondScreener ? "second" : "first",
             Llm.ModelFor(secondScreener ? "screening-second" : "screening"), r.Inclusion, r.Exclusion, subject, paper.Title, paper.Abstract, paper.JournalSource, paper.PublishedDate, string.Join(";", paper.Authors ?? new()));
         if (Cache.TryGet<ScreeningAnswer>("screening", key, out var cached) && cached != null && ScreeningAnswer.Validate(cached) == null)
@@ -115,7 +114,6 @@ public partial class PrismaReviewEngine
         var paper = o.Paper;
         var apa = ApaCitationBuilder.Build(paper);
         var flags = o.Flags.Count > 0 ? o.Flags.ToList() : null;
-        // Every hit is logged; only a phrase aimed at the model (a strong one) marks the decision uncertain (#472).
         bool suspected = PromptSafety.AnyStrong(flags);
         if (suspected) stats.InjectionSuspected++;
         stats.CacheHits += o.CacheHits;
@@ -127,7 +125,6 @@ public partial class PrismaReviewEngine
 
         if (o.Error != null)
         {
-            // Not silently dropped: the record is logged as not screened and counted.
             stats.ScreeningErrors++;
             state.Phases.Screening.Add(Log("Error", $"Not screened: the model call failed ({o.Error}).", "N/A"));
             return;
@@ -147,15 +144,11 @@ public partial class PrismaReviewEngine
         var first = o.First!;
         var second = o.Second;
         bool agree = second == null || second.IsIncluded == first.IsIncluded;
-        // Disagreement is resolved towards inclusion, as in human dual screening: the record goes on and a
-        // person is asked to look at it first. Excluding it would hide the disagreement.
         string decision = agree ? first.Decision : "Included";
         string reasoning = agree
             ? first.Reasoning
             : $"The two independent screenings disagreed (first: {first.Decision}, second: {second!.Decision}), so the record was kept and flagged for human attention. First screening: {first.Reasoning}";
         string? confidence = LowestConfidence(first.Confidence, second?.Confidence);
-        // A record without an abstract was judged on its title alone (in a real run the model then claimed
-        // the missing abstract "explicitly mentions" the criteria), so the decision is marked low-confidence.
         bool noAbstract = string.IsNullOrWhiteSpace(paper.Abstract);
         if (noAbstract)
         {
@@ -198,7 +191,6 @@ public partial class PrismaReviewEngine
         return known.Contains("low") ? "low" : known.Contains("medium") ? "medium" : "high";
     }
 
-    /// <summary>Cohen's kappa between the two screenings, once all records are screened.</summary>
     private static void FinishDualScreeningStats(RunContext ctx)
     {
         if (ctx.DualPairs.Count == 0) return;

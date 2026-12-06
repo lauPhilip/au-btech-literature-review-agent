@@ -5,19 +5,16 @@ using System.Threading.Tasks;
 
 namespace AuBtechReviewAgent;
 
+// The human review of the screening decisions. The run pauses until the user confirms or changes them in the dashboard.
+// The "awaiting review" stage is saved before the gate opens, so anyone who sees the gate open (the dashboard, a test)
+// finds the ledger already saying that the run is waiting. Every confirmation and change is written to the ledger and the
+// PRISMA counters (ModelDecision keeps what the model said). If nobody responds within Runs:ScreeningReviewTimeoutHours,
+// the model's decisions are kept and the ledger says that no human review took place.
 public partial class PrismaReviewEngine
 {
-    /// <summary>
-    /// Pauses the run until the user has confirmed or changed the screening decisions in the dashboard.
-    /// Every confirmation and change is written to the ledger (ModelDecision keeps what the model said).
-    /// If nobody responds within Runs:ScreeningReviewTimeoutHours, the model's decisions are kept and the
-    /// ledger says that no human review took place.
-    /// </summary>
     private async Task AwaitScreeningReviewAsync(RunContext ctx)
     {
         var state = ctx.State;
-        // Save the "awaiting review" stage first and only then open the gate, so anyone who sees the gate
-        // open (the dashboard, a test) also finds the ledger already saying that the run is waiting.
         state.Stats.ProcessingStage = StageAwaitingReview;
         ReportProgress(ctx.RunId, state, RunProgress.Review, 0, "Waiting for your screening decisions");
         await PublishAsync(ctx);
@@ -35,7 +32,6 @@ public partial class PrismaReviewEngine
         await PublishAsync(ctx);
     }
 
-    /// <summary>Applies a reviewer's decisions to the ledger and the PRISMA counters. Public for unit tests.</summary>
     public static void ApplyScreeningReview(ReviewState state, IReadOnlyList<ScreeningOverride> decisions)
     {
         var byId = decisions

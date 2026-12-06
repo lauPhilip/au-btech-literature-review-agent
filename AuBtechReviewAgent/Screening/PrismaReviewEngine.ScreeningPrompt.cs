@@ -6,23 +6,21 @@ using Microsoft.SemanticKernel.ChatCompletion;
 
 namespace AuBtechReviewAgent;
 
+// The screening prompt (ScreenPaperAsync) and the peer-review filter. The prompt is used by the review run and by the
+// screening evaluation tool, so both measure the same thing, at temperature 0 so repeated runs give the same decisions.
+// The second screener works through the criteria in a different order (exclusion first, then positive evidence for
+// inclusion), so the two screenings are not the same prompt twice. With a review subject the screener first checks that
+// the record is about the subject of the research questions (#962); the evaluation tool may leave it out. An answer for
+// a record without an abstract that still describes one is sent back; if the model keeps doing it, the decision is kept
+// and its reason flagged (#132). Raise ScreeningPromptVersion whenever a screening prompt changes, so decisions made with
+// an older prompt are never reused; it sits beside the prompt it versions, so both change in one commit, and the
+// fingerprint of each screener's fixed text is in the cache key as well. The screening steps and answer format are
+// shared with the multivocal review (Garousi et al. G10). A peer-review status the filter cannot learn counts as not
+// peer reviewed: the filter is on only when the user asked for it.
 public partial class PrismaReviewEngine
 {
-    /// <summary>
-    /// Part of the screening cache key: change it whenever a screening prompt changes, so decisions made
-    /// with an older prompt are never reused. It sits beside the prompt it versions, so both change in one commit.
-    /// </summary>
     public const string ScreeningPromptVersion = "screening-v10";
 
-    /// <summary>
-    /// The screening prompt for one record, used by the review run and by the screening evaluation tool so
-    /// both measure exactly the same thing. Temperature 0 so repeated runs give the same decisions. The
-    /// second screener works through the criteria in a different order (exclusion first, then positive
-    /// evidence for inclusion), so the two screenings are not simply the same prompt twice. With
-    /// <paramref name="reviewSubject"/> (<see cref="SubjectCheck.ReviewSubject"/>) the screener first checks that the record is
-    /// about the subject of the research questions (issue #962); without it, as the screening evaluation tool calls it, the
-    /// prompt has no subject check.
-    /// </summary>
     public static async Task<ScreeningAnswer> ScreenPaperAsync(IChatCompletionService chatService, AcademicPaper paper, string inclusionCriteria, string exclusionCriteria, bool secondScreener = false,
         string? reviewSubject = null)
     {
@@ -33,8 +31,6 @@ public partial class PrismaReviewEngine
         if (!noAbstract)
             return SubjectCheck.Apply(CriterionParts.Apply((await LlmJson.GetAsync<ScreeningAnswer>(chatService, prompt, JsonMode(0.0), a => ScreeningAnswer.Validate(a) ?? Parts(a))).Normalized(), paper, inclusionCriteria));
 
-        // A record without an abstract: an answer that still describes one is sent back. If the model keeps doing
-        // it, the decision is kept but its reason is flagged, so a reader knows not to trust that part (issue #132).
         try
         {
             return SubjectCheck.Apply(CriterionParts.Apply((await LlmJson.GetAsync<ScreeningAnswer>(chatService, prompt, JsonMode(0.0), a => ScreeningAnswer.ValidateWithoutAbstract(a) ?? Parts(a))).Normalized(), paper, inclusionCriteria));
@@ -48,7 +44,6 @@ public partial class PrismaReviewEngine
         }
     }
 
-    /// <summary>The screening prompt for one record, as sent to the model.</summary>
     public static string ScreeningPrompt(AcademicPaper paper, string inclusionCriteria, string exclusionCriteria, bool secondScreener, string? reviewSubject = null)
     {
         bool subject = !string.IsNullOrWhiteSpace(reviewSubject);
@@ -95,13 +90,8 @@ public partial class PrismaReviewEngine
 
     private static readonly Lazy<string>[] ScreeningTemplates = { new(() => TemplateOf(false)), new(() => TemplateOf(true)) };
 
-    /// <summary>
-    /// The fingerprint of one screener's fixed prompt text, with and without an abstract, part of the screening cache key
-    /// so an edit to the prompt, or to the shared <see cref="ScreeningProcedure"/>, is never answered from the cache.
-    /// </summary>
     public static string ScreeningTemplateSha256(bool secondScreener) => ScreeningTemplates[secondScreener ? 1 : 0].Value;
 
-    /// <summary>The screening prompts written with placeholders, with an abstract and without: the fixed text only.</summary>
     public static IEnumerable<string> ScreeningTemplate(bool secondScreener)
     {
         AcademicPaper Paper(string abstractText) => new(PromptTemplate.Slot("id"), PromptTemplate.Slot("title"), abstractText,
@@ -113,13 +103,8 @@ public partial class PrismaReviewEngine
 
     private static string TemplateOf(bool secondScreener) => PromptTemplate.Hash(ScreeningTemplate(secondScreener));
 
-    /// <summary>Put before a reason that speaks of an abstract the record does not have.</summary>
     public const string AbstractClaimWarning = "(Warning: this reason mentions an abstract, but the record has none, so that part was not read from the record.)";
 
-    /// <summary>
-    /// The screening steps, shared by the systematic and the multivocal review so both screen with the same care
-    /// (Garousi et al. G10). The second screener works through the criteria in a different order.
-    /// </summary>
     public static string ScreeningProcedure(bool secondScreener) => secondScreener
         ? """
               You are the SECOND, INDEPENDENT screener. Work in this order:
@@ -136,7 +121,6 @@ public partial class PrismaReviewEngine
               4. If Excluded, name the main reason: "off-topic" (not about the review's subject), "inclusion-not-met" (on topic but misses an inclusion threshold), "exclusion-matched" (an exclusion threshold applies) or "too-little-information" (the record is too thin to show it qualifies).
               """;
 
-    /// <summary>The answer format of a screening, shared by the systematic and the multivocal review.</summary>
     public const string ScreeningAnswerFormat = """
         Respond ONLY with a valid minified JSON object matching this structure exactly:
         {"decision":"Included or Excluded","reasoning":"Why it meets inclusion or hits exclusion parameters.","briefSummary":"The 1-2 sentence executive summary.","confidence":"high, medium or low","exclusionReason":"only when Excluded: off-topic, inclusion-not-met, exclusion-matched or too-little-information"}
@@ -191,7 +175,6 @@ public partial class PrismaReviewEngine
         }
         catch (Exception ex)
         {
-            // Unknown status counts as not peer reviewed: the filter is only on when the user asked for it.
             _log.LogWarning("Peer-review check failed for '{Title}': {Message}", paper.Title, SanitizeLogMessage(ex.Message));
             return false;
         }
