@@ -11,7 +11,7 @@ The wiki describes the design as it is now. When you change how something works,
 | [0. Start here](00-start-here.md) | What the tool does, what a run produces, what a reader can trust and should still check, and where to go next |
 | [1. System overview](01-system-overview.md) | The parts of the app, how a click becomes a run, and where state is kept |
 | [2. The review pipeline](02-review-pipeline.md) | Every step of a review, in order, from "Start review" to the finished report |
-| [3. Search and screening](03-search-and-screening.md) | How databases are searched, duplicates removed, and each record screened twice |
+| [3. Search and screening](03-search-and-screening.md) | How databases are searched, duplicates removed, each record screened twice, and what the agreement figures mean |
 | [4. Evidence and report](04-evidence-and-report.md) | Full texts, references, extraction and appraisal, and writing the report |
 | [5. Ledger, archive and data model](05-ledger-and-archive.md) | What a systematic run saves, the metrics store, how the archive and `main.tex` are built, and what each public copy may share |
 | [6. The web app](06-web-app-and-operations.md) | The pages: planning and following a review, the report and its printout, the gallery, Metrics, and the shared design |
@@ -28,6 +28,7 @@ The wiki describes the design as it is now. When you change how something works,
 | [17. Operations and deployment](17-operations-and-deployment.md) | Start-up, health and logs, search engines, speed, quotas and the waiting line, settings and secrets, security, deploying and versions |
 | [18. The discussion, the answers and the closing sections](18-discussion-and-answers.md) | How each research question gets a checked answer, and how the discussion, conclusion, limitations and abstract are held to the evidence |
 | [19. The run folder of a multivocal review](19-multivocal-run-folder.md) | The files a multivocal review keeps, how tool names are cleaned, how grey sources are cited, and how page snapshots are taken |
+| [20. Screening in the multivocal review](20-multivocal-screening.md) | How grey and academic sources are screened once, and a second time where it matters, with a random audit sample |
 
 ## The project in one paragraph
 
