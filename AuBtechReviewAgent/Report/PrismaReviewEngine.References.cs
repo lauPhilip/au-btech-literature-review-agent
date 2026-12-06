@@ -7,14 +7,13 @@ using Microsoft.Extensions.Logging;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>The reference enrichment of a systematic review: before the references are numbered, gaps in them are filled.</summary>
+// The reference enrichment of a systematic review: before the references are numbered, gaps in them are filled. The
+// fetch on the server goes to Crossref and OpenAlex through OpenSourceHttp and to arXiv through its spaced gate; the
+// multivocal review's formal pool uses the same one (Program.cs). Tests set their own fetch through a hook; a run whose
+// sources are fakes (SourceFactory) has nothing real to look up, so it is not enriched unless the hook is set. When the
+// enrichment fails, the references stay as the sources gave them and the run goes on.
 public partial class PrismaReviewEngine
 {
-    /// <summary>
-    /// Test hook: fetches an address for the reference enrichment (default: Crossref and OpenAlex through OpenSourceHttp,
-    /// arXiv through its spaced gate). A run whose sources are fakes (<see cref="SourceFactory"/>) has nothing real to look
-    /// up, so it is not enriched unless this is set.
-    /// </summary>
     public Func<string, Task<string>>? ReferenceLookup { get; init; }
 
     private async Task EnrichReferencesAsync(RunContext ctx)
@@ -37,15 +36,10 @@ public partial class PrismaReviewEngine
         }
         catch (Exception ex)
         {
-            // The references stay as the sources gave them; the run goes on.
             _log.LogWarning("Run {RunId}: reference enrichment failed: {Message}", ctx.RunId, SanitizeLogMessage(ex.Message));
         }
     }
 
-    /// <summary>
-    /// The reference enrichment's fetch on the server: Crossref and OpenAlex through OpenSourceHttp, arXiv through its spaced
-    /// gate. The multivocal review's formal pool uses the same one (Program.cs).
-    /// </summary>
     internal static Task<string> DefaultReferenceLookup(string url) =>
         url.StartsWith("https://export.arxiv.org/", StringComparison.Ordinal)
             ? ArxivSource.GetAsync(url)

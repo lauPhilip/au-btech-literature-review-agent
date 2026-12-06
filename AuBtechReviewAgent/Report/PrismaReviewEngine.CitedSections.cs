@@ -9,23 +9,29 @@ using Microsoft.SemanticKernel.ChatCompletion;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>The synthesis and discussion of a systematic report: from the thematic synthesis, or from one cited pass and its peer review.</summary>
+// The synthesis and discussion of a systematic report (PRISMA 2020 items 20a and 23a): from the thematic synthesis when
+// it wrote them, otherwise from one citation-mandatory pass and its peer review, and from the base multi-field draft
+// only if that pass returned nothing. Writing the two sections on their own, instead of as two fields of the big
+// multi-field call and without the generic stylistic refiner that drops [n] markers, is what keeps their citations
+// present and correct; the grounded claim-to-source outline is fed in so every specific claim can be tied to a real
+// reference number. Their length grows with the number of included studies, since six paragraphs cannot cite seventy
+// papers meaningfully.
+//
+// The peer review is one round, which keeps cost and latency bounded: a model critiques the two sections for depth,
+// citation coverage, grounding, coherence and over-claiming, then a second pass revises them. The comments and the text
+// before and after are saved to peer-review-feedback.json either way. The critique gets the run's counts, as the front
+// matter gets them, and the evidence base with each study's design (#456's follow-up); without them it once asserted a
+// false fact about the study designs and the revision applied it.
 public partial class PrismaReviewEngine
 {
     private sealed class SectionsAnswer { public string? Synthesis { get; set; } public string? Discussion { get; set; } }
     private sealed class CritiqueAnswer { public List<CritiqueComment>? Comments { get; set; } }
     private sealed class CritiqueComment { public string Section { get; set; } = ""; public string Severity { get; set; } = ""; public string Issue { get; set; } = ""; public string Suggestion { get; set; } = ""; }
 
-    // Dedicated, citation-mandatory generation of the two sections that must carry inline citations:
-    // Results & Synthesis (Item 20a) and Discussion (Item 23a). Generating them on their own - instead of
-    // as two fields buried in the big multi-field JSON call, and without the generic stylistic refiner that
-    // drops [n] markers - is what keeps the citations present and correct. The grounded claim-to-source
-    // outline is fed in so every specific claim can be tied to a real reference number.
     private async Task<(string Synthesis, string Discussion)> GenerateCitedSectionsAsync(
         IChatCompletionService chat, string query, string explicitObjective,
         string groundedOutline, string referenceListMapping, string groundedChunksText, int referenceCount = 0)
     {
-        // Length grows with the number of included studies: six paragraphs cannot cite seventy papers meaningfully.
         int synthesisParagraphs = Math.Clamp((int)Math.Ceiling(referenceCount / 6.0), 3, 8);
         int discussionParagraphs = Math.Clamp(2 + referenceCount / 15, 3, 5);
         var prompt = $$"""
@@ -83,11 +89,6 @@ public partial class PrismaReviewEngine
         }
     }
 
-    // Documented "peer reviewer" pass. An LLM reviews the synthesis and discussion for depth, citation
-    // coverage, grounding, coherence, and over-claiming, then a second pass revises the two sections in
-    // response to that feedback. Both the comments and the before/after text are returned so the whole
-    // exchange can be written to peer-review-feedback.json for transparency. A single round keeps the
-    // cost and latency bounded.
     private async Task<PeerReviewLog> PeerReviewAndReviseAsync(
         IChatCompletionService chat, string synthesis, string discussion,
         string referenceListMapping, string groundedOutline, string facts)
@@ -105,7 +106,6 @@ public partial class PrismaReviewEngine
         if (string.IsNullOrWhiteSpace(synthesis) && string.IsNullOrWhiteSpace(discussion))
             return log;
 
-        // 1. CRITIQUE
         var critiquePrompt = $$"""
             You are a strict but constructive peer reviewer for a systematic literature review. Review the
             two sections below for: (a) depth and specificity, (b) whether each specific claim carries an
@@ -153,7 +153,6 @@ public partial class PrismaReviewEngine
             return log;
         }
 
-        // 2. REVISE in response to the feedback
         string feedbackText = string.Join("\n", comments.Select(c => $"- [{c.Severity}] ({c.Section}) {c.Issue} -> {c.Suggestion}"));
         var revisePrompt = $$"""
             You are the author revising two sections of a systematic review in response to peer-review
@@ -199,19 +198,10 @@ public partial class PrismaReviewEngine
         return log;
     }
 
-    /// <summary>
-    /// The facts the fallback writer's peer review gets (issue #456's follow-up): the run's counts, as the front matter
-    /// gets them, and the evidence base from the extraction, with each study's design. Without them the critique once
-    /// asserted a false fact about the study designs and the revision applied it.
-    /// </summary>
     private static string FallbackFacts(ReportRun run) =>
         FrontMatterFacts(run.State, null, run.IncludedFacts, run.ScreeningFacts) +
         $"\nEvidence base (from the data extraction): {SystematicEvidence.BaseFacts(run.State.Extractions ?? new List<StudyExtraction>())}";
 
-    /// <summary>
-    /// The synthesis and discussion: from the thematic synthesis when it wrote them, otherwise from one
-    /// citation-mandatory pass and its peer review. The peer review is saved to peer-review-feedback.json either way.
-    /// </summary>
     private async Task WriteSynthesisAndDiscussionAsync(ReportRun run)
     {
         PeerReviewLog peerReview;
@@ -231,7 +221,6 @@ public partial class PrismaReviewEngine
                 (citedSynthesis, citedDiscussion) = await GenerateCitedSectionsAsync(
                     run.Chat, run.Query, run.Objective, outline, run.ReferenceList, run.GroundedChunks, run.ReferenceCount);
 
-            // Fall back to the base multi-field draft only if the dedicated pass returned nothing.
             if (string.IsNullOrWhiteSpace(citedSynthesis)) citedSynthesis = draft.SynthesisText;
             if (string.IsNullOrWhiteSpace(citedDiscussion)) citedDiscussion = draft.Discussion;
 
