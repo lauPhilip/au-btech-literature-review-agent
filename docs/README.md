@@ -12,6 +12,5 @@ The documentation that is not a folder guide. Each code folder of the app has it
 | `metrics-dictionary.md` | What each column of the Metrics page's downloads means |
 | `mutation-testing.md` | The mutation run on the citation check, and what it found |
 | `img/` | Pictures and demo recordings for the README and the wiki |
-| `legacy/` | An early diagram of the design; nothing links to it now |
 
 Docs follow the same rules as the code: plain English, short sentences, prose rather than lists, and no file over 300 lines. `DocPathsTests` fails when a page names a file in backticks that does not exist, so a rename must update the docs in the same commit.
