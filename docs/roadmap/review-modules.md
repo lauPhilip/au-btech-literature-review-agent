@@ -4,7 +4,7 @@ This note analyses how the code is built today and proposes how to turn each kin
 
 ## 1. What the code looks like today
 
-The folders were reorganised by pipeline stage in #24 and look modular, but most of the work is still done by one class. `PrismaReviewEngine` is 3,859 lines spread over nine partial files in seven folders (`Pipeline/`, `Search/`, `Screening/`, `Report/`, `Synthesis/`, `Verification/`, `Runs/`). All of them share one `RunContext` and one ledger, `ReviewState`, whose fields are those of a PRISMA review. `RunReviewAsync` fixes the order of the stages in code: protocol, search and screening, citation chaining, the human screening check, full texts, synthesis.
+The folders were reorganised by pipeline stage in #24 and look modular, but most of the work is still done by one class. When this note was written, `PrismaReviewEngine` was 3,859 lines spread over nine partial files in seven folders (`Pipeline/`, `Search/`, `Screening/`, `Report/`, `Synthesis/`, `Verification/`, `Runs/`). On 6 December 2026 it is 4,395 lines in 32 partial files in the same seven folders: 13 in `Report/`, 6 in `Pipeline/`, 4 in `Search/`, 3 each in `Screening/` and `Runs/`, 2 in `Verification/` and 1 in `Synthesis/`. All of them share one `RunContext` and one ledger, `ReviewState`, whose fields are those of a PRISMA review. `RunReviewAsync` fixes the order of the stages in code: protocol, search and screening, citation chaining, the human screening check, full texts, synthesis.
 
 The table below sorts the code by how tied it is to the systematic review. The left column is already a shared core; the middle column is shared in spirit but lives inside the engine; the right column is PRISMA only.
 

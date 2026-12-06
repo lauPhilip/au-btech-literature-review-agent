@@ -64,7 +64,7 @@ If you change the Tailwind classes in a component, rebuild the CSS in the `AuBte
    tools/test-scope.sh --run            # on Windows: .\tools\test-scope.ps1 --run
    ```
    It compares your branch and your uncommitted files with `origin/master`, prints which tests it picked and why, and runs them; without `--run` it only prints the filter. Run the whole `dotnet test` once before you submit.
-   If you're changing or adding behaviour, please add or update a test for it where it makes sense. Your pull request runs the tests its change can affect, and master runs them all.
+   If you're changing or adding behaviour, please cover it with a test. First look for an existing test of the same code and extend it: add a row to a `[Theory]`, add an assertion, or widen a fake. Write a new test only when none fits. Your pull request runs the tests its change can affect, and master runs them all.
 4. Commit with a short, clear message that says what the change does and why.
 
 ## Submitting a pull request
@@ -95,7 +95,7 @@ Pushing the tag starts `.github/workflows/release.yml`. It checks the tag, `CHAN
 
 Use an area only when it has changes, and keep each area's emoji fixed. Versions up to 0.6.0 stay in the old Keep a Changelog form and are never rewritten.
 
-`CHANGELOG.md` must stay under 300 lines, like every file. When it is full, move the oldest version still in it to `docs/changelog-<major>.<minor>.md`, as was done for 0.6.0 and 0.7.0. This works even for the version `CITATION.cff` names: the release check looks for its notes in both places and holds the moved files to the same style. The version being tagged must be in `CHANGELOG.md` itself.
+`CHANGELOG.md` must stay under 300 lines, like every file. When it is full, move the oldest version still in it to `docs/changelog/changelog-<major>.<minor>.md`, as was done for 0.6.0 and 0.7.0. This works even for the version `CITATION.cff` names: the release check looks for its notes in both places and holds the moved files to the same style. The version being tagged must be in `CHANGELOG.md` itself.
 
 | Step | What to do |
 |---|---|

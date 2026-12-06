@@ -21,7 +21,9 @@ public class TestScopeTests
     }
 
     /// <summary>The script's answer for these changed paths, or null when it cannot run here.</summary>
-    private static string? Scope(params string[] paths)
+    private static string? Scope(params string[] paths) => ScopeWith(Array.Empty<string>(), paths);
+
+    private static string? ScopeWith(string[] options, string[] paths)
     {
         string? root = Root();
         if (root == null || OperatingSystem.IsWindows()) return null;
@@ -30,7 +32,7 @@ public class TestScopeTests
             WorkingDirectory = root, RedirectStandardInput = true, RedirectStandardOutput = true,
             RedirectStandardError = true, UseShellExecute = false,
         }.WithoutGitVariables();
-        foreach (string arg in new[] { "tools/test-scope.sh", "--paths" }) bash.ArgumentList.Add(arg);
+        foreach (string arg in new[] { "tools/test-scope.sh", "--paths" }.Concat(options)) bash.ArgumentList.Add(arg);
         try
         {
             using var process = Process.Start(bash)!;
@@ -60,22 +62,27 @@ public class TestScopeTests
             .Select(m => m.Groups[1].Value)
             .ToHashSet();
 
-    private static readonly string[] Always = { "ModuleKitTests", "FileLengthTests", "InjectionAttackSetTests" };
+    private static readonly string[] Always = { "ModuleKitTests", "FileLengthTests", "CommentRuleTests", "InjectionAttackSetTests" };
+
+    private static readonly string[] DocTests = { "DocPathsTests", "FileLengthTests", "WikiDocsTests", "WikiPagesTests", "LlmsTxtTests", "MetricsExportTests" };
 
     [Fact]
-    public void DocsAloneRunNoTests()
+    public void DocsAloneRunTheDocTestsAndNothingElse()
     {
-        string? scope = Scope("docs/wiki/07-extending-and-testing.md", "README.md", "AuBtechReviewAgent/Search/README.md", "LICENSE");
-        if (scope == null) return;
-        Assert.Equal("NONE", scope);
+        string[] docs = { "docs/wiki/07-extending-and-testing.md", "README.md", "AuBtechReviewAgent/Search/README.md", "LICENSE" };
+        string? scope = Scope(docs);
+        string? kind = ScopeWith(new[] { "--kind" }, docs);
+        string? none = ScopeWith(new[] { "--kind" }, Array.Empty<string>());
+        if (scope == null || kind == null || none == null) return;
+        Assert.Equal(DocTests.ToHashSet(), Classes(scope));
+        Assert.Equal("docs", kind);
+        Assert.Equal("none", none);
+        Assert.Equal("NONE", Scope());
     }
 
     [Theory]
-    [InlineData("AuBtechReviewAgent/Llm/LlmJson.cs")]
-    [InlineData("AuBtechReviewAgent/Pipeline/ReviewModule.cs")]
-    [InlineData("AuBtechReviewAgent/Verification/Grounding.cs")]
-    [InlineData("AuBtechReviewAgent/Synthesis/Anything.cs")]
-    [InlineData("AuBtechReviewAgent/Report/Anything.cs")]
+    [InlineData("AuBtechReviewAgent/Synthesis/Removed.cs")]
+    [InlineData("AuBtechReviewAgent/Report/Removed.cs")]
     [InlineData("AuBtechReviewAgent/Program.cs")]
     [InlineData("AuBtechReviewAgent/AuBtechReviewAgent.csproj")]
     [InlineData("AuBtechReviewAgent.Tests/AuBtechReviewAgent.Tests.csproj")]
@@ -89,18 +96,23 @@ public class TestScopeTests
         Assert.Equal("ALL", scope);
     }
 
-    [Fact]
-    public void ACodeFolderRunsItsTestFolderAndTheAlwaysSet()
+    [Theory]
+    [InlineData("AuBtechReviewAgent/Sources/SourceCatalog.cs", "Sources", "Web Search Verification")]
+    [InlineData("AuBtechReviewAgent/Llm/LlmJson.cs", "Llm Pipeline Report", "Web Api")]
+    [InlineData("AuBtechReviewAgent/Pipeline/ReviewModule.cs", "Pipeline Report", "Web Search")]
+    [InlineData("AuBtechReviewAgent/Verification/Grounding.cs", "Verification Pipeline Report Synthesis", "Web Search")]
+    [InlineData("AuBtechReviewAgent/Synthesis/ArtifactBuilder.cs", "Synthesis Pipeline Report", "Search Api")]
+    [InlineData("AuBtechReviewAgent/Report/AiMarking.cs", "Report Pipeline", "Web Search")]
+    public void ACodeFolderRunsItsTestFoldersAndTheAlwaysSetButNotTheOthers(string path, string folders, string untouched)
     {
-        string? scope = Scope("AuBtechReviewAgent/Sources/SourceCatalog.cs");
+        string? scope = Scope(path);
         if (scope == null) return;
         var picked = Classes(scope);
 
-        Assert.Superset(TestClassesIn("Sources"), picked);
+        Assert.All(folders.Split(' '), folder => Assert.Superset(TestClassesIn(folder), picked));
         Assert.Superset(TestClassesIn("Security"), picked);
         Assert.Superset(Always.ToHashSet(), picked);
-        Assert.DoesNotContain("SecondRepairPassTests", picked);
-        Assert.Empty(TestClassesIn("Web").Intersect(picked));
+        Assert.All(untouched.Split(' '), folder => Assert.Empty(TestClassesIn(folder).Intersect(picked)));
     }
 
     [Fact]
@@ -140,15 +152,22 @@ public class TestScopeTests
     }
 
     [Fact]
-    public void WorkflowsRunOnlyTheAlwaysSetAndDocsWithCodeAddTheDocPathCheck()
+    public void WorkflowsRunOnlyTheAlwaysSetAndDocsWithCodeAddTheDocTests()
     {
         string? workflow = Scope(".github/workflows/ci.yml");
         string? mixed = Scope(".github/workflows/ci.yml", "docs/wiki/a.md");
-        if (workflow == null || mixed == null) return;
+        string? kind = ScopeWith(new[] { "--kind" }, new[] { ".github/workflows/ci.yml", "docs/wiki/a.md" });
+        string? script = Scope("tools/test-scope.sh");
+        string? check = Scope("AuBtechReviewAgent.Tests/Support/CommentRuleTests.cs");
+        if (workflow == null || mixed == null || kind == null || script == null || check == null) return;
 
+        Assert.Contains("TestScopeTests", Classes(script));
+        Assert.Superset(Always.ToHashSet(), Classes(check));
+
+        Assert.Equal("code", kind);
         Assert.Superset(Always.ToHashSet(), Classes(workflow));
         Assert.DoesNotContain("DocPathsTests", Classes(workflow));
-        Assert.Contains("DocPathsTests", Classes(mixed));
+        Assert.Superset(DocTests.ToHashSet(), Classes(mixed));
     }
 
     /// <summary>Runs a program in a folder and returns its standard output; fails the test on a non-zero exit.</summary>
@@ -188,8 +207,8 @@ public class TestScopeTests
             Run(repo, "git", "init", "-q", "-b", "main");
             Commit("start");
             Run(repo, "git", "checkout", "-q", "-b", "feature");
-            Directory.CreateDirectory(Path.Join(repo, "AuBtechReviewAgent", "Llm"));
-            File.WriteAllText(Path.Join(repo, "AuBtechReviewAgent", "Llm", "Shared.cs"), "class Shared { }\n");
+            Directory.CreateDirectory(Path.Join(repo, "AuBtechReviewAgent"));
+            File.WriteAllText(Path.Join(repo, "AuBtechReviewAgent", "Program.cs"), "class Shared { }\n");
             Commit("shared code");
             string afterShared = Run(repo, "git", "rev-parse", "HEAD");
             File.WriteAllText(Path.Join(repo, "README.md"), "more\n");

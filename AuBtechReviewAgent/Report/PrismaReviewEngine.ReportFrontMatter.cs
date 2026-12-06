@@ -5,6 +5,7 @@ using System.Linq;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
+using Microsoft.SemanticKernel.ChatCompletion;
 
 namespace AuBtechReviewAgent;
 
@@ -26,8 +27,12 @@ namespace AuBtechReviewAgent;
 // certainty table rates it (SystematicCertainty), so the abstract and conclusion claim no more than it allows (#676).
 // An abstract that gives both the records identified and screened must give every removal between them too, as the flow
 // diagram counts them (#118), and one that speaks of the themes or the number of included studies must say how many are
-// in no theme (#447). The title is kept a title: its first line, no closing full stop, and a neutral title from the
-// query when the model returned a paragraph or nothing.
+// in no theme (#447). The abstract is written to PRISMA 2020 for Abstracts (#1030): code writes its objectives,
+// methods, counts, funding and registration (AbstractFrame) from the same ledger values as the methods section, the
+// model the rest. The language edit sees only the model's four parts and is kept only when it gives back the same
+// headings; when the front matter fails, the draft's one-paragraph abstract is used and edited as before. The title is
+// kept a title: its first line, no closing full stop, and a neutral title from the query when the model returned a
+// paragraph or nothing.
 public partial class PrismaReviewEngine
 {
     private static string IncludedFacts(ReviewState finalState)
@@ -45,7 +50,7 @@ public partial class PrismaReviewEngine
         ? $"a language model screened the records and a human reviewer then checked {finalState.Stats.HumanReviewed} decisions and changed {(finalState.Stats.HumanOverrides == 0 ? "none" : finalState.Stats.HumanOverrides)}. Do not claim any other human involvement."
         : "done by a language model only; do not claim that any human screened, verified or reviewed records during the run.";
 
-    private sealed record SystematicMethods(string Eligibility, string Sources, string Search, string Selection);
+    private sealed record SystematicMethods(string Eligibility, string Sources, string Search, string Selection, string Inclusion = "", string Exclusion = "");
 
     private SystematicMethods MethodsFromLedger(ReviewState finalState, string query, string inc, string exc, List<string> effectivePerspectives)
     {
@@ -64,7 +69,7 @@ public partial class PrismaReviewEngine
             methodsSelection += " " + exclusionSentence;
         if (RetractionCheckText.Sentence(finalState.RetractionCheck) is { Length: > 0 } retractionSentence)
             methodsSelection += " " + retractionSentence;
-        return new SystematicMethods(methodsEligibility, methodsSources, methodsSearch, methodsSelection);
+        return new SystematicMethods(methodsEligibility, methodsSources, methodsSearch, methodsSelection, inc, exc);
     }
 
     private async Task WriteFrontArtifactAndClosingAsync(ReportRun run)
@@ -80,6 +85,7 @@ public partial class PrismaReviewEngine
         int referenceCount = run.ReferenceCount;
 
         ReportProgress(run.SessionId, finalState, RunProgress.Synthesis, RunProgress.Phase(RunProgress.SynthesisPhases, 5, 1), "Title, abstract and introduction");
+        var frame = AbstractFrameFor(run);
         var resultSections = sections.Count > 0 ? (IReadOnlyList<SynthesisSection>)sections
             : new[] { new SynthesisSection { Field = "synthesisResultsItem", Heading = "Results", Text = synthesisProse } };
         async Task<(FrontMatter? Front, ReportDraft? Draft, (string Text, StyleDeltaLog Delta) Abstract, (string Text, StyleDeltaLog Delta) Rationale, (string Text, StyleDeltaLog Delta) Objectives)> FrontAndStyleAsync(Task<ClosingSections?> closingTask)
@@ -96,11 +102,11 @@ public partial class PrismaReviewEngine
                 questions: finalState.ResearchQuestions,
                 answers: AnswersFor(finalState, thematic, closing).Answers, conclusion: closing?.Conclusion,
                 weakSources: SystematicEvidence.WeakSources(finalState.Extractions ?? new List<StudyExtraction>()),
-                certainty: CertaintyOf(finalState, thematic, AnswersFor(finalState, thematic, closing).Answers));
+                certainty: CertaintyOf(finalState, thematic, AnswersFor(finalState, thematic, closing).Answers), frame: frame);
             var draft = written == null ? (await run.Fallback.Value).Draft : null;
             using (LlmStage.Begin("style"))
             {
-                var abstractTask = StylisticRefinerUtility.RefineAcademicProseAsync(chat, "Abstract", written?.Abstract ?? draft!.Abstract);
+                var abstractTask = StyleAbstractAsync(chat, written, draft, frame);
                 var rationaleTask = StylisticRefinerUtility.RefineAcademicProseAsync(chat, "Rationale", written?.Rationale ?? draft!.Rationale);
                 var objectivesTask = ReviewWriter.ObjectivesFromQuestions(finalState.ResearchQuestions, null, namesQuestions: false, objective: explicitObjective) is { } codeObjectives
                     ? Task.FromResult((codeObjectives, new StyleDeltaLog("Objectives", codeObjectives, codeObjectives, Applied: false, Note: "Written in code from the research questions in the protocol; not sent through the language edit.")))
@@ -160,6 +166,30 @@ public partial class PrismaReviewEngine
         if (string.IsNullOrWhiteSpace(run.Objectives)) run.Objectives = front?.Objectives ?? draft!.Objectives;
         run.Rationale = ReviewWriter.CitedSentencesOnly(run.Rationale, out var uncited);
         if (uncited != null) run.Deltas.Add(uncited);
+    }
+
+    private AbstractFrame AbstractFrameFor(ReportRun run)
+    {
+        var state = run.State;
+        var sources = state.SearchLogs.Count == 0 ? new List<string>()
+            : state.SelectedSources.Select(SourceCatalog.DisplayNameFor).Except(state.UnavailableSources.Select(SourceCatalog.DisplayNameFor)).ToList();
+        int unplaced = run.UseThematic ? run.Thematic!.Codebook.Uncoded.Count : 0;
+        return AbstractFrame.For(state, run.Query, run.Objective, run.Methods.Inclusion, run.Methods.Exclusion, sources, run.UseThematic, unplaced,
+            PaperDeclarations.Funding(_supportStatement));
+    }
+
+    private static async Task<(string Text, StyleDeltaLog Delta)> StyleAbstractAsync(IChatCompletionService chat, FrontMatter? written, ReportDraft? draft, AbstractFrame frame)
+    {
+        if (written?.ModelAbstract is not { Length: > 0 } model)
+            return await StylisticRefinerUtility.RefineAcademicProseAsync(chat, "Abstract", written?.Abstract ?? draft!.Abstract);
+        var (refined, delta) = await StylisticRefinerUtility.RefineAcademicProseAsync(chat, "Abstract", model);
+        string[] Headings(string text) => AbstractParts.Split(text).Select(p => p.Heading ?? "").ToArray();
+        if (Headings(refined).SequenceEqual(Headings(model))) return (frame.Assemble(refined), delta);
+        return (frame.Assemble(model), delta with
+        {
+            Applied = false,
+            Note = (delta.Note + " The edit did not keep the abstract's four headings, so the text before the edit was kept.").Trim(),
+        });
     }
 
     private static IReadOnlyList<AnswerCertainty>? CertaintyOf(ReviewState state, ThematicResult? thematic, IReadOnlyList<string>? answers)

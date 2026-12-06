@@ -92,6 +92,8 @@ class ChangeMapTests(unittest.TestCase):
         for folder, tests in self.map["folders"].items():
             with self.subTest(folder=folder, tests=tests):
                 path = f"{APP}/{folder}/{module}/Example.cs" if tests == "module" else f"{APP}/{folder}/Example.cs"
+                if tests == "shared":
+                    path = sorted((ROOT / APP / folder).glob("*.cs"))[0].relative_to(ROOT).as_posix()
                 answer = scope(path)
                 if tests == "all":
                     self.assertEqual(answer, "ALL")
@@ -100,6 +102,9 @@ class ChangeMapTests(unittest.TestCase):
                 picked = set(re.findall(r"FullyQualifiedName~\.(\w+)\.", answer))
                 if tests == "module":
                     self.assertTrue(any(name.startswith(module) for name in picked), f"{module} tests run")
+                elif tests == "shared":
+                    for runs in {folder, "Pipeline", "Report"}:
+                        self.assertTrue(classes_with_tests(runs) <= picked, f"every test class in {TESTS}/{runs}/ runs")
                 else:
                     self.assertTrue(classes_with_tests(tests) <= picked, f"every test class in {TESTS}/{tests}/ runs")
 
@@ -117,6 +122,8 @@ class ChangeMapTests(unittest.TestCase):
                     self.assertIn("whole suite", found[0].lower())
                 elif tests == "module":
                     self.assertIn("module", found[0])
+                elif tests == "shared":
+                    self.assertIn("shared code", found[0].lower())
                 elif tests == folder:
                     self.assertIn("same name", found[0])
                 else:

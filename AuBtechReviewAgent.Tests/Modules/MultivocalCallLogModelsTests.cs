@@ -18,6 +18,7 @@ public class MultivocalCallLogModelsTests
             Sequence = 7, Stage = "screening", StartedUtc = "2026-11-24T10:00:00Z", DurationMs = 1200, ModelRequested = "small-model",
             ModelReported = "small-model-2611", Temperature = 0, ReasoningEffort = "low", Attempts = 2, Outcome = "ok",
             PromptSha256 = "p", PromptChars = 10, ResponseSha256 = "r", ResponseChars = 20, Usage = "in=1 out=2", RetryForm = "edit",
+            EndedUtc = "2026-11-24 10:00:01.200 UTC",
         };
         // Every property is set above, so a field the copy forgets shows up here.
         foreach (var property in typeof(LlmCallRecord).GetProperties(BindingFlags.Public | BindingFlags.Instance))
@@ -31,6 +32,9 @@ public class MultivocalCallLogModelsTests
             foreach (var property in typeof(LlmCallRecord).GetProperties().Where(p => p.Name != nameof(LlmCallRecord.Sequence)))
                 Assert.Equal(property.GetValue(call), property.GetValue(copy));
         Assert.All(merged, c => Assert.Equal("low", c.ReasoningEffort));
+
+        var old = MultivocalRunLog.Merge(Array.Empty<LlmCallRecord>(), new[] { new LlmCallRecord { Stage = "style", StartedUtc = "2026-11-19 10:00:00.000 UTC" } });
+        Assert.DoesNotContain("EndedUtc", System.Text.Json.JsonSerializer.Serialize(old[0]));
     }
 
     [Fact]

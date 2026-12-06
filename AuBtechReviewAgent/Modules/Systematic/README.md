@@ -1,0 +1,12 @@
+# Modules/Systematic
+
+The systematic review, after PRISMA 2020, and its rapid and living variants. `SystematicModule.cs` declares the cards on the start page and the files of its archive. The runs themselves are still done by `PrismaReviewEngine`, whose 32 partial files live in the stage folders (`Pipeline/`, `Search/`, `Screening/`, `Synthesis/`, `Verification/`, `Report/` and `Runs/`). The files that only the systematic review uses move into this folder step by step, as [docs/roadmap/review-modules.md](../../../docs/roadmap/review-modules.md) plans.
+
+| File | What it does |
+|---|---|
+| `SystematicModule.cs` | The module: its cards, its route and its archive files |
+| `SystematicEvidence.cs` | The review's extraction and codebook in the shared shape, for the shared writing steps |
+| `SystematicCertainty.cs` | The review's input to the certainty rating of each answer |
+| `SystematicSelfCheck.cs` | Gives the finished paper to the self-check (`Report/PaperSelfCheck.cs`) and writes `self-check.json` |
+
+Its pages are still in `Components/Pages/`: the New review page is `Home.razor` and the report page is `SpecMatrix.razor` (see that folder's README). How a systematic review runs is on [wiki page 2](../../../docs/wiki/02-review-pipeline.md).

@@ -13,7 +13,7 @@ namespace AuBtechReviewAgent;
 
 // Scores the included grey sources of a screened multivocal run on the quality checklist (MLR block E, G11, Table 7).
 // The run goes from "Screened" through "Assessing" to "Assessed", and the step needs the run's edit key. The page texts
-// of all the sources are kept first, with their own slots (MultivocalQuality.Fetch.cs), so a model slot never waits on
+// of all the sources are kept first, with their own slots (MultivocalQualityAssessor.Fetch.cs), so a model slot never waits on
 // a slow site and a source whose page could not be fetched is on file before any model call. The model then answers the
 // 17 items that need reading, each point backed by a quote; a quote that is not in the kept text gives no points. A
 // long page is sent as its start, its end and the passages that show the items (GreyPageText), and every quote is

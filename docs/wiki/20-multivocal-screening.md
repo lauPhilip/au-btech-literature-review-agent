@@ -42,7 +42,7 @@ A decision is flagged (`Uncertain`) when the two screenings disagreed, the sourc
 
 ## Seed studies in the formal pool
 
-The formal pool uses the systematic review's seed rule and build-out ([page 3](03-search-and-screening.md#seed-studies)), in `MultivocalScreening.Seeds.cs`. It has no ordinary chaining, so the seed step runs whenever a plan uses the formal pool and the server gives the screener a citation graph and `OpenSources:SeedStudies` above 0 (`Program.cs`).
+The formal pool uses the systematic review's seed rule and build-out ([page 3](03-search-and-screening.md#seed-studies)), in `MultivocalScreener.Seeds.cs`. It has no ordinary chaining, so the seed step runs whenever a plan uses the formal pool and the server gives the screener a citation graph and `OpenSources:SeedStudies` above 0 (`Program.cs`).
 
 After the found sources are screened, `ChainFromSeedsAsync` ranks the included academic sources, builds out from the top ones through OpenAlex, and records what they find as formal sources found by "seed chaining: seed N". The duplicate checks are those of the formal search (id, DOI, title, address), and a record not kept goes to `FormalRemoved` under "OpenAlex (seed chaining)". The new sources are screened as one more batch (`ScreenBatchAsync`), with the targeted second screening and an audit sample of their own, and no pilot warning. A seed whose look-up failed is noted on file, and nothing is found from it. A screening started again after a stop finds `SeedChaining` on file and does not build out a second time.
 

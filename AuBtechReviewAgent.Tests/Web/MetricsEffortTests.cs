@@ -51,6 +51,34 @@ public class MetricsEffortTests
         Assert.DoesNotContain("€", html);
         Assert.DoesNotContain("Estimated cost", html);
         Assert.DoesNotContain("today's prices", html);
+
+        Assert.DoesNotContain("<section", await RenderTimelineAsync(runs));
+        runs[1].Timeline = RunTimeline.Build(new[] { Timed("screening", 0, 30), Timed("screening", 10, 40), Timed("discussion", 100, 190) });
+        string timeline = (await RenderTimelineAsync(runs)).Replace("&#x27;", "'");
+        Assert.Contains(">Where the newest run's time went</h2>", timeline);
+        Assert.Contains("bbbbbbbb</span>, version v0.5.0 (abcdef1), made 3 model calls over 3.2 min", timeline);
+        Assert.Contains("For 1.0 min no call ran", timeline);
+        Assert.Contains("screening (1 call, 30 s), then discussion (1 call, 1.5 min after 1.0 min without a call)", timeline);
+        Assert.Contains("<th scope=\"row\" class=\"", timeline);
+        Assert.Contains("aria-hidden=\"true\"", timeline);
+        Assert.DoesNotContain("rounded", timeline);
+    }
+
+    private static LlmCallRecord Timed(string stage, int from, int to) => new()
+    {
+        Stage = stage,
+        StartedUtc = new DateTime(2026, 12, 6, 10, 0, 0, DateTimeKind.Utc).AddSeconds(from).ToString(LlmCallRecord.TimeFormat, System.Globalization.CultureInfo.InvariantCulture),
+        EndedUtc = new DateTime(2026, 12, 6, 10, 0, 0, DateTimeKind.Utc).AddSeconds(to).ToString(LlmCallRecord.TimeFormat, System.Globalization.CultureInfo.InvariantCulture),
+    };
+
+    private static async Task<string> RenderTimelineAsync(IReadOnlyList<RunMetrics> runs)
+    {
+        var services = new ServiceCollection();
+        services.AddLogging();
+        await using var provider = services.BuildServiceProvider();
+        await using var renderer = new HtmlRenderer(provider, provider.GetRequiredService<ILoggerFactory>());
+        return await renderer.Dispatcher.InvokeAsync(async () =>
+            (await renderer.RenderComponentAsync<MetricsTimeline>(ParameterView.FromDictionary(new Dictionary<string, object?> { ["Runs"] = runs }))).ToHtmlString());
     }
 
     [Fact]

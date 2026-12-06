@@ -111,6 +111,15 @@ class CallersTests(unittest.TestCase):
         self.assertNotIn("deploy", [name.lower() for name in jobs(ci)])
         self.assertIn("build-and-test", jobs(ci))
 
+    def test_ci_tests_docs_only_changes_and_checks_the_commits(self):
+        ci = jobs(read("ci.yml"))
+        self.assertNotIn("\n    if:", ci["build-and-test"], "Build & Test runs the doc tests on docs-only changes")
+        self.assertIn("test-scope.sh --kind", ci["changes"])
+        release = ci["release-check"]
+        self.assertIn("fetch-depth: 0", release)
+        self.assertIn('commit_rules.py "$BASE..$HEAD_SHA"', release)
+        self.assertIn("github.event_name == 'pull_request'", release)
+
     def test_release_deploys_when_the_tag_is_newest(self):
         job = jobs(read("release.yml"))["deploy"]
         self.assertIn("uses: ./.github/workflows/deploy.yml", job)

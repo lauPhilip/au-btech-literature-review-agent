@@ -18,7 +18,9 @@ namespace AuBtechReviewAgent;
 // repeats (#695, #702). The diagram's link check comes from artifact-links.json, which lists every link the model drew
 // before the cap. Each study not cited carries the coverage's reason, or else that the codebook placed it in no theme.
 // The results' opening text leaves out the diagram blocks the page leaves out, and each count carries the words a
-// sentence names it by: "We could not screen 1 record" gives that count, not the screened one (#673).
+// sentence names it by: "We could not screen 1 record" gives that count, not the screened one (#673). The parts of a
+// structured abstract written in code (objectives, methods, the counts, funding, registration; AbstractFrame, #1030)
+// are code text, so the number check reads only the model's parts of it.
 public static class SystematicSelfCheck
 {
     private static readonly JsonSerializerOptions Read = new() { PropertyNameCaseInsensitive = true };
@@ -30,9 +32,12 @@ public static class SystematicSelfCheck
     {
         var book = state.ThematicSynthesis;
         var records = state.SynthesizedRecords.Select((r, i) => (Number: r.ReferenceNumber > 0 ? r.ReferenceNumber : i + 1, Record: r)).OrderBy(r => r.Number).ToList();
+        bool themed = book is { Themes.Count: > 0 } && report.SynthesisSections.Count > 0;
+        var (abstractModel, abstractCode) = AbstractFrame.Written(report.AbstractItem,
+            AbstractFrame.CountsText(state.Stats, themed ? book!.Themes.Count : 0, themed ? book!.Uncoded.Count : 0));
         var parts = new List<PaperPart>
         {
-            new("abstractItem", "Abstract", PaperPartKind.Abstract, report.AbstractItem),
+            new("abstractItem", "Abstract", PaperPartKind.Abstract, abstractModel),
             new("rationaleItem", "Rationale", PaperPartKind.Introduction, report.RationaleItem),
             new("objectivesItem", "Objectives", PaperPartKind.Introduction, report.ObjectivesItem),
             new("synthesisResultsItem", "Results overview", PaperPartKind.Overview, SpecText(report.SynthesisResultsItem)),
@@ -46,6 +51,7 @@ public static class SystematicSelfCheck
         parts.Add(new("conclusionItem", "Conclusion", PaperPartKind.Conclusion, report.ConclusionItem));
         if (MapText(report.Artifact) is { Length: > 0 } map)
             parts.Add(new("artifact", ArtifactPartTitle(report.Artifact!.Kind), PaperPartKind.ConceptMap, map));
+        if (abstractCode.Length > 0) parts.Add(new("abstractItem", "Abstract (written in code)", PaperPartKind.CodeWritten, abstractCode));
         parts.Add(new("reviewLimitationsItem", "Limitations of the review", PaperPartKind.CodeWritten, report.ReviewLimitationsItem));
         parts.Add(new("coverage", "Coverage note", PaperPartKind.CodeWritten, report.CoverageSummary));
         parts.Add(new("citationCheck", "Citation check note", PaperPartKind.CodeWritten, report.CitationCheckSummary));

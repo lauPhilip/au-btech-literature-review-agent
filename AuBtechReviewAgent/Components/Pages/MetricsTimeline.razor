@@ -1,0 +1,85 @@
+@* The Metrics page's timeline of the newest run that has one (issue #1035): per stage, when its first model call
+   started, its wall time, the time at least one of its calls ran, the summed call time, its calls, the most that ran
+   at once and its time on the critical path, from the Timeline in run-metrics.json (Runs/RunTimeline.cs). A bar per
+   stage shows where in the run the stage lay; it is drawn as SVG attributes and hidden from screen readers, because
+   the table cells hold the same figures. Runs whose call log has no end times have no timeline, and then nothing is
+   shown. Only existing classes are used. *@
+
+@using System.Globalization
+
+@if (Latest is { Timeline: { } t } run)
+{
+    <section id="timeline" aria-labelledby="timeline-title" class="ui-card scroll-mt-6 p-5 sm:p-6">
+        <h2 id="timeline-title" class="font-display text-xl font-semibold tracking-tight text-heading">Where the newest run's time went</h2>
+        <p class="mt-1 max-w-[70ch] text-[15px] text-muted">
+            Run <span class="font-mono">@AuBtechReviewAgent.MetricsOverview.ShortId(run.RunId)</span>, version @run.ShortVersion, made @t.Calls model calls over @Time(t.SpanMs).
+            A call was running for @Time(t.ModelBusyMs) of that. For @Time(t.NoModelMs) no call ran, while the run searched, downloaded full texts or waited.
+            Busy time counts the time at least one call of the stage ran; call time adds up every call, so it is longer when calls run side by side.
+        </p>
+        <p class="mt-2 max-w-[70ch] text-[15px] text-muted">
+            The critical path is the chain of calls that set the run's length, @Time(t.CriticalPathMs) in all: @PathText(t).
+        </p>
+        <div class="mt-4 max-h-[70vh] overflow-auto border border-line" tabindex="0" role="region" aria-labelledby="timeline-title">
+            <table class="w-full border-separate border-spacing-0 text-sm">
+                <thead>
+                    <tr>
+                        @Th("Stage") @Th("Starts after", true) @Th("Wall time", true) @Th("Busy time", true) @Th("Call time", true)
+                        @Th("Calls", true) @Th("Most at once", true) @Th("On critical path", true) @Th("When in the run")
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var stage in t.Stages)
+                    {
+                        var s = stage;
+                        <tr class="hover:bg-soft">
+                            <th scope="row" class="@Metrics.Td text-left font-mono font-normal">@s.Stage</th>
+                            <td class="@Metrics.TdNum">@Time(s.OffsetMs)</td>
+                            <td class="@Metrics.TdNum">@Time(s.WallMs)</td>
+                            <td class="@Metrics.TdNum">@Time(s.BusyMs)</td>
+                            <td class="@Metrics.TdNum">@Time(s.CallMs)</td>
+                            <td class="@Metrics.TdNum">@s.Calls.ToString("N0", Culture)</td>
+                            <td class="@Metrics.TdNum">@s.MostAtOnce.ToString("N0", Culture)</td>
+                            <td class="@Metrics.TdNum">@(s.CriticalMs > 0 ? Time(s.CriticalMs) : "–")</td>
+                            <td class="@Metrics.Td">
+                                <svg width="@BarWidth" height="12" viewBox="0 0 @BarWidth 12" class="block" aria-hidden="true" focusable="false">
+                                    <rect x="0" y="0" width="@BarWidth" height="12" class="fill-soft stroke-line" stroke-width="1" />
+                                    <rect x="@F(X(s.OffsetMs, t))" y="2" width="@F(W(s.WallMs, t))" height="8" class="@(s.CriticalMs > 0 ? "fill-ink" : "fill-muted")" />
+                                </svg>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <p class="mt-2 max-w-[70ch] text-sm text-muted">
+            Each bar runs from the stage's first call to its last, on the scale of the whole run. A dark bar is a stage on the critical path.
+        </p>
+    </section>
+}
+
+@code {
+    private static readonly CultureInfo Culture = CultureInfo.InvariantCulture;
+    private const int BarWidth = 160;
+
+    [Parameter, EditorRequired] public IReadOnlyList<AuBtechReviewAgent.RunMetrics> Runs { get; set; } = Array.Empty<AuBtechReviewAgent.RunMetrics>();
+
+    private AuBtechReviewAgent.RunMetrics? Latest => Runs.LastOrDefault(r => r.Timeline is { Calls: > 0 });
+
+    internal static string Time(long ms) => ms < 60_000
+        ? $"{Math.Round(ms / 1000.0).ToString("0", Culture)} s"
+        : $"{(ms / 60_000.0).ToString("0.0", Culture)} min";
+
+    internal static string PathText(AuBtechReviewAgent.RunTimeline t) => string.Join(", then ", t.CriticalPath.Select(s =>
+        $"{s.Stage} ({(s.Calls == 1 ? "1 call" : $"{s.Calls} calls")}, {Time(s.CallMs)}{(s.WaitMs > 0 ? $" after {Time(s.WaitMs)} without a call" : "")})"));
+
+    private static double X(long offsetMs, AuBtechReviewAgent.RunTimeline t) => t.SpanMs == 0 ? 0 : BarWidth * (double)offsetMs / t.SpanMs;
+
+    private static double W(long wallMs, AuBtechReviewAgent.RunTimeline t) => Math.Max(1, t.SpanMs == 0 ? BarWidth : BarWidth * (double)wallMs / t.SpanMs);
+
+    private static string F(double v) => v.ToString("0.#", Culture);
+
+    private static RenderFragment Th(string label, bool numeric = false) => __builder =>
+    {
+        <th scope="col" class="@Metrics.ThClass @(numeric ? "text-right" : "text-left")">@label</th>
+    };
+}

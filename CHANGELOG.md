@@ -19,7 +19,7 @@ A section starts with a signed dev note: a blockquote that begins `> **Dev note:
 
 Each `###` heading has exactly one emoji, at its start, and no emoji appears anywhere else. The notes must score at least 60 for Flesch Reading Ease.
 
-Versions 0.9.2, 0.9.1 and 0.9.0 are in [docs/changelog-0.9.md](docs/changelog-0.9.md), version 0.8.0 is in [docs/changelog-0.8.md](docs/changelog-0.8.md), version 0.7.0 is in [docs/changelog-0.7.md](docs/changelog-0.7.md), version 0.6.0 is in [docs/changelog-0.6.md](docs/changelog-0.6.md), and versions 0.5.0 and earlier are in [docs/changelog-archive.md](docs/changelog-archive.md), so that this file stays under 300 lines.
+Versions 0.9.2, 0.9.1 and 0.9.0 are in [docs/changelog/changelog-0.9.md](docs/changelog/changelog-0.9.md), version 0.8.0 is in [docs/changelog/changelog-0.8.md](docs/changelog/changelog-0.8.md), version 0.7.0 is in [docs/changelog/changelog-0.7.md](docs/changelog/changelog-0.7.md), version 0.6.0 is in [docs/changelog/changelog-0.6.md](docs/changelog/changelog-0.6.md), and versions 0.5.0 and earlier are in [docs/changelog/changelog-archive.md](docs/changelog/changelog-archive.md), so that this file stays under 300 lines.
 
 ## [Unreleased]
 
@@ -28,9 +28,18 @@ Versions 0.9.2, 0.9.1 and 0.9.0 are in [docs/changelog-0.9.md](docs/changelog-0.
 
 ### 🌟 Patch highlights
 
-When a sentence opens with a claim and a colon, and then cites two or more papers, the citation check now asks each paper whether it backs its part as a case of that claim. Before, only the first paper was asked. A new run can mark more of such citations as not supported, and then repair them as before. When the parts after the discussion fail their checks on the last try, a sentence without a citation that reads as a finding is now dropped, and a part that still fails is left out on its own. The paper keeps its conclusion and the parts that passed. The abstract and the answers now keep what a figure measures, and one source is no longer called several. A study the coding calls off topic is now coded once more with the research questions in view. If it is still left out, the paper says it was included at screening but bears on no question.
+When a sentence opens with a claim and a colon, and then cites two or more papers, the citation check now asks each paper whether it backs its part as a case of that claim. Before, only the first paper was asked. A new run can mark more of such citations as not supported, and then repair them as before. When the parts after the discussion fail their checks on the last try, a sentence without a citation that reads as a finding is now dropped, and a part that still fails is left out on its own. The paper keeps its conclusion and the parts that passed. The systematic abstract now follows PRISMA 2020 for Abstracts: code writes its method, counts, funding and registration, and the model only its findings and what they mean, so a new run's abstract has headings. The abstract and the answers now keep what a figure measures, and one source is no longer called several. A study the coding calls off topic is now coded once more with the research questions in view. If it is still left out, the paper says it was included at screening but bears on no question.
 
 ### 🔬 Systematic review
+
+#### Abstract
+
+> The abstract is the part most readers see, and the model wrote all of it in one paragraph. The tool's own checklist marked PRISMA item 2 as only in part.
+
+- **Abstract shape**: one model-written paragraph of 150 to 250 words ⇒ headed parts to PRISMA 2020 for Abstracts, about 300 words (#1030)
+- The objectives, methods (sources and search day, criteria, MMAT, synthesis), the record and study counts, funding and registration are written in code.
+- The model writes only the background, the findings, the limitations of the evidence and the interpretation, with the same checks as before.
+- A new appendix table maps the twelve items of PRISMA 2020 for Abstracts to the abstract, and PRISMA item 2 now reads Reported.
 
 #### Citation check
 
@@ -85,6 +94,16 @@ When a sentence opens with a claim and a colon, and then cites two or more paper
 > The counts, themes and citations of a review were checked on a few fixed examples. Random ones find the cases nobody writes by hand.
 
 - Property tests now run the flow diagram, the screening methods, the codebook and the citation checks on many random ledgers (#1016). They check that the flow balances, that each study sits in a theme or is listed with a reason, and that every citation points at a reference.
+
+### 🌐 Site
+
+#### Run timeline
+
+> A run took over twenty minutes, and nobody could say which steps held it up. The call log had the start of each call, but not its end.
+
+- The call log now records when each model call ended, as well as when it started (#1035).
+- Each run writes `run-timeline.json`: per stage, when it ran, how long, and how many calls ran at once. It also names the chain of calls that set the run's length.
+- The Metrics page shows where the newest run's time went, as a table with a bar per stage. Runs made before this show no timeline.
 
 ### 🐛 Bug fixes
 

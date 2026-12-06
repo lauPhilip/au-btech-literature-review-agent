@@ -61,13 +61,15 @@ In CI, `tools/a11y/run-checks.sh` runs the checks against one app in four lanes 
 
 ## Code conventions
 
-**Short files.** No file is longer than 300 lines: code, tests, docs, workflows, Python tools and data. `Support/FileLengthTests.cs` reads the files git tracks, so run folders and build output never count. The exceptions are files nobody writes by hand: the SCImago rankings in `ScimagoData/`, `package-lock.json`, the vendored `wwwroot/lib/`, the compiled `tailwind.css` and the golden files in `Report/Golden/`. On a docs-only pull request the CI job "What changed" checks the limit for the changed files. Split a long file by responsibility (partial classes, child components, a `.razor.cs` code-behind), and first add tests where its tests are thin, so the same tests pass before and after.
+**Short files.** No file is longer than 300 lines: code, tests, docs, workflows, Python tools and data. `Support/FileLengthTests.cs` reads the files git tracks, so run folders and build output never count. The exceptions are files nobody writes by hand: the SCImago rankings in `ScimagoData/`, `package-lock.json`, the vendored `wwwroot/lib/`, the compiled `tailwind.css` and the golden files in `Report/Golden/`. A docs-only pull request runs it too, with the other doc tests. Split a long file by responsibility (partial classes, child components, a `.razor.cs` code-behind), and first add tests where its tests are thin, so the same tests pass before and after.
 
 **Comments at the top only.** A code file has one short header comment: what it is for, the rules it keeps and its sources, such as an issue, a standard or a paper. Methods, properties and lines get no `///` or `//` comments. A name that needs a comment needs a better name, and the reason for a line goes in the header, the commit message or the wiki. Every code file of the app follows the rule, and `CommentRuleTests` keeps it so: it fails on a `///` line anywhere, or a `//` line below the header, and skips text inside raw string literals such as the code examples on the API docs. A Razor file has at most one `@* *@` header, right after its directives, and no `//` or `///` lines in its `@code` block; `CommentRuleTests` checks the Razor files too.
 
+**Extend a test before you add one.** This is a standing rule for everyone who works on the repository, people and agents alike. Before you write a test, look for an existing test that covers the same code, and extend it to cover the new case: add a row to a `[Theory]` (`InlineData` or `MemberData`), add an assertion to an existing fact, or widen a fake. Rewrite an existing test when that is what makes the new case fit. Write a new test only when no existing test fits, and then prefer a `[Theory]` that can grow. Near-identical facts that differ only in their input belong in one `[Theory]`, as `CitationValidatorTests` shows. A pull request says which tests it extended and why any new one was needed.
+
 **No unused private members.** `.editorconfig` makes IDE0051 (unused private member) and IDE0052 (private member never read) warnings, and both project files set `EnforceCodeStyleInBuild`, so `dotnet build` reports them. Remove the member.
 
-**Small commits.** A commit changes at most three files, builds and passes the tests on its own, and starts with `(feat): `, `(fix): `, `(add): ` or `(docs): `.
+**Small commits.** A commit changes at most three files (a commit that renames a file may change more, so the rename and its mentions go together), builds and passes the tests on its own, starts with `(feat): `, `(fix): `, `(add): ` or `(docs): `, and ends with the line `Co-Authored-By: Philip Lau <philip15@live.dk>`. A pull request has at most nine commits, merges not counted. The release check job runs `tools/ReleaseCheck/commit_rules.py` on every pull request and fails on any commit that breaks a rule; a rename counts as one file, and Dependabot's pull requests are not checked. Run it before you push: `python3 tools/ReleaseCheck/commit_rules.py origin/master..HEAD`.
 
 ## Tests
 
@@ -75,7 +77,7 @@ All tests are in `AuBtechReviewAgent.Tests` and run offline, with no API keys. `
 
 The engine has test hooks, so a whole review can run against fakes. `ChatFactory` replaces the model, usually with `FakeChatService`, which answers by matching text in the prompt. `SourceFactory` replaces the sources (`PipelineTests.FakeSource`), `CitationGraphFactory` replaces OpenAlex for chaining, `FullTextFetcher` the PDF downloads and `ReferenceLookup` the reference lookups. `Cache` replaces the cache (`ReviewCache.Disabled` by default in tests), and `WorkspaceRoot` points the run folders at a temporary directory that `TestFolders.TryDelete` removes.
 
-Tests sit in folders named after the code they test, so the tests of `Screening/` are in `AuBtechReviewAgent.Tests/Screening/`. Whole runs are in `Pipeline/` (`PipelineTests.cs`, `PipelineFeatureTests.cs`, `CancelRunTests.cs`), the fakes and repository checks in `Support/`, the attack set and the fuzzers in `Security/`, and the client packages in `Clients/`. `DocPathsTests.cs` checks that every file or folder the docs name in backticks exists. `RealRunRegressionTests.cs` holds cases from real runs that went wrong; when you fix such a bug, add its input there.
+Tests sit in folders named after the code they test, so the tests of `Screening/` are in `AuBtechReviewAgent.Tests/Screening/`. Whole runs are in `Pipeline/` (`PipelineTests.cs`, `PipelineFeatureTests.cs`, `CancelRunTests.cs`), the fakes and repository checks in `Support/`, the attack set and the fuzzers in `Security/`, and the client packages in `Clients/`. `DocPathsTests.cs` checks that every file or folder the docs name in backticks exists. It also checks every link in every Markdown file git tracks: a relative link must lead to a tracked file or folder, and a `#anchor` into a Markdown file must match one of its headings. Anchors follow GitHub's rules: lower case, punctuation dropped, each space a hyphen, and `-1`, `-2` for a repeated heading. A link inside code is not checked, and a link that starts with a slash is read from the repository root. `RealRunRegressionTests.cs` holds cases from real runs that went wrong; when you fix such a bug, add its input there.
 
 `Security/SecuritySmokeTests.cs` walks through the real app as an attacker would. Run ids shaped like paths answer 404 and give no file. A body over `ApiEndpoints.MaxBodyBytes` is refused and leaves no run folder. An instruction in the objective is refused until accepted, then kept in the ledger (`InputFlags`) and `protocol.md`. A paper that demands inclusion is flagged and still excluded. When a defence changes, this test should still describe what an attacker meets.
 
@@ -102,31 +104,34 @@ The table shows how a changed file is mapped.
 
 | Changed file | Tests that run |
 |---|---|
-| Docs only: any `.md`, `docs/`, `LICENSE`, `NOTICE`, `CITATION.cff` | None |
+| Docs only: any `.md`, `docs/`, `LICENSE`, `NOTICE`, `CITATION.cff` | The doc tests: `DocPathsTests`, `FileLengthTests`, `WikiDocsTests`, `WikiPagesTests`, `LlmsTxtTests` and `MetricsExportTests` |
 | `Api/`, `Evidence/`, `Mcp/`, `Runs/`, `Screening/`, `Search/`, `Sources/`, `Web/` | The test folder of the same name |
 | `Components/`, `Styles/`, `wwwroot/`, the npm and Tailwind files | `Web/` |
 | `Modules/<Name>/` | Test classes whose name starts with the module's name, and every test file that names a type or component the module declares |
 | A test file | Its own classes, and every test file that names a class it declares |
 | `.github/`, `tools/a11y/`, `tools/ReleaseCheck/`, `tools/ScreeningEval/`, `tools/Benchmark/`, `deploy/`, `Dockerfile`, `styles/`, `.vale.ini` | Only the set that always runs (their own CI jobs check them) |
-| `Llm/`, `Pipeline/`, `Verification/`, `Synthesis/`, `Report/`, `Program.cs`, the project files, `AuBtechReviewAgent.Tests/Support/`, a removed test file, or any file not in the map | The whole suite |
+| `Llm/`, `Pipeline/`, `Verification/`, `Synthesis/`, `Report/` | Shared code: the test folder of the same name, `Pipeline/` and `Report/` (and `Synthesis/` for `Verification/`), and every test file that names a type the changed file declares |
+| `tools/test-scope.sh`, `tools/test-scope.ps1` | `TestScopeTests` |
+| `Program.cs`, the project files, the helpers in `AuBtechReviewAgent.Tests/Support/` (a `*Tests.cs` file there is a test file), a removed test or shared file, or any file not in the map | The whole suite |
 
-Whenever any test runs, the module kit (`ModuleKitTests` and every test that runs a fake review through `ModuleKit` or `FormalKit`), `FileLengthTests` and the attack set in `Security/` run too, and `DocPathsTests` joins them when docs changed alongside code. The script finds test classes by reading the test files, so there is no list to keep, and `Support/TestScopeTests.cs` checks the map against the folders. The map is also data in `docs/change-map.json`. `tools/ReleaseCheck/test_change_map.py` fails on every pull request where that data, the `AGENTS.md` table, the folders git tracks, the table above and the script disagree, so add a new folder of `AuBtechReviewAgent/` there too.
+Whenever any test runs, the module kit (`ModuleKitTests` and every test that runs a fake review through `ModuleKit` or `FormalKit`), `FileLengthTests`, `CommentRuleTests` and the attack set in `Security/` run too, and the doc tests join them when docs changed alongside code. The doc tests are the list `doc_tests` at the top of the script; add a test there when it reads the docs. The script finds test classes by reading the test files, so there is no list to keep, and `Support/TestScopeTests.cs` checks the map against the folders. The map is also data in `docs/change-map.json`. `tools/ReleaseCheck/test_change_map.py` fails on every pull request where that data, the `AGENTS.md` table, the folders git tracks, the table above and the script disagree, so add a new folder of `AuBtechReviewAgent/` there too.
 
 The tests that run git (`TestScopeTests`, `DocPathsTests`, `FileLengthTests`) start it without `GIT_*` variables through `Support/GitEnvironment.cs`, so a temporary repository stays apart from yours even inside `git rebase -x`. A new test that starts git calls `.WithoutGitVariables()` on its `ProcessStartInfo`. Start a per-commit check such as `git rebase -x "dotnet test ..."` with `unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_PREFIX;` in front.
 
 ### Where a change is checked
 
-On a pull request, "What changed" asks `tools/test-scope.sh` whether the change is docs only, and the code jobs run only when it is not. Master runs the whole suite; [page 17](17-operations-and-deployment.md) has the rest of CI.
+On a pull request, "What changed" asks `tools/test-scope.sh --kind` whether the change is docs only. Build & Test runs on every pull request: on a docs-only one it builds and runs only the doc tests, which takes a few minutes, mostly the build. The CSS, paper and accessibility jobs run only when code changed. The release check job also checks the commits against the house rules. Master runs the whole suite; [page 17](17-operations-and-deployment.md) has the rest of CI.
 
 ```mermaid
 flowchart LR
     L["Your machine<br/>build, test-scope.sh"] --> W["What changed<br/>code or docs only?"]
     W -->|code| B["Build & Test<br/>affected tests"]
+    W -->|docs only| D["Build & Test<br/>doc tests"]
     W -->|code| C["Compiled CSS"]
     W -->|code| X["Compile main.tex,<br/>Accessibility"]
-    W --> R["Release check<br/>Python tests"]
+    W --> R["Release check<br/>Python tests, commit rules"]
     W -.->|golden papers, styles| V["Prose (Vale)<br/>not blocking"]
-    B & C & X & R --> M["Master<br/>whole suite, Scorecard"]
+    B & D & C & X & R --> M["Master<br/>whole suite, Scorecard"]
 ```
 
 ## Fuzzing

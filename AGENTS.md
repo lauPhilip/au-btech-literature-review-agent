@@ -1,6 +1,6 @@
 # Guide for AI coding assistants
 
-This file tells AI coding assistants (and people in a hurry) how to work in this repository. Read [ARCHITECTURE.md](ARCHITECTURE.md) first for the map of the code; every code folder also has its own `README.md`.
+This file tells AI coding assistants (and people in a hurry) how to work in this repository. Read [ARCHITECTURE.md](ARCHITECTURE.md) first for the map of the code. Every folder of the app that holds C# or Razor code also has its own `README.md`, with a table of its main files; keep it up to date when you add, rename or move a file, and give a new code folder one. `AuBtechReviewAgent` is the code name of TraceableAI.
 
 ## Build, test and run
 
@@ -13,7 +13,7 @@ cd AuBtechReviewAgent && npm ci && npm run build:css   # after changing Tailwind
 cd AuBtechReviewAgent && dotnet run           # needs MISTRAL_API_KEY in user-secrets, or a local model (Llm section)
 ```
 
-`tools/test-scope.sh` maps the files changed since `origin/master` (and your uncommitted ones) (or since the merge-base with the ref you give to `--base`) to their test folders and always adds the module kit, `FileLengthTests` and the attack set; shared code, the test helpers, the project files or any file it does not know run the whole suite, and docs alone run none. Pull requests run the same scope in CI and master runs everything; the map is in `docs/wiki/07-extending-and-testing.md`. CI fails when `wwwroot/css/tailwind.css` is out of date, so rebuild and commit it with any change to classes. Never build a class name from a variable; Tailwind only finds class names written out in full.
+`tools/test-scope.sh` maps the files changed since `origin/master` (and your uncommitted ones) (or since the merge-base with the ref you give to `--base`) to their test folders and always adds the module kit, `FileLengthTests`, `CommentRuleTests` and the attack set; shared code (`Llm/`, `Pipeline/`, `Verification/`, `Synthesis/`, `Report/`) runs its own tests, the `Pipeline/` and `Report/` tests and the tests that name the changed file's types; the test helpers, the project files, `Program.cs` or any file it does not know run the whole suite, and docs alone run only the doc tests (`DocPathsTests`, which checks named files and Markdown links, and the others in the script's `doc_tests`). Pull requests run the same scope in CI and master runs everything; the map is in `docs/wiki/07-extending-and-testing.md`. CI fails when `wwwroot/css/tailwind.css` is out of date, so rebuild and commit it with any change to classes. Never build a class name from a variable; Tailwind only finds class names written out in full.
 
 ## Where to make a change
 
@@ -33,7 +33,33 @@ cd AuBtechReviewAgent && dotnet run           # needs MISTRAL_API_KEY in user-se
 
 The same table is kept as data in `docs/change-map.json`, with the wiki page for each want and the tests `tools/test-scope.sh` runs for each folder, so a tool or an agent can read it without parsing this page. Change both together: `tools/ReleaseCheck/test_change_map.py` fails when they differ, or when a folder is added, the script maps it another way, or the wiki's scope table disagrees.
 
-Put a new file in the folder of the stage it belongs to, or in `Modules/<Name>/` when only one kind of review uses it, and its tests in the matching folder of `AuBtechReviewAgent.Tests/`. Keep the single namespace `AuBtechReviewAgent`; folders are not namespaces.
+Put a new file in the folder of the stage it belongs to, or in `Modules/<Name>/` when only one kind of review uses it, and its tests in the matching folder of `AuBtechReviewAgent.Tests/`. Keep the single namespace `AuBtechReviewAgent` for C# files; folders are not namespaces. Razor components are the exception: they take their namespace from their folder, so moving a `.razor` file changes its namespace and its code-behind must change with it.
+
+## Naming
+
+A file is named after the main type it declares, and a part of a split class is named `<Type>.<Part>.cs` and sits beside `<Type>.cs`. The table gives the pattern for each kind of file. It holds for new files; existing files are renamed only where the gain is clear (issue #1089).
+
+| Kind of file | Name pattern | Example |
+|---|---|---|
+| A class or record | `<MainType>.cs` | `SubjectCheck.cs` |
+| A part of a split class | `<Type>.<Responsibility>.cs`, beside `<Type>.cs` | `ReviewWriter.Closing.cs` |
+| A family of small records | `<Area>Models.cs` | `ReviewModels.cs` |
+| A file only one module uses | `<Module><Thing>.cs` in `Modules/<Module>/` | `SystematicSelfCheck.cs` |
+| The shape of a file in the run folder | `<Thing>File.cs` | `MultivocalQualityFile.cs` |
+| Words written by code, for the report or a page | `<Thing>Text.cs` | `RetractionCheckText.cs` |
+| What the model is given of a source's text | `<Thing>Excerpt.cs` | a new file; `GreyPageText.cs` is older |
+| A step where the model writes prose | `<Thing>Writer.cs` | `ReviewWriter.cs` |
+| A check done in code on a result | `<Thing>Check.cs` | `SubjectCheck.cs` |
+| A reporting guideline as a table | `<Guideline>Checklist.cs` | `SwimChecklist.cs` |
+| Storage, and its database version | `<Thing>Store.cs`, `MySql<Thing>Store.cs` | `LimitStore.cs`, `MySqlLimitStore.cs` |
+| A routable page | `<Purpose>Page.razor`, its parts `<Purpose>Page<Part>.razor` | `MultivocalReportPage.razor` |
+| A part of the run view or dashboard | `<Thing>Panel`, `<Thing>Card`, `<Thing>Tab` | `RunProgressPanel.razor` |
+| A test class | `<TypeOrBehaviour>Tests.cs` in the mirrored folder | `SubjectCheckTests.cs` |
+| A test helper | no `Tests` suffix: `Fake<Thing>`, `<Thing>Kit` | `FakeChatService.cs`, `ModuleKit.cs` |
+| A golden file | `Golden/<module>-<thing>.<ext>` beside its test | `Golden/multivocal-main.tex` |
+| Suffixes not to use | `Utility`, `Helper`, `Manager`, `Misc` | name what the class does instead |
+| A branch | `<prefix>/<kebab-slug>`, where the prefix is the commit prefix of the work | docs/structure-guides, fix/multivocal-file-names |
+| A pull request or issue title | a plain English sentence, no prefix | `Folder guides and corrected structure docs` |
 
 ## Rules that must not be broken
 
@@ -55,4 +81,6 @@ A kind of review is done only when its module passes the module test kit (`AuBte
 
 No file is longer than 300 lines, whether code, docs, workflows, scripts or data (the exceptions, which nobody writes by hand, are named in `FileLengthTests`): split a longer one by responsibility, into partial classes, child components or a `.razor.cs` code-behind, with tests that pin its behaviour down before the split (`FileLengthTests` checks every file git tracks). Comments go at the top of a file only: one short header comment that says what the file is for, the rules it keeps and the sources it follows (an issue, a standard, a paper). Methods, properties and single lines get no comments, neither `///` nor `//`: a name that needs a comment needs a better name, and the reason for a line belongs in the file header, the commit message or the wiki. `CommentRuleTests` fails on a `///` line, or a `//` line below the header, in any code file of the app; Razor files follow the same rule with one `@* *@` header after their directives, and `CommentRuleTests` checks them too.
 
-Commits are small and focused, with at most three files each, and every commit builds and passes the tests on its own. Every commit message starts with one of four prefixes: `(feat): ` for a new feature, `(fix): ` for a bug fix, `(add): ` for added tests, data or assets, and `(docs): ` for documentation.
+Extend a test before you add one; this is a standing rule for every person and agent. Before you write a test, look for an existing test that covers the same code and extend it to cover the new case: add a row to a `[Theory]` (`InlineData` or `MemberData`), add an assertion to an existing fact, widen a fake, or rewrite the test so the new case fits. Write a new test only when none fits, and then prefer a `[Theory]` that can grow. A pull request says which tests it extended and why any new one was needed.
+
+Commits are small and focused, with at most three files each (a commit that renames a file may change more, so the rename and the mentions of the old name go together), and every commit builds and passes the tests on its own. Every commit message starts with one of four prefixes: `(feat): ` for a new feature, `(fix): ` for a bug fix, `(add): ` for added tests, data or assets, and `(docs): ` for documentation. Every commit ends with the line `Co-Authored-By: Philip Lau <philip15@live.dk>`, and a pull request has at most nine commits; CI checks these rules on every pull request (`tools/ReleaseCheck/commit_rules.py`).

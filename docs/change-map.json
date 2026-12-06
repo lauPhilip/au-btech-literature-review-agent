@@ -1,5 +1,5 @@
 {
-  "about": "Where to make a change, as data (issue #616). 'areas' mirrors the table in AGENTS.md: the want, the backticked paths of its 'Look in' cell, and the wiki page that explains it. 'folders' gives, for every folder of AuBtechReviewAgent/, the tests tools/test-scope.sh runs for a change there: a test folder's name, 'module' for the module's own tests, or 'all' for the whole suite. tools/ReleaseCheck/test_change_map.py checks this file against AGENTS.md, the script, the folders on disk and the table in docs/wiki/07-extending-and-testing.md.",
+  "about": "Where to make a change, as data (issue #616). 'areas' mirrors the table in AGENTS.md: the want, the backticked paths of its 'Look in' cell, and the wiki page that explains it. 'folders' gives, for every folder of AuBtechReviewAgent/, the tests tools/test-scope.sh runs for a change there: a test folder's name, 'module' for the module's own tests, 'shared' for shared code (its own test folder, Pipeline, Report and the tests that name the changed file's types), or 'all' for the whole suite. tools/ReleaseCheck/test_change_map.py checks this file against AGENTS.md, the script, the folders on disk and the table in docs/wiki/07-extending-and-testing.md.",
   "areas": [
     { "want": "A database or how it is queried", "look_in": ["Sources/", "Pipeline/PrismaReviewEngine.cs"], "wiki": "docs/wiki/03-search-and-screening.md" },
     { "want": "Search strings, duplicates, citation chaining", "look_in": ["Search/"], "wiki": "docs/wiki/03-search-and-screening.md" },
@@ -17,20 +17,20 @@
     "Api": "Api",
     "Components": "Web",
     "Evidence": "Evidence",
-    "Llm": "all",
+    "Llm": "shared",
     "Mcp": "Mcp",
     "Modules": "module",
-    "Pipeline": "all",
+    "Pipeline": "shared",
     "Properties": "all",
-    "Report": "all",
+    "Report": "shared",
     "Runs": "Runs",
     "ScimagoData": "all",
     "Screening": "Screening",
     "Search": "Search",
     "Sources": "Sources",
     "Styles": "Web",
-    "Synthesis": "all",
-    "Verification": "all",
+    "Synthesis": "shared",
+    "Verification": "shared",
     "Web": "Web",
     "wwwroot": "Web"
   }
