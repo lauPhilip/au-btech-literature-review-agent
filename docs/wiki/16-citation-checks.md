@@ -16,7 +16,7 @@ flowchart LR
 
 ## Range and support
 
-The **range check** (`CitationValidator.ValidateAndStrip`) removes any `[n]` not in the reference list and records each removal. Every marker then points at a real study, which may still not say what the sentence claims.
+The **range check** (`CitationValidator.ValidateAndStrip`) removes any `[n]` not in the reference list and records each removal. A range such as `[2–4]` is kept only when both its ends are in the list and it rises, because the citation check reads every number in it; before #1016 a range like `[2–60]` in a list of ten passed. Every marker then points at a real study, which may still not say what the sentence claims.
 
 The **support check** (`CitationSupportChecker`, prompt `citation-check-v2`) closes that gap. `ExtractCitedSentences` keeps the sentences with markers, expanding ranges like `[2-4]`. For each cited reference, its sentences go to the model with the paper's abstract, its verified extraction quotes and its most relevant full-text excerpts. The model answers per sentence with a verdict and a verbatim quote.
 

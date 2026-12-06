@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using AuBtechReviewAgent;
 using Xunit;
 
@@ -47,14 +48,70 @@ public class GroundingAndFlowTests
         return state;
     }
 
+    private const int Ledgers = 300;
+
+    private static void Balances(ReviewState state)
+    {
+        var flow = PrismaFlowCounts.From(state);
+        Assert.True(flow.IsConsistent);
+        Assert.Equal(flow.IdentifiedBySource.Sum(x => x.Count) + flow.IdentifiedViaCitations, flow.Identified);
+        Assert.Equal(Math.Max(0, state.Stats.Included - state.Stats.FullTextRetrieved), flow.AbstractOnly);
+    }
+
+    private static void Unbalanced(ReviewState state)
+    {
+        var flow = PrismaFlowCounts.From(state);
+        flow.Identified++;
+        Assert.False(flow.IsConsistent);
+        flow.Identified--;
+        flow.Included++;
+        Assert.False(flow.IsConsistent);
+    }
+
+    private static int N(string text, string box) => LedgerGen.Number(text, Regex.Escape(box) + @" \(n = (\d+)\)");
+
+    private static int Optional(string text, string box) => text.Contains(box + " (n = ", StringComparison.Ordinal) ? N(text, box) : 0;
+
+    private static void PrintsTheLedger(ReviewState state)
+    {
+        var s = state.Stats;
+        string tikz = PrismaFlowDiagram.ToTikz(PrismaFlowCounts.From(state));
+        string idBox = tikz.Split('\n').Single(l => l.Contains("(id)", StringComparison.Ordinal) && l.StartsWith(@"\node", StringComparison.Ordinal));
+        var idNumbers = Regex.Matches(idBox, @"\(n = (\d+)\)").Select(m => int.Parse(m.Groups[1].Value)).ToList();
+        Assert.Equal(s.TotalIdentified, idNumbers[0]);
+        Assert.Equal(idNumbers[0], idNumbers.Skip(1).Sum());
+
+        int removed = N(tikz, "Duplicates") + Optional(tikz, "Outside year range") + Optional(tikz, "Over per-source cap") + Optional(tikz, "Screening failed");
+        int screened = N(tikz, "Records screened"), meetsNot = N(tikz, "Did not meet criteria"), included = N(tikz, "Studies included in review");
+        int excluded = Optional(tikz, "Not peer reviewed") + meetsNot + Optional(tikz, "Retracted");
+        Assert.Equal((s.Screened, s.Included), (screened, included));
+        Assert.Equal(idNumbers[0], removed + screened);
+        Assert.Equal(screened, excluded + included);
+        int unspecified = state.Phases.Screening.Count(l => l.Decision == "Excluded" && (string.IsNullOrWhiteSpace(l.ExclusionReason) || l.ExclusionReason == ExclusionReasons.Unspecified));
+        Assert.Equal(meetsNot, Regex.Matches(tikz, @"\\quad [^\\]* \(n = (\d+)\)").Sum(m => int.Parse(m.Groups[1].Value)) + unspecified);
+        Assert.Equal(included, N(tikz, "Reports sought for retrieval"));
+        Assert.Equal(included, N(tikz, "Reports assessed for eligibility"));
+        Assert.Equal(included - s.FullTextRetrieved, N(tikz, "Reports not retrieved"));
+        Assert.Equal(included, N(tikz, "full text used") + N(tikz, "abstract only"));
+
+        string methods = MethodsSectionWriter.SelectionProcess(s.FailedPeerReviewCheck > 0, s);
+        var of = Regex.Match(methods, @"Of (\d+) records? screened, (\d+) (?:was|were) included and (\d+) excluded\.");
+        Assert.True(of.Success, methods);
+        Assert.Equal(screened, int.Parse(of.Groups[1].Value));
+        Assert.Equal(screened, int.Parse(of.Groups[2].Value) + int.Parse(of.Groups[3].Value));
+        if (ExclusionReasons.Sentence(state.Phases.Screening) is { } reasons)
+            Assert.Equal(excluded - Optional(tikz, "Retracted"), LedgerGen.Number(reasons, @"at screening \((\d+) records?\)"));
+    }
+
     [Fact]
     public void FlowCountsAddUp()
     {
         var flow = PrismaFlowCounts.From(ConsistentState());
-
         Assert.True(flow.IsConsistent);
         Assert.Equal(1, flow.AbstractOnly);
         Assert.Equal(2, flow.IdentifiedBySource.Count);
+        Balances(ConsistentState());
+        FsFuzz.Check(nameof(FlowCountsAddUp), LedgerGen.Ledgers, l => Balances(l.State), Ledgers, l => l.ToString());
     }
 
     [Fact]
@@ -62,8 +119,8 @@ public class GroundingAndFlowTests
     {
         var state = ConsistentState();
         state.Stats.TotalIdentified = 12;
-
         Assert.False(PrismaFlowCounts.From(state).IsConsistent);
+        FsFuzz.Check(nameof(FlowCountsDetectAMismatch), LedgerGen.Ledgers, l => Unbalanced(l.State), Ledgers, l => l.ToString());
     }
 
     [Fact]
@@ -77,6 +134,7 @@ public class GroundingAndFlowTests
         Assert.Contains("Not peer reviewed (n = 1)", tikz);
         Assert.Contains("Studies included in review (n = 3)", tikz);
         Assert.Contains("abstract only (n = 1)", tikz);
+        FsFuzz.Check(nameof(FlowDiagramShowsTheNumbers), LedgerGen.Ledgers, l => PrintsTheLedger(l.State), Ledgers, l => l.ToString());
     }
 
     [Fact]

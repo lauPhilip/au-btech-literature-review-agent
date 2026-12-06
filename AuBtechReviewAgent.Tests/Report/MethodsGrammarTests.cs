@@ -13,6 +13,9 @@ public class MethodsGrammarTests
         Assert.Contains("The model call failed for 1 record, so it could not be screened; it is listed in the run ledger.", one);
         string two = MethodsSectionWriter.SelectionProcess(false, new ReviewStats { ScreeningErrors = 2 });
         Assert.Contains("The model call failed for 2 records, so they could not be screened; they are listed in the run ledger.", two);
+        string single = MethodsSectionWriter.SelectionProcess(false, new ReviewStats { Screened = 1, Included = 1, DualScreened = 1 });
+        Assert.Contains("The two screenings agreed on 1 of 1 record;", single);
+        Assert.Contains("Of 1 record screened, 1 was included and 0 excluded.", single);
     }
 
     [Fact]
@@ -20,8 +23,22 @@ public class MethodsGrammarTests
     {
         string text = MethodsSectionWriter.SelectionProcess(false, new ReviewStats { CacheHits = 3 });
         Assert.Contains("From an earlier identical run (same record, criteria, model and prompt version), 3 screening decisions or search responses were reused;", text);
-        Assert.DoesNotMatch(@"(^|[.!?] )\d", text);
+        Assert.Empty(LedgerGen.CountWording(text));
     }
+
+    [Fact]
+    public void Every_count_in_the_screening_text_agrees_with_its_noun_and_opens_no_sentence() =>
+        FsFuzz.Check(nameof(Every_count_in_the_screening_text_agrees_with_its_noun_and_opens_no_sentence), LedgerGen.Ledgers, l =>
+        {
+            var s = l.State.Stats;
+            string text = string.Join(" ",
+                MethodsSectionWriter.SelectionProcess(l.Seed % 2 == 0, s, humanReviewRequested: l.Seed % 3 == 0),
+                ExclusionReasons.Sentence(l.State.Phases.Screening) ?? "",
+                CitationMarkers.MarkedSentence(s.UncertainDecisions),
+                ThematicSynthesis.CoverageSentence(s.FullTextRetrieved, s.Included, Array.Empty<UncodedStudy>()));
+            var problems = LedgerGen.CountWording(text);
+            Assert.True(problems.Count == 0, $"{string.Join("; ", problems)} in: {text}");
+        }, 500, l => l.ToString());
 
     [Fact]
     public void Two_sources_are_both_sources()

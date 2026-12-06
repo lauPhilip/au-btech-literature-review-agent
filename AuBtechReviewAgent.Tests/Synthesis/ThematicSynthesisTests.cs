@@ -112,6 +112,26 @@ public class ThematicSynthesisTests
         Assert.Equal(new[] { 1, 2 }, themes[1].Studies); // derived from the codes, not from the model
         Assert.Equal(3, Assert.Single(unplaced).Reference);
         Assert.Contains("Not about agents", unplaced[0].Reason);
+        FsFuzz.Check(nameof(CodebookIsRejectedUntilEveryCodedStudyIsPlacedOrExplained), LedgerGen.Codebooks,
+            c => PlacesEveryStudyOnce(c).GetAwaiter().GetResult(), 200, c => c.ToString());
+    }
+
+    private static async Task PlacesEveryStudyOnce(LedgerGen.CodebookCase c)
+    {
+        var (themes, unplaced) = await ThematicSynthesis.BuildCodebookAsync(new FakeChatService().Returns(c.Answer), "objective", c.Codes, 8);
+        var coded = c.Codes.Select(x => x.Reference).Distinct().ToList();
+        var book = new ThematicCodebook
+        {
+            Codes = c.Codes, Themes = themes,
+            Uncoded = Enumerable.Range(1, c.Included).Where(s => !coded.Contains(s)).Select(s => new UncodedStudy(s, "No code bearing on the objective."))
+                .Concat(unplaced).OrderBy(u => u.Reference).ToList(),
+        };
+        Assert.Equal(Enumerable.Range(1, c.Included), book.CodedStudies.Concat(book.Uncoded.Select(u => u.Reference)).OrderBy(r => r));
+        Assert.All(book.Uncoded, u => Assert.False(string.IsNullOrWhiteSpace(u.ReasonInSentence())));
+        var studyOf = c.Codes.ToDictionary(x => x.Id, x => x.Reference);
+        Assert.All(themes, t => Assert.Equal(t.CodeIds.Select(id => studyOf[id]).Distinct().OrderBy(r => r), t.Studies));
+        Assert.All(themes, t => Assert.NotEmpty(t.Studies));
+        Assert.Empty(LedgerGen.CountWording(ThematicSynthesis.Overview(book, c.Included)));
     }
 
     [Fact]
