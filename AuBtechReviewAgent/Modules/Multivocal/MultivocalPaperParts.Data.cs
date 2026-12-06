@@ -7,16 +7,24 @@ using System.Text.RegularExpressions;
 
 namespace AuBtechReviewAgent;
 
-// The data section's figures and tables: the sources by kind and outlet tier, the quality scores and the map's counts.
+// The data section's figures and tables, drawn in code: the extracted sources per kind of grey literature with their
+// outlet tier, most first (one plot per tier so each tier has its colour; an academic source has no outlet tier, 0, and
+// is drawn in its own colour as formal literature); the assessed sources per band of two quality points (0–1.5, 2–3.5,
+// …, 20), where Table 7 points are the grey sources' and an academic source is appraised with MMAT instead; and the
+// systematic map as counts.
+//
+// The map's counts say, for every attribute, how many extracted sources state each value, most first, with their
+// reference numbers, counted from the findings that passed every check (a quote found in the kept page, and judged to
+// support its value). The sources that state none of an attribute's values are counted as "not stated", in the last
+// row. For an open attribute the values are the ones the sources name, and a row counts the sources that name them, not
+// the number of names. With a formal pool every count is given for each pool too (#459).
 public static partial class MultivocalPaperParts
 {
-    /// <summary>The extracted sources per kind of grey literature, with their outlet tier, most first.</summary>
     public static IReadOnlyList<(string Kind, string Label, int Tier, int Sources)> Kinds(MultivocalReportInput input)
     {
         var records = input.Ledger.Sources.GroupBy(s => MultivocalSearcher.AddressKey(s.Record.Url)).ToDictionary(g => g.Key, g => g.First().Record);
         return input.Extraction.Sources.Where(s => s.Error == null)
             .GroupBy(s => records.GetValueOrDefault(s.Address)?.Kind ?? "")
-            // An academic source has no outlet tier (0): it is formal literature, drawn in its own colour.
             .Select(g => (Kind: g.Key, Label: g.Key == MultivocalSearcher.FormalKind ? "Academic literature"
                               : MultivocalGuidelines.GreyTypes.FirstOrDefault(t => t.Key == g.Key).Label ?? (g.Key.Length > 0 ? g.Key : "Other"),
                           Tier: g.Key == MultivocalSearcher.FormalKind ? 0 : MultivocalSynthesiser.TierOf(g.Key), Sources: g.Count()))
@@ -30,7 +38,6 @@ public static partial class MultivocalPaperParts
         if (kinds.Count == 0) return "No source was extracted.\n";
         var sb = new StringBuilder();
         int max = Math.Max(2, kinds.Max(k => k.Sources) + 1);
-        // Plotted at y = 1..n with the kinds as tick labels; one plot per tier so each tier has its colour.
         string ticks = string.Join(",", Enumerable.Range(1, kinds.Count));
         string labels = string.Join(",", kinds.Select(k => "{" + PaperLatex.Escape(Short(k.Label)) + "}"));
         sb.AppendLine(@"\begin{tikzpicture}[scale=0.8]");
@@ -47,10 +54,8 @@ public static partial class MultivocalPaperParts
         return sb.ToString();
     }
 
-    /// <summary>The number of assessed sources per band of two quality points (0–1.5, 2–3.5, …, 20).</summary>
     public static IReadOnlyList<(int From, int Sources)> QualityBands(MultivocalQualityFile quality)
     {
-        // Table 7 points are the grey sources'; an academic source is appraised with MMAT instead.
         var scored = quality.Sources.Where(q => q.Outcome != "Not assessed" && !q.Formal).Select(q => q.Points).ToList();
         int top = quality.MaxPoints;
         return Enumerable.Range(0, top / 2 + 1).Select(i => i * 2)
@@ -75,16 +80,11 @@ public static partial class MultivocalPaperParts
         return sb.ToString();
     }
 
-    /// <summary>
-    /// The systematic map as counts: for every attribute, how many extracted sources state each value, counted from
-    /// the findings that passed every check (a quote found in the kept page, and judged to support its value).
-    /// </summary>
     public static PaperTable MapCounts(MultivocalReportInput input)
     {
         var map = FixedMap(input);
         var split = Split(input);
         var rows = new List<IReadOnlyList<string>>();
-        // With a formal pool every count is given for each pool too (issue #459).
         IReadOnlyList<string> Row(MapAttribute a, string value, int sources, IReadOnlyList<int> references, IReadOnlyList<int> stating) => split == null
             ? new[] { a.Name, a.Question, value, sources.ToString(CultureInfo.InvariantCulture) }
             : value == "not stated" && references.Count == 0
@@ -100,7 +100,6 @@ public static partial class MultivocalPaperParts
                 rows.Add(Row(attribute, value, sources, references, stating));
             if (namedOnce.Count > 0)
             {
-                // The sources that name them, not the number of names, and before "not stated", as in the answer's own table.
                 var naming = namedOnce.SelectMany(c => c.References).Distinct().ToList();
                 int at = rows.FindIndex(first, r => r[2] == "not stated");
                 rows.Insert(at < 0 ? rows.Count : at, Row(attribute, $"{namedOnce.Count} more, each named by one source", naming.Count, naming, stating));
@@ -112,11 +111,6 @@ public static partial class MultivocalPaperParts
             (OpenNameMerger.Summary(input.Extraction) is { } merged ? " " + merged : ""));
     }
 
-    /// <summary>
-    /// How many extracted sources state each value of one attribute, with their reference numbers, most first; the
-    /// sources that state none of its values are counted as "not stated". For an open attribute the values are the
-    /// ones the sources name.
-    /// </summary>
     public static IReadOnlyList<(string Value, int Sources, IReadOnlyList<int> References)> ValueCounts(MultivocalReportInput input, MapAttribute attribute)
     {
         var numbers = MultivocalReporter.SourceNumbers(input.Extraction);
