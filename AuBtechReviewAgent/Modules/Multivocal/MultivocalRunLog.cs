@@ -8,13 +8,20 @@ using System.Threading.Tasks;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// The call log and the metrics of a multivocal run (MLR G-8). The call log is llm-calls.json in the run folder, in
-/// the systematic review's shape ({ RunSettings, Calls }). A run can be started more than once (a step that stops is
-/// started again), so the calls of each start are added after the calls already in the file and numbered on from
-/// them. The metrics are run-metrics.json, in the systematic review's shape so the metrics store can hold both kinds
-/// of run, with the setting Module = "multivocal".
-/// </summary>
+// The call log and the metrics of a multivocal run (MLR G-8). The call log is llm-calls.json in the run folder, in the
+// systematic review's shape ({ RunSettings, Calls }). A run can be started more than once (a step that stops is started
+// again), so the calls of each start are added after the calls already in the file and numbered on from them; nothing
+// is written when there are no calls at all, and a log that cannot be read counts as none.
+//
+// The metrics are run-metrics.json, written for a checked run from its own files, in the systematic review's shape so
+// the metrics store can hold both kinds of run, with the setting Module = "multivocal". The figures mean the same as in
+// the systematic review's, read for grey sources: Included is the sources kept for the synthesis (passed the quality
+// check), full text is a source whose kept page was extracted, the coding kappa is the mean agreement of the second
+// placements, and the duration runs from the search to the end of the check. Decisions flagged for the reviewer are
+// counted as in the systematic review, with how many nobody looked at (#473). Each pool is counted apart (issue #415),
+// from the counts the run view and the flow diagram use (MultivocalPools.For); Table 7 points are the grey sources'
+// only, as academic sources are appraised with MMAT. Kappa is computed over the random audit sample, or over every
+// source in a run screened before the rule (no seed). The metrics hold no query text and no paper content.
 public static class MultivocalRunLog
 {
     public const string CallsFile = "llm-calls.json";
@@ -29,7 +36,6 @@ public static class MultivocalRunLog
 
     private static readonly JsonSerializerOptions Json = new() { WriteIndented = true };
 
-    /// <summary>The run's call log, or null when it has none or it cannot be read.</summary>
     public static CallLog? LoadCalls(string folder)
     {
         string path = Path.Join(folder, CallsFile);
@@ -38,7 +44,6 @@ public static class MultivocalRunLog
         catch (JsonException) { return null; }
     }
 
-    /// <summary>The calls of earlier starts followed by this start's calls, numbered on from the earlier ones.</summary>
     public static List<LlmCallRecord> Merge(IReadOnlyList<LlmCallRecord> earlier, IReadOnlyList<LlmCallRecord> now)
     {
         var merged = earlier.Select(Copy).ToList();
@@ -52,7 +57,6 @@ public static class MultivocalRunLog
         return merged;
     }
 
-    /// <summary>Writes the merged call log and its settings record; nothing when there are no calls at all.</summary>
     public static async Task<CallLog?> WriteCallsAsync(string folder, IReadOnlyList<LlmCallRecord> earlier, IReadOnlyList<LlmCallRecord> now, string model)
     {
         var calls = Merge(earlier, now);
@@ -62,12 +66,6 @@ public static class MultivocalRunLog
         return log;
     }
 
-    /// <summary>
-    /// The metrics of a checked run, from its own files. The figures mean the same as in the systematic review's,
-    /// read for grey sources: Included is the sources kept for the synthesis (passed the quality check), full text is
-    /// a source whose kept page was extracted, the coding kappa is the mean agreement of the second placements, and the
-    /// duration runs from the search to the end of the check. Holds no query text and no paper content.
-    /// </summary>
     public static RunMetrics BuildMetrics(MultivocalReportInput input, MultivocalPaperFile paper, MultivocalCitationAudit? audit, IReadOnlyList<LlmCallRecord> calls)
     {
         var plan = input.Planned.Plan;
@@ -96,7 +94,6 @@ public static class MultivocalRunLog
         m.Screened = f.Screened;
         m.Included = f.Passed;
         m.ScreeningKappa = input.Screening.Kappa;
-        // Flagged for the reviewer, as in the systematic review, and how many of them nobody looked at (#473).
         m.UncertainDecisions = input.Screening.Sources.Count(x => x.Uncertain);
         m.FlaggedNotLookedAt = input.Screening.Sources.Count(x => x.NeedsLook);
         m.FullTextRetrieved = f.Extracted;
@@ -104,7 +101,6 @@ public static class MultivocalRunLog
 
         m.SourcesBySearch = input.Ledger.Searches.Where(x => x.Error == null).GroupBy(x => x.Source)
             .OrderBy(g => g.Key, StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.Sum(x => x.New));
-        // Each pool apart (issue #415); Table 7 points are the grey sources' only, as academic sources are appraised with MMAT.
         m.GreyPool = Pool(false, input);
         m.FormalPool = input.Ledger.HasFormalPool ? Pool(true, input) : null;
         m.ScreeningKappaBasis = m.ScreeningKappa == null ? null : KappaBasis(input.Screening);
@@ -164,7 +160,6 @@ public static class MultivocalRunLog
         return m;
     }
 
-    /// <summary>The figures of one pool, from the counts the run view and the flow diagram use (<see cref="MultivocalPools.For"/>).</summary>
     public static PoolMetrics Pool(bool formal, MultivocalReportInput input)
     {
         var c = MultivocalPools.For(formal, input.Ledger, input.Screening, input.Quality, input.Extraction);
@@ -194,7 +189,6 @@ public static class MultivocalRunLog
         return p;
     }
 
-    /// <summary>What a run's κ is computed over: its random audit sample, or every source in a run screened before the rule (no seed).</summary>
     public static string KappaBasis(MultivocalScreeningFile screening) => screening.AuditSeed != null ? "audit sample" : "all sources";
 
     private static int Words(string? text) => string.IsNullOrWhiteSpace(text) ? 0 : Regex.Matches(text, @"\S+").Count;
