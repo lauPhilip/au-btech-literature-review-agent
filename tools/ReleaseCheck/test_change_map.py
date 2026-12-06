@@ -53,7 +53,7 @@ def scope(path: str) -> str:
 
 def classes_with_tests(folder: str) -> set[str]:
     classes = set()
-    for file in (ROOT / TESTS / folder).glob("*.cs"):
+    for file in (ROOT / TESTS / folder).rglob("*.cs"):
         text = file.read_text(encoding="utf-8")
         if "[Fact" in text or "[Theory" in text:
             classes |= set(re.findall(r"^public (?:sealed )?(?:partial )?class (\w+)", text, re.MULTILINE))
