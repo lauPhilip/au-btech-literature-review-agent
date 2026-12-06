@@ -6,16 +6,19 @@ using System.Text.RegularExpressions;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// Checks 9 and 10: whether the closing parts use the review's own terms, and how hard each part is to read. Both are
-/// notes only: a term can be paraphrased well, and academic prose is hard to read by nature, so neither is a fault.
-/// </summary>
+// Checks 9 and 10 of the paper's self-check: whether the closing parts use the review's own terms, and how hard each
+// part is to read. Both are notes only: a term can be paraphrased well, and academic prose is hard to read by nature,
+// so neither is a fault.
+//
+// Check 9 looks for the theme names in the discussion, the answers or the conclusion, and the questions' own terms in
+// the answers or the conclusion; content words are cut to their first five letters, so "evaluation" and "evaluated"
+// meet. Check 10 gives the Flesch reading ease of each written part, without its citation markers and with syllables
+// counted by vowel groups, and lists the sentences longer than LongSentenceWords. A score below the floor is very hard
+// even for academic prose, which mostly scores 10 to 40.
 public static partial class PaperSelfCheck
 {
-    /// <summary>The longest sentence, in words, that reads comfortably; longer ones are listed.</summary>
     public const int LongSentenceWords = 40;
 
-    /// <summary>A Flesch reading ease below this is very hard even for academic prose (which mostly scores 10 to 40).</summary>
     public const double HardToRead = 10;
 
     private static readonly HashSet<string> StopWords = new(StringComparer.OrdinalIgnoreCase)
@@ -28,13 +31,11 @@ public static partial class PaperSelfCheck
 
     private static readonly Regex Word = new(@"\p{L}[\p{L}'’-]*", RegexOptions.Compiled);
 
-    /// <summary>The content words of a text, each cut to its first five letters, so "evaluation" and "evaluated" meet.</summary>
     internal static HashSet<string> Stems(string text, int minLength = 4) =>
         Word.Matches(text ?? "").Select(m => m.Value.ToLowerInvariant().Trim('\'', '’', '-'))
             .Where(w => w.Length >= minLength && !StopWords.Contains(w))
             .Select(w => w.Length > 5 ? w[..5] : w).ToHashSet();
 
-    /// <summary>Check 9: the theme names come back in the discussion, the answers or the conclusion, and the questions' own terms in the answers or the conclusion.</summary>
     internal static PaperCheck TermsCheck(PaperCheckInput input)
     {
         var check = new PaperCheck
@@ -69,7 +70,6 @@ public static partial class PaperSelfCheck
         return check;
     }
 
-    /// <summary>The syllables of one English word, by its vowel groups; good enough for a reading score.</summary>
     public static int Syllables(string word)
     {
         string w = Regex.Replace(word.ToLowerInvariant(), "[^a-z]", "");
@@ -79,7 +79,6 @@ public static partial class PaperSelfCheck
         return Math.Max(1, Regex.Matches(w, "[aeiouy]{1,2}").Count);
     }
 
-    /// <summary>The Flesch reading ease of a text, without its citation markers; null for a text without words.</summary>
     public static double? FleschReadingEase(string text)
     {
         string plain = Regex.Replace(text ?? "", @"\[[^\]]*\]", "");
@@ -89,7 +88,6 @@ public static partial class PaperSelfCheck
         return Math.Round(206.835 - 1.015 * words.Count / sentences - 84.6 * words.Sum(Syllables) / words.Count, 1);
     }
 
-    /// <summary>Check 10: the Flesch reading ease of each written part, and the sentences longer than <see cref="LongSentenceWords"/> words.</summary>
     internal static PaperCheck ReadabilityCheck(PaperCheckInput input)
     {
         var check = new PaperCheck
@@ -129,7 +127,6 @@ public static partial class PaperSelfCheck
         return check;
     }
 
-    /// <summary>The plain-English measurements of a text as one sentence after a space; empty for a text without sentences.</summary>
     internal static string Measured(PlainEnglishMeasures? m) => m == null ? "" : string.Create(CultureInfo.InvariantCulture,
         $" Mean sentence length {m.MeanSentenceWords:0.#} words; {m.ShareOver25Words:0%} of sentences over {PlainEnglish.TargetSentenceWords} words; {m.SharePassive:0%} in the passive voice.");
 }

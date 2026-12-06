@@ -2,15 +2,12 @@ using System.Linq;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// Check 11 (issue #846): whether the themes compare their studies or only list them. It is a note and never a fault: a
-/// run of sentences on one study each can be the right way to set out four separate designs, and the writer already
-/// sent such a theme back once before keeping it. The rule is the writer's (<see cref="ReviewWriter.OneStudyRuns"/>),
-/// so the check and the send-back agree on what a list is.
-/// </summary>
+// Check 11 of the paper's self-check (issue #846): whether the themes compare their studies or only list them, as a run
+// of sentences that each report one different study. It is a note and never a fault: such a run can be the right way to
+// set out four separate designs, and the writer already sent such a theme back once before keeping it. The rule is the
+// writer's (ReviewWriter.OneStudyRuns), so the check and the send-back agree on what a list is.
 public static partial class PaperSelfCheck
 {
-    /// <summary>Check 11: the themes with a run of sentences that each report one different study.</summary>
     public static PaperCheck SynthesisCheck(PaperCheckInput input)
     {
         var check = new PaperCheck
