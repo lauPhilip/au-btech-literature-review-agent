@@ -1,3 +1,4 @@
+using AuBtechReviewAgent.Components.Pages;
 using AuBtechReviewAgent.Components.Paper;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
@@ -144,6 +145,61 @@ public class MetricsPageTests
 
         string none = await RenderAsync<VerdictBar>(new() { ["Counts"] = new VerdictTally(6, 1, 1, 0, 0) });
         Assert.DoesNotContain("bg-heading", none);
+    }
+
+    private static RunMetrics Counted() => new()
+    {
+        RunId = "abcdef0123456789abcdef0123456789", CompletedUtc = "2026-12-05T10:00:00Z", Model = "mistral-large-latest",
+        Included = 10, FullTextRetrieved = 7, FullTextShare = 0.7, StudiesCited = 8, StudiesCoded = 9, StudiesUncoded = 1, CodingKappa = 0.72,
+        ScreeningKappa = 0.41, ScreenedTwice = 20, ScreeningAgreed = 19, SelfCheckPassed = 11, SelfCheckNotes = 1, SelfCheckFaults = 1,
+        CitationsInitial = new VerdictCounts { Total = 40, Supported = 30 }, CitationsFinal = new VerdictCounts { Total = 40, Supported = 36 },
+        InputTokens = 1_000_000, CachedInputTokens = 250_000, OutputTokens = 500_000,
+        CostByStage = new() { ["screening"] = new StageCost { Seconds = 120 }, ["citation-check"] = new StageCost { Seconds = 300 } },
+        CostByModel = new() { ["large"] = new StageCost { InputTokens = 1_000_000, CachedInputTokens = 250_000, OutputTokens = 500_000 } },
+    };
+
+    private static RunMetrics Old() => new() { RunId = "0123456789abcdef0123456789abcdef", CompletedUtc = "2026-10-01T10:00:00Z" };
+
+    [Fact]
+    public async Task TheQualityTableShowsEachRunsFiguresWithHelpAndDashesForAnOldRun()
+    {
+        string html = System.Net.WebUtility.HtmlDecode(await RenderAsync<MetricsQuality>(new() { ["Runs"] = new List<RunMetrics> { Old(), Counted() } }));
+
+        Assert.Contains("<section id=\"quality\"", html);
+        Assert.Equal(11, Count(html, "scope=\"col\""));
+        Assert.Equal(3, Count(html, "scope=\"row\""));
+        foreach (string key in new[] { "kappa", "pabak", "full-text", "supported", "thematic-synthesis", "self-check" })
+            Assert.Contains(Glossary.Find(key)!.Explanation, html);
+        // Newest first: the counted run, then the old one.
+        int counted = html.IndexOf(">abcdef01<", StringComparison.Ordinal), old = html.IndexOf(">01234567<", StringComparison.Ordinal);
+        Assert.True(counted > 0 && counted < old);
+        string row = html[counted..old];
+        foreach (string cell in new[] { ">mistral-large-latest<", ">0.41<", ">0.90<", ">70%<", ">75%<", ">90%<", ">80%<", ">0.72<", "title=\"11 checks passed, 1 note, 1 fault\">1<" })
+            Assert.Contains(cell, row);
+        string oldRow = html[old..html.IndexOf("</tbody>", StringComparison.Ordinal)];
+        Assert.Equal(10, Count(oldRow, ">–<"));
+        Assert.Contains("All 2 runs", html);
+    }
+
+    [Fact]
+    public async Task TheEffortTableAddsTheCachedShareTheBusiestStageAndTheCostPerStudy()
+    {
+        var prices = new MetricsPrices { Currency = "USD", Models = { ["large"] = new ModelPrice { InputPerMillion = 2, CachedInputPerMillion = 1, OutputPerMillion = 6.5 } } };
+
+        string html = System.Net.WebUtility.HtmlDecode(await RenderAsync<MetricsEffort>(new() { ["Runs"] = new List<RunMetrics> { Old(), Counted() }, ["Prices"] = prices }));
+
+        Assert.Contains(">Cached input<", html);
+        Assert.Contains(">Most call time<", html);
+        Assert.Contains(">Cost per study<", html);
+        Assert.Contains(">25%<", html);
+        Assert.Contains(">citation-check (5.0 min)<", html);
+        Assert.Contains(">$5.00<", html);
+        Assert.Contains(">$0.50<", html);
+        Assert.Contains("colspan=\"10\"", html);
+        Assert.Contains("divides it by the included studies", html);
+
+        string unpriced = await RenderAsync<MetricsEffort>(new() { ["Runs"] = new List<RunMetrics> { Counted() } });
+        Assert.DoesNotContain("Cost per study", unpriced);
     }
 
     private static async Task<string> RenderAsync<T>(Dictionary<string, object?> parameters) where T : IComponent
