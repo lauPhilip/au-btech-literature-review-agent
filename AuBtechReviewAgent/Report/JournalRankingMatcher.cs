@@ -8,18 +8,21 @@ using System.Text.RegularExpressions;
 
 namespace AuBtechReviewAgent;
 
+// The SJR best quartile of a journal from the yearly Scimago files shipped as "ScimagoData/scimagojr <year>.csv" (the
+// older name "scimago_<year>.csv" is accepted too: asking only for it once made every quartile silently N/A). The files
+// are looked for next to the binaries and in the content root, which dotnet run and dotnet watch use. Each file is
+// about 11 MB, so each year is read once into a title-to-quartile dictionary and reused by every run. A year outside
+// the data uses the nearest file, and an unknown year (0) the newest. Titles match exactly after normalising (lower
+// case, "&" as "and", punctuation stripped, spaces collapsed), never by "contains", which matched short titles such as
+// "Nature" inside unrelated venue names; the first, highest-ranked row wins. No match is "N/A".
 public static class JournalRankingMatcher
 {
-    // Each yearly Scimago file is ~11 MB. It used to be scanned line by line for every paper; now each year
-    // is read once into a title -> quartile dictionary and reused by every run.
     private static readonly ConcurrentDictionary<int, Lazy<IReadOnlyDictionary<string, string>>> Cache = new();
 
     public static string LookupQuartile(string journalName, int year)
     {
         if (string.IsNullOrWhiteSpace(journalName)) return "N/A";
 
-        // Fallback gracefully to nearest available boundaries if the paper year is out of bounds
-        // (year 0 = unknown publication year -> use the newest dataset).
         int targetYear = year <= 0 ? 2025 : Math.Clamp(year, 2020, 2025);
         string wanted = Normalize(journalName);
         if (wanted.Length == 0) return "N/A";
@@ -36,7 +39,6 @@ public static class JournalRankingMatcher
 
         try
         {
-            // Scimago CSV column headers typically contain "Title" and "SJR Best Quartile"
             using var reader = new StreamReader(csvPath);
             string headerLine = reader.ReadLine() ?? "";
             var headers = headerLine.Split(';').Select(h => h.Trim('"')).ToList();
@@ -51,8 +53,6 @@ public static class JournalRankingMatcher
                 var tokens = line.Split(';');
                 if (tokens.Length <= Math.Max(titleIdx, quartileIdx)) continue;
 
-                // Exact match on the normalised title only (no "contains" matching - that matched short titles
-                // such as "Nature" inside unrelated venue names). The first (highest-ranked) row wins.
                 string quartileValue = tokens[quartileIdx].Trim('"');
                 if (!Regex.IsMatch(quartileValue, "^Q[1-4]$")) continue;
                 table.TryAdd(Normalize(tokens[titleIdx]), quartileValue);
@@ -65,7 +65,6 @@ public static class JournalRankingMatcher
         return table;
     }
 
-    /// <summary>Lower-case, "&amp;" -> "and", punctuation stripped, whitespace collapsed.</summary>
     public static string Normalize(string? venue)
     {
         string v = (venue ?? "").Trim('"').ToLowerInvariant().Replace("&", " and ");
@@ -73,9 +72,6 @@ public static class JournalRankingMatcher
         return Regex.Replace(v, @"\s+", " ").Trim();
     }
 
-    // The data ships as "ScimagoData/scimagojr 2025.csv"; the lookup used to ask for "scimago_2025.csv",
-    // so it never found a file and every quartile silently came back as N/A. Accept both names, and look
-    // next to the binaries as well as in the content root (dotnet watch / dotnet run use the project dir).
     private static string? FindDatasetPath(int year)
     {
         var roots = new[] { AppContext.BaseDirectory, Directory.GetCurrentDirectory() }.Distinct();

@@ -7,30 +7,28 @@ using System.Text.RegularExpressions;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// What the deposit archive may share of the sources: which raw answers come from open services, and which downloaded
-/// papers carry an open licence. A paper counts as open only when an answer the run saved, from OpenAlex or Unpaywall,
-/// gives it a Creative Commons or public-domain licence; nothing is looked up again, so the deposit is the same every
-/// time it is built. Anything the rules do not know is left out.
-/// </summary>
+// What the deposit archive may share of the sources: which raw answers come from open services, and which downloaded
+// papers carry an open licence. Open services are those whose answers anyone may share: OpenAlex (CC0, also the source
+// of seed and chaining answers), arXiv metadata (CC0), Crossref metadata (no restrictions) and Unpaywall (CC0).
+// Licensed databases, whose terms forbid sharing their records, are checked first, so a name with both is left out. A
+// paper counts as open only when an answer the run saved, from OpenAlex (the licence of each location) or Unpaywall
+// (that of its best open-access location), gives it a Creative Commons or public-domain licence; nothing is looked up
+// again, so the deposit is the same every time it is built. The ledger is read for the records whose DOI or OpenAlex id
+// has an open licence, so a paper a licensed database titled differently is still found under the name its PDF was
+// saved with, including a PDF named by its paper's key (#587). Anything the rules do not know is left out.
 public sealed class DepositLicences
 {
-    // Services whose answers anyone may share: OpenAlex (CC0), arXiv metadata (CC0), Crossref metadata (no restrictions)
-    // and Unpaywall (CC0). Seed and chaining answers come from OpenAlex.
     private static readonly string[] OpenServices = { "openalex", "arxiv", "crossref", "unpaywall" };
     private static readonly string[] OpenPrefixes = { "seed-", "chain-" };
 
-    // Licensed databases, whose terms forbid sharing their records: checked first, so a name with both is left out.
     private static readonly string[] LicensedServices = { "scopus", "sciencedirect", "elsevier", "ieee", "xplore", "wos", "webofscience", "clarivate", "springer", "wiley", "semantic", "s2" };
 
     private readonly HashSet<string> _dois = new(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<string> _ids = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, string> _papers = new(StringComparer.Ordinal);
 
-    /// <summary>Downloaded papers (file names in SourcePapers/) with an open licence on file, and where it came from.</summary>
     public IReadOnlyDictionary<string, string> OpenPapers => _papers;
 
-    /// <summary>True for a raw answer from an open service, judged by its file name in SourceResponses/.</summary>
     public static bool IsOpenAnswer(string fileName)
     {
         string name = fileName.ToLowerInvariant();
@@ -39,12 +37,10 @@ public sealed class DepositLicences
         return OpenServices.Any(tokens.Contains) || OpenPrefixes.Any(p => name.StartsWith(p, StringComparison.Ordinal));
     }
 
-    /// <summary>True for a licence that lets anyone share the paper: any Creative Commons licence, or the public domain.</summary>
     public static bool IsOpenLicence(string? licence) =>
         !string.IsNullOrWhiteSpace(licence) &&
         (licence.Trim().StartsWith("cc", StringComparison.OrdinalIgnoreCase) || licence.Trim().Equals("public-domain", StringComparison.OrdinalIgnoreCase));
 
-    /// <summary>Reads one saved answer of an open service (OpenAlex list or work, Unpaywall record) for open licences.</summary>
     public void ReadAnswer(string fileName, string json)
     {
         JsonNode? root;
@@ -67,10 +63,6 @@ public sealed class DepositLicences
         }
     }
 
-    /// <summary>
-    /// Reads the run's ledger for the records whose DOI or OpenAlex id has an open licence on file, so a paper a
-    /// licensed database titled differently is still found under the name its PDF was saved with.
-    /// </summary>
     public void ReadLedger(string json)
     {
         JsonNode? root;
@@ -108,14 +100,12 @@ public sealed class DepositLicences
         foreach (var (_, value) in obj) if (value != null) Walk(value);
     }
 
-    /// <summary>A PDF named by its paper's key (#587), and the record beside it that says which paper it is.</summary>
     private void AddKeyed(string id, string? doi, string evidence)
     {
         _papers.TryAdd(FullTextFile.PdfName(id, doi), evidence);
         _papers.TryAdd(FullTextFile.RecordName(id, doi), evidence);
     }
 
-    // OpenAlex gives the licence of each location; Unpaywall of its best open-access location.
     private static string? LicenceOf(JsonObject work)
     {
         foreach (var location in new[] { "best_oa_location", "primary_location" })
