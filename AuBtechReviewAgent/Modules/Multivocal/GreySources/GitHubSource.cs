@@ -5,11 +5,10 @@ using System.Threading.Tasks;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// Repositories on GitHub, through its free search API (a few searches a minute without a token, more with one).
-/// The repository's description is what the search returns; its README is fetched later with the other source
-/// texts. Stars and forks are kept as signals.
-/// </summary>
+// Repositories on GitHub, through its free search API (a few searches a minute without a token, more with one). The
+// repository's description is what the search returns; its README is fetched later with the other source texts. Stars
+// and forks are kept as signals. The year a repository is cited by is the year it was created; the last push is kept as
+// its last update (#249).
 public sealed class GitHubSource : IGreySource
 {
     private const string Api = "https://api.github.com";
@@ -53,7 +52,6 @@ public sealed class GitHubSource : IGreySource
                 item.TryGetProperty("owner", out var o) ? GreyJson.Str(o, "login") : "",
                 "github.com",
                 "code",
-                // The year a repository is cited by is the year it was created; the last push is kept as its last update (#249).
                 Date(item, "created_at"),
                 GreySourceHttp.Signals(("stars", GreyJson.Long(item, "stargazers_count")), ("forks", GreyJson.Long(item, "forks_count"))),
                 Date(item, "pushed_at") ?? Date(item, "updated_at")));

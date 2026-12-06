@@ -9,12 +9,26 @@ using System.Threading.Tasks;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// One grey source as a reference, built in code from its search record and the snapshot of its page (MLR G-6):
-/// who produced it, when, its title, the site, its address, when its text was kept, and the Wayback Machine capture
-/// nearest that date. <see cref="Number"/> is the source's number in the source repository, the same number its
-/// findings carry (finding F3.2 comes from source 3), so a citation [3] in the paper points here.
-/// </summary>
+// The references of a multivocal run, and their exports: references.bib and references.ris for the sources the results
+// rest on, and screened.ris for every source that was screened, as the systematic review exports its studies
+// (BibliographyExporter). Everything here is written in code from the run's files; nothing comes from the model. A
+// formal source is cited as the run's reference enrichment completed it (GreyReferences.Formal.cs). The files go into
+// the archive; a run not yet extracted gets screened.ris only.
+//
+// A grey source's reference is built from its search record and the snapshot of its page (MLR G-6): who produced it,
+// when, its title, the site, its address, when its text was kept, and the Wayback Machine capture nearest that date.
+// Its number is the source's number in the source repository (MultivocalReporter.SourceNumbers), the same number its
+// findings carry (finding F3.2 comes from source 3), so a citation [3] in the paper points here. It is never a bare web
+// address: with no producer known the reference starts with the title, then the year, as APA sets a work with no author
+// (GreyProducer, #471). The plain line reads "Producer (2025). Title. Site. https://... (accessed 2026-10-07; archived
+// at https://web.archive.org/...)". BibTeX gives one @misc entry each with the access date as urldate and the producer
+// in double braces, since a producer is often an organisation and BibTeX would split "Acme Labs" into a first and last
+// name; the key is producer (else site), year and first title word, e.g. "anthropic2025effective". RIS gives one ELEC
+// record each with the access date in Y2.
+//
+// screened.ris tags each source with its decision for a reference manager: "included", "excluded: reason", "duplicate"
+// or "not screened", plus "marked to look at" where the two screenings disagreed or were unsure and "checked by
+// reviewer" where the reviewer decided; a source the results rest on carries its reference number.
 public sealed record GreyReference(
     int Number,
     string Address,
@@ -31,24 +45,12 @@ public sealed record GreyReference(
     string? TextBasis = null,
     ReferenceDetails? Details = null);
 
-/// <summary>
-/// The references of a multivocal run, and their exports: references.bib and references.ris for the sources the
-/// results rest on, and screened.ris for every source that was screened, tagged with its decision, as the
-/// systematic review exports its studies (<see cref="BibliographyExporter"/>). Everything here is written in code
-/// from the run's files; nothing comes from the model. A formal source is cited as the systematic review cites a
-/// study (GreyReferences.Formal.cs).
-/// </summary>
 public static partial class GreyReferences
 {
     public const string BibFile = "references.bib";
     public const string RisFile = "references.ris";
     public const string ScreenedFile = "screened.ris";
 
-    /// <summary>
-    /// The references of the sources that were extracted, in the order of the source repository
-    /// (<see cref="MultivocalReporter.SourceNumbers"/>). A formal source is cited as the run's reference enrichment
-    /// completed it (<see cref="MultivocalLedger.References"/>).
-    /// </summary>
     public static IReadOnlyList<GreyReference> Build(MultivocalLedger ledger, MultivocalPagesFile pages, MultivocalExtractionFile extraction)
     {
         var numbers = MultivocalReporter.SourceNumbers(extraction);
@@ -78,7 +80,6 @@ public static partial class GreyReferences
         return new GreyReference(
             number,
             address,
-            // Never a bare web address: with no producer known the reference starts with the title (GreyProducer, #471).
             Producer: GreyProducer.Of(record?.Producer, PrismaReviewEngine.IsWebAddress(url) ? url : record?.Url),
             Year: record?.Published?.Year,
             Title: OneLine(record?.Title is { Length: > 0 } t ? t : title),
@@ -90,17 +91,12 @@ public static partial class GreyReferences
             UpdatedUtc: record?.Updated);
     }
 
-    /// <summary>
-    /// The reference as one line of plain text, as the paper's reference list shows it:
-    /// "Producer (2025). Title. Site. https://… (accessed 2026-10-07; archived at https://web.archive.org/…)".
-    /// </summary>
     public static string Line(GreyReference r)
     {
         if (r.Paper != null) return FormalLine(r);
         var sb = new StringBuilder();
         string year = r.Year is int y ? y.ToString(CultureInfo.InvariantCulture) : "n.d.";
         string title = EndWithStop(r.Title.Length > 0 ? r.Title : "Untitled");
-        // APA: a work with no author starts with its title, then the year.
         sb.Append(r.Producer.Length > 0 ? $"{r.Producer} ({year}). {title} " : $"{title} ({year}). ");
         if (r.Site.Length > 0 && !string.Equals(r.Site, r.Producer, StringComparison.OrdinalIgnoreCase)) sb.Append($"*{r.Site}*. ");
         if (r.Url.Length > 0) sb.Append(r.Url);
@@ -112,7 +108,6 @@ public static partial class GreyReferences
         return sb.ToString().Trim();
     }
 
-    /// <summary>The references as BibTeX, one @misc entry each, with the access date as urldate.</summary>
     public static string ToBibTeX(IEnumerable<GreyReference> references)
     {
         var sb = new StringBuilder();
@@ -125,7 +120,6 @@ public static partial class GreyReferences
                 continue;
             }
             var fields = new List<(string, string)>();
-            // Double braces: a producer is often an organisation, and BibTeX would split "Acme Labs" into a first and last name.
             if (r.Producer.Length > 0) fields.Add(("author", "{" + Bib(r.Producer) + "}"));
             fields.Add(("title", "{" + Bib(r.Title) + "}"));
             if (r.Site.Length > 0) fields.Add(("howpublished", Bib(r.Site)));
@@ -145,7 +139,6 @@ public static partial class GreyReferences
         return sb.ToString();
     }
 
-    /// <summary>The references as RIS, one ELEC (web page) record each, with the access date in Y2.</summary>
     public static string ToRis(IEnumerable<GreyReference> references)
     {
         var sb = new StringBuilder();
@@ -171,12 +164,6 @@ public static partial class GreyReferences
         return sb.ToString();
     }
 
-    /// <summary>
-    /// Every source the run found and screened, as RIS, tagged with its decision for a reference manager:
-    /// "included", "excluded: reason", "duplicate" or "not screened", plus "marked to look at" where the two
-    /// screenings disagreed or were unsure and "checked by reviewer" where the reviewer decided. A source the
-    /// results rest on carries its reference number.
-    /// </summary>
     public static string ToScreenedRis(MultivocalLedger ledger, MultivocalScreeningFile screening, IReadOnlyDictionary<string, int>? numbers = null)
     {
         var records = Records(ledger);
@@ -202,7 +189,6 @@ public static partial class GreyReferences
         return sb.ToString();
     }
 
-    /// <summary>A screened source's decision tags and notes, and the end of its record; the same for both pools.</summary>
     private static void AppendDecision(StringBuilder sb, GreyScreening s, IReadOnlyDictionary<string, int>? numbers)
     {
         sb.AppendLine("KW  - " + s.Decision switch
@@ -220,10 +206,6 @@ public static partial class GreyReferences
         sb.AppendLine();
     }
 
-    /// <summary>
-    /// Writes references.bib, references.ris and screened.ris to the run folder, from the run's files, so they go
-    /// into the archive. A run that has not been extracted yet gets screened.ris only.
-    /// </summary>
     public static async Task SaveAsync(string folder, MultivocalLedger ledger, MultivocalPagesFile pages, MultivocalScreeningFile screening, MultivocalExtractionFile? extraction)
     {
         IReadOnlyDictionary<string, int>? numbers = null;
@@ -237,7 +219,6 @@ public static partial class GreyReferences
         await SafeFile.WriteAllTextAsync(Path.Join(folder, ScreenedFile), ToScreenedRis(ledger, screening, numbers));
     }
 
-    /// <summary>producer (else the site) + year + first title word, e.g. "anthropic2025effective".</summary>
     public static string CitationKey(GreyReference r)
     {
         string who = r.Producer.Length > 0 ? r.Producer : Regex.Replace(r.Site, @"^www\.", "", RegexOptions.IgnoreCase);
