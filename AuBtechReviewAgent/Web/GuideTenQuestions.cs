@@ -1,10 +1,8 @@
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// The guide "Ten questions to ask any AI review tool" (issue #632). Each question separates a tool that can be checked
-/// from one that asks to be trusted, and each answer links to the place on this site where TraceableAI does it, so the
-/// page stays true however other tools change. No tool is named but this one.
-/// </summary>
+// The guide "Ten questions to ask any AI review tool" (issue #632). Each question separates a tool that can be checked
+// from one that asks to be trusted, and each answer links to the place on this site where TraceableAI does it, so the
+// page stays true however other tools change. No tool is named but this one.
 public static class GuideTenQuestions
 {
     public const string Path = "/guides/ten-questions";
