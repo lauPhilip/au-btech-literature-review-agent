@@ -112,11 +112,11 @@ public sealed record CitationCheckSteps
             if (Dropped > 0) done.Add($"dropped {Citations(Dropped)}, with the sentence when nothing else backed it");
             text.Add(done.Count == 0 ? "The repair changed no sentence." : $"The repair {string.Join(" and ", done)}, and the changed sentences were checked again.");
             if (Removed > 0)
-                text.Add($"{Citations(Removed)} that {Was(Removed)} still not supported after that {Was(Removed)} removed, with the claim when no other citation backed it.");
+                text.Add($"After that, {Citations(Removed)} that {Was(Removed)} still not supported {Was(Removed)} removed, with the claim when no other citation backed it.");
             int left = FirstChecked - FinalChecked;
             if (LeftOutByRewrite > 0)
-                text.Add($"{Citations(LeftOutByRewrite)} {Was(LeftOutByRewrite)} left out by a rewrite that did not keep the reference; these are in no list of citation-audit.json, but the repair log has the sentence before and after.");
-            if (left > 0) text.Add($"So {left} of the {FirstChecked} citations first checked left the text, and {FinalChecked} remain.");
+                text.Add($"A rewrite that did not keep the reference left out {Citations(LeftOutByRewrite)}; {(LeftOutByRewrite == 1 ? "it is" : "these are")} in no list of citation-audit.json, but the repair log has the sentence before and after.");
+            if (left > 0) text.Add($"So {left} of the {Citations(FirstChecked)} first checked left the text, and {FinalChecked} {(FinalChecked == 1 ? "remains" : "remain")}.");
         }
         text.Add(final.FinalSentence());
         text.Add("Every verdict, with the quoted evidence, every repair and every removed citation is listed in citation-audit.json; these are model judgements and should be spot-checked by a human reviewer.");
