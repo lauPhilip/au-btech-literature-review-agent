@@ -10,7 +10,24 @@ using Microsoft.SemanticKernel.ChatCompletion;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>The codebook of the thematic synthesis: themes built from the codes, and the second, independent coding.</summary>
+// The codebook of the thematic synthesis: themes built from the codes, and the second, independent coding. The model
+// groups the codes into descriptive themes and must place every coded study in at least one theme, through one of its
+// codes, or say why its codes fit none; the answer is rejected otherwise. Every study here was included, so a reason to
+// leave it out may not contradict the criteria it met (issue #166). A reused codebook passes the same check again.
+//
+// With research questions, a code's questions are shown when the coding named them, and every theme names the questions
+// it answers; every question is answered by a theme or listed as unanswered with a reason, never both. The themes are
+// put in question order by a stable sort, so the results read question by question (the real runs grouped them by
+// outcome numbers); without questions the order is the model's. A question whose only theme had no studies left is
+// unanswered too, said in code.
+//
+// A theme is a pattern several studies share, and a one-study theme asked the peer review for comparisons it could not
+// make, so it needs a reason (issue #447); with fewer than two coded studies every theme rests on one and none is asked
+// for. Two themes may not rest on the same one study (issue #967): in run b0ead76c one study gave two codes, they
+// became two themes, and the second said the first one's sentence again; with one coded study its codes become one
+// theme. In the second coding another coder sees only the theme names and descriptions and each study's codes and
+// assigns the studies to themes; agreement with the first assignment is Cohen's kappa over every study by theme cell.
+// It is reported and does not change the themes. The checks are public for unit tests.
 public static partial class ThematicSynthesis
 {
     private sealed class CodebookAnswer { public List<ThemeAnswer>? Themes { get; set; } public List<UnassignedAnswer>? Unassigned { get; set; } public List<UnansweredAnswer>? Unanswered { get; set; } }
@@ -18,12 +35,6 @@ public static partial class ThematicSynthesis
     private sealed class UnassignedAnswer { public string Code { get; set; } = ""; public string Reason { get; set; } = ""; }
     private sealed class UnansweredAnswer { public string Question { get; set; } = ""; public string Reason { get; set; } = ""; }
 
-    /// <summary>
-    /// Groups the codes into descriptive themes. The model must place every coded study in at least one theme
-    /// (through one of its codes) or say why its codes fit none; the answer is rejected otherwise. With research
-    /// questions, every theme names the questions it answers and every question is answered by a theme or listed as
-    /// unanswered with a reason (filled into <paramref name="unanswered"/>); the themes are put in question order.
-    /// </summary>
     public static async Task<(List<Theme> Themes, List<UncodedStudy> Unplaced)> BuildCodebookAsync(
         IChatCompletionService chat, string objective, IReadOnlyList<ThematicCode> codes, int maxThemes, string criteria = "",
         IReadOnlyList<string>? questions = null, List<UnansweredQuestion>? unanswered = null, SynthesisCache? cache = null, SynthesisReuse? reuse = null)
@@ -33,20 +44,16 @@ public static partial class ThematicSynthesis
         var studies = codes.Select(c => c.Reference).Distinct().ToList();
         var (min, max) = ThemeRange(studies.Count, maxThemes);
         var ids = codes.Select(c => c.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        // A code's research questions are shown when the coding named them, so the themes can be organised by question.
         string codeList = string.Join("\n", codes.Select(c => $"{c.Id} [study {c.Reference}]{(c.Questions is { Count: > 0 } q ? $" ({string.Join(", ", q)})" : "")}: {c.Label}"));
 
-        // Every study here was included, so a reason to leave it out may not contradict the criteria it met (issue #166).
         string criteriaBlock = string.IsNullOrWhiteSpace(criteria) ? "" : $"\nELIGIBILITY CRITERIA (every study below met them and was included):\n{criteria.Trim()}\n";
         string criteriaRule = string.IsNullOrWhiteSpace(criteria) ? "" : " Never leave a code out because its study is outside the topic, population, setting or intervention: every study met the eligibility criteria above, and a reason must not contradict them.";
-        // With research questions the themes are organised by question (the real runs grouped them by outcome numbers).
         string questionRule = questions.Count == 0 ? "" : $"""
 
             - Organise the themes by research question: every theme answers one or more of the research questions above, named in "questions" (e.g. ["RQ1"]). Every research question is answered by at least one theme, or, when no code bears on it, listed under "unanswered" with a one-sentence reason; never stretch a theme to cover a question its codes do not answer.
             """;
         string questionField = questions.Count == 0 ? "" : ",\"questions\":[\"RQ1\"]";
         string unansweredField = questions.Count == 0 ? "" : ",\"unanswered\":[{\"question\":\"RQ2\",\"reason\":\"...\"}]";
-        // Issue #967: with one coded study, its codes become one theme, not several themes of one study each.
         string task = studies.Count == 1
             ? "All the codes come from one study, so group them into exactly one theme; there is no other study to compare it with."
             : $"Group the codes into {min} to {max} themes.";
@@ -68,7 +75,6 @@ public static partial class ThematicSynthesis
             {"themes":[{"name":"...","description":"...","codes":["C1","C4"]{{questionField}}}],"unassigned":[{"code":"C9","reason":"..."}]{{unansweredField}}}
             """;
 
-        // A reused codebook passes the same check again: known code ids only, every coded study placed or left out with a reason.
         string? Validate(CodebookAnswer a)
         {
             if (a.Themes == null || a.Themes.Count == 0) return "themes must be a non-empty list.";
@@ -101,14 +107,12 @@ public static partial class ThematicSynthesis
                     : questionIds.Where(q => (t.Questions ?? new()).Any(x => x.Trim().Equals(q, StringComparison.OrdinalIgnoreCase))).ToList(),
             };
         }).Where(t => t.Studies.Count > 0)
-            // In question order (a stable sort), so the results read question by question; without questions the order is the model's.
             .OrderBy(t => t.Questions is { Count: > 0 } q ? questionIds.IndexOf(q[0]) : 0).ToList();
         for (int i = 0; i < themes.Count; i++) themes[i].Id = $"T{i + 1}";
         if (questions.Count > 0 && unanswered != null)
         {
             var answered = themes.SelectMany(t => t.Questions!).ToHashSet();
             var why = (answer.Unanswered ?? new()).GroupBy(u => u.Question.Trim().ToUpperInvariant()).ToDictionary(g => g.Key, g => g.First().Reason.Trim());
-            // A question whose only theme had no studies left is unanswered too, said in code.
             unanswered.AddRange(questionIds.Where(q => !answered.Contains(q)).Select(q =>
                 new UnansweredQuestion(q, why.TryGetValue(q, out var w) && w.Length > 0 ? w : "No theme of the codebook answers it.")));
         }
@@ -122,10 +126,6 @@ public static partial class ThematicSynthesis
         return (themes, unplacedStudies);
     }
 
-    /// <summary>
-    /// Why the questions of a codebook answer cannot be used, or null: a theme without a question or with an unknown one,
-    /// and a question that is in neither a theme nor the unanswered list (or in both). Public for unit tests.
-    /// </summary>
     public static string? QuestionProblem(IReadOnlyList<string> questionIds, IEnumerable<IEnumerable<string>> themeQuestions, IEnumerable<string> unanswered)
     {
         var perTheme = themeQuestions.Select(q => q.Select(x => x.Trim().ToUpperInvariant()).ToList()).ToList();
@@ -142,7 +142,6 @@ public static partial class ThematicSynthesis
             : $"{string.Join(", ", missing)} is in no theme and not listed as unanswered. Name it in the \"questions\" of the themes that answer it, or list it under \"unanswered\" with a reason.";
     }
 
-    /// <summary>Coded studies that are in no theme and have none of their codes listed as unassigned.</summary>
     public static List<int> StudiesWithoutTheme(IReadOnlyList<ThematicCode> codes, IEnumerable<IEnumerable<string>> themeCodes, IEnumerable<string> unassigned)
     {
         var assigned = themeCodes.SelectMany(c => c).Select(c => c.Trim()).ToHashSet(StringComparer.OrdinalIgnoreCase);
@@ -152,11 +151,6 @@ public static partial class ThematicSynthesis
             .Select(g => g.Key).OrderBy(r => r).ToList();
     }
 
-    /// <summary>
-    /// Why a theme rests on one study without a reason, or null (issue #447): a theme is a pattern several studies share,
-    /// and a one-study theme asked the peer review for comparisons it could not make. With fewer than two coded studies
-    /// every theme rests on one, and no reason is asked for. Public for unit tests.
-    /// </summary>
     public static string? SingleStudyThemeProblem(IEnumerable<(string Name, IEnumerable<string> Codes, string? Reason)> themes, IReadOnlyList<ThematicCode> codes, int codedStudies)
     {
         if (codedStudies < 2) return null;
@@ -170,11 +164,6 @@ public static partial class ThematicSynthesis
         return null;
     }
 
-    /// <summary>
-    /// Why two themes rest on the same one study, or null (issue #967): in run b0ead76c one study gave two codes, they became
-    /// two themes of one study each, and the second theme said the first one's sentence again. Such themes are merged into one.
-    /// Public for unit tests.
-    /// </summary>
     public static string? SameStudyThemesProblem(IEnumerable<(string Name, IEnumerable<string> Codes)> themes, IReadOnlyList<ThematicCode> codes)
     {
         var studyOf = codes.GroupBy(c => c.Id, StringComparer.OrdinalIgnoreCase).ToDictionary(g => g.Key, g => g.First().Reference, StringComparer.OrdinalIgnoreCase);
@@ -184,16 +173,9 @@ public static partial class ThematicSynthesis
             : $"the themes {string.Join(" and ", single.Select(t => $"\"{t.Name}\""))} all rest on the same one study ([{single.Key}]). Merge them into one theme: two themes of one study add length and no synthesis.";
     }
 
-    // ─── 3. Second, independent coding ──────────────────────────────────────────────────────────────────
-
     private sealed class SecondAnswer { public List<SecondStudy>? Studies { get; set; } }
     private sealed class SecondStudy { public int Ref { get; set; } public List<string>? Themes { get; set; } }
 
-    /// <summary>
-    /// A second coder sees only the theme names and descriptions and each study's codes, and assigns the
-    /// studies to themes. Agreement with the first assignment is Cohen's kappa over every study × theme cell.
-    /// The second coding is reported; it does not change the themes.
-    /// </summary>
     public static async Task<SecondCoding> SecondCodingAsync(IChatCompletionService chat, IReadOnlyList<Theme> themes, IReadOnlyList<ThematicCode> codes)
     {
         var studies = themes.SelectMany(t => t.Studies).Distinct().OrderBy(r => r).ToList();
@@ -233,7 +215,6 @@ public static partial class ThematicSynthesis
         }
     }
 
-    /// <summary>Cohen's kappa between the first assignment (theme study lists) and a second one, cell by cell.</summary>
     public static SecondCoding CompareCodings(IReadOnlyList<Theme> themes, IReadOnlyDictionary<int, HashSet<string>> second)
     {
         var result = new SecondCoding();
