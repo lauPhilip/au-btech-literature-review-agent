@@ -65,10 +65,14 @@ public static class SampleMetrics
             StudiesCited = included - n % 3 - 1,
             ThematicSynthesisUsed = thematic,
             Themes = thematic ? 3 + n % 3 : 0,
+            StudiesCoded = included - n % 3,
+            StudiesUncoded = n % 3,
+            CodingKappa = thematic ? 0.55 + n % 5 * 0.07 : null,
             CitationsFinal = new VerdictCounts
             {
                 Total = total, Supported = v[0], PartiallySupported = v[1], NotSupported = v[2], InsufficientEvidence = v[3], Unverifiable = v[4],
             },
+            CitationsInitial = new VerdictCounts { Total = total, Supported = Math.Max(0, v[0] - 4 - n % 6) },
             Repaired = n % 5,
             SynthesisWords = 1800 + n * 97 % 900,
             DiscussionWords = 600 + n * 53 % 300,
@@ -89,6 +93,14 @@ public static class SampleMetrics
                 Identified = run.Identified, Screened = run.Screened, Included = run.Included + 4, Kept = run.Included, Kappa = run.ScreeningKappa,
                 KappaBasis = n % 2 == 0 ? "audit sample" : "all sources", Table7Scored = run.Included + 4, MeanTable7Points = 11.5,
             };
+        if (!run.IsMultivocal && n >= 3)
+        {
+            run.ScreenedTwice = run.Screened;
+            run.ScreeningAgreed = run.Screened - 3 - n % 6;
+            run.SelfCheckFaults = n % 4 == 0 ? 1 : 0;
+            run.SelfCheckNotes = n % 3;
+            run.SelfCheckPassed = 13 - run.SelfCheckNotes - run.SelfCheckFaults;
+        }
         if (n < 5) return run;
         run.InputTokens = 180_000 + n * 13_000 % 90_000;
         run.CachedInputTokens = run.InputTokens / 3;
@@ -96,6 +108,12 @@ public static class SampleMetrics
         run.ReasoningTokens = run.OutputTokens * 4 / 5;
         run.Tokens = run.InputTokens.Value + run.OutputTokens.Value;
         run.LlmMinutes = Math.Round(run.DurationMinutes * 2.3, 1);
+        run.CostByStage = new()
+        {
+            ["screening"] = new StageCost { Seconds = 300 + n * 20 },
+            ["citation-check"] = new StageCost { Seconds = 420 + n * 15 % 200 },
+            ["writing"] = new StageCost { Seconds = 200 },
+        };
         // Most tokens go to the main model and a fifth of the input to the fast one; run 7 used a model with no price, so its cost is a dash.
         long main = run.InputTokens.Value * 4 / 5;
         run.CostByModel = new()
