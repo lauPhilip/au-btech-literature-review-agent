@@ -4,40 +4,33 @@ using System.Linq;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// What directs the extraction of a systematic run: its research questions and objective, and the cache an
-/// extraction is reused from. Without it (the MMAT appraisal of the multivocal review) the extraction is as before.
-/// </summary>
+// Extraction directed by the research questions (issue #430). In real runs the passages were chosen with generic words
+// and the findings were of any kind, so on-target claims in the papers never reached the report. With questions, every
+// generic and objective word in a passage counts once and every question word counts QuestionWeight times; the prompt
+// asks each finding to name its question ("RQ1", ... in the order the reviewer typed them, or "none"), checked in code,
+// and up to ExtraFindings findings beyond the first MaxFindings are kept only for a question none of those answers. A
+// question the model named that is not the run's becomes "none". Without questions (the multivocal MMAT appraisal) the
+// passages and the prompt are as before. Raise PromptVersion whenever the extraction prompt changes, so a cached
+// extraction from the old prompt is not reused; a cached one is checked again against the text it is reused for. Every
+// acronym the paper defines is written out at its first use in each finding (#984), from the paper, never the model.
 public sealed record ExtractionFocus(IReadOnlyList<string>? Questions = null, string? Objective = null, ReviewCache? Cache = null, string? Model = null)
 {
     public bool HasQuestions => Questions is { Count: > 0 };
 
-    /// <summary>"RQ1", "RQ2", ... in the order the reviewer typed the questions.</summary>
     public IReadOnlyList<string> QuestionIds => (Questions ?? Array.Empty<string>()).Select((_, i) => ReviewWriter.QuestionId(i)).ToList();
 }
 
-/// <summary>
-/// Extraction directed by the research questions (issue #430). In real runs the passages were chosen with generic
-/// words and the findings were of any kind, so on-target claims in the papers never reached the report.
-/// </summary>
 public static partial class StudyExtractor
 {
-    /// <summary>Raised whenever the extraction prompt changes, so a cached extraction from the old prompt is not reused.</summary>
     public const string PromptVersion = "extraction-v2";
 
-    /// <summary>The key findings every study may have, and the extra ones kept only when they answer a question not yet covered.</summary>
     public const int MaxFindings = 3;
     public const int ExtraFindings = 2;
 
-    /// <summary>How much more a research-question word counts than a generic or objective word when passages are chosen.</summary>
     public const int QuestionWeight = 2;
 
     public const string NoQuestion = "none";
 
-    /// <summary>
-    /// The passages to extract from. Without research questions, the generic words alone choose them (as before);
-    /// with them, every generic and objective word in a passage counts once and every question word counts twice.
-    /// </summary>
     internal static IReadOnlyList<DocumentChunk> ExtractionChunks(IReadOnlyList<DocumentChunk> chunks, HashSet<string> generic, ExtractionFocus? focus, int count)
     {
         if (focus is not { HasQuestions: true }) return GroundingContextBuilder.SelectChunks(chunks, generic, count);
@@ -55,7 +48,6 @@ public static partial class StudyExtractor
             .OrderBy(x => x.Index).Select(x => x.Chunk).ToList();
     }
 
-    /// <summary>The prompt lines added for a run with research questions; all empty without them, so that prompt is unchanged.</summary>
     internal static (string Block, string FindingRule, string Field) QuestionPrompt(ExtractionFocus? focus)
     {
         if (focus is not { HasQuestions: true }) return ("", "", "");
@@ -72,7 +64,6 @@ public static partial class StudyExtractor
         return (block, rule, ",\"question\":\"RQ1\"");
     }
 
-    /// <summary>Why the questions named by the findings cannot be used, or null; always null for a run without research questions.</summary>
     internal static string? QuestionProblem(ExtractionAnswer a, ExtractionFocus? focus)
     {
         if (focus is not { HasQuestions: true }) return null;
@@ -84,10 +75,6 @@ public static partial class StudyExtractor
         return null;
     }
 
-    /// <summary>
-    /// The findings kept: the first three, then up to two more that each answer a research question none of the kept
-    /// ones answers. A question the model named that is not the run's becomes "none" (the answer kept after a retry).
-    /// </summary>
     internal static List<EvidencedValue> PickFindings(List<EvidencedValue>? findings, ExtractionFocus? focus)
     {
         var all = findings ?? new();
@@ -108,7 +95,6 @@ public static partial class StudyExtractor
         return kept;
     }
 
-    /// <summary>"RQ1" from "rq1" or " RQ1 ", "none" from "None"; null for anything else.</summary>
     private static string? NormalQuestion(string? question, IReadOnlyList<string> ids)
     {
         string q = (question ?? "").Trim();
@@ -116,10 +102,6 @@ public static partial class StudyExtractor
         return ids.FirstOrDefault(id => id.Equals(q, StringComparison.OrdinalIgnoreCase));
     }
 
-    /// <summary>
-    /// A cached extraction, checked again against the text it is reused for: every quote is looked up, and an MMAT
-    /// "yes" or "no" whose quote is not found becomes "cant_tell", as for a fresh answer.
-    /// </summary>
     private static StudyExtraction Reuse(StudyExtraction cached, CanonicalText evidenceText)
     {
         foreach (var v in new[] { cached.Method, cached.Sample, cached.Limitations }.Concat(cached.KeyFindings)) Verify(v, evidenceText);
@@ -132,12 +114,6 @@ public static partial class StudyExtractor
         return cached;
     }
 
-    /// <summary>
-    /// Writes out, at its first use in each key finding, every acronym the paper defines in its title, abstract or text
-    /// ("hardware-in-the-loop (HIL)"), so the theme writer reads it in the paper's own field (issue #984). The long form
-    /// comes from the paper, never from the model, and the acronyms written out are kept in <see cref="StudyExtraction.Acronyms"/>.
-    /// A cached extraction gets the same, so it does not depend on the prompt.
-    /// </summary>
     public static StudyExtraction WriteOutAcronyms(StudyExtraction extraction, ReferencedPaper paper)
     {
         var defined = AuBtechReviewAgent.Acronyms.DefinedIn(string.Join("\n", new[] { paper.Title, paper.Abstract }.Concat(paper.Chunks.Select(c => c.Text))));
