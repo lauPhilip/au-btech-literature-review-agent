@@ -133,4 +133,46 @@ public class ReferenceRealityCheckTests : IDisposable
         Assert.True(ReferenceRealityCheck.TitlesMatch("Large language models for systematic reviews: a scoping review", "Large Language Models for Systematic Reviews — A Scoping Review"));
         Assert.False(ReferenceRealityCheck.TitlesMatch("Large language models for systematic reviews", "Soil nitrogen in winter wheat"));
     }
+
+    private static ReferenceRealityEntry Entry(string id, string status, params ReferenceFieldDifference[] differences) => new()
+    {
+        PaperId = id, Status = status, Service = ReferenceAnswers.Crossref, Differences = differences.ToList(),
+        Lookups = new() { new ReferenceLookupLog { Service = ReferenceAnswers.Crossref } },
+    };
+
+    [Theory]
+    [InlineData(new[] { "confirmed" }, "the one reference was checked in code against Crossref", "Of them, it was confirmed.")]
+    [InlineData(new[] { "confirmed", "confirmed", "mismatch" }, "each of the 3 references was checked", "Of them, 2 were confirmed and 1 differed from its record and is marked under its title in Table A.1, without being changed.")]
+    [InlineData(new[] { "confirmed", "not found", "not checked" }, "each of the 3 references", "1 was confirmed, 1 was not found and is marked the same way and 1 could not be checked because the service did not answer.")]
+    public void TheMethodsSentenceCountsEachVerdict(string[] statuses, string opening, string outcome)
+    {
+        var file = new ReferenceRealityFile { References = statuses.Select((s, i) => Entry($"P{i}", s)).ToList() };
+
+        string sentence = ReferenceRealityText.Sentence(file);
+
+        Assert.Contains(opening, sentence);
+        Assert.Contains(outcome, sentence);
+        Assert.EndsWith("every lookup and verdict is listed in reference-reality.json.", sentence);
+        Assert.Equal("", ReferenceRealityText.Sentence(null));
+    }
+
+    [Fact]
+    public void AMismatchOrAMissingRecordIsNotedForTheReaderAndAConfirmedOneIsNot()
+    {
+        var file = new ReferenceRealityFile
+        {
+            References =
+            {
+                Entry("M", RealityStatus.Mismatch, new ReferenceFieldDifference { Field = "first author", Reference = "Smith", Registry = "Lee" },
+                    new ReferenceFieldDifference { Field = "year", Reference = "2023", Registry = "2019" }),
+                Entry("N", RealityStatus.NotFound),
+                Entry("C", RealityStatus.Confirmed),
+            },
+        };
+
+        Assert.Equal("Reference differs from Crossref's record: the first author there is Lee; the year there is 2019.", ReferenceRealityText.Note(file, "M"));
+        Assert.Equal("Reference not confirmed: no record of this work was found at Crossref.", ReferenceRealityText.Note(file, "N"));
+        Assert.Null(ReferenceRealityText.Note(file, "C"));
+        Assert.True(ReferenceRealityText.Serious(file.References[0]));
+    }
 }
