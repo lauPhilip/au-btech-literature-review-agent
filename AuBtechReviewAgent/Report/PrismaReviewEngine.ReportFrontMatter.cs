@@ -8,10 +8,28 @@ using Microsoft.Extensions.Logging;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>The front matter, artifact and closing sections of a systematic report, and the facts about the run they may use.</summary>
+// The front matter, artifact and closing sections of a systematic report, and the facts about the run they may use.
+// PRISMA items 5 to 8 describe what the run did, so they are written in code from its configuration and ledger, not by
+// the model (see MethodsSectionWriter). The title, abstract, rationale and objectives are written by the step every
+// kind of review shares (Synthesis/ReviewWriter.cs), after the closing sections, and get the answers and the conclusion
+// as checked text, so the abstract states the review's reading as they do (#446). The abstract may only use numbers
+// counted in code or stated in the results, and the rationale's citations are checked later like every other sentence;
+// the first draft is written only when that step fails. The artifact and the closing sections (limitations of the
+// evidence, implications, future research and the conclusion, PRISMA 23b and 23d) read the same finished sections and
+// neither reads the other, so they run beside each other, and a failure of any is thrown after all have finished. The
+// front matter's three language edits are sent together; objectives written in code from the research questions are not
+// edited. Figures sent back or kept are on file in thematic-codebook.json (#452).
+//
+// The facts the front matter gets are counted in code: whether the included set holds preprints, so the abstract cannot
+// call them "peer-reviewed studies"; each study's design and what it was read from (#146); the counts, with zero in
+// words so the abstract does not report "removed 0 duplicates" (#676); and the certainty of each answer as the paper's
+// certainty table rates it (SystematicCertainty), so the abstract and conclusion claim no more than it allows (#676).
+// An abstract that gives both the records identified and screened must give every removal between them too, as the flow
+// diagram counts them (#118), and one that speaks of the themes or the number of included studies must say how many are
+// in no theme (#447). The title is kept a title: its first line, no closing full stop, and a neutral title from the
+// query when the model returned a paragraph or nothing.
 public partial class PrismaReviewEngine
 {
-    /// <summary>Facts about the included set, so the abstract cannot call preprints "peer-reviewed studies".</summary>
     private static string IncludedFacts(ReviewState finalState)
     {
         var venueBreakdown = finalState.SynthesizedRecords
@@ -27,13 +45,8 @@ public partial class PrismaReviewEngine
         ? $"a language model screened the records and a human reviewer then checked {finalState.Stats.HumanReviewed} decisions and changed {(finalState.Stats.HumanOverrides == 0 ? "none" : finalState.Stats.HumanOverrides)}. Do not claim any other human involvement."
         : "done by a language model only; do not claim that any human screened, verified or reviewed records during the run.";
 
-    /// <summary>PRISMA items 5 to 8, written in code from the run's configuration and ledger.</summary>
     private sealed record SystematicMethods(string Eligibility, string Sources, string Search, string Selection);
 
-    /// <summary>
-    /// PRISMA Items 5-8 describe what the run did, so they are rendered from the run's own configuration
-    /// and ledger rather than written by the model (see MethodsSectionWriter for why).
-    /// </summary>
     private SystematicMethods MethodsFromLedger(ReviewState finalState, string query, string inc, string exc, List<string> effectivePerspectives)
     {
         var selectedNames = finalState.SelectedSources.Select(SourceCatalog.DisplayNameFor).ToList();
@@ -54,13 +67,6 @@ public partial class PrismaReviewEngine
         return new SystematicMethods(methodsEligibility, methodsSources, methodsSearch, methodsSelection);
     }
 
-    /// <summary>
-    /// The title, abstract, rationale and objectives, the artifact and the closing sections, all written from the
-    /// finished results. The front matter is written after the closing sections and gets the answers to the research
-    /// questions and the conclusion as checked text, so the abstract states the review's reading as they do (issue #446). The front matter is written by the step every kind of review shares (Synthesis/ReviewWriter.cs):
-    /// the abstract may only use numbers counted in code or stated in the results, and the rationale's citations are
-    /// checked later like every other sentence. The first draft's versions are kept only for when that step fails.
-    /// </summary>
     private async Task WriteFrontArtifactAndClosingAsync(ReportRun run)
     {
         var chat = run.Chat;
@@ -76,9 +82,6 @@ public partial class PrismaReviewEngine
         ReportProgress(run.SessionId, finalState, RunProgress.Synthesis, RunProgress.Phase(RunProgress.SynthesisPhases, 5, 1), "Title, abstract and introduction");
         var resultSections = sections.Count > 0 ? (IReadOnlyList<SynthesisSection>)sections
             : new[] { new SynthesisSection { Field = "synthesisResultsItem", Heading = "Results", Text = synthesisProse } };
-        // The artifact and the closing sections read the finished sections and neither reads the other, so they run at the
-        // same time; the front matter (then its copy-edit) waits for the closing sections, whose answers and conclusion it
-        // is given (issue #446). Results are used in the same order as before.
         async Task<(FrontMatter? Front, ReportDraft? Draft, (string Text, StyleDeltaLog Delta) Abstract, (string Text, StyleDeltaLog Delta) Rationale, (string Text, StyleDeltaLog Delta) Objectives)> FrontAndStyleAsync(Task<ClosingSections?> closingTask)
         {
             var closing = await closingTask;
@@ -94,11 +97,9 @@ public partial class PrismaReviewEngine
                 answers: AnswersFor(finalState, thematic, closing).Answers, conclusion: closing?.Conclusion,
                 weakSources: SystematicEvidence.WeakSources(finalState.Extractions ?? new List<StudyExtraction>()),
                 certainty: CertaintyOf(finalState, thematic, AnswersFor(finalState, thematic, closing).Answers));
-            // The first draft is written only now, and only when the front-matter step failed.
             var draft = written == null ? (await run.Fallback.Value).Draft : null;
             using (LlmStage.Begin("style"))
             {
-                // Three separate language edits, sent together. Objectives written in code from the research questions are not edited.
                 var abstractTask = StylisticRefinerUtility.RefineAcademicProseAsync(chat, "Abstract", written?.Abstract ?? draft!.Abstract);
                 var rationaleTask = StylisticRefinerUtility.RefineAcademicProseAsync(chat, "Rationale", written?.Rationale ?? draft!.Rationale);
                 var objectivesTask = ReviewWriter.ObjectivesFromQuestions(finalState.ResearchQuestions, null, namesQuestions: false, objective: explicitObjective) is { } codeObjectives
@@ -122,14 +123,11 @@ public partial class PrismaReviewEngine
                     explicitObjective, results, referenceListMapping, referenceCount);
         }
 
-        // The limitations of the evidence, the implications, the future research and the conclusion (PRISMA 23b, 23d)
-        // read the same finished sections and the answers written with the discussion, so they are written beside the artifact.
         async Task<ClosingSections?> ClosingAsync() => useThematic && thematic!.Evidence != null
             ? await ReviewWriter.WriteClosingAsync(chat, WritingProfile.Systematic, query, explicitObjective,
                 FrontMatterFacts(finalState, thematic.Codebook, includedFacts, screeningFacts), resultSections, discussionText,
                 thematic.Evidence, referenceCount, message =>
                 {
-                    // On file with the discussion's notes, so a figure sent back or kept is in thematic-codebook.json (issue #452).
                     _log.LogWarning("{Message}", SanitizeLogMessage(message));
                     lock (thematic.Codebook) (thematic.Codebook.WritingNotes ??= new()).Add(message);
                 },
@@ -140,7 +138,7 @@ public partial class PrismaReviewEngine
         var artifactTask = ArtifactAsync();
         var closingTask = ClosingAsync();
         var frontTask = FrontAndStyleAsync(closingTask);
-        await Task.WhenAll(frontTask, artifactTask, closingTask); // a failure of any is thrown here, after all have finished
+        await Task.WhenAll(frontTask, artifactTask, closingTask);
         run.Closing = await closingTask;
         (run.Answers, run.AnswersFromEvidence) = AnswersFor(finalState, thematic, run.Closing);
         NoteMissingClosing(run);
@@ -164,10 +162,6 @@ public partial class PrismaReviewEngine
         if (uncited != null) run.Deltas.Add(uncited);
     }
 
-    /// <summary>
-    /// The certainty of each answer, rated in code as the paper's certainty table rates it (<see cref="SystematicCertainty"/>),
-    /// so the abstract and the conclusion claim no more than it allows (issue #676); null without one answer per question.
-    /// </summary>
     private static IReadOnlyList<AnswerCertainty>? CertaintyOf(ReviewState state, ThematicResult? thematic, IReadOnlyList<string>? answers)
     {
         var questions = state.ResearchQuestions;
@@ -177,13 +171,11 @@ public partial class PrismaReviewEngine
             .Select(a => new AnswerCertainty(ReviewWriter.QuestionId(a.Number - 1), a.Overall)).ToList();
     }
 
-    /// <summary>What the front matter may say about the run, counted in code from the ledger.</summary>
     private static string FrontMatterFacts(ReviewState state, ThematicCodebook? book, string includedFacts, string screeningFacts)
     {
         var s = state.Stats;
         var lines = new List<string>
         {
-            // A count of zero is written in words, so the abstract does not report "removed 0 duplicates" (issue #676).
             $"Records identified: {s.TotalIdentified}; {(s.DuplicatesRemoved > 0 ? $"duplicates removed: {s.DuplicatesRemoved}" : "no duplicates were found")}{OtherRemovals(state)}; records screened: {s.Screened}; included: {s.Included}; excluded: {(s.Excluded > 0 ? s.Excluded : "none")}.",
             $"Included set: {includedFacts}",
             $"Screening: {screeningFacts}",
@@ -198,15 +190,10 @@ public partial class PrismaReviewEngine
         return string.Join("\n", lines);
     }
 
-    /// <summary>
-    /// The facts about the evidence base for the front matter (issue #146): the introduction names the design of the
-    /// studies it cites, so it gets each study's design and what it was read from, as the discussion does.
-    /// </summary>
     private static string EvidenceBaseFacts(ReviewEvidence? evidence) =>
         string.IsNullOrWhiteSpace(evidence?.BaseFacts) ? ""
             : $"\nEvidence base (from the data extraction; name the design of a cited study only as given here): {evidence.BaseFacts}";
 
-    /// <summary>The records removed before screening for a reason other than being a duplicate, as the flow diagram counts them (issue #118).</summary>
     private static string OtherRemovals(ReviewState state)
     {
         var s = state.Stats;
@@ -218,7 +205,6 @@ public partial class PrismaReviewEngine
         return string.Concat(parts.Select(p => "; " + p));
     }
 
-    /// <summary>Every count of records removed between identification and screening that is above zero, as the flow diagram has them.</summary>
     private static List<(string Label, int Count)> RemovalsBeforeScreening(ReviewStats s) =>
         new List<(string Label, int Count)>
         {
@@ -228,11 +214,6 @@ public partial class PrismaReviewEngine
             ("the records that could not be screened", s.ScreeningErrors),
         }.Where(r => r.Count > 0).ToList();
 
-    /// <summary>
-    /// Null when the abstract's record counts add up; otherwise what it leaves out. An abstract that gives both the
-    /// records identified and the records screened must give every removal between them too, so a reader can follow
-    /// the numbers to the flow diagram (issue #118). An abstract that gives neither, or only one, is left alone.
-    /// </summary>
     public static string? AbstractCountsProblem(string abstractText, ReviewStats s)
     {
         if (s.TotalIdentified == s.Screened) return null;
@@ -244,17 +225,11 @@ public partial class PrismaReviewEngine
               $"{string.Join(" and ", missing.Select(r => $"{r.Label} ({r.Count})"))}; give every removal between them, as the facts list them.";
     }
 
-    /// <summary>The fact line on the included studies the themes leave out (issue #447), for the front matter and the closing sections.</summary>
     public static string UnplacedFact(int unplaced) =>
         $"Studies placed in no theme: {unplaced} (the themes rest on the others; an abstract that describes the themes or gives the included studies says so).";
 
     private static readonly Regex ThemeWord = new(@"\bthem(?:e|es|atic)\b", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
-    /// <summary>
-    /// Null when the abstract does not hide the studies placed in no theme; otherwise why it does (issue #447). An abstract
-    /// that speaks of the themes or gives the number of included studies, when some studies are in no theme, must give
-    /// that number too, in digits or in words, so it cannot read as if every included study were synthesised.
-    /// </summary>
     public static string? AbstractUnplacedProblem(string abstractText, int included, int unplaced)
     {
         if (unplaced <= 0 || string.IsNullOrWhiteSpace(abstractText)) return null;
@@ -264,10 +239,6 @@ public partial class PrismaReviewEngine
             : $"the abstract describes the themes or the {included} included studies but not the {unplaced} placed in no theme; say how many studies the themes leave out, as the facts give it.";
     }
 
-    /// <summary>
-    /// Keeps the title a title: first line only, no trailing full stop, and if the model returned a
-    /// paragraph (or nothing) fall back to a neutral title built from the query.
-    /// </summary>
     public static string CleanTitle(string rawTitle, string query)
     {
         string t = (rawTitle ?? "").Split('\n')[0].Trim().TrimEnd('.');
