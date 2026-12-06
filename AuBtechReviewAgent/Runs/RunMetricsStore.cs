@@ -7,22 +7,26 @@ using Microsoft.Extensions.Logging;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>Settings bound from the "Metrics" section of appsettings.json.</summary>
+// Append-only store of run metrics: one JSON object per line in runs.jsonl. It lives outside the run folders, so it is
+// not removed by the run clean-up, and it holds no query text or paper content. MetricsOptions is the "Metrics" section
+// of appsettings.json; a relative folder is resolved against the content root, and the optional price table is off when
+// empty (issues #414, #504).
+//
+// The parsed file is kept until its length or write time changes (issue #306), so a page view does not parse it again,
+// and a new run changes both, so it shows at once. Callers get a new list each time and must not change the runs in it,
+// which are shared. A damaged line (for example from an interrupted write) is skipped so the rest stays readable. The
+// systematic and the multivocal runs are read apart, so the figures of the two kinds of review are never mixed. A run
+// that made model calls and had every one fail is left out (issue #983): such runs now end Failed and are never stored,
+// but runs 6a2ef2d5, d1b43deb, af89469e and cdcc827d were stored as complete before that, with an expired key.
 public class MetricsOptions
 {
     public bool Enabled { get; set; } = true;
 
-    /// <summary>Folder of the metrics store (relative paths are resolved against the content root).</summary>
     public string Folder { get; set; } = Path.Join("App_Data", "metrics");
 
-    /// <summary>An optional price table for the estimated cost of a run, on the Metrics page and in the downloads; off when empty (issues #414, #504).</summary>
     public MetricsPrices Prices { get; set; } = new();
 }
 
-/// <summary>
-/// Append-only store of run metrics: one JSON object per line in runs.jsonl. It lives outside the run
-/// folders, so it is not removed by the run clean-up, and it holds no query text or paper content.
-/// </summary>
 public class RunMetricsStore
 {
     private readonly MetricsOptions _options;
@@ -38,13 +42,11 @@ public class RunMetricsStore
         _file = Path.Join(folder, "runs.jsonl");
     }
 
-    /// <summary>A store that keeps nothing (tests, tools).</summary>
     public static RunMetricsStore Disabled { get; } = new(new MetricsOptions { Enabled = false }, Path.GetTempPath());
 
     public bool Enabled => _options.Enabled;
     public string FilePath => _file;
 
-    /// <summary>The price table for the estimated cost of a run (off when empty).</summary>
     public MetricsPrices Prices => _options.Prices;
 
     public void Append(RunMetrics metrics)
@@ -64,25 +66,14 @@ public class RunMetricsStore
         }
     }
 
-    // The parsed file, kept until its length or write time changes (issue #306), so a page view does not parse it again.
     private (long Length, DateTime Written, RunMetrics[] Runs)? _parsed;
 
-    /// <summary>
-    /// Every stored run of one kind, oldest first: the systematic runs, or with <paramref name="multivocal"/> the
-    /// multivocal ones, so the figures of the two kinds of review are never mixed. A line that cannot be read is skipped.
-    /// The parsed lines are kept while the file's length and write time stay the same, and a new run changes both, so it
-    /// shows at once. Callers get a new list each time and must not change the runs in it, which are shared.
-    /// </summary>
     public List<RunMetrics> ReadAll(bool multivocal = false)
     {
         if (!_options.Enabled) return new List<RunMetrics>();
         return Parsed().Where(m => m.IsMultivocal == multivocal && !NoModelCallWorked(m)).OrderBy(m => m.CompletedUtc, StringComparer.Ordinal).ToList();
     }
 
-    /// <summary>
-    /// A run that made model calls and had every one fail (issue #983). Such runs now end Failed and are never stored,
-    /// but runs 6a2ef2d5, d1b43deb, af89469e and cdcc827d were stored as complete before that, with an expired key.
-    /// </summary>
     public static bool NoModelCallWorked(RunMetrics m) => m.LlmCalls > 0 && m.LlmFailures >= m.LlmCalls;
 
     private RunMetrics[] Parsed()
@@ -109,7 +100,6 @@ public class RunMetricsStore
             try { if (JsonSerializer.Deserialize<RunMetrics>(line) is { } m) list.Add(m); }
             catch (JsonException)
             {
-                // A damaged line (for example from an interrupted write) is skipped so the rest stays readable.
                 skipped++;
             }
         }
