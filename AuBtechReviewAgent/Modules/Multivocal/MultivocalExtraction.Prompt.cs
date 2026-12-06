@@ -6,13 +6,15 @@ using Microsoft.SemanticKernel.ChatCompletion;
 
 namespace AuBtechReviewAgent;
 
-// The extraction prompt of the multivocal review, and the fingerprint of its fixed text that is part of the cache key.
+// The extraction prompt of the multivocal review: every attribute of the fixed map, each value with a word-for-word
+// quote, asked of the model one source at a time and checked against the map in code. A formal source (block I-5) is
+// named as academic, and its text is its open full text or its abstract; with selected passages, the text is those
+// passages of a long page or full text. The fingerprint of the prompt's fixed text, for a grey page (whole and as
+// selected passages) or a formal source, is part of the cache key, so an edit to the prompt is never answered from the
+// cache. It is taken from the prompt written with placeholders and a map of one attribute of each kind (open, one
+// value, several values), so the way an attribute is described is part of the fixed text.
 public sealed partial class MultivocalExtractor
 {
-    /// <summary>
-    /// The extraction prompt: every attribute of the fixed map, each value with a word-for-word quote. With
-    /// <paramref name="selected"/>, the text is selected passages of a long page or full text.
-    /// </summary>
     public static string Prompt(string topic, MapVersion map, GreyRecord record, string text, bool selected)
     {
         string attributes = string.Join("\n", map.Attributes.Select(a =>
@@ -22,7 +24,6 @@ public sealed partial class MultivocalExtractor
             - Address: {record.Url}
             - Published on: {record.Site}
             """;
-        // A formal source (block I-5) is named as academic, and its text is its open full text or its abstract.
         bool formal = record.Kind == MultivocalSearcher.FormalKind;
         string kind = formal ? "academic source (a paper from a bibliographic database)" : "grey literature source";
         string textHeading = formal ? "SOURCE TEXT (its open full text or selected passages of it, or its abstract when no full text is open; the only evidence you may use)"
@@ -54,7 +55,6 @@ public sealed partial class MultivocalExtractor
             """;
     }
 
-    /// <summary>Asks the model for the extraction of one source with <see cref="Prompt"/>, checked against the map in code.</summary>
     public static async Task<ModelExtraction> AskAsync(IChatCompletionService chat, MultivocalPlan plan, MapVersion map, GreyRecord record, string text, bool selected = false)
     {
         string prompt = Prompt(plan.Topic, map, record, text, selected);
@@ -68,16 +68,8 @@ public sealed partial class MultivocalExtractor
 
     private static readonly Lazy<string>[] Templates = { new(() => PromptTemplate.Hash(Template(false))), new(() => PromptTemplate.Hash(Template(true))) };
 
-    /// <summary>
-    /// The fingerprint of the extraction prompt's fixed text, for a grey page (whole and as selected passages) or a formal
-    /// source, part of the cache key, so an edit to the prompt is never answered from the cache.
-    /// </summary>
     public static string TemplateSha256(bool formal) => Templates[formal ? 1 : 0].Value;
 
-    /// <summary>
-    /// The extraction prompt written with placeholders, with a map of one attribute of each kind (open, one value, several
-    /// values) so the way an attribute is described is part of the fixed text.
-    /// </summary>
     public static IEnumerable<string> Template(bool formal)
     {
         string S(string name) => PromptTemplate.Slot(name);

@@ -6,24 +6,24 @@ using System.Text.RegularExpressions;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// The evidence of a multivocal run in the shared shape (MLR G-7, module design M7), for the shared writing steps:
-/// the extracted sources numbered as in the source repository, each with its reference line, a profile line (kind,
-/// outlet tier, quality, year), its quote-checked findings and its kept page text; and the themes of the questions the
-/// model writes about, each with its sources and the values that put each source in it. Questions about frequency or
-/// existence are left out: the paper answers them in code (<see cref="MultivocalPaperParts.AnsweredInCode"/>).
-/// </summary>
+// The evidence of a multivocal run in the shared shape (MLR G-7, module design M7), for the shared writing steps: the
+// extracted sources numbered as in the source repository, each with its reference line, a profile line (kind, outlet
+// tier, quality points, year), its quote-checked findings and its kept page text; and the themes of the questions the
+// model writes about, each with its sources and the values that put each source in it. Questions about frequency or
+// existence are left out: the paper answers them in code (MultivocalPaperParts.AnsweredInCode). The kept text of a page
+// is used only while it matches its fingerprint (MultivocalPages.ReadText).
+//
+// The kept page text is cut into numbered chunks at paragraph ends, and a paragraph longer than a chunk at sentence
+// ends where it can be, so the writer and the citation check can quote from it. A grey source from a 3rd-tier outlet is
+// weak evidence on its own (#461); academic sources are not judged here. The facts about the evidence base for the
+// discussion's limitations are counted in code; with a formal pool they are the grey pool's, and the formal pool's
+// follow (block I-6).
 public sealed record MultivocalPaperEvidence(ReviewEvidence Evidence, IReadOnlyDictionary<string, string> QuestionOfTheme);
 
 public static class MultivocalEvidence
 {
-    /// <summary>How many characters of kept page text go into one chunk, for excerpts and the citation check.</summary>
     public const int ChunkCharacters = 1200;
 
-    /// <summary>
-    /// Builds the evidence from the run's files. <paramref name="readText"/> gives the kept text of a page, or null
-    /// when there is none or it no longer matches its fingerprint (<see cref="MultivocalPages.ReadText"/>).
-    /// </summary>
     public static MultivocalPaperEvidence Build(MultivocalReportInput input, Func<PageSnapshot, string?> readText)
     {
         var numbers = MultivocalReporter.SourceNumbers(input.Extraction);
@@ -91,7 +91,6 @@ public static class MultivocalEvidence
         return new MultivocalPaperEvidence(evidence, questionOf);
     }
 
-    /// <summary>Why a grey source is weak evidence on its own (a 3rd-tier outlet, issue #461), or null; academic sources are not judged here.</summary>
     public static string? Weak(GreyRecord? record)
     {
         if (record == null || record.Kind == MultivocalSearcher.FormalKind || MultivocalSynthesiser.TierOf(record.Kind) != 3) return null;
@@ -99,7 +98,6 @@ public static class MultivocalEvidence
         return $"it is a 3rd-tier grey source ({label.ToLowerInvariant()})";
     }
 
-    /// <summary>One line on what kind of source it is, for the writer: kind, outlet tier, quality points and year.</summary>
     public static string Profile(GreyRecord? record, double points, int maxPoints)
     {
         string kind = record?.Kind ?? "";
@@ -108,7 +106,6 @@ public static class MultivocalEvidence
                (record?.Published is DateTime published ? $"published {published.Year}" : "no date") + ".";
     }
 
-    /// <summary>The kept page text cut into chunks at paragraph ends, numbered from 1, so the writer and the check can quote from it.</summary>
     public static IReadOnlyList<DocumentChunk> Chunks(string address, string? text)
     {
         if (string.IsNullOrWhiteSpace(text)) return Array.Empty<DocumentChunk>();
@@ -121,7 +118,6 @@ public static class MultivocalEvidence
                 chunks.Add(new DocumentChunk(address, chunks.Count + 1, current.ToString()));
                 current.Clear();
             }
-            // A paragraph longer than a chunk is cut at sentence ends where it can be.
             string rest = paragraph;
             while (rest.Length > ChunkCharacters)
             {
@@ -138,11 +134,9 @@ public static class MultivocalEvidence
         return chunks;
     }
 
-    /// <summary>Facts about the evidence base, counted in code, for the discussion's limitations.</summary>
     public static string BaseFacts(MultivocalReportInput input, IReadOnlyDictionary<string, GreyRecord> records, IReadOnlyDictionary<string, double> points)
     {
         var numbers = MultivocalReporter.SourceNumbers(input.Extraction);
-        // With a formal pool, these facts are the grey pool's, and the formal pool's follow (block I-6).
         bool pools = input.Ledger.HasFormalPool;
         var addresses = numbers.Keys.Where(a => !pools || records.GetValueOrDefault(a)?.Kind != MultivocalSearcher.FormalKind).ToList();
         int Tier(int t) => addresses.Count(a => MultivocalSynthesiser.TierOf(records.GetValueOrDefault(a)?.Kind ?? "") == t);
