@@ -1,6 +1,9 @@
-@* The review's self-appraisal against AMSTAR 2 and the four ROBIS domains at the end of the appendix (issue #966). The rows
-   and sentences come from Amstar2Checklist, the code that writes the same table in main.tex, from the run's ledger; the
-   limitations of the review point to this table. The page passes itself as Page. *@
+@* The review's self-appraisal against AMSTAR 2 and the four ROBIS domains at the end of the appendix (issue #966).
+   The rows and sentences come from Amstar2Checklist, the code that writes the same table in main.tex, from the run's
+   ledger, the included studies and the appendix table names, the same facts main.tex is written from
+   (PrismaReviewEngine.Archive.cs). The page shows Tables A.2 and A.3 when the run extracted data, as main.tex does;
+   RAISE, PRISMA-S and SWiM take the three numbers before this table. The limitations of the review point to this
+   table. The page passes itself as Page. *@
 
 @if (rows != null && facts != null)
 {
@@ -50,16 +53,13 @@
 
     protected override void OnInitialized()
     {
-        // The same facts main.tex is written from (PrismaReviewEngine.Archive.cs): the ledger, the included studies and the appendix table names.
         if (Page.LoadLedger() is not { } state) return;
         var names = AuBtechReviewAgent.PrismaReviewEngine.NamesFor(state);
         facts = AuBtechReviewAgent.AmstarFacts.From(state, Page.tableRecords.Count, !string.IsNullOrWhiteSpace(Page.report.ProtocolItem), Page.certainty != null,
             AuBtechReviewAgent.PaperDeclarations.Funding(Page.report.SupportItem) != AuBtechReviewAgent.PaperDeclarations.ToComplete,
             names.Search, names.Extraction, names.Appraisal);
         rows = AuBtechReviewAgent.Amstar2Checklist.Rows(facts);
-        // The page shows Tables A.2 and A.3 when the run extracted data, as main.tex does; the rest of main.tex's appendix it does not.
         (extractionTable, appraisalTable) = (names.Extraction, names.Appraisal);
-        // RAISE, PRISMA-S and SWiM take the three numbers before it.
         tableNumber = int.Parse(names.Next[2..]) + 3;
     }
 }

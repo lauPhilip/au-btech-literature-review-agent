@@ -1,5 +1,9 @@
 @using System.Text.RegularExpressions
-@* The appendix after the references on the report page: Tables A.1 to A.3, each with its note (issue #139). The page passes itself as Page; its state stays there. *@
+@* The appendix after the references on the report page: Tables A.1 to A.3, each with its note (issue #139), then the
+   diagram's cited boxes, each with its citations and verdict marks, moved here from under the figure (issue #738).
+   A value carries its quote as a tooltip, with a dagger when the quote was not found in the paper. A study's DOI and
+   open-access PDF links sit under its title; only http(s) addresses are linked, and they print and stay links in a
+   PDF. The page passes itself as Page; its state stays there. *@
 
 <section id="@AuBtechReviewAgent.ReportOutline.AppendixId" data-report-section class="mt-10 scroll-mt-20 space-y-6 border-t border-line pt-8">
     <h2 class="font-display text-xl font-semibold tracking-tight text-heading">Appendix</h2>
@@ -175,7 +179,6 @@
         </div>
     }
 
-    @* The diagram's cited boxes, each with its citations and verdict marks, moved here from under the figure (issue #738). *@
     @if (Page.report.Artifact is { } diagram && !string.IsNullOrEmpty(Page.mermaidDiagramCode) && AuBtechReviewAgent.ReportOutline.CitedBoxes(diagram) is { Count: > 0 } boxes)
     {
         <div id="@AuBtechReviewAgent.ReportOutline.CitedBoxesId" class="scroll-mt-20 space-y-2 pt-2 max-w-full overflow-hidden" data-cited-boxes>
@@ -197,7 +200,6 @@
 @code {
     [Parameter, EditorRequired] public SpecMatrix Page { get; set; } = default!;
 
-    /// <summary>The value with its quote as a tooltip; a dagger when the quote was not found in the paper.</summary>
     private RenderFragment Evidence(AuBtechReviewAgent.EvidencedValue v) => __builder =>
     {
         bool notReported = v.Value.Equals("not reported", StringComparison.OrdinalIgnoreCase);
@@ -208,7 +210,6 @@
         }
     };
 
-    /// <summary>DOI and open-access PDF links under a study's title (only http(s) addresses are linked); they print, and stay links in a PDF.</summary>
     private RenderFragment StudyLinks(IncludedPaperMetricRow row) => __builder =>
     {
         string? doi = SpecMatrix.DoiUrl(row.Doi);
