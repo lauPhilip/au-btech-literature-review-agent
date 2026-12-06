@@ -2,14 +2,22 @@ using System.Globalization;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// What the method, the paper, the statement on AI use and the run view say about the screening, written in code from
-/// the screening file (<see cref="MultivocalSecondScreening"/>). A run screened before the targeted rule, with no audit
-/// seed, keeps the words it had: every source screened twice, κ over all of them.
-/// </summary>
+// What the method, the paper, the statement on AI use and the run view say about the screening, written in code from
+// the screening file (MultivocalSecondScreening). A run screened before the targeted rule, with no audit seed, keeps
+// the words it had: every source screened twice, kappa over all of them. The statement on AI use says "twice" only
+// then, and gives kappa on the audit sample and the targeted agreement apart; with a formal pool, each pool's kappa and
+// targeted agreement are given apart too. When the second screening went to another model (#792) the text names both,
+// with the systematic review's sentence on what their agreement measures. The texts cover the method's opening
+// sentences up to the counts of the decisions, the screening line of the facts the abstract may use, the label of the
+// screening step, the TikZ flow diagram's box ("Screened twice: n", or "Screened: n" with how many twice) and the note
+// beside "Screened" in a grey literature review's funnel.
+//
+// The method's sentences on the decisions flagged for the reviewer (#473) say how many and why, each counted once by
+// its first reason in this order: disagreement, text like instructions, an unsure model, a failed call. They say how
+// many the reviewer looked at and changed, and how many flagged decisions were left unseen, exclusions apart, since an
+// unseen flagged exclusion stands as the model made it.
 public static class MultivocalScreeningText
 {
-    /// <summary>The method's opening sentences on the screening, up to the counts of the decisions.</summary>
     public static string Method(MultivocalScreeningFile s)
     {
         var c = MultivocalSecondScreening.Count(s, null);
@@ -30,11 +38,9 @@ public static class MultivocalScreeningText
                (s.HasSecondModel ? TwoModels(s) : "Both screenings are the same model at temperature 0, so κ measures how stable the model's decisions are, not agreement between two people. ");
     }
 
-    /// <summary>Who made the two screenings when the second went to another model (#792), with the systematic review's sentence on what their agreement measures.</summary>
     public static string TwoModels(MultivocalScreeningFile s) =>
         $"The first screening was made by {s.Model} and the second by {s.SecondModel}, both at temperature 0. " + MethodsSectionWriter.ScreenersSentence(s.Model, s.SecondModel);
 
-    /// <summary>With a formal pool: each pool's κ on its audit sample, and its targeted agreement apart.</summary>
     public static string PoolAgreement(MultivocalScreeningFile s)
     {
         if (s.AuditSeed == null)
@@ -44,13 +50,11 @@ public static class MultivocalScreeningText
                $"of the targeted second screenings, {Num(g.TargetedAgreed)} of {Num(g.TargetedTotal)} agreed with the first for the grey sources and {Num(f.TargetedAgreed)} of {Num(f.TargetedTotal)} for the academic sources.";
     }
 
-    /// <summary>How the statement on AI use names the screening: "twice" only when every source was screened twice (or in an older run).</summary>
     public static string AiUseTask(MultivocalScreeningFile s, string sources, string criteria) =>
         s.AuditSeed == null || MultivocalSecondScreening.Count(s, null).AllTwice
             ? $"screening {sources} twice against {criteria}"
             : $"screening {sources} against {criteria}, once each and again when the first screening included a source, was unsure or found text that looked like instructions, or drew it for a random audit sample";
 
-    /// <summary>The agreement for the statement on AI use: κ on the audit sample and the targeted agreement, apart.</summary>
     public static string AiUseAgreement(MultivocalScreeningFile s, bool bothPools)
     {
         if (s.AuditSeed == null)
@@ -66,7 +70,6 @@ public static class MultivocalScreeningText
                (s.HasSecondModel ? TwoModels(s) : "Both screenings were the same model at temperature 0, so kappa measures its stability, not agreement between people. ");
     }
 
-    /// <summary>The screening line of the facts the abstract may use.</summary>
     public static string Facts(MultivocalScreeningFile s, int screened)
     {
         var c = MultivocalSecondScreening.Count(s, null);
@@ -75,14 +78,11 @@ public static class MultivocalScreeningText
             : $"Screened against the criteria: {screened}, each once and {c.ScreenedTwice} of them a second time ({c.TargetedTotal} because the first screening included them, was unsure or flagged them; {c.Audit} in a random audit sample). ";
     }
 
-    /// <summary>The label of the screening step in the flow diagram and the funnel.</summary>
     public static string StepLabel(MultivocalScreeningFile? s) => s != null && s.AuditSeed == null ? "Screened twice" : "Screened";
 
-    /// <summary>The screening box of a TikZ flow diagram: "Screened twice: n", or "Screened: n" with how many twice.</summary>
     public static string FlowBox(MultivocalScreeningFile s, int screened, int twice) =>
         s.AuditSeed == null ? $"Screened twice: {screened}" : $@"Screened: {screened}\\{{\footnotesize of which twice: {twice}}}";
 
-    /// <summary>The note beside "Screened" in a grey literature review's funnel on the run view.</summary>
     public static string? FunnelNote(MultivocalScreeningFile s)
     {
         if (s.AuditSeed == null) return s.Kappa is double k ? $"twice; agreement κ = {K(k)}" : null;
@@ -95,12 +95,6 @@ public static class MultivocalScreeningText
 
     private static string Kappa(double? k) => k is double v ? K(v) : "not computed";
     private static string K(double k) => k.ToString("0.00", CultureInfo.InvariantCulture);
-    /// <summary>
-    /// The method's sentences on the decisions flagged for the reviewer (#473): how many and why, each counted once by
-    /// its first reason (disagreement, text like instructions, an unsure model, a failed call), how many the reviewer
-    /// looked at and changed, and how many flagged decisions were left unseen, exclusions apart, since an unseen flagged
-    /// exclusion stands as the model made it.
-    /// </summary>
     public static string Flagged(MultivocalScreeningFile s)
     {
         var flagged = s.Sources.Where(x => x.Uncertain).ToList();
@@ -117,7 +111,6 @@ public static class MultivocalScreeningText
         return $"The screening flagged {Count(flagged.Count, "decision")} for the reviewer: {string.Join("; ", reasons)}. {looked}; {left}; {onFile}";
     }
 
-    /// <summary>The first reason a decision was flagged, in the order <see cref="Flagged"/> names them.</summary>
     public static int FlagReason(GreyScreening x) =>
         x.Decision == "Error" ? 3
         : x.First != null && x.Second != null && x.First.IsIncluded != x.Second.IsIncluded ? 0

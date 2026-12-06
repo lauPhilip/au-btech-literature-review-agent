@@ -9,23 +9,23 @@ using Microsoft.Extensions.Logging;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// The formal pool's search (block I-2 of docs/roadmap/mlr-todo.md): the plan's academic databases, the systematic
-/// review's gateways (<see cref="IAcademicSource"/>), searched with the formal search strings under the same stopping
-/// rule as the grey searches. Every raw answer is saved as received with its SHA-256; records are de-duplicated by id,
-/// DOI and title as the systematic review does, and every record that is not kept is on file with its reason. Each
-/// source kept is marked formal, so the two pools are counted apart. A failing database is recorded and the others
-/// still run; a database the server has no key for is listed as skipped.
-/// </summary>
+// The formal pool's search (block I-2 of docs/roadmap/mlr-todo.md): the plan's academic databases, the systematic
+// review's gateways (IAcademicSource), searched with the formal search strings under the same stopping rule as the grey
+// searches. Every raw answer of one search is saved as received with its SHA-256 (XML for arXiv, JSON for the others);
+// records are de-duplicated by id, DOI and title as the systematic review does, and every record that is not kept is on
+// file with its reason, as a duplicate with its search noted or for having no http(s) address, since such a record
+// cannot be cited or checked (rule 7). A formal source is known by its DOI when it has one, else by the database's
+// http(s) link. It becomes the pipeline's common record with its authors as its producer, the venue as its site and the
+// abstract as its summary; a full date is kept when the database gives one, and a year alone is kept only in the
+// paper's record, never padded to a date. Each source kept is marked formal, with its own kind beside the grey kinds
+// (MultivocalGuidelines.GreyTypes), so the two pools are counted apart. A failing database is recorded, without any
+// key, and the others still run; a database the server has no key for is listed as skipped.
 public sealed partial class MultivocalSearcher
 {
-    /// <summary>The kind of a formal source; the grey kinds are <see cref="MultivocalGuidelines.GreyTypes"/>.</summary>
     public const string FormalKind = "academic";
 
-    /// <summary>A record with no http(s) address cannot be cited or checked (rule 7), so it is not kept.</summary>
     public const string NoWebAddress = "No web address";
 
-    /// <summary>The address a formal source is known by: its DOI when it has one, else the database's http(s) link.</summary>
     public static string FormalAddress(AcademicPaper paper) =>
         PrismaReviewEngine.NormalizeDoi(paper.Doi) is { } doi ? $"https://doi.org/{doi}"
         : PrismaReviewEngine.IsWebAddress(paper.Url) ? paper.Url!.Trim()
@@ -77,7 +77,6 @@ public sealed partial class MultivocalSearcher
                             ?? (address.Length > 0 ? byAddress.GetValueOrDefault(AddressKey(address)) : null);
                         if (first != null)
                         {
-                            // The same work again: on file as a duplicate, as in the systematic review, and its search noted.
                             removed.Add(Removed(paper, name, text, RemovedRecord.Duplicate, first.Record.Id));
                             if (!first.FoundBy.Contains(foundBy)) first.FoundBy.Add(foundBy);
                             continue;
@@ -99,7 +98,6 @@ public sealed partial class MultivocalSearcher
                 }
                 catch (Exception ex) when (ex is not OutOfMemoryException)
                 {
-                    // One failing database does not stop the others; the ledger says what failed, without any key.
                     log.Error = PrismaReviewEngine.SanitizeLogMessage($"{ex.GetType().Name}: {ex.Message}");
                     _log.LogWarning("Run {RunId}: academic search {Source} failed: {Message}", runId, key, log.Error);
                 }
@@ -109,7 +107,6 @@ public sealed partial class MultivocalSearcher
         }
     }
 
-    /// <summary>The formal source as the pipeline's common record: authors as its producer, the venue as its site, the abstract as its summary.</summary>
     internal static GreyRecord RecordOf(AcademicPaper paper, string address, string database) => new(
         paper.Id,
         paper.Title ?? "",
@@ -121,7 +118,6 @@ public sealed partial class MultivocalSearcher
         DateOf(paper.PublishedDate),
         new Dictionary<string, long>());
 
-    /// <summary>A full date when the database gives one; a year alone is kept only in the paper's record, never padded to a date.</summary>
     private static DateTime? DateOf(string? published) =>
         Regex.Match(published ?? "", @"\b(\d{4})-(\d{2})-(\d{2})\b") is { Success: true } m
         && DateTime.TryParseExact(m.Value, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var date)
@@ -132,7 +128,6 @@ public sealed partial class MultivocalSearcher
         new(paper.Id, paper.Title ?? "", database, query, ApaCitationBuilder.ExtractYear(paper.PublishedDate), reason, duplicateOf,
             PrismaReviewEngine.NormalizeDoi(paper.Doi));
 
-    /// <summary>Every raw answer of one academic search, as received, with its SHA-256 (XML for arXiv, JSON for the others).</summary>
     internal static async Task SaveFormalRawAsync(string rawFolder, string baseName, IReadOnlyList<string> raw, GreySearchLog log)
     {
         var names = new List<string>();

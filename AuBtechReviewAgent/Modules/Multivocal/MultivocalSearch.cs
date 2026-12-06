@@ -12,7 +12,25 @@ using Microsoft.Extensions.Logging;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>One search string sent to one grey source, as written to the ledger.</summary>
+// Runs the searches of a planned multivocal run and keeps its ledger (multivocal-ledger.json): the grey literature
+// searches (MLR block D), every chosen search that is built, with every grey search string, and, for a plan with
+// academic databases, the formal pool (block I-2, MultivocalSearch.Formal.cs), both under the plan's stopping rule. One
+// search asks for at most 100 hits, as the APIs return one page of at most 100. Each raw answer is saved as received in
+// SourceResponses/ with its SHA-256; grey sources are de-duplicated by an address with no scheme, no "www.", no
+// trailing slash and no fragment. The run goes from "Planned" through "Searching" to "Searched" and needs the run's
+// edit key; a failed search leaves the run planned so it can be tried again, and one failing search does not stop the
+// others, as the ledger says what failed. Searches that are not built yet are listed as skipped, so the ledger never
+// implies they ran. Progress gets one short line per search.
+//
+// The ledger holds every search with its raw answer's fingerprint and the sources it found first, every source found
+// with every search that found it, the searches that did not run and why, and the stopping rule as it was applied, in
+// words, for the methods text. For the formal pool it marks the academic searches and sources, keeps each formal
+// source's record as the database returned it, in the systematic review's shape, and lists the records not kept with
+// their reason; a run planned with academic databases records the formal pool even when it is empty. Later steps add to
+// it: the seed step of the formal pool, with one look-up per seed and its raw answers' files and fingerprints, and the
+// run's reference-enrichment.json, attached when the ledger is loaded so the formal sources are cited as the enrichment
+// completed them while the ledger keeps the database's record. Fields of the formal pool are null and left out of the
+// file for a grey literature review or before their step ran.
 public sealed class GreySearchLog
 {
     public string Source { get; set; } = "";
@@ -20,82 +38,53 @@ public sealed class GreySearchLog
     public int Requested { get; set; }
     public int Returned { get; set; }
 
-    /// <summary>Sources this search found that no earlier search had found.</summary>
     public int New { get; set; }
 
-    /// <summary>The raw answer, saved as received in SourceResponses/, and its SHA-256.</summary>
     public string RawFile { get; set; } = "";
     public string RawSha256 { get; set; } = "";
     public DateTime SearchedUtc { get; set; }
     public string? Error { get; set; }
 
-    /// <summary>True for a search of an academic database (the formal pool); left out of a grey search's entry.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool Formal { get; set; }
 }
 
-/// <summary>A grey source the searches found, with every search that found it.</summary>
 public sealed class FoundGreySource
 {
     public GreyRecord Record { get; set; } = null!;
     public List<string> FoundBy { get; set; } = new();
 
-    /// <summary>
-    /// A formal source's record as the database returned it, in the systematic review's shape (authors, venue, DOI,
-    /// open-access PDF); null, and left out of the file, for a grey source.
-    /// </summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public AcademicPaper? Paper { get; set; }
 
-    /// <summary>Whether the source is in the formal pool (found in an academic database) rather than the grey pool.</summary>
     [JsonIgnore]
     public bool IsFormal => Paper != null;
 }
 
-/// <summary>A search of the plan that did not run, and why.</summary>
 public sealed record SkippedSearch(string Source, string Reason);
 
-/// <summary>
-/// The multivocal run's ledger (multivocal-ledger.json): every search with its raw answer's fingerprint, every source
-/// found and which searches found it, and the searches that did not run. Selection and quality follow in block E.
-/// </summary>
 public sealed class MultivocalLedger
 {
     public Guid RunId { get; set; }
     public DateTime SearchedUtc { get; set; }
 
-    /// <summary>The stopping rule as it was applied, in words, for the methods text.</summary>
     public string StoppingApplied { get; set; } = "";
     public List<GreySearchLog> Searches { get; set; } = new();
     public List<FoundGreySource> Sources { get; set; } = new();
     public List<SkippedSearch> Skipped { get; set; } = new();
 
-    /// <summary>
-    /// Records from the academic databases that were not kept, each with its reason (a duplicate by id, DOI or title,
-    /// as in the systematic review, or no web address); null, and left out of the file, for a grey literature review.
-    /// </summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public List<RemovedRecord>? FormalRemoved { get; set; }
 
-    /// <summary>Whether the run was planned with academic databases, so its ledger records the formal pool (even an empty one).</summary>
     [JsonIgnore]
     public bool HasFormalPool => FormalRemoved != null;
 
-    /// <summary>
-    /// The seed step of the formal pool, after screening: the most-cited included academic sources per year, chosen in
-    /// code, and what building out from them found; null, and left out of the file, when it did not run.
-    /// </summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public SeedChainingRecord? SeedChaining { get; set; }
 
-    /// <summary>One look-up per seed in the citation index, with its raw answers' files and fingerprints; null when the seed step did not run.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public List<GreySearchLog>? SeedSearches { get; set; }
 
-    /// <summary>
-    /// The run's reference-enrichment.json, attached when the ledger is loaded, so the formal sources are cited as the
-    /// enrichment completed them while the ledger keeps the database's record; null before the enrichment ran.
-    /// </summary>
     [JsonIgnore]
     public ReferenceEnrichmentFile? References { get; set; }
 
@@ -106,20 +95,12 @@ public sealed class MultivocalLedger
     public IEnumerable<FoundGreySource> FormalPool => Sources.Where(s => s.IsFormal);
 }
 
-/// <summary>
-/// Runs the searches of a planned multivocal run: the grey literature searches (MLR block D), every chosen search that
-/// is built, with every grey search string, and, for a plan with academic databases, the formal pool (block I-2,
-/// MultivocalSearch.Formal.cs), both under the plan's stopping rule. Each raw answer is saved as received with its
-/// SHA-256; grey sources are de-duplicated by address. The run goes from "Planned" through "Searching" to "Searched".
-/// Searches that are not built yet are listed as skipped, so the ledger never implies they ran.
-/// </summary>
 public sealed partial class MultivocalSearcher
 {
     public const string LedgerFile = "multivocal-ledger.json";
     public const string StageSearching = "Searching";
     public const string StageSearched = "Searched";
 
-    /// <summary>The most one search can ask for: the APIs return one page of at most 100 hits.</summary>
     public const int MaxPerSearch = 100;
 
     private static readonly JsonSerializerOptions Json = new() { WriteIndented = true };
@@ -131,12 +112,6 @@ public sealed partial class MultivocalSearcher
     private readonly Func<string, IGreySource?> _sources;
     private readonly Func<string, IAcademicSource?>? _academic;
 
-    /// <summary>A searcher over the run folders, with the grey searches and, for the formal pool, the academic databases.</summary>
-    /// <param name="runs">The run folders.</param>
-    /// <param name="planner">Reads the run's plan.</param>
-    /// <param name="sources">Opens a grey search by its key (default: the built ones in <see cref="GreySourceCatalog"/>).</param>
-    /// <param name="academic">Opens an academic database of the formal pool by its SourceCatalog key, with the server's
-    /// own key; null when the database cannot be searched here. Without it, every database is listed as skipped.</param>
     public MultivocalSearcher(RunStore runs, MultivocalPlanner planner, Func<string, IGreySource?>? sources = null,
         Func<string, IAcademicSource?>? academic = null)
     {
@@ -146,11 +121,9 @@ public sealed partial class MultivocalSearcher
         _academic = academic;
     }
 
-    /// <summary>Writes the ledger of a run again, after a later step (the seed step of the formal pool) added to it.</summary>
     internal async Task SaveLedgerAsync(Guid runId, MultivocalLedger ledger) =>
         await SafeFile.WriteAllTextAsync(Path.Join(_runs.FolderOf(runId), LedgerFile), JsonSerializer.Serialize(ledger, Json));
 
-    /// <summary>The ledger of a searched run, with its reference-enrichment.json attached, or null.</summary>
     public MultivocalLedger? LoadLedger(Guid runId)
     {
         string path = Path.Join(_runs.FolderOf(runId), LedgerFile);
@@ -164,10 +137,6 @@ public sealed partial class MultivocalSearcher
         catch (JsonException) { return null; }
     }
 
-    /// <summary>
-    /// Searches for a planned run. Needs the run's edit key; refuses a run that is not at the "Planned" stage.
-    /// <paramref name="progress"/> gets one short line per search.
-    /// </summary>
     public async Task<MultivocalLedger> SearchAsync(Guid runId, string? editKey, IProgress<string>? progress = null)
     {
         if (!_runs.CanEdit(runId, editKey)) throw new InvalidOperationException("Only the browser that planned this run can start its search.");
@@ -189,7 +158,6 @@ public sealed partial class MultivocalSearcher
         }
         catch
         {
-            // A failed search leaves the run planned, so it can be tried again.
             if (_runs.LoadHeader(runId) is { Stage: StageSearching } current)
                 await RunHeader.WriteAsync(_runs.FolderOf(runId), current with { Stage = MultivocalPlanner.StagePlanned });
             throw;
@@ -268,7 +236,6 @@ public sealed partial class MultivocalSearcher
                 }
                 catch (Exception ex) when (ex is System.Net.Http.HttpRequestException or TaskCanceledException or JsonException)
                 {
-                    // One failing search does not stop the others; the ledger says what failed.
                     log.Error = $"{ex.GetType().Name}: {ex.Message.Replace('\r', ' ').Replace('\n', ' ')}";
                     _log.LogWarning("Run {RunId}: grey search {Source} failed: {Message}", runId, key, log.Error);
                 }
@@ -280,7 +247,6 @@ public sealed partial class MultivocalSearcher
         return ledger;
     }
 
-    /// <summary>The address used to spot the same source found twice: no scheme, no "www.", no trailing slash or fragment.</summary>
     public static string AddressKey(string url)
     {
         if (!Uri.TryCreate(url, UriKind.Absolute, out var u)) return url.Trim().ToLowerInvariant();
