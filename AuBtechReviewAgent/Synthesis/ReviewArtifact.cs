@@ -10,16 +10,28 @@ using Microsoft.SemanticKernel.ChatCompletion;
 
 namespace AuBtechReviewAgent;
 
+// The output the reviewer asked for (a flowchart, a concept map, a comparison table or a bullet list; ArtifactKinds
+// gives each kind's label and default instruction for the form), built from the review's own findings after the
+// synthesis. Every node label, table cell and bullet that cites a study is checked like a sentence of the report.
+// Diagrams are described as nodes and edges and drawn in code (Mermaid for the page, TikZ for main.tex), so a model
+// never writes diagram syntax. When no artifact could be built, Error says why, and the report says so instead of
+// showing something invented.
+//
+// Every box is given the field its citations are on file under before boxes can be removed (issue #985), so a box keeps
+// its verdicts when an earlier box goes; older runs use the box's position. A bullet that came from a concept map's box
+// keeps that box's field. An edge's Check is what the link check found (ArtifactLinks): "supported" when a study cited
+// by both boxes states the link, "reading" when none does and it is drawn dashed; LinksDropped counts the dashed links
+// left out by the cap. DroppedBoxes lists the concept-map boxes left out in code because they were still not short
+// concepts after the last try (issue #967), their links with them. ShownAsList says why a map is shown as a list of its
+// concepts (issue #986); then its texts are the bullets, and the nodes and links stay on file for the methods text.
+// After the repair pass an element whose sentence was deleted is removed (a node with its edges, a bullet) and an
+// emptied table cell shows a dash, so the table keeps its shape. A box the repair turned into something that is not a
+// short concept is left out with the reason rather than drawn (issue #985: run 63e454a5's repair wrote a 14-word
+// sentence into a box). Runs from before each of these checks have the field empty or 0.
 public class ArtifactNode
 {
     public string Id { get; set; } = "";
-    /// <summary>What the box says, with [n] citations; checked like a sentence of the report.</summary>
     public string Label { get; set; } = "";
-    /// <summary>
-    /// The field its citations are on file under, set before the citation check's texts are put back
-    /// (<see cref="ReviewArtifact.PinFields"/>), so a box keeps its verdicts when an earlier box is removed; empty on
-    /// older runs, which use the box's position.
-    /// </summary>
     public string Field { get; set; } = "";
 }
 
@@ -28,24 +40,12 @@ public class ArtifactEdge
     public string From { get; set; } = "";
     public string To { get; set; } = "";
     public string Label { get; set; } = "";
-    /// <summary>
-    /// What the link check found (<see cref="ArtifactLinks"/>): "supported" when a study cited by both boxes states the
-    /// link, "reading" when none does and the link is the review's own reading (drawn dashed); empty on runs from before the check.
-    /// </summary>
     public string Check { get; set; } = "";
 }
 
-/// <summary>
-/// The output the reviewer asked for (a flowchart, a concept map, a comparison table or a bullet list),
-/// built from the review's own findings after the synthesis. Every node label, table cell and bullet that
-/// cites a study is checked like a sentence of the report. Diagrams are described as nodes and edges and
-/// drawn in code (Mermaid for the page, TikZ for main.tex), so a model never writes diagram syntax.
-/// </summary>
 public class ReviewArtifact
 {
-    /// <summary>What was built: flowchart, concept-map, table or bullets.</summary>
     public string Kind { get; set; } = "";
-    /// <summary>What the reviewer chose (one of <see cref="ArtifactKinds"/>).</summary>
     public string Requested { get; set; } = "";
     public string Instruction { get; set; } = "";
     public string Title { get; set; } = "";
@@ -55,31 +55,17 @@ public class ReviewArtifact
     public List<string> Columns { get; set; } = new();
     public List<List<string>> Rows { get; set; } = new();
     public List<string> Bullets { get; set; } = new();
-    /// <summary>Why no artifact could be built (the report says so instead of showing something invented).</summary>
     public string? Error { get; set; }
-    /// <summary>How many links the link check left out of the diagram because the map keeps at most <see cref="ArtifactLinks.MaxReading"/> dashed ones (0 on runs from before the cap).</summary>
     public int LinksDropped { get; set; }
-    /// <summary>
-    /// Concept-map boxes left out in code because, after the last try, they were still not short concepts, each with the
-    /// reason (issue #967); their links went with them. Empty when none was.
-    /// </summary>
     public List<string> DroppedBoxes { get; set; } = new();
-    /// <summary>
-    /// Why a requested concept map is shown as a list of its concepts, or null (issue #986): too few of its boxes kept a
-    /// link. The boxes become <see cref="Bullets"/>, and the nodes and links stay on file for the methods text.
-    /// </summary>
     public string? ShownAsList { get; set; }
-    /// <summary>The fields the bullets' citations are on file under when they came from a concept map's boxes; empty otherwise.</summary>
     public List<string> BulletFields { get; set; } = new();
-    /// <summary>Mermaid source drawn from Nodes and Edges (empty for tables and lists).</summary>
     public string Mermaid { get; set; } = "";
 
     [JsonIgnore] public bool IsDiagram => Kind is ArtifactKinds.Flowchart or ArtifactKinds.ConceptMap;
 
-    /// <summary>Every text that can carry citations, with the field name the citation check records it under.</summary>
     public IEnumerable<(string Field, string Text)> CitableTexts()
     {
-        // A map shown as a list keeps its boxes on file, but its texts are the bullets (issue #986).
         if (ShownAsList == null)
             for (int i = 0; i < Nodes.Count; i++) yield return (NodeField(i), Nodes[i].Label);
         for (int r = 0; r < Rows.Count; r++)
@@ -87,23 +73,16 @@ public class ReviewArtifact
         for (int i = 0; i < Bullets.Count; i++) yield return (BulletField(i), Bullets[i]);
     }
 
-    /// <summary>The field the box's citations are on file under: its pinned field, or its position on older runs.</summary>
     public string NodeField(int i) => i < Nodes.Count && Nodes[i].Field.Length > 0 ? Nodes[i].Field : $"artifact-n{i + 1}";
 
-    /// <summary>The field the bullet's citations are on file under: the box it came from, or its position.</summary>
     public string BulletField(int i) => i < BulletFields.Count ? BulletFields[i] : $"artifact-b{i + 1}";
 
-    /// <summary>Gives every box the field it has now, before boxes can be removed (issue #985).</summary>
     public void PinFields()
     {
         for (int i = 0; i < Nodes.Count; i++)
             if (Nodes[i].Field.Length == 0) Nodes[i].Field = $"artifact-n{i + 1}";
     }
 
-    /// <summary>
-    /// After the repair pass: an element whose sentence was deleted is removed (a node with its edges, a
-    /// bullet); an emptied table cell shows a dash, so the table keeps its shape.
-    /// </summary>
     public void Compact()
     {
         var gone = Nodes.Where(n => string.IsNullOrWhiteSpace(n.Label)).Select(n => n.Id).ToHashSet();
@@ -115,11 +94,6 @@ public class ReviewArtifact
                 if (string.IsNullOrWhiteSpace(row[c])) row[c] = "–";
     }
 
-    /// <summary>
-    /// Writes a checked (or repaired) text back to the element it came from. A concept-map box the repair turned into
-    /// something that is not a short concept is left out with the reason (issue #985: run 63e454a5's repair wrote a
-    /// 14-word sentence into a box), rather than drawn as a box.
-    /// </summary>
     public void SetText(string field, string text)
     {
         int node = Enumerable.Range(0, Nodes.Count).FirstOrDefault(i => NodeField(i) == field, -1);
@@ -150,7 +124,6 @@ public class ReviewArtifact
     }
 }
 
-/// <summary>The kinds of artifact a reviewer can ask for, with the label and default instruction the form shows.</summary>
 public static class ArtifactKinds
 {
     public const string None = "none";
