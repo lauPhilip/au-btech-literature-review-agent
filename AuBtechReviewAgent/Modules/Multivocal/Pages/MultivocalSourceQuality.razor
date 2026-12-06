@@ -1,6 +1,7 @@
 @* A source's quality score on the Sources found tab: its points, each checklist answer of Table 7 with its reason
    and quote, an opinion piece's claim with the critical questions (G13), or why it was not assessed. An academic
-   source shows its MMAT appraisal instead, each answer with its quote, as in the systematic review (block I-6). *@
+   source shows its MMAT appraisal instead, each answer with its quote, as in the systematic review (block I-6).
+   "Try again" is offered only in the browser that planned the run, while the run stands after the quality check. *@
 
 <details class="mt-1 text-[11px] text-ink">
     <summary class="cursor-pointer select-none">
@@ -94,7 +95,6 @@
 @code {
     [Parameter, EditorRequired] public AuBtechReviewAgent.GreyQuality Score { get; set; } = default!;
     [Parameter] public string Title { get; set; } = "";
-    // Whether "Try again" is offered: only in the browser that planned the run, while it stands after the quality check.
     [Parameter] public bool CanRetry { get; set; }
     [Parameter] public string? Retrying { get; set; }
     [Parameter] public EventCallback<string> OnRetry { get; set; }
