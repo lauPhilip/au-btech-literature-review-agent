@@ -1,7 +1,8 @@
 @* Cancel review (issue #197): a side card beside a queued, running or waiting review, shown only to the browser
-   with the run's edit key. It is the one side card a phone still shows. The first click only asks; the second,
-   with an optional reason, cancels through the page (PrismaReviewEngine.CancelRun). The page keeps the state, so
-   it can render again after each click. *@
+   with the run's edit key. It is the one side card a phone still shows. The first click only asks (Asking); the
+   second, with an optional reason, cancels through the page (PrismaReviewEngine.CancelRun), and the run ends at its
+   next safe point. A queued run offers to leave the line instead. The page keeps the state, so it can render again
+   after each click. FreeRun is false where a run never uses a free review, as in the bring-your-own-key widget (#925). *@
 
 <div class="ui-card p-4 sm:p-5">
     <h2 class="font-display text-base font-semibold text-heading">@(Queued ? "Leave the line" : "Stop this review")</h2>
@@ -31,21 +32,16 @@
 </div>
 
 @code {
-    /// <summary>True while the run waits in line: the card offers to leave the line, which cancels the run.</summary>
     [Parameter] public bool Queued { get; set; }
 
-    /// <summary>True after the first click: the card asks before it acts.</summary>
     [Parameter] public bool Asking { get; set; }
 
-    /// <summary>True once the run was asked to stop; it ends at its next safe point.</summary>
     [Parameter] public bool Requested { get; set; }
 
-    /// <summary>Why the review could not be cancelled, when it could not.</summary>
     [Parameter] public string? Problem { get; set; }
 
     [Parameter] public string Reason { get; set; } = "";
 
-    /// <summary>False where a run never uses a free review, as in the widget, which is bring-your-own-key (#925).</summary>
     [Parameter] public bool FreeRun { get; set; } = true;
 
     [Parameter] public EventCallback OnAsk { get; set; }

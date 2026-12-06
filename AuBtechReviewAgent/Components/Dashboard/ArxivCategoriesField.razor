@@ -1,7 +1,9 @@
 @* The arXiv subject categories (issue #787), in Advanced options and shown only while arXiv is ticked: a row under the
    database chips would push New review past one laptop screen (tools/a11y/fit-check.mjs). The codes are typed as one
    line, split by ArxivCategories.Split when the run starts; the input guard checks them, and its errors start with
-   "arXiv categor", so the field is marked, Advanced options opens and the field gets focus. Empty searches all of arXiv. *@
+   ErrorPrefix ("arXiv categor"), so the field is marked, Advanced options opens and the field gets focus. Empty
+   searches all of arXiv. The field takes eight codes of at most 30 characters, each with a separator. Available is
+   false only on a server that cannot search arXiv. *@
 
 @if (Available && State.SelectedSources.Contains("arxiv"))
 {
@@ -18,21 +20,17 @@
 @code {
     [Inject] private UiStateContainer State { get; set; } = default!;
 
-    /// <summary>True when arXiv can be searched here (it needs no key, so only a server without it says false).</summary>
     [Parameter] public bool Available { get; set; }
     [Parameter] public AuBtechReviewAgent.InputCheck? InputCheck { get; set; }
     [Parameter] public bool Busy { get; set; }
     [Parameter] public EventCallback OnChanged { get; set; }
 
-    /// <summary>Every input-guard error about the categories starts with this.</summary>
     public const string ErrorPrefix = "arXiv categor";
 
-    // Eight codes of at most 30 characters, with a separator each.
     private const int MaxLength = AuBtechReviewAgent.ArxivCategories.Max * 32;
 
     private Task Changed() => OnChanged.InvokeAsync();
 
-    /// <summary>What the field does now: all of arXiv while it is empty, else the categories it will send.</summary>
     public static string Help(string? text)
     {
         var codes = AuBtechReviewAgent.ArxivCategories.Normalize(AuBtechReviewAgent.ArxivCategories.Split(text));
