@@ -4,6 +4,35 @@ using System.Text.Json.Serialization;
 
 namespace AuBtechReviewAgent;
 
+// The ledger of a systematic run (transparent-process.json): what the reviewer entered, so a later run can start from
+// the same settings, and every step's record, so the run is auditable end to end. Names here are serialised and must
+// not change. A property marked to be left out when null (the full-text flags of #366, the retraction check, the seed
+// chaining, the cancel time and reason, the self-check counts) keeps the ledger of a run without it exactly as before.
+//
+// SearchPerspectives are the primary query and the model's variant phrasings actually sent to every source (STORM-style
+// multi-perspective search), and SearchStringYields how many records each string found that no earlier one had.
+// SelectedSources and UnavailableSources (ticked but with no usable key) feed the PRISMA item 6 text written in code,
+// MaxResultsPerSource is the hard per-source cap (item 7), YearFrom and YearTo the year window applied after retrieval
+// (0 is no limit), and ArxivCategories the arXiv limit (#774). ProtocolHash is the short fingerprint of the protocol, and
+// ProtocolSha256 the hash of protocol.md as written before the search. MemoryReadings hold the server's memory at each
+// step (#980); a run stopped by a restart gets the last reading from progress-step.json. FullTextSources say where each
+// included paper's full text came from or why there is none. RemovedBeforeScreening lists every record taken out before
+// screening with its reason, so the funnel's numbers trace to real papers. Extractions hold the data extraction and MMAT
+// appraisal (also extraction.json), ThematicSynthesis the codebook (also thematic-codebook.json), RunSettings the model,
+// app version, temperatures and prompt fingerprints (details in llm-calls.json), and InputFlags the instruction-like
+// phrases in the reviewer's own text that the reviewer confirmed (ReviewInputGuard). FailureMessage says why a run
+// stopped early (Failed, Interrupted or Cancelled).
+//
+// In ReviewStats, ScreeningErrors are records the model could not screen and are not counted as screened; HumanOverrides
+// are part of HumanReviewed, IdentifiedViaCitations part of TotalIdentified (PRISMA "other methods"), and
+// IdentifiedViaSeedChaining part of that. ScreeningKappa and CodingKappa are Cohen's kappa between the two screenings and
+// the two theme codings. CitationsRemoved are citations the second repair pass removed as still unsupported and are not
+// in CitationsChecked; CitationsInsufficientEvidence are abstract-only papers whose abstract does not mention the claim.
+// The progress fields feed the dashboard (RunProgress): the plan, the current step, how far it is (0 to 1) and a detail
+// such as "12 of 40 records". ProgressSubject, what the step works on now, is shown live only and never written.
+// SourceTextFlags are the instruction-like phrases in one included paper's full text (#366) and what was removed because
+// a reader never sees it (#369); Scan names the scan that found them (PromptSafety.ScanVersion), and an older run's
+// flags are judged again when counted.
 public class ReviewState
 {
     public string ReviewId { get; set; } = Guid.NewGuid().ToString();
@@ -13,9 +42,7 @@ public class ReviewState
     public ReviewStats Stats { get; set; } = new();
     public string SynthesisTargetDirective { get; set; } = string.Empty;
 
-    // The rest of what the reviewer entered, so a later run can start from the same settings.
     public string ReviewObjective { get; set; } = "";
-    /// <summary>The reviewer's research questions, as checked by ReviewInputGuard (empty when the run had none).</summary>
     public List<string> ResearchQuestions { get; set; } = new();
     public string InclusionCriteria { get; set; } = "";
     public string ExclusionCriteria { get; set; } = "";
@@ -24,97 +51,62 @@ public class ReviewState
     public List<PlatformSearchLog> SearchLogs { get; set; } = new();
     public List<IncludedPaperMetricRow> SynthesizedRecords { get; set; } = new();
 
-    // STORM-style multi-perspective search: the primary query plus LLM-generated variant phrasings
-    // actually issued against every source, kept here so the run is auditable end-to-end.
     public List<string> SearchPerspectives { get; set; } = new();
 
-    // The kind of review this run is (see ReviewMethods). Older runs have none and were systematic reviews.
     public string Method { get; set; } = ReviewMethod.SystematicKey;
 
-    // True when the reviewer saw and approved (or edited) the extra search strings before the run.
     public bool SearchStringsReviewed { get; set; }
 
-    // Per search string, in the order they were run: records retrieved and how many no earlier string had found.
     public List<SearchStringYield> SearchStringYields { get; set; } = new();
 
-    // Which gateways the user ticked for this run, and which ticked gateways could not be queried
-    // because no API key was available. Feeds the deterministic PRISMA Item 6 text.
     public List<string> SelectedSources { get; set; } = new();
     public List<string> UnavailableSources { get; set; } = new();
 
-    // The arXiv subject categories the arXiv search was limited to (issue #774); empty when arXiv was not limited or not searched.
     public List<string> ArxivCategories { get; set; } = new();
 
-    // The hard per-source result cap used for this run (PRISMA Item 7 detail).
     public int MaxResultsPerSource { get; set; }
 
-    // Publication-year window applied after retrieval (0 = no limit).
     public int YearFrom { get; set; }
     public int YearTo { get; set; }
 
-    // Short SHA-256 fingerprint of the run's protocol (query, criteria, perspectives, sources, cap).
     public string ProtocolHash { get; set; } = string.Empty;
 
-    /// <summary>
-    /// The server's memory when the run reached each step (issue #980); empty for a run made before. A run stopped by a
-    /// restart gets the last reading from progress-step.json, so its ledger says how much memory it held when it stopped.
-    /// </summary>
     public List<MemoryReading> MemoryReadings { get; set; } = new();
 
-    // Where each included paper's full text came from (arXiv, open-access link, Unpaywall) or why there is none.
     public Dictionary<string, string> FullTextSources { get; set; } = new();
 
-    // The address of each included paper's open-access full text, when one was downloaded (linked from the report).
     public Dictionary<string, string> FullTextUrls { get; set; } = new();
 
-    // Instruction-like phrases in an included paper's full text (#366); null, and left out of the ledger, when none
-    // was found. The text goes on to extraction and the citation check, so the run view asks the reviewer to look.
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public List<SourceTextFlags>? FullTextFlags { get; set; }
 
-    // The retraction check of the included studies' DOIs (also retraction-check.json); null, and left out of the
-    // ledger, when the run did not check, so a run without it is written exactly as before.
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public RetractionCheckFile? RetractionCheck { get; set; }
 
-    // Data extraction and MMAT appraisal per included study (also written to extraction.json).
     public List<StudyExtraction> Extractions { get; set; } = new();
 
-    // SHA-256 of protocol.md as written before the search.
     public string? ProtocolSha256 { get; set; }
 
-    // Every record removed before screening (duplicate, outside the year range, over the per-source cap),
-    // with the reason, so the funnel's numbers can be traced to actual papers.
     public List<RemovedRecord> RemovedBeforeScreening { get; set; } = new();
 
-    // Options chosen for this run (see ReviewRequest).
     public bool DualScreeningRequested { get; set; }
     public bool CitationChainingRequested { get; set; }
 
-    /// <summary>The seed step of citation chaining: the rule, the seeds with their counts and ranks, and what they found.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public SeedChainingRecord? SeedChaining { get; set; }
 
-    // True when the user asked to confirm the screening decisions before the write-up.
     public bool HumanScreeningReviewRequested { get; set; }
     public string? HumanScreeningReviewOutcome { get; set; }
 
-    // Model, app version, temperatures and prompt fingerprints for this run (details in llm-calls.json).
     public RunSettingsRecord? RunSettings { get; set; }
 
-    // Instruction-like phrases found in the reviewer's own query, objective or criteria (ReviewInputGuard);
-    // the reviewer confirmed them before the run, and protocol.md lists them.
     public List<string> InputFlags { get; set; } = new();
 
-    // Thematic synthesis: codes, themes, coverage and (optionally) the second coding (also thematic-codebook.json).
     public ThematicCodebook? ThematicSynthesis { get; set; }
 
-    // Set when the run stopped early ("Failed", "Interrupted" or "Cancelled" stage), so a returning user sees why.
     public string? FailureMessage { get; set; }
     public DateTime? CompletedUtc { get; set; }
 
-    // Set only when the owner cancelled the run: when they asked, and the reason they gave. Left out of the
-    // ledger otherwise, so a run that is not cancelled is written exactly as before.
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public DateTime? CancelledUtc { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
@@ -130,53 +122,47 @@ public class ReviewStats
     public string ProcessingStage { get; set; } = "Idle";
     public int PassedPeerReviewCheck { get; set; }
     public int FailedPeerReviewCheck { get; set; }
-    public int DuplicatesRemoved { get; set; }      // Cross-perspective duplicate hits collapsed before screening
-    public int CappedBeyondMaxResults { get; set; } // Candidates discarded by the hard per-source maxResults cap
-    public int InvalidCitationsStripped { get; set; } // Out-of-range [n] markers removed from generated prose for traceability
-    public int OutsideDateRange { get; set; }       // Records dropped because their publication year fell outside the chosen range
-    public int ScreeningErrors { get; set; }        // Records the model could not screen (call failed); not counted as screened
-    public int HumanReviewed { get; set; }          // Screening decisions confirmed by a human reviewer
-    public int HumanOverrides { get; set; }         // ...of which the reviewer changed the model's decision
-    public int FullTextRetrieved { get; set; }      // Included papers whose full text could be read
-    public int QueuePosition { get; set; }          // Place in the waiting line while all run slots are busy (0 = not waiting)
-    public int CitationsChecked { get; set; }       // Automated citation support check (see citation-audit.json)
+    public int DuplicatesRemoved { get; set; }
+    public int CappedBeyondMaxResults { get; set; }
+    public int InvalidCitationsStripped { get; set; }
+    public int OutsideDateRange { get; set; }
+    public int ScreeningErrors { get; set; }
+    public int HumanReviewed { get; set; }
+    public int HumanOverrides { get; set; }
+    public int FullTextRetrieved { get; set; }
+    public int QueuePosition { get; set; }
+    public int CitationsChecked { get; set; }
     public int CitationsSupported { get; set; }
     public int CitationsPartiallySupported { get; set; }
     public int CitationsNotSupported { get; set; }
     public int CitationsUnverifiable { get; set; }
-    public int IdentifiedViaCitations { get; set; } // Subset of TotalIdentified found by citation chaining (PRISMA "other methods")
-    public int IdentifiedViaSeedChaining { get; set; } // ...of which found by building out from the most-cited included studies
-    public int DualScreened { get; set; }           // Records screened by both independent prompts
-    public int ScreeningDisagreements { get; set; } // ...where the two prompts disagreed
-    public double? ScreeningKappa { get; set; }     // Cohen's kappa between the two screenings
-    public int UncertainDecisions { get; set; }     // Decisions flagged for human attention
-    public int InjectionSuspected { get; set; }     // Records whose text contained instruction-like phrases
-    public int CacheHits { get; set; }              // Screening decisions and search responses reused from the cache
-    public int ThemesIdentified { get; set; }       // Thematic synthesis: descriptive themes in the codebook
-    public int StudiesCoded { get; set; }           // ...included studies that received at least one code in a theme
-    public int StudiesCitedInSynthesis { get; set; } // Included studies cited at least once in the synthesis or discussion
-    public double? CodingKappa { get; set; }        // Cohen's kappa between the two theme assignments (dual coding only)
-    public int CitationsRepaired { get; set; }      // Cited sentences rewritten by the repair pass after a failed support check
-    public int CitationsRemoved { get; set; }       // Citations the second repair pass removed as still not supported; not in CitationsChecked
-    public int CitationsOutsideTheme { get; set; }  // Citations in a theme subsection of a study not coded under that theme
-    public int CitationsInsufficientEvidence { get; set; } // Abstract-only papers whose abstract does not mention the attributed claim
-    public int CitationsSecondChecked { get; set; } // Citations given the independent second check
-    public int CitationsUpgradedBySecondCheck { get; set; } // ...whose verdict the second check raised with a verified quote
+    public int IdentifiedViaCitations { get; set; }
+    public int IdentifiedViaSeedChaining { get; set; }
+    public int DualScreened { get; set; }
+    public int ScreeningDisagreements { get; set; }
+    public double? ScreeningKappa { get; set; }
+    public int UncertainDecisions { get; set; }
+    public int InjectionSuspected { get; set; }
+    public int CacheHits { get; set; }
+    public int ThemesIdentified { get; set; }
+    public int StudiesCoded { get; set; }
+    public int StudiesCitedInSynthesis { get; set; }
+    public double? CodingKappa { get; set; }
+    public int CitationsRepaired { get; set; }
+    public int CitationsRemoved { get; set; }
+    public int CitationsOutsideTheme { get; set; }
+    public int CitationsInsufficientEvidence { get; set; }
+    public int CitationsSecondChecked { get; set; }
+    public int CitationsUpgradedBySecondCheck { get; set; }
 
-    // The self-check of the finished paper (self-check.json): checks passed, notes and faults. Left out of the ledger of
-    // a run made before it, which reads them as unknown.
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public int? SelfCheckPassed { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public int? SelfCheckNotes { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public int? SelfCheckFaults { get; set; }
 
-    // Live progress for the dashboard (see RunProgress): the steps of this run, the current one, how far it
-    // is (0 to 1) and a short detail such as "12 of 40 records".
     public List<string> ProgressPlan { get; set; } = new();
     public string ProgressStep { get; set; } = "";
     public double ProgressFraction { get; set; }
     public string ProgressDetail { get; set; } = "";
-    /// <summary>What the step is working on right now, for the live line under a running review's title (LiveActivity):
-    /// a database and its search string, or the paper whose full text is read. Shown live only; never written to the ledger.</summary>
     [JsonIgnore] public string ProgressSubject { get; set; } = "";
     public DateTime? RunStartedUtc { get; set; }
 }
@@ -186,13 +172,8 @@ public class ReviewPhases
     public List<ScreeningLog> Screening { get; set; } = new(); 
 }
 
-/// <summary>
-/// The instruction-like phrases found in one included paper's full text (#366), and what was taken out of that text
-/// because a reader never sees it (#369). <see cref="Flags"/> is empty when only hidden text was removed.
-/// </summary>
 public sealed record SourceTextFlags(string PaperId, string Title, List<SourceFlag> Flags,
     [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     HiddenTextRemoved? Removed = null,
-    // The scan that found the flags (PromptSafety.ScanVersion); null for an older run, whose flags are judged again when counted.
     [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     string? Scan = null);
