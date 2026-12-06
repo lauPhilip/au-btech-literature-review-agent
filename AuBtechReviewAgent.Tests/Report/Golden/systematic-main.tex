@@ -145,7 +145,8 @@ No date, language or document-type limits were applied.
 
 \subsection{Selection Automation}\label{sec:selection-automation}
 
-Each remaining record was screened twice by a language model (mistral-large-latest, Mistral API, temperature 0) with two independent prompts that work through the criteria in a different order, using its title, authors, date, venue and abstract as returned by the source.
+Each remaining record was screened twice by a language model (mistral-large-latest, Mistral API, temperature 0) with two independent prompts that work through the criteria in a different order.
+Each screening used the record's title, authors, date, venue and abstract as returned by the source.
 The two screenings agreed on 3 of 3 records (Cohen's kappa = 1.00); there were no disagreements to resolve.
 Raw agreement was 100\% (3 of 3), PABAK = 1.00, n = 3.
 The two screenings are two prompts of the same model, so their agreement measures how robust the decisions are to the prompt, not inter-rater reliability between independent reviewers.
@@ -157,9 +158,11 @@ Every decision and its rationale is recorded in the run ledger (transparent-proc
 
 \subsection{Data Collection and Quality Appraisal}\label{sec:data-collection-and-quality-appraisal}
 
-For each included study, a language model (mistral-large-latest, Mistral API, temperature 0) extracted the study type, method, sample, up to three key findings and the stated limitations from the full text where it could be retrieved (0 of 2 studies) and otherwise from the abstract.
+For each included study, a language model (mistral-large-latest, Mistral API, temperature 0) extracted the study type, method, sample, up to three key findings and the stated limitations.
+It read the full text where it could be retrieved (0 of 2 studies) and otherwise the abstract.
 Every extracted value had to come with a verbatim quote, which was checked against the paper's text in code; 2 of 4 quotes were found.
-Study quality was appraised with the Mixed Methods Appraisal Tool (MMAT, 2018): the model chose the study category and answered its five criteria with yes, no or can't tell, each backed by a quote; an answer whose quote could not be found in the text was changed to can't tell.
+Study quality was appraised with the Mixed Methods Appraisal Tool (MMAT, 2018): the model chose the study category and answered its five criteria with yes, no or can't tell, each backed by a quote.
+An answer whose quote could not be found in the text was changed to can't tell.
 Of the included studies, 2 were appraised (9 of 10 answers were can't tell).
 MMAT is not used to compute an overall score.
 The appraisal was done by a language model without a second human appraiser, so it should be checked before use (see extraction.json).
