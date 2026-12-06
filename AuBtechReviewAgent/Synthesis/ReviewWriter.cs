@@ -8,34 +8,46 @@ using Microsoft.SemanticKernel.ChatCompletion;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// The parts of a review after its discussion (PRISMA 2020 items 23b and 23d, and a conclusion), written last from the
-/// checked results and discussion. The limitations of the review processes (item 23c) are not here: they describe the
-/// method, so they are written in code (<see cref="MethodsSectionWriter.ReviewProcessLimitations"/>).
-/// </summary>
-/// <see cref="FuturePoints"/> are the EPICOT parts of the future research (issue #850), empty for a review that writes one paragraph.
+// The writing stages every kind of review shares (module design M8): the grounded outline; one cited subsection per
+// theme, written from that theme's evidence only, with a fill pass for sources it does not cite yet; the discussion,
+// written from the subsections; an automated peer review of every section with one revision of those that got medium or
+// high comments; the parts after the discussion (PRISMA 2020 items 23b and 23d, and a conclusion, with the EPICOT
+// points of future research, issue #850); and, last, the title, abstract, rationale and objectives from the checked
+// sections. The limitations of the review processes (item 23c) describe the method, so they are written in code
+// (MethodsSectionWriter.ReviewProcessLimitations). The stages read only ReviewEvidence, and every answer is checked in
+// code before it is used: citations must be in the reference list, and a revision may not drop a citation the section
+// had.
+//
+// The front matter can only say what the review found. A number in the abstract that is in neither the facts the module
+// writes in code (sources found, included, themes) nor the sections is rejected; a module can add its own check on the
+// abstract, such as the systematic review's rule that its record counts add up; with research questions the objectives
+// are written in code from them; the answers and the conclusion, when written before it (issue #446), are given as
+// checked text, and with the certainty of each answer the abstract's general claim is held to it (issue #676). The
+// rationale states the problem and the gap, with no result figure (the audit of two real runs), no restated result
+// (issue #987), no hedged finding and no figure without what it measures (issue #1009), and the review's own process
+// stays out of cited sentences (issues #746 and #747). Only its cited sentences are kept (issue #248: in a live run two
+// uncited sentences came from the model's general knowledge), with two exceptions: the last sentence, when uncited and
+// reporting no finding, is its one statement of the gap, and an uncited sentence that the cited one after it points
+// back to ("They solve this problem") is kept so the rationale never opens on a word with nothing before it (issue
+// #961). What was left out is recorded in the writing ledger.
+//
+// The summary for practitioners (G14 of the multivocal guidelines) is written from the checked results and discussion
+// only: an uncited lead sentence on whom it is for and what it covers, then three to ten checklist items, each one
+// plain sentence that ends with the sources the results cite for it. An item without a citation, a citation outside the
+// reference list or a number not in the results is rejected. Items give no counts of sources ("65 sources", "in 12 of
+// the posts"): run 50e9a8e3 (issue #465) gave three, each from another value of the map than the practice the item
+// named; only one to three digits count, so a year or a model name ("GPT-4 papers") is not taken for one. With no
+// acceptable answer the paper has no summary rather than an unchecked one.
 public sealed record ClosingSections(string EvidenceLimitations, string Implications, string FutureResearch, string Conclusion,
     IReadOnlyList<string>? Answers = null, IReadOnlyList<ReviewWriter.FuturePoint>? FuturePoints = null);
 
-/// <summary>The title, abstract, rationale and objectives of a review, written last from its checked sections.</summary>
 public sealed record FrontMatter(string Title, string Abstract, string Rationale, string Objectives);
 
-/// <summary>
-/// A summary for practitioners (G14 of the multivocal guidelines): one plain sentence on whom it is for, then a short
-/// checklist, every item a cited sentence. <see cref="Text"/> is what the citation check reads: the items, one per line.
-/// </summary>
 public sealed record PractitionerSummary(string Lead, IReadOnlyList<string> Items)
 {
     public string Text => string.Join("\n", Items);
 }
 
-/// <summary>
-/// The writing stages every kind of review shares (module design M8): the grounded outline; one cited subsection per theme, written from
-/// that theme's evidence only, with a fill pass for sources it does not cite yet; the discussion, written from the
-/// subsections; and an automated peer review of every section with one revision of those that got medium or high
-/// comments; and, last, the title, abstract, rationale and objectives from the checked sections. The stages read only <see cref="ReviewEvidence"/>, and every answer is checked in code before it is
-/// used: citations must be in the reference list, and a revision may not drop a citation the section had.
-/// </summary>
 public static partial class ReviewWriter
 {
     private sealed class SectionAnswer { public string? Heading { get; set; } public string? Text { get; set; } }
@@ -45,16 +57,8 @@ public static partial class ReviewWriter
 
     private sealed class SummaryAnswer { public string? Lead { get; set; } public List<string>? Items { get; set; } }
 
-    /// <summary>At most this many items in a summary for practitioners, so it stays a checklist.</summary>
     public const int MaxSummaryItems = 10;
 
-    /// <summary>
-    /// The summary for practitioners (G14), written from the finished, checked results and discussion only: a lead
-    /// sentence on whom it is for and what it covers, without citations, then three to ten checklist items in plain
-    /// words, each one sentence that ends with the sources the results cite for it. An item without a citation, a
-    /// citation outside the reference list, or a number that is not in the results is rejected. Returns null when no
-    /// acceptable answer comes back; the paper then has no summary rather than an unchecked one.
-    /// </summary>
     public static async Task<PractitionerSummary?> WritePractitionerSummaryAsync(IChatCompletionService chat, WritingProfile profile, string topic, string goal,
         string audience, IReadOnlyList<SynthesisSection> sections, string discussion, string referenceLines, int referenceCount, Action<string>? warn = null)
     {
@@ -100,12 +104,6 @@ public static partial class ReviewWriter
         }
     }
 
-    /// <summary>
-    /// A count of sources in a summary item: "65 sources", "in 12 of the posts", "noted in 58". Run 50e9a8e3 (issue #465)
-    /// gave three such counts, and each belonged to another value of the map than the practice the item named, so the
-    /// check that the number appears in the results passed. Items now give no counts at all. Only one to three digits
-    /// count, so a year ("2025 reports") or a model name ("GPT-4 papers") is not taken for a count.
-    /// </summary>
     public static readonly Regex SourceCount = new(
         @"(?<![\w.,-])\d{1,3}\s+(?:of\s+(?:the\s+)?(?:\d+\s+)?)?(?:\w+\s+)?(?:sources?|stud(?:y|ies)|papers?|articles?|posts?|repositor(?:y|ies)|documents?|reports?|records?|pages?|threads?)\b|\b(?:noted|described|recommended|named|cited|mentioned|reported)\s+(?:in|by)\s+\d{1,3}(?![\d.,])",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
@@ -134,19 +132,6 @@ public static partial class ReviewWriter
 
     private sealed class FrontMatterAnswer { public string? Title { get; set; } public string? Abstract { get; set; } public string? Rationale { get; set; } public string? Objectives { get; set; } }
 
-    /// <summary>
-    /// The title, abstract, rationale and objectives, written last from the finished, checked sections, so they can
-    /// only say what the review found. Numbers come from <paramref name="facts"/>, which the module writes in code
-    /// (sources found, included, themes): a number in the abstract that is in neither the facts nor the sections is
-    /// rejected, as is a citation outside the reference list. The rationale's citations are checked against their
-    /// sources like any other sentence. A module can add its own check on the abstract (<paramref name="abstractRule"/>,
-    /// null when the abstract is fine), such as the systematic review's rule that its record counts add up. With research
-    /// questions the prompt lists them, and the objectives are written in code from them (<see cref="ObjectivesFromQuestions"/>)
-    /// instead of by the model. The answers to the research questions and the conclusion, when they are written before it
-    /// (issue #446), are given as checked text, so the abstract states the review's reading as they do. With the certainty of
-    /// each answer (<paramref name="certainty"/>, issue #676) the abstract's general claim is held to it. Returns null when
-    /// no acceptable answer comes back.
-    /// </summary>
     public static async Task<FrontMatter?> WriteFrontMatterAsync(IChatCompletionService chat, WritingProfile profile, string topic, string goal,
         string facts, IReadOnlyList<SynthesisSection> sections, string discussion, string referenceLines, int referenceCount, Action<string>? warn = null,
         Func<string, string?>? abstractRule = null, IReadOnlyList<string>? questions = null, IReadOnlyList<string>? answers = null, string? conclusion = null,
@@ -195,13 +180,12 @@ public static partial class ReviewWriter
                     "front-matter call", warn, 2,
                     (a => WeakOpeningProblem(a.Rationale, weakSources, profile), "a rationale that opens on one weak source"),
                     (a => RationaleListingProblem(a.Rationale, profile), "a rationale that lists the sources"),
-                    (a => RationaleFindingProblem(a.Rationale, sections, $"{goal}\n{topic}\n{string.Join("\n", questions ?? Array.Empty<string>())}", profile), "a rationale that restates the results"), // issue #987
+                    (a => RationaleFindingProblem(a.Rationale, sections, $"{goal}\n{topic}\n{string.Join("\n", questions ?? Array.Empty<string>())}", profile), "a rationale that restates the results"),
                     (a => RationaleOpeningProblem(a.Rationale, goal + "\n" + string.Join("\n", questions ?? Array.Empty<string>()), topic), "a rationale that opens on something not yet named"),
                     (a => ZeroCountProblem(a.Abstract, "the abstract"), "a count of zero"),
                     (a => OverclaimProblem(a.Abstract, certainty, "the abstract"), "a claim stronger than the certainty of the evidence"),
-                    (a => AbstractHedgeProblem(a.Abstract), "a hedged finding"), // issue #987
-                    (a => ConditionFigureProblem(a.Abstract, "the abstract"), "a figure without what it measures"), // issue #1009
-                    // Issues #746 and #747: the review's own process is in the methods text, not in a cited sentence.
+                    (a => AbstractHedgeProblem(a.Abstract), "a hedged finding"),
+                    (a => ConditionFigureProblem(a.Abstract, "the abstract"), "a figure without what it measures"),
                     (a => NumeralOpeningProblem(a.Abstract, "the abstract"), "an abstract sentence that opens on a numeral"),
                     (a => CitedReadingBasisProblem(a.Rationale, "the rationale"), "a cited rationale sentence on what the review read")),
                     repairAttempts: 3);
@@ -230,7 +214,6 @@ public static partial class ReviewWriter
         var outside = ThematicSynthesis.CitedIn(a.Rationale).Where(r => r < 1 || r > referenceCount).ToList();
         if (outside.Count > 0) return $"citation numbers {string.Join(", ", outside)} are not in the reference list.";
         if (CitationLoadProblem(a.Rationale, part: "the rationale") is { } load) return load;
-        // The rationale states the problem and the gap; a result figure belongs to the results (the audit of two real runs).
         var figures = NumbersIn(a.Rationale).Where(n => !NumbersIn(facts).Contains(n)).ToList();
         if (figures.Count > 0) return $"the rationale uses {string.Join(", ", figures)}; it states the problem and the gap, not the results, so leave out result figures.";
         var known = NumbersIn(allowedNumbers);
@@ -238,14 +221,6 @@ public static partial class ReviewWriter
         return unknown.Count > 0 ? $"the abstract uses {string.Join(", ", unknown)}, which is in neither the facts nor the results; use only those numbers." : null;
     }
 
-    /// <summary>
-    /// The rationale with only its cited sentences (issue #248), and its gap: in a live run two uncited sentences came
-    /// from the model's general knowledge, not from the sources. The last sentence, when uncited, is the rationale's one
-    /// statement of what is not yet known, and is kept when it reports no finding (<see cref="UncitedAttribution"/>, with
-    /// the review's own counts in <paramref name="facts"/>); every other uncited sentence is left out, and the paragraphs
-    /// are kept, except one that the cited sentence after it points back to (issue #961). <paramref name="log"/> records what was left out and whether the gap was kept, for the writing ledger,
-    /// or is null when every sentence is cited. The goal, audience and research questions are in the objectives.
-    /// </summary>
     public static string CitedSentencesOnly(string rationale, out StyleDeltaLog? log, string facts = "")
     {
         log = null;
@@ -254,8 +229,6 @@ public static partial class ReviewWriter
         string? gap = paragraphs.LastOrDefault()?.Last() is { } last && ThematicSynthesis.CitedIn(last).Count == 0 ? last : null;
         string? gapProblem = gap == null ? null : UncitedAttribution(gap, facts);
         bool Cited(string s) => ThematicSynthesis.CitedIn(s).Count > 0 || (ReferenceEquals(s, gap) && gapProblem == null);
-        // Issue #961: an uncited sentence that the cited sentence after it points back to ("They solve this problem") is
-        // kept with it, so the rationale never opens on a word with nothing before it to point to.
         var lead = new HashSet<string>(ReferenceEqualityComparer.Instance);
         foreach (var p in paragraphs)
             for (int i = p.Count - 2; i >= 0; i--)
@@ -275,10 +248,8 @@ public static partial class ReviewWriter
         return dropped.Count == 0 ? rationale : result;
     }
 
-    /// <summary>The writing ledger's name for the step that keeps the rationale's cited sentences only.</summary>
     public const string RationaleCitedOnlyField = "Rationale (cited sentences only)";
 
-    /// <summary>The numbers written as digits in a text, citation markers left out, each as its value ("1,234" is 1234).</summary>
     public static HashSet<string> NumbersIn(string text) =>
         System.Text.RegularExpressions.Regex.Matches(System.Text.RegularExpressions.Regex.Replace(text, @"\[[^\]]*\]", ""), DigitsPattern)
             .Select(m => NumberValue(m.Value)).ToHashSet();
