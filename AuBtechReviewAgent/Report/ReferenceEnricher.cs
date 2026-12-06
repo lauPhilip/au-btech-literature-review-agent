@@ -11,45 +11,51 @@ using System.Threading.Tasks;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>One request of the reference enrichment, as kept in reference-enrichment.json.</summary>
+// Completes the included studies' references where the search record left gaps: the full author list (Scopus's search
+// answer names the first author alone), names split into given and family parts rather than guessed from a string, and
+// the venue, volume, issue, pages and publisher. It asks Crossref once per DOI (Crossref holds the DOIs its members
+// register; a DataCite DOI such as Zenodo's or arXiv's is not there), OpenAlex when Crossref does not know the DOI or
+// lacks the authors or venue, and the arXiv API by arXiv number for a record from another database with an arXiv DOI.
+// For a preprint whose arXiv entry names a journal or proceedings it searches Crossref by title for the published
+// version (a journal or proceedings article, not a posted preprint or an arXiv DOI, with the same title and first
+// author's family name), which is then cited instead (#566); otherwise the journal reference is read as it is.
+//
+// Each answer is saved in SourceResponses/ with its SHA-256, under a name made from the prefix, the service and the
+// address, and reused when the same run asks again, so the retraction check and the enrichment share one answer for the
+// same Crossref record. No model is called. An answer is used only when its title names the same work, and it fills
+// gaps: it never replaces the year, the title or a venue the source gave, except with the published version of a
+// preprint. reference-enrichment.json keeps every lookup (the address without the contact e-mail or key, which is sent
+// only as Crossref's and OpenAlex's polite-pool mailto and OpenAlex key), every field filled and its service, why an
+// answer was not used, why a study with a DOI or arXiv number was not looked up (#566), and the completed reference, so
+// a review that keeps its records as the database gave them (the multivocal ledger) can cite it. A DOI keeps its slash
+// in the request path, as both APIs expect.
 public sealed class ReferenceLookupLog
 {
     public string Service { get; set; } = "";
-    /// <summary>The address asked, without the contact e-mail or key.</summary>
     public string Url { get; set; } = "";
-    /// <summary>"fetched", "saved answer reused", "not found" or "failed: ...".</summary>
     public string Status { get; set; } = "";
     public string? RawFile { get; set; }
     public string? Sha256 { get; set; }
 }
 
-/// <summary>What the enrichment did for one included study.</summary>
 public sealed class ReferenceEnrichmentEntry
 {
     public string PaperId { get; set; } = "";
     public string? Doi { get; set; }
     public string? ArxivId { get; set; }
     public List<ReferenceLookupLog> Lookups { get; set; } = new();
-    /// <summary>Field to the service it came from; empty when nothing was filled.</summary>
     public Dictionary<string, string> Filled { get; set; } = new();
-    /// <summary>Why an answer was not used, such as a title that names another work.</summary>
     public List<string> NotUsed { get; set; } = new();
-    /// <summary>Why a study with a DOI or arXiv number was not looked up; null when it was (issue #566).</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Skipped { get; set; }
 
     public string Before { get; set; } = "";
     public string After { get; set; } = "";
 
-    /// <summary>
-    /// The reference's fields after the enrichment, so a review that keeps its records as the database gave them (the
-    /// multivocal ledger) can cite the completed reference from this file; null, and left out, when nothing was filled.
-    /// </summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public CompletedReference? Completed { get; set; }
 }
 
-/// <summary>The authors, venue and details of a reference as the enrichment completed them.</summary>
 public sealed class CompletedReference
 {
     public List<string> Authors { get; set; } = new();
@@ -57,33 +63,18 @@ public sealed class CompletedReference
     public ReferenceDetails? Details { get; set; }
 }
 
-/// <summary>reference-enrichment.json: every lookup of the run's references and every field it filled.</summary>
 public sealed class ReferenceEnrichmentFile
 {
     public const string FileName = "reference-enrichment.json";
     public List<ReferenceEnrichmentEntry> References { get; set; } = new();
 }
 
-/// <summary>
-/// Completes the included studies' references where the search record left gaps: the full author list (Scopus's search
-/// answer names the first author alone), names split into given and family parts rather than guessed from a string,
-/// and the venue, volume, issue, pages and publisher. It asks Crossref once per DOI, OpenAlex when Crossref does not know
-/// the DOI or lacks the authors or venue, and the arXiv API by arXiv number for a record from another database with an
-/// arXiv DOI. For a preprint whose arXiv entry names a journal it searches Crossref by title for the published version,
-/// which is then cited instead (issue #566). Each answer is saved in SourceResponses/ with its SHA-256 and reused when the same run asks again; no model
-/// is called. An answer is used only when its title names the same work, and it fills gaps: it never replaces the year,
-/// the title or a venue the source gave, except with the published version of a preprint.
-/// </summary>
 public sealed class ReferenceEnricher
 {
     private readonly Func<string, Task<string>> _get;
     private readonly string _contactEmail;
     private readonly string _openAlexKey;
 
-    /// <summary>Creates the enrichment with the way it fetches an address and the polite-pool contact details.</summary>
-    /// <param name="get">Fetches an address; throws <see cref="HttpRequestException"/> with status 404 for an unknown work.</param>
-    /// <param name="contactEmail">Sent to Crossref and OpenAlex as mailto; never written to the audit file.</param>
-    /// <param name="openAlexKey">The OpenAlex key, when the server has one; never written to the audit file.</param>
     public ReferenceEnricher(Func<string, Task<string>> get, string contactEmail = "", string openAlexKey = "")
     {
         _get = get;
@@ -114,7 +105,6 @@ public sealed class ReferenceEnricher
 
         if (doi != null && !arxivDoi)
         {
-            // Crossref holds the DOIs its members register; a DataCite DOI (Zenodo, arXiv) is not there.
             var crossref = await AskAsync(entry, runFolder, ReferenceAnswers.Crossref, $"https://api.crossref.org/works/{EscapeDoi(doi)}",
                 ReferenceAnswers.FromCrossref, url => OpenSourceHttp.WithMailto(url, _contactEmail));
             if (crossref != null) answers.Add(crossref);
@@ -127,14 +117,11 @@ public sealed class ReferenceEnricher
         }
         else if (arxivId != null && !log.PaperId.Contains("arxiv.org", StringComparison.OrdinalIgnoreCase))
         {
-            // A record from another database with an arXiv DOI: the arXiv API has its authors. A record from arXiv has them already.
             var arxiv = await AskAsync(entry, runFolder, ReferenceAnswers.Arxiv, $"https://export.arxiv.org/api/query?id_list={Uri.EscapeDataString(arxivId)}",
                 ReferenceAnswers.FromArxiv, url => url);
             if (arxiv != null) answers.Add(arxiv);
         }
 
-        // A preprint whose arXiv entry names a journal or proceedings: cite the published version when Crossref has one
-        // under the same title and first author (issue #566); otherwise the journal reference is read as it is.
         if ((doi == null || arxivDoi) && arxivId != null && !string.IsNullOrWhiteSpace(log.VenueName)
             && await PublishedVersionAsync(entry, log, runFolder) is { } published)
         {
@@ -179,10 +166,6 @@ public sealed class ReferenceEnricher
         }
     }
 
-    /// <summary>
-    /// The published version of a preprint in a Crossref search answer: a journal or proceedings article (not a posted
-    /// preprint, not an arXiv DOI) with the same title and, when the record names one, the same first author's family name.
-    /// </summary>
     internal static (ReferenceAnswer Answer, string Doi, int Year)? PublishedVersionIn(string json, string title, string? firstAuthor)
     {
         using var doc = System.Text.Json.JsonDocument.Parse(json);
@@ -225,12 +208,6 @@ public sealed class ReferenceEnricher
         }
     }
 
-    /// <summary>
-    /// Fetches <paramref name="lookup"/>'s address once per run: the answer is saved in SourceResponses/ under a name made
-    /// from <paramref name="prefix"/>, the service and the address, and read from there when the run asks again, so the
-    /// retraction check and the enrichment share one answer for the same Crossref record. Sets the lookup's status, file
-    /// and SHA-256; returns null when the work is unknown or the request failed.
-    /// </summary>
     internal static async Task<string?> FetchSavedAsync(Func<string, Task<string>> get, string runFolder, string prefix,
         ReferenceLookupLog lookup, Func<string, string> withCredentials)
     {
@@ -273,10 +250,8 @@ public sealed class ReferenceEnricher
             ? OpenSourceHttp.WithMailto(url, _contactEmail)
             : OpenSourceHttp.WithMailto(url, _contactEmail) + (url.Contains('?') || !string.IsNullOrWhiteSpace(_contactEmail) ? "&" : "?") + "api_key=" + Uri.EscapeDataString(_openAlexKey.Trim());
 
-    // A DOI keeps its slash in the path, as both APIs expect; everything else is escaped.
     internal static string EscapeDoi(string doi) => Uri.EscapeDataString(doi).Replace("%2F", "/", StringComparison.OrdinalIgnoreCase);
 
-    /// <summary>"https://doi.org/10.1/x", "doi:10.1/x" or "10.1/x" -> "10.1/x"; anything that is not a DOI -> null.</summary>
     public static string? BareDoi(string? doi)
     {
         string d = Regex.Replace((doi ?? "").Trim(), @"^(https?://(dx\.)?doi\.org/|doi:)", "", RegexOptions.IgnoreCase);
