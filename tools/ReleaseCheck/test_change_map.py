@@ -51,7 +51,7 @@ def scope(path: str) -> str:
     return result.stdout.strip()
 
 
-def test_classes(folder: str) -> set[str]:
+def classes_with_tests(folder: str) -> set[str]:
     classes = set()
     for file in (ROOT / TESTS / folder).glob("*.cs"):
         text = file.read_text(encoding="utf-8")
@@ -101,7 +101,7 @@ class ChangeMapTests(unittest.TestCase):
                 if tests == "module":
                     self.assertTrue(any(name.startswith(module) for name in picked), f"{module} tests run")
                 else:
-                    self.assertTrue(test_classes(tests) <= picked, f"every test class in {TESTS}/{tests}/ runs")
+                    self.assertTrue(classes_with_tests(tests) <= picked, f"every test class in {TESTS}/{tests}/ runs")
 
     def test_wiki_scope_table_agrees(self):
         rows = table_rows((ROOT / "docs/wiki/07-extending-and-testing.md").read_text(encoding="utf-8"),
