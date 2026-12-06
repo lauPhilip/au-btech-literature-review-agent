@@ -13,22 +13,31 @@ using Microsoft.SemanticKernel.ChatCompletion;
 namespace AuBtechReviewAgent;
 
 // Screening one source once or twice, with the systematic review's steps and answer format, and applying the answers.
+// The prompt describes the record as what it is: it is judged on its subject against the criteria, not on being grey
+// literature, and an academic record of the formal pool (block I-3) gets the same criteria, steps and answer format,
+// introduced as academic. Each call is at temperature 0 and is labelled with its stage, as in the systematic review, so
+// a chat service routed by stage (StageRoutedChatService) sends it to the fast model, inside the runner or outside it.
+// The cache key holds the model that answers the stage, so a decision of the main model is not reused as the fast
+// model's, and the fingerprint of the prompt's fixed text, so an edit to it, or to the steps shared with the systematic
+// review, is never answered from the cache.
+//
+// The first screening's steps are the systematic review's (PrismaReviewEngine.ScreeningProcedure) with a step for
+// positive evidence, as its second screener has, and a rule for a record with no summary. A live run with broad
+// criteria included 65% of its sources, and a source with no summary was decided on its title alone. The systematic
+// review's steps are not changed. A source excluded for too little information has low confidence, so it is screened a
+// second time and marked uncertain (MultivocalSecondScreening.TargetReason). The academic prompt's version is part of
+// the cache key: v2 targeted second screenings, v3 the first screening looks for positive evidence.
+//
+// The rules are the systematic review's: a disagreement keeps the source and flags it; a source screened once takes its
+// one decision; a failed call, first or second, leaves it not screened and logged, and does not stop the screening. The
+// same source under two addresses is spotted by its title in lower-case letters and digits; a short title needs its
+// producer too, since two blogs can share a title such as "Context engineering", while a long title is enough on its
+// own, since the same report is often listed by two searches with its producer written differently (seen in a live run:
+// one white paper at a DOI in OpenAlex and at its record on Zenodo). A source with no title has no such key.
 public sealed partial class MultivocalScreener
 {
-    /// <summary>
-    /// Part of the cache key of an academic record (block I-3): raise it whenever its prompt changes. v2: targeted second
-    /// screenings. v3: the first screening looks for positive evidence (<see cref="FirstProcedure"/>).
-    /// </summary>
     public const string FormalPromptVersion = "formal-screening-v3";
 
-    /// <summary>
-    /// The first screening's steps in the multivocal review: the systematic review's steps
-    /// (<see cref="PrismaReviewEngine.ScreeningProcedure"/>) with a step for positive evidence, as its second screener
-    /// has, and a rule for a record with no summary. A live run with broad criteria included 65% of its sources, and a
-    /// source with no summary was decided on its title alone. The systematic review's steps are not changed. A source
-    /// excluded here for too little information has low confidence, so it is screened a second time and marked uncertain
-    /// (<see cref="MultivocalSecondScreening.TargetReason"/>).
-    /// </summary>
     public const string FirstProcedure = """
         TASK:
         1. Look for positive evidence: what in the record shows that the source's main subject meets the inclusion thresholds. A passing mention of the topic, or a source that only might be relevant, is not positive evidence.
@@ -39,14 +48,9 @@ public sealed partial class MultivocalScreener
         6. If Excluded, name the main reason: "off-topic" (not about the review's subject), "inclusion-not-met" (on topic but misses an inclusion threshold), "exclusion-matched" (an exclusion threshold applies) or "too-little-information" (the record is too thin to show it qualifies).
         """;
 
-    /// <summary>
-    /// The stages that label the two screenings' calls, as in the systematic review, so a chat service routed by stage
-    /// (<see cref="StageRoutedChatService"/>) sends them to the fast model, inside the runner or outside it.
-    /// </summary>
     public const string FirstStage = "screening";
     public const string SecondStage = "screening-second";
 
-    /// <summary>One screening of one source: its answer, or the error that stopped it, and the flags of its text.</summary>
     private sealed record Screened(ScreeningAnswer? Answer, bool FromCache, IReadOnlyList<string> Flags, string? Error);
 
     private Task<Screened> ScreenFirstAsync(IChatCompletionService chat, MultivocalPlan plan, GreyRecord record) =>
@@ -65,7 +69,6 @@ public sealed partial class MultivocalScreener
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            // One failed source does not stop the screening; it is logged as not screened.
             string message = ex.Message.Replace('\r', ' ').Replace('\n', ' ');
             _log.LogWarning("Grey screening failed for '{Title}': {Message}", record.Title.Replace('\r', ' ').Replace('\n', ' '), message);
             return new Screened(null, false, flags, message);
@@ -76,7 +79,6 @@ public sealed partial class MultivocalScreener
     {
         string version = r.Kind == MultivocalSearcher.FormalKind ? FormalPromptVersion : PromptVersion;
         string stage = secondScreener ? SecondStage : FirstStage;
-        // Keyed on the model that answers this stage, so a decision of the main model is not reused as the fast model's.
         string key = ReviewCache.Key(version, TemplateSha256(r.Kind == MultivocalSearcher.FormalKind, secondScreener), secondScreener ? "second" : "first", _modelFor(stage), plan.InclusionCriteria, plan.ExclusionCriteria,
             r.Title, r.Summary, r.Site, r.Kind, r.Producer, r.Published?.ToString("yyyy-MM-dd"));
         if (_cache.TryGet<ScreeningAnswer>("grey-screening", key, out var cached) && cached != null && ScreeningAnswer.Validate(cached) == null)
@@ -88,11 +90,6 @@ public sealed partial class MultivocalScreener
         return (answer, false);
     }
 
-    /// <summary>
-    /// The screening prompt for one source: the systematic review's answer format and second screener's steps, the
-    /// multivocal review's own first steps (<see cref="FirstProcedure"/>), with the record described as what it is. It is judged on its subject against the criteria, not on being grey literature; an academic
-    /// record of the formal pool (block I-3) gets the same criteria, steps and answer format, introduced as academic.
-    /// </summary>
     public static string Prompt(GreyRecord r, string inclusion, string exclusion, bool secondScreener)
     {
         bool formal = r.Kind == MultivocalSearcher.FormalKind;
@@ -138,13 +135,8 @@ public sealed partial class MultivocalScreener
 
     private static readonly Lazy<string>[] Templates = { new(() => Hash(false, false)), new(() => Hash(false, true)), new(() => Hash(true, false)), new(() => Hash(true, true)) };
 
-    /// <summary>
-    /// The fingerprint of the fixed text of one screening prompt (grey or formal, first or second screener), part of the
-    /// cache key, so an edit to it, or to the steps shared with the systematic review, is never answered from the cache.
-    /// </summary>
     public static string TemplateSha256(bool formal, bool secondScreener) => Templates[(formal ? 2 : 0) + (secondScreener ? 1 : 0)].Value;
 
-    /// <summary>The screening prompt written with placeholders in place of the record and the criteria.</summary>
     public static string Template(bool formal, bool secondScreener)
     {
         string S(string name) => PromptTemplate.Slot(name);
@@ -155,7 +147,6 @@ public sealed partial class MultivocalScreener
 
     private static string Hash(bool formal, bool secondScreener) => PromptTemplate.Hash(Template(formal, secondScreener));
 
-    /// <summary>Screens one source with <see cref="Prompt"/>, at temperature 0.</summary>
     public static async Task<ScreeningAnswer> ScreenGreyAsync(IChatCompletionService chat, GreyRecord r, string inclusion, string exclusion, bool secondScreener)
     {
         string prompt = Prompt(r, inclusion, exclusion, secondScreener);
@@ -163,10 +154,6 @@ public sealed partial class MultivocalScreener
         return answer.Normalized();
     }
 
-    /// <summary>
-    /// The same rules as the systematic review: a disagreement keeps the source and flags it. A source screened once
-    /// takes its one decision; a failed call, first or second, leaves it not screened.
-    /// </summary>
     private static void Apply(GreyScreening entry, Screened s, Screened? again, GreyRecord record)
     {
         entry.InjectionFlags = s.Flags.Count > 0 ? s.Flags.ToList() : null;
@@ -199,16 +186,8 @@ public sealed partial class MultivocalScreener
         entry.ExclusionReason = entry.Decision == "Excluded" ? first.ExclusionReason ?? second?.ExclusionReason ?? ExclusionReasons.Unspecified : null;
     }
 
-    /// <summary>How many words a title needs to identify a source on its own, whoever is named as its producer.</summary>
     public const int DistinctTitleWords = 6;
 
-    /// <summary>
-    /// What spots the same source under two addresses, in lower case with letters and digits only. A short title needs
-    /// its producer too, since two different blogs can share a title such as "Context engineering"; a long title is
-    /// enough on its own, since the same report is often listed by two searches with its producer written differently
-    /// (seen in a live run: one white paper found at a DOI in OpenAlex and at its record on Zenodo). Empty when the
-    /// source has no title.
-    /// </summary>
     public static string SameSourceKey(GreyRecord r)
     {
         string title = Plain(r.Title);

@@ -12,27 +12,37 @@ using Microsoft.SemanticKernel.ChatCompletion;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// Screens the sources of a searched multivocal run (MLR block E, G9–G10): every source once, and a second time,
-/// independently, when <see cref="MultivocalSecondScreening"/> picks it (included, unsure or flagged, or in the random
-/// audit sample), with the plan's criteria and the systematic review's answer format and second screener's steps
-/// (<see cref="PrismaReviewEngine.ScreeningProcedure"/>), and first steps that ask for positive evidence
-/// (<see cref="FirstProcedure"/>), so formal and grey sources get the same care. A source the two
-/// screenings disagree on is kept and flagged, as in the systematic review. Sources with the same title under another
-/// address (an OpenAlex work with several DOIs, seen in a live run) are screened once. The run goes from "Searched"
-/// through "Screening" to "Screened".
-/// </summary>
+// Screens the sources of a searched multivocal run (MLR block E, G9-G10): every source once, and a second time,
+// independently, when MultivocalSecondScreening picks it (included, unsure or flagged, or in the random audit sample),
+// with the plan's criteria and the systematic review's answer format and second screener's steps
+// (PrismaReviewEngine.ScreeningProcedure), and first steps that ask for positive evidence (FirstProcedure), so formal
+// and grey sources get the same care. A source the two screenings disagree on is kept and flagged, as in the systematic
+// review. The same title by the same producer under another address (an OpenAlex work with several DOIs, seen in a live
+// run) is screened once, and the copies point to it. The run goes from "Searched" through "Screening" to "Screened" and
+// needs the run's edit key; a run left at "Screening" by a stopped server can be screened again, with decisions already
+// made from the cache, and a failed screening leaves the run searched so it can be tried again.
+//
+// Sources are screened in batches: the found sources are one, and the sources the seed step of the formal pool finds
+// later are another, screened the same way. The first pass screens every source once; the pilot check then warns, on
+// file and never as a stop, when more than half of a pool's first 30 found sources are included (the seed step's
+// sources are not a pilot of the criteria). The second pass screens only the sources the rule picks, each pool's audit
+// sample drawn from every source the first pass decided, whatever it decided. Kappa is over the audit sample only, for
+// both pools and for each pool apart (G10, as the two pools are screened from different kinds of record); the targeted
+// second screenings are reported apart, as counts. The second model is named only when it differs from the first
+// (Llm:SecondScreenerModel, #792). A fast model (Llm:FastModel) can answer the "screening" and "screening-second"
+// stages.
+//
+// The reviewer can confirm or change the model's decision on one source, with an optional note, as in the systematic
+// review's human review step; the model's decision stays on file. This is possible only while the run is screened and
+// its quality not yet scored, since the quality step uses the included sources. The grey prompt's version is part of
+// the cache key: v2 targeted second screenings (no answer cached under the rule of two screenings each is reused), v3
+// the first screening looks for positive evidence.
 public sealed partial class MultivocalScreener
 {
     public const string ScreeningFile = "multivocal-screening.json";
     public const string StageScreening = "Screening";
     public const string StageScreened = "Screened";
 
-    /// <summary>
-    /// Part of the cache key: raise it whenever the grey screening prompt changes. v2: second screenings are targeted
-    /// (<see cref="MultivocalSecondScreening"/>), so no answer cached under the rule of two screenings each is reused.
-    /// v3: the first screening looks for positive evidence (<see cref="FirstProcedure"/>).
-    /// </summary>
     public const string PromptVersion = "grey-screening-v3";
 
     private static readonly JsonSerializerOptions Json = new() { WriteIndented = true };
@@ -48,11 +58,6 @@ public sealed partial class MultivocalScreener
     private readonly Func<string, string> _modelFor;
     private readonly int _parallelism;
 
-    /// <summary>
-    /// A screener that asks <paramref name="chat"/>'s model, several sources at a time. <paramref name="modelFor"/> names
-    /// the model that answers a stage ("screening", "screening-second") when a fast model takes them (Llm:FastModel);
-    /// without it, <paramref name="model"/> answers both.
-    /// </summary>
     public MultivocalScreener(RunStore runs, MultivocalPlanner planner, MultivocalSearcher searcher, Func<IChatCompletionService> chat,
         ReviewCache? cache = null, string model = "", int parallelism = 4, Func<string, string>? modelFor = null)
     {
@@ -73,11 +78,6 @@ public sealed partial class MultivocalScreener
         catch (JsonException) { return null; }
     }
 
-    /// <summary>
-    /// The reviewer's decision on one source, as in the systematic review's human review step: it confirms or changes
-    /// the model's decision, with an optional note, and the model's decision stays on file. Possible only while the
-    /// run is screened and its quality not yet scored, since the quality step uses the included sources.
-    /// </summary>
     public async Task<GreyScreening> ReviewAsync(Guid runId, string? editKey, string address, bool include, string? note)
     {
         if (!_runs.CanEdit(runId, editKey)) throw new InvalidOperationException("Only the browser that planned this run can change its decisions.");
@@ -105,13 +105,8 @@ public sealed partial class MultivocalScreener
         }
     }
 
-    /// <summary>Whether this server is screening the run right now.</summary>
     public static bool IsRunning(Guid runId) => Running.ContainsKey(runId);
 
-    /// <summary>
-    /// Screens every found source of a searched run. Needs the run's edit key. A run left at "Screening" by a stopped
-    /// server can be screened again; decisions already made come from the cache.
-    /// </summary>
     public async Task<MultivocalScreeningFile> ScreenAsync(Guid runId, string? editKey, IProgress<string>? progress = null)
     {
         if (!_runs.CanEdit(runId, editKey)) throw new InvalidOperationException("Only the browser that planned this run can screen it.");
@@ -136,7 +131,6 @@ public sealed partial class MultivocalScreener
         }
         catch
         {
-            // A failed screening leaves the run searched, so it can be tried again.
             if (_runs.LoadHeader(runId) is { Stage: StageScreening } current)
                 await RunHeader.WriteAsync(folder, current with { Stage = MultivocalSearcher.StageSearched });
             throw;
@@ -160,7 +154,6 @@ public sealed partial class MultivocalScreener
             FormalPromptVersion = plan.UsesFormalPool ? FormalPromptVersion : null,
         };
 
-        // The same title by the same producer under another address is screened once; the copies point to it.
         var byTitle = new Dictionary<string, string>(StringComparer.Ordinal);
         var toScreen = new List<(int Index, GreyRecord Record)>();
         file.AuditSeed = MultivocalSecondScreening.SeedOf(runId);
@@ -191,41 +184,28 @@ public sealed partial class MultivocalScreener
         await ScreenBatchAsync(plan, file, toScreen, chat, progress);
         await ChainFromSeedsAsync(runId, plan, ledger, file, byTitle, chat, progress);
 
-        // κ over the audit sample only: the targeted second screenings are reported apart, as counts.
         var sample = file.Sources.Where(s => s.AuditSample && s.Decision != "Error").ToList();
         file.Kappa = MultivocalSecondScreening.Kappa(sample);
-        // Named only when a second screening was made by another model than the first (Llm:SecondScreenerModel, #792).
         string secondModel = _modelFor(SecondStage).Trim();
         if (file.Sources.Any(s => s.Second != null) && MethodsSectionWriter.TwoScreeningModels(file.Model, secondModel)) file.SecondModel = secondModel;
         if (plan.UsesFormalPool)
         {
-            // Each pool's agreement apart as well, since the two pools are screened from different kinds of record (G10).
             file.KappaGrey = MultivocalSecondScreening.Kappa(sample.Where(s => !s.Formal));
             file.KappaFormal = MultivocalSecondScreening.Kappa(sample.Where(s => s.Formal));
         }
         return file;
     }
 
-    /// <summary>
-    /// Screens one batch of sources, already entered in <paramref name="file"/>: every source once, then a second time where
-    /// the rule picks it (MultivocalSecondScreening), each pool's audit sample drawn from the batch. The found sources are
-    /// one batch; the sources the seed step of the formal pool finds later are another, screened the same way.
-    /// </summary>
     private async Task ScreenBatchAsync(MultivocalPlan plan, MultivocalScreeningFile file, List<(int Index, GreyRecord Record)> toScreen,
         IChatCompletionService chat, IProgress<string>? progress, bool pilot = true)
     {
-        // First pass: every source once.
         var firsts = await InParallelAsync(toScreen, item => ScreenFirstAsync(chat, plan, item.Record), (i, n) => progress?.Report($"{i} of {n} sources screened"));
 
-        // The pilot check: more than half of a pool's first 30 sources included is a warning on file, never a stop. It looks
-        // at the found sources only; the seed step's sources are not a pilot of the criteria.
         var decided = toScreen.Select((item, i) => (item, first: firsts[i])).Where(x => x.first.Answer != null).ToList();
         foreach (bool formal in new[] { false, true })
             if (pilot && MultivocalPilotCheck.Warning(decided.Where(x => file.Sources[x.item.Index].Formal == formal).Select(x => x.first.Answer!.IsIncluded), formal) is { } warning)
                 (file.Warnings ??= new()).Add(warning);
 
-        // Second pass: only the sources the rule picks (MultivocalSecondScreening), each pool's audit sample drawn from
-        // every source the first pass decided, whatever it decided.
         var audit = new HashSet<string>(StringComparer.Ordinal);
         foreach (bool formal in new[] { false, true })
             audit.UnionWith(MultivocalSecondScreening.AuditSample(file.AuditSeed ?? MultivocalSecondScreening.SeedOf(file.RunId),
