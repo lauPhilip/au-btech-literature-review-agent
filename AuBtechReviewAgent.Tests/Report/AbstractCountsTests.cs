@@ -6,6 +6,8 @@ namespace AuBtechReviewAgent.Tests;
 /// <summary>
 /// The abstract's record counts (issue #118): the front-matter facts list every record removed before screening, and
 /// an abstract that gives both the records identified and the records screened must give every removal between them.
+/// Since issue #1030 the systematic abstract's counts, methods, objectives, funding and registration are written in code
+/// (AbstractFrame), so they are pinned here too: no, one and many studies, and a search whose day was not recorded.
 /// </summary>
 public class AbstractCountsTests : IDisposable
 {
@@ -54,23 +56,10 @@ public class AbstractCountsTests : IDisposable
         Assert.Null(PrismaReviewEngine.AbstractCountsProblem("Of the records found [40], 31 were screened.", s)); // a citation marker is not a count
     }
 
-    /// <summary>
-    /// The front-matter answers: the first abstract leaves out the record removed for its year, the repair gives it. The
-    /// first one must not use the number 1 anywhere, or the check would count it as the removal.
-    /// </summary>
-    private static string Respond(string prompt)
-    {
-        if (prompt.Contains("You are writing the title, abstract, rationale and objectives"))
-            return prompt.Contains("leaves out the records outside the year range (1)")
-                ? """{"title":"Recovery and oversight in agent loops: a systematic review","abstract":"We identified 3 records, removed 1 published outside the year range and screened 2, then included 2 studies in 1 theme.","rationale":"Agent loops recover from faults through supervisor checks [1].","objectives":"To map how agent loops are kept safe."}"""
-                : """{"title":"Recovery and oversight in agent loops: a systematic review","abstract":"We identified 3 records and screened 2, then included 2 studies in a single theme.","rationale":"Agent loops recover from faults through supervisor checks [1].","objectives":"To map how agent loops are kept safe."}""";
-        return ReviewWriterTests.Respond(prompt);
-    }
-
     [Fact]
     public async Task ARunWithARecordOutsideTheYearRangeGivesItInTheAbstract()
     {
-        var model = new FakeChatService().RespondsWith(Respond);
+        var model = new FakeChatService().RespondsWith(ReviewWriterTests.Respond);
         var engine = new PrismaReviewEngine("test-key", "", null, null, null, new RunsOptions { MaxConcurrentRuns = 1 })
         {
             WorkspaceRoot = _root,
@@ -92,9 +81,61 @@ public class AbstractCountsTests : IDisposable
         string front = prompts.First(p => p.Contains("You are writing the title, abstract, rationale and objectives"));
         Assert.Contains("Records identified: 3; no duplicates were found; removed because their publication year was outside the year range (2025 to 2026): 1; records screened: 2;", front);
         Assert.Contains("Wherever both the records identified and the records screened are given, every removal between them is given too", front);
-        Assert.Contains(prompts, p => p.Contains("YOUR PREVIOUS ANSWER WAS REJECTED: the abstract gives the 3 records identified and the 2 screened but leaves out the records outside the year range (1)"));
+        Assert.DoesNotContain(prompts, p => p.Contains("You are writing the title, abstract") && p.Contains("YOUR PREVIOUS ANSWER WAS REJECTED"));
+    }
 
-        var report = System.Text.Json.JsonSerializer.Deserialize<PrismaReport>(File.ReadAllText(Path.Join(_root, runId.ToString("N"), "prisma-report.json")))!;
-        Assert.Contains("removed 1 published outside the year range and screened 2", report.AbstractItem);
+    [Theory]
+    [InlineData(0, 0, 0, 0, 0, "The search identified no records. The review included no study.")]
+    [InlineData(1, 0, 1, 1, 0, "Of 1 record identified, no duplicates were found and 1 was screened. The review included 1 study, grouped into 1 theme.")]
+    [InlineData(12, 2, 10, 4, 1, "Of 12 records identified, 2 duplicates were removed, and 10 were screened. The review included 4 studies, grouped into 2 themes; 1 study was placed in no theme.")]
+    [InlineData(5, 1, 4, 0, 0, "Of 5 records identified, 1 duplicate was removed, and 4 were screened. The review included no study.")]
+    public void TheCountsThatOpenTheResultsAreWrittenInCode(int identified, int duplicates, int screened, int included, int unplaced, string expected)
+    {
+        var s = Stats(identified, duplicates, outsideYears: 0, capped: 0, errors: 0, screened);
+        s.Included = included;
+
+        string counts = AbstractFrame.CountsText(s, themes: included == 0 ? 0 : included == 1 ? 1 : 2, unplaced);
+
+        Assert.Equal(expected, counts);
+        Assert.Null(PrismaReviewEngine.AbstractCountsProblem(counts, s));
+        Assert.Null(ReviewWriter.NumeralOpeningProblem(counts, "the abstract"));
+    }
+
+    [Theory]
+    [InlineData(true, 0, "The search covered arXiv and OpenAlex on 2026-12-06 (UTC).", "No study was included, so none was appraised or synthesised.")]
+    [InlineData(false, 1, "The search covered arXiv and OpenAlex; the day of the search was not recorded.", "appraised with the Mixed Methods Appraisal Tool (MMAT, 2018). The findings were synthesised thematically")]
+    [InlineData(true, 3, "on 2026-12-06 (UTC).", "Records were eligible if they met the inclusion criterion “Agent architecture” and not the exclusion criterion “Agronomy”.")]
+    public void TheMethodsAreWrittenInCodeAndAMissingSearchDayIsSaid(bool dated, int included, string sources, string rest)
+    {
+        string methods = AbstractFrame.MethodsText(new[] { "arXiv", "OpenAlex" }, dated ? new DateTime(2026, 12, 6) : null, chaining: false,
+            "Agent architecture", "Agronomy.", 0, 0, peerReviewOnly: false, included, appraised: true, thematic: true);
+
+        Assert.Contains(sources, methods);
+        Assert.Contains(rest, methods);
+        Assert.Contains("No database was searched.", AbstractFrame.MethodsText(Array.Empty<string>(), null, false, "", "", 0, 0, false, 0, false, false));
+        Assert.Contains("set out in the methods", AbstractFrame.MethodsText(new[] { "arXiv" }, null, false, string.Join(" ", Enumerable.Repeat("word", 40)), "", 0, 0, false, 1, false, false));
+    }
+
+    [Fact]
+    public void TheFrameAssemblesThePartsInPrismaOrderAndSplitsThemBackForTheSelfCheck()
+    {
+        var frame = new AbstractFrame(AbstractFrame.ObjectivesText("Map agent loop safety.", new[] { "How do agent loops recover?" }, "agent loops"),
+            "The search covered arXiv on 2026-12-06 (UTC).", "Of 3 records identified, no duplicates were found and 3 were screened. The review included 2 studies.",
+            AbstractFrame.FundingText(null), AbstractFrame.RegistrationText(protocol: true));
+        string model = AbstractFrame.ModelText("Agents act alone.", "Supervisors recover faults.", "Evidence is thin.", "Oversight matters.");
+
+        string text = frame.Assemble(model);
+
+        Assert.Equal(new[] { "Background", "Objectives", "Methods", "Results", "Limitations", "Interpretation", "Funding", "Registration" },
+            AbstractParts.Split(text).Select(p => p.Heading));
+        Assert.Contains("Objectives: The objective set in the protocol was “Map agent loop safety”. It asked 1 research question: (RQ1) How do agent loops recover?", text);
+        Assert.Contains("Results: Of 3 records identified, no duplicates were found and 3 were screened. The review included 2 studies. Supervisors recover faults.", text);
+        Assert.Contains("Funding: To be completed by the authors.", text);
+        Assert.True(AbstractChecklist.IsStructured(text));
+        var (modelPart, codePart) = AbstractFrame.Written(text, frame.Counts);
+        Assert.Equal("Agents act alone.\n\nSupervisors recover faults.\n\nEvidence is thin.\n\nOversight matters.", modelPart);
+        Assert.Contains(frame.Counts, codePart);
+        Assert.Equal(("Two studies.", ""), AbstractFrame.Written("Two studies.", frame.Counts));
+        Assert.True(frame.ModelWordBudget >= AbstractFrame.MinModelWords);
     }
 }
