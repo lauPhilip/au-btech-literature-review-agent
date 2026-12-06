@@ -5,15 +5,19 @@ using System.Text.RegularExpressions;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// Whether a study's design can show cause (issue #847), from the extraction. The design is recorded twice: as free
-/// text the authors use (<see cref="StudyExtraction.StudyType"/>, "survey", "controlled experiment") and as one of the
-/// MMAT categories (<see cref="StudyExtraction.AppraisalCategory"/>). The free text is read first, because it is the more
-/// exact: a design that can show cause (an experiment, a trial, a quasi-experiment, a longitudinal or cohort study)
-/// settles it as false even when a case study is named beside it. Then a design that cannot (cross-sectional, survey,
-/// interview, focus group, qualitative, case study, descriptive) settles it as true. Failing both, the MMAT category
-/// decides: qualitative and quantitative descriptive cannot show cause.
-/// </summary>
+// Whether a study's design can show cause (issue #847), from the extraction, and the check that a sentence does not
+// state cause from studies that cannot show it. The design is recorded twice: as free text the authors use
+// (StudyExtraction.StudyType, "survey", "controlled experiment") and as one of the MMAT categories
+// (StudyExtraction.AppraisalCategory). The free text is read first, because it is the more exact: a design that can
+// show cause (an experiment, a trial, a quasi-experiment, a longitudinal or cohort study) settles it as "can" even when
+// a case study is named beside it. Then a design that cannot (cross-sectional, survey, interview, focus group,
+// qualitative, case study, descriptive) settles it as "cannot". Failing both, the MMAT category decides: qualitative
+// and quantitative descriptive cannot show cause. Without a usable extraction it is not known.
+//
+// A sentence states cause with "leads to", "improves", "reduces", "causes", "results in" and their past tenses. Quoted
+// text, a negated verb and a participle ("reported reduced stress", "was improved", "with improved access") are not
+// read as cause. Only a sentence that cites studies whose design cannot show cause, and no study with another design or
+// none, is judged. The prompt rule is left out when the module gives no design for any source.
 public static class StudyDesign
 {
     private static readonly Regex CanShowCause = new(
@@ -24,10 +28,6 @@ public static class StudyDesign
         @"cross.sectional|survey|questionnaire|interview|focus group|qualitative|case.stud|ethnograph|grounded theory|thematic analysis|descriptive",
         RegexOptions.IgnoreCase | RegexOptions.Compiled, TimeSpan.FromSeconds(1));
 
-    /// <summary>
-    /// True when the study's design is cross-sectional, qualitative, descriptive or a case study, so it cannot show that
-    /// one thing causes another; false when it can or the design is not known; null without a usable extraction.
-    /// </summary>
     public static bool? CannotShowCauseOf(StudyExtraction? e)
     {
         if (e == null || e.Error != null) return null;
@@ -40,16 +40,13 @@ public static class StudyDesign
 
 public static partial class ReviewWriter
 {
-    // "leads to", "improves", "reduces", "causes", "results in" and their past tenses: a sentence that states cause.
     private static readonly Regex CauseVerbs = new(
         @"\b(?:leads?\s+to|led\s+to|improv(?:es|ed)|reduc(?:es|ed)|caus(?:es|ed)|result(?:s|ed)\s+in)\b",
         RegexOptions.IgnoreCase | RegexOptions.Compiled, TimeSpan.FromSeconds(1));
 
-    // "reported reduced stress", "was improved", "with improved access": a participle, not a claim of cause.
     private static readonly Regex ParticipleBefore = new(
         @"\b(?:was|were|is|are|be|been|reported|reporting|perceived|experienced|with|of|in|a|an|the|their|its|and|or|by|for)\s+$", RegexOptions.IgnoreCase | RegexOptions.Compiled, TimeSpan.FromSeconds(1));
 
-    /// <summary>The verb in a sentence that states cause, or null. Quoted text, a negated verb and a participle are not read as cause.</summary>
     public static string? CauseVerbIn(string sentence)
     {
         string text = WithoutQuotes(sentence);
@@ -65,11 +62,6 @@ public static partial class ReviewWriter
         return null;
     }
 
-    /// <summary>
-    /// The first sentence that states cause while it cites only studies whose design cannot show it, or null (issue #847).
-    /// <paramref name="cannotShowCause"/> says per reference number whether its design cannot (true), can or is not known
-    /// (false), or has no extraction (null). A sentence that cites one study with another design, or none, is not judged.
-    /// </summary>
     public static string? DesignClaimProblem(string? text, Func<int, bool?> cannotShowCause, string part)
     {
         foreach (var sentence in CitationSupportChecker.SplitSentences(text ?? ""))
@@ -83,7 +75,6 @@ public static partial class ReviewWriter
         return null;
     }
 
-    /// <summary>The prompt rule on cause and design; empty when the module gives no design for any source (<paramref name="designsKnown"/> false).</summary>
     public static string DesignClaimRule(bool designsKnown, WritingProfile profile) =>
         !designsKnown ? ""
             : $"A sentence that cites only {profile.Sources} of a cross-sectional, qualitative, descriptive or case-study design (the study type above says which) does not say that one thing \"leads to\", \"improves\", \"reduces\", \"causes\" or \"results in\" another: it says \"was associated with\" or \"participants reported\". Code sends such a sentence back once.";

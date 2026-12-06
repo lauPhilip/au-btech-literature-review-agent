@@ -6,30 +6,21 @@ using System.Text.RegularExpressions;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// The last line of the rule on references per sentence for the discussion and the closing (issue #742). Run 866a897b lost
-/// its discussion and conclusion because every try had one sentence over the rule: "Workflow-level safeguards confine unsafe
-/// behavior [2, 12, 9], and orchestration-based redundancy addresses fault tolerance [16]." The rule is a soft check there,
-/// and a sentence still over it on the last try is split in code at its clauses, so the reader never loses a section to a
-/// citation count.
-/// </summary>
+// The last line of the rule on references per sentence for the discussion and the closing (issue #742). Run 866a897b
+// lost its discussion and conclusion because every try had one sentence over the rule: "Workflow-level safeguards
+// confine unsafe behavior [2, 12, 9], and orchestration-based redundancy addresses fault tolerance [16]." The rule is a
+// soft check there, and a sentence still over it on the last try is split in code at its clauses, so the reader never
+// loses a section to a citation count. A clause boundary is "; " or ", and", ", but", ", while", ", whereas" right
+// after a marker, with or without the comma; neighbouring clauses are joined back where the rule allows, so the split
+// is as small as it can be, and a clause that opens with "but", "while" or "whereas" becomes a sentence that opens with
+// "By contrast,". Nothing else changes: no marker is dropped, moved or added. A sentence that cannot be split that way
+// (one clause cites too many, or a part has no words besides its markers, as in a list of markers) is left as it is.
+// Each split and each sentence left over the rule is written to the notes, for the run's files.
 public static partial class ReviewWriter
 {
-    /// <summary>
-    /// A clause boundary right after a marker: "; " or ", and", ", but", ", while", ", whereas" (with or without the comma).
-    /// The connective is kept so a contrast can be said again in the new sentence.
-    /// </summary>
     private static readonly Regex ClauseAfterMarker = new(
         @"(?<=\])(?:[ \t]*;[ \t]+|,?[ \t]+(?<link>and|but|while|whereas)[ \t]+)", RegexOptions.Compiled);
 
-    /// <summary>
-    /// <paramref name="text"/> with every sentence that cites more than <see cref="MaxReferencesPerSentence"/> references
-    /// split at its clauses into sentences that each keep to the rule. A clause that opens with "but", "while" or "whereas"
-    /// becomes a sentence that opens with "By contrast,". Nothing else changes: no marker is dropped, moved or added. A
-    /// sentence that cannot be split that way (one clause cites too many, or a part has no words of its own, as in a list of
-    /// markers) is left as it is. Each split and each sentence left over the rule is written to <paramref name="notes"/>,
-    /// for the run's files. Public for unit tests.
-    /// </summary>
     public static string SplitOverCited(string? text, string part, List<string> notes)
     {
         if (string.IsNullOrEmpty(text)) return text ?? "";
@@ -51,7 +42,6 @@ public static partial class ReviewWriter
         return result.Append(text, copied, text.Length - copied).ToString();
     }
 
-    /// <summary>The sentence split at its clauses so that each new sentence cites at most the rule's number, or null.</summary>
     private static string? SplitAtClauses(string sentence)
     {
         var cuts = ClauseAfterMarker.Matches(sentence).Cast<Match>().ToList();
@@ -67,7 +57,6 @@ public static partial class ReviewWriter
         }
         parts.Add((sentence[start..], link));
 
-        // Join neighbouring clauses back together where the rule allows, so the split is as small as it can be.
         var merged = new List<(string Text, string? Link)> { parts[0] };
         for (int i = 1; i < parts.Count; i++)
         {
@@ -93,7 +82,6 @@ public static partial class ReviewWriter
 
     private static string Joiner(string? link) => link == null ? "; " : $", {link} ";
 
-    /// <summary>Whether a clause has words besides its markers, so it can stand as a sentence.</summary>
     private static bool HasOwnWords(string clause) => Regex.Matches(Regex.Replace(clause, @"\[[^\]]*\]", ""), @"\p{L}{3,}").Count >= 2;
 
     private static string Capitalised(string s) => s.Length > 0 && char.IsLower(s[0]) ? char.ToUpperInvariant(s[0]) + s[1..] : s;
