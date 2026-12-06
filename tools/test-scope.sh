@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Which tests can a change affect? Reads the files a git range changes and prints, on standard output, one of:
 #   ALL     run the whole suite (shared code, the test helpers, project files, or a file this script does not know)
-#   NONE    run no tests (the change is docs only)
-#   a dotnet test filter naming the test classes to run
+#   NONE    run no tests (nothing changed)
+#   a dotnet test filter naming the test classes to run; docs alone run the doc tests (doc_tests below)
 # and, on standard error, one line per changed file saying what it brings in. See CONTRIBUTING.md.
 #
 #   tools/test-scope.sh                      origin/master...HEAD, plus uncommitted and untracked files
@@ -12,6 +12,7 @@
 #   tools/test-scope.sh <range>              only that range, e.g. HEAD~1..HEAD or <base sha>...HEAD
 #   tools/test-scope.sh --paths < files      the changed paths come from standard input, one a line (tests use it)
 #   tools/test-scope.sh --run [range] [-- dotnet test arguments]   runs the chosen tests too
+#   tools/test-scope.sh --kind [range]       prints only what kind of change it is: code, docs (docs alone) or none
 #
 # Test classes are found by reading the test files (top-level "class X" or "record X"), so there is no list to keep.
 set -euo pipefail
@@ -19,7 +20,10 @@ cd "$(git rev-parse --show-toplevel)"
 
 app=AuBtechReviewAgent
 tests=AuBtechReviewAgent.Tests
+# The tests that read the docs: named files, wiki pages built into the app, links, line lengths, the metrics dictionary.
+doc_tests="DocPathsTests|FileLengthTests|WikiDocsTests|WikiPagesTests|LlmsTxtTests|MetricsExportTests"
 run=0
+kind=0
 from_stdin=0
 range=""
 base=origin/master
@@ -28,11 +32,12 @@ extra=()
 while [ $# -gt 0 ]; do
   case $1 in
     --run) run=1 ;;
+    --kind) kind=1 ;;
     --paths) from_stdin=1 ;;
     --base) [ $# -ge 2 ] || { echo "--base needs a ref" >&2; exit 2; }; base=$2; base_given=1; shift ;;
     --base=*) base=${1#--base=}; base_given=1 ;;
     --) shift; extra=("$@"); break ;;
-    -h|--help) sed -n '2,16p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) sed -n '2,17p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) range=$1 ;;
   esac
   shift
@@ -86,7 +91,7 @@ module() {
 while IFS= read -r path; do
   case $path in
     *.md|*.MD|docs/*|LICENSE|NOTICE|CITATION.cff|.zenodo.json|.github/ISSUE_TEMPLATE/*)
-      docs=1; say "$path" "docs: no tests" ;;
+      docs=1; say "$path" "docs: the doc tests" ;;
     "$tests"/Support/*|"$tests"/*.csproj|"$tests"/*.props)
       full="$path is shared by every test"; say "$path" "whole suite" ;;
     "$tests"/Security/*)
@@ -127,20 +132,29 @@ done < "$work/changed"
 # Only files that hold tests matter for the filter.
 grep -lE '\[(Fact|Theory)' $(cat "$work/all") | sort > "$work/testfiles"
 
+if [ "$kind" = 1 ]; then
+  if [ -n "$full" ] || [ "$code" = 1 ]; then echo code; elif [ "$docs" = 1 ]; then echo docs; else echo none; fi
+  exit 0
+fi
+
 if [ -n "$full" ]; then
   scope=ALL
   echo "Whole suite: $full." >&2
-elif [ "$code" = 0 ]; then
+elif [ "$code" = 0 ] && [ "$docs" = 0 ]; then
   scope=NONE
-  echo "No tests: the change is docs only." >&2
+  echo "No tests: nothing changed." >&2
 else
-  # Always: the module kit and every test that runs a whole fake review, the file-length check, the attack set.
-  { grep -E "/(ModuleKitTests|FileLengthTests)\.cs$" "$work/all"
-    folder Security
-    xargs grep -lE '\b(ModuleKit|FormalKit)\.' < "$work/all" || true
-    if [ "$docs" = 1 ]; then grep -E "/DocPathsTests\.cs$" "$work/all"; fi
-  } | pick
+  # With code, always: the module kit and every test that runs a whole fake review, the file-length check, the attack
+  # set. With docs, the doc tests, so a docs-only change is checked too.
+  if [ "$code" = 1 ]; then
+    { grep -E "/(ModuleKitTests|FileLengthTests)\.cs$" "$work/all"
+      folder Security
+      xargs grep -lE '\b(ModuleKit|FormalKit)\.' < "$work/all" || true
+    } | pick
+  fi
+  if [ "$docs" = 1 ]; then grep -E "/($doc_tests)\.cs$" "$work/all" | pick || true; fi
   sort -u "$work/selected" | comm -12 - "$work/testfiles" > "$work/run"
+  [ -s "$work/run" ] || { echo "No tests: no test reads these docs." >&2; [ "$run" = 1 ] || echo NONE; exit 0; }
   declared $(cat "$work/run") > "$work/classes"
   declared $(cat "$work/testfiles") > "$work/every"
   if [ "$(wc -l < "$work/classes")" -ge "$(wc -l < "$work/every")" ]; then

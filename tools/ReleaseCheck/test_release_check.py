@@ -240,21 +240,23 @@ class RepositoryFilesTests(unittest.TestCase):
         self.assertRegex(fields.get("date-released", ""), r"^\d{4}-\d{2}-\d{2}$")
 
     def released_notes(self, version: str) -> str:
-        """A released version's notes, in CHANGELOG.md or in docs/changelog-<major>.<minor>.md once moved out (#773).
+        """A released version's notes, in CHANGELOG.md or in docs/changelog/ once moved out (#773).
 
         Moving the newest released version out keeps CHANGELOG.md under 300 lines while releases are on hold. The
         release itself still reads only CHANGELOG.md, because the version being tagged is always in it."""
         try:
             return rc.changelog_section((self.ROOT / "CHANGELOG.md").read_text(encoding="utf-8"), version)
         except rc.ReleaseError:
-            moved = self.ROOT / "docs" / f"changelog-{'.'.join(version.split('.')[:2])}.md"
+            moved = self.ROOT / "docs" / "changelog" / f"changelog-{'.'.join(version.split('.')[:2])}.md"
             if not moved.exists():
                 raise
             return rc.changelog_section(moved.read_text(encoding="utf-8"), version)
 
     def test_moved_versions_keep_their_style(self):
-        """Notes moved to docs/changelog-<major>.<minor>.md are still checked, as they were in CHANGELOG.md."""
-        for moved in sorted((self.ROOT / "docs").glob("changelog-[0-9]*.md")):
+        """Notes moved to docs/changelog/ are still checked, as they were in CHANGELOG.md."""
+        moved_files = sorted((self.ROOT / "docs" / "changelog").glob("changelog-[0-9]*.md"))
+        self.assertTrue(moved_files, "docs/changelog/ holds the notes moved out of CHANGELOG.md")
+        for moved in moved_files:
             text = moved.read_text(encoding="utf-8")
             versions = [m.group("version") for line in text.splitlines() if (m := rc._SECTION.match(line))]
             self.assertTrue(versions, f"{moved.name} has a version section")

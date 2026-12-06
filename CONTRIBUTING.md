@@ -95,7 +95,7 @@ Pushing the tag starts `.github/workflows/release.yml`. It checks the tag, `CHAN
 
 Use an area only when it has changes, and keep each area's emoji fixed. Versions up to 0.6.0 stay in the old Keep a Changelog form and are never rewritten.
 
-`CHANGELOG.md` must stay under 300 lines, like every file. When it is full, move the oldest version still in it to `docs/changelog-<major>.<minor>.md`, as was done for 0.6.0 and 0.7.0. This works even for the version `CITATION.cff` names: the release check looks for its notes in both places and holds the moved files to the same style. The version being tagged must be in `CHANGELOG.md` itself.
+`CHANGELOG.md` must stay under 300 lines, like every file. When it is full, move the oldest version still in it to `docs/changelog/changelog-<major>.<minor>.md`, as was done for 0.6.0 and 0.7.0. This works even for the version `CITATION.cff` names: the release check looks for its notes in both places and holds the moved files to the same style. The version being tagged must be in `CHANGELOG.md` itself.
 
 | Step | What to do |
 |---|---|
