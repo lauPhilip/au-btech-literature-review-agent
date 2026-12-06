@@ -52,13 +52,17 @@ public class CommentRuleTests
             }
             if (text.StartsWith("///", StringComparison.Ordinal)) { bad.Add(i + 1); continue; }
             if (text.StartsWith("//", StringComparison.Ordinal)) { if (begun) bad.Add(i + 1); continue; }
-            if (!begun && text.Length > 0 && (TypeStart.IsMatch(lines[i])
-                || (topLevelStatements && !text.StartsWith("using ", StringComparison.Ordinal) && !text.StartsWith("namespace ", StringComparison.Ordinal) && !text.StartsWith('#'))))
+            if (!begun && text.Length > 0 && (TypeStart.IsMatch(lines[i]) || IsStatement(text, topLevelStatements)))
+            {
                 begun = true;
+            }
             if (CountRawDelimiters(lines[i]) % 2 == 1) inRaw = true;
         }
         return bad;
     }
+
+    private static bool IsStatement(string text, bool topLevelStatements) =>
+        topLevelStatements && !text.StartsWith("using ", StringComparison.Ordinal) && !text.StartsWith("namespace ", StringComparison.Ordinal) && !text.StartsWith('#');
 
     private static int CountRawDelimiters(string line) => Regex.Matches(line, "\"{3,}").Count;
 
