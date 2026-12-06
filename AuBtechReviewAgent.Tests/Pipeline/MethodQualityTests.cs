@@ -68,8 +68,24 @@ public class MethodQualityTests : IDisposable
         var yields = new[] { new SearchStringYield("q1", 1, 8, 8), new SearchStringYield("q2", 1, 8, 0), new SearchStringYield("q3", 0, 0, 0) };
         string hint = SearchSaturation.Hint(yields)!;
         Assert.Contains("added 0 new records", hint);
-        Assert.Contains("1 further string(s) were not needed", hint);
+        Assert.Contains(" The remaining string was not needed because every source had already filled its cap.", hint);
         Assert.Null(SearchSaturation.Hint(new[] { new SearchStringYield("q1", 1, 8, 8) }));
+    }
+
+    [Theory]
+    [InlineData(0, null, "")]
+    [InlineData(1, " The remaining string was not needed", " After the run, 1 citation was checked again on request (listed under Rechecks in citation-audit.json).")]
+    [InlineData(3, " The remaining 3 strings were not needed", " After the run, 3 citations were checked again on request (listed under Rechecks in citation-audit.json).")]
+    public void TheSkippedStringsAndTheRecheckNoteOpenOnWords(int n, string? skipped, string recheck)
+    {
+        string hint = SearchSaturation.Hint(new[] { new SearchStringYield("q1", 1, 8, 8), new SearchStringYield("q2", 1, 8, 2) }
+            .Concat(Enumerable.Range(0, n).Select(i => new SearchStringYield($"n{i}", 0, 0, 0))).ToArray())!;
+        Assert.Equal(skipped != null, hint.Contains("not needed"));
+        Assert.Contains(skipped ?? "", hint);
+        Assert.Equal(recheck, PrismaReviewEngine.RecheckNote(n));
+        Assert.Null(ReviewWriter.NumeralOpeningProblem(hint + recheck, "the method"));
+        Assert.Equal("Checked.", PrismaReviewEngine.WithoutRecheckNote("Checked." + recheck));
+        Assert.Equal("Checked.", PrismaReviewEngine.WithoutRecheckNote("Checked. 2 citations were checked again on request after the run (listed under Rechecks in citation-audit.json)."));
     }
 
     // ── Search strings approved before the run ───────────────────────────────────────────────────
@@ -244,7 +260,7 @@ public class MethodQualityTests : IDisposable
         Assert.Equal(PrismaReviewEngine.MaxRechecksPerRun - 1, engine.RechecksLeft(runId));
 
         string report = File.ReadAllText(Path.Join(_root, runId.ToString("N"), "prisma-report.json"));
-        Assert.Contains("1 citation was checked again on request after the run", report);
+        Assert.Contains("After the run, 1 citation was checked again on request", report);
     }
 
     [Fact]

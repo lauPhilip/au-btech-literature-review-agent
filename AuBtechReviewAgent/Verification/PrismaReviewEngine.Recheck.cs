@@ -148,6 +148,12 @@ public partial class PrismaReviewEngine
     /// The citation-check sentence in prisma-report.json gets the new counts and a note that citations were checked
     /// again after the run, so the report and the audit agree.
     /// </summary>
+    public static string RecheckNote(int rechecks) => rechecks == 0 ? ""
+        : $" After the run, {rechecks} citation{(rechecks == 1 ? " was" : "s were")} checked again on request (listed under Rechecks in citation-audit.json).";
+
+    public static string WithoutRecheckNote(string sentence) => System.Text.RegularExpressions.Regex.Replace(sentence,
+        @" (?:After the run, \d+ citations? (?:was|were) checked again on request|\d+ citations? (?:was|were) checked again on request after the run) \(listed under Rechecks in citation-audit\.json\)\.", "");
+
     private async Task UpdateReportCheckSentenceAsync(string workspace, CitationSupportSummary before, CitationSupportSummary after, int rechecks)
     {
         string path = Path.Join(workspace, "prisma-report.json");
@@ -156,8 +162,8 @@ public partial class PrismaReviewEngine
             if (!File.Exists(path)) return;
             if (JsonNode.Parse(await File.ReadAllTextAsync(path)) is not JsonObject report) return;
             string sentence = report["CitationCheckSummary"]?.GetValue<string>() ?? "";
-            string note = $" {rechecks} citation{(rechecks == 1 ? " was" : "s were")} checked again on request after the run (listed under Rechecks in citation-audit.json).";
-            sentence = System.Text.RegularExpressions.Regex.Replace(sentence, @" \d+ citations? (was|were) checked again on request after the run \(listed under Rechecks in citation-audit\.json\)\.", "");
+            string note = RecheckNote(rechecks);
+            sentence = WithoutRecheckNote(sentence);
             // A paragraph written before issue #679 holds the old one-sentence count; later ones end their steps with the final count.
             string oldText = before.ToSentence(), newText = after.ToSentence();
             if (sentence.Contains(oldText, StringComparison.Ordinal)) sentence = sentence.Replace(oldText, newText, StringComparison.Ordinal);
