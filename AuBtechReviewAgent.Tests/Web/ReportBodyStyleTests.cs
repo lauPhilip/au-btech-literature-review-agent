@@ -22,11 +22,12 @@ public class ReportBodyStyleTests
     {
         string page = Read("Components", "Pages", "SpecMatrix.razor");
         if (page.Length == 0) return; // packaged tests
-        Assert.Contains("text-base leading-[1.55] text-ink", page); // the abstract's 1rem at 1.55
-        Assert.DoesNotContain("max-w-[70ch]", page); // the text fills the sheet, as on paper
+        Assert.Contains("ui-read text-ink", page);
+        Assert.DoesNotContain("max-w-[70ch]", page);
 
         string css = Read("wwwroot", "css", "report-paper.css");
         Assert.Contains(".journal { font-family: var(--paper-serif); }", css);
+        Assert.Contains(".journal { --read-measure: 62ch; }", css);
         Assert.Contains(".journal h2:not(.af-label) { font-family: var(--paper-serif);", css);
         Assert.Contains(".journal h3 { font-family: var(--paper-serif);", css);
         Assert.DoesNotContain("border-radius", css);
