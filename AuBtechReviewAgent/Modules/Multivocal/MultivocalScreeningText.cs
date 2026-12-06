@@ -114,7 +114,7 @@ public static class MultivocalScreeningText
         int unseenExcluded = unseen.Count(x => x.Decision == "Excluded");
         string left = unseen.Count == 0 ? "every flagged decision was looked at"
             : $"{Num(unseen.Count)} of the flagged decisions {Were(unseen.Count)} not looked at, {Num(unseenExcluded)} of them {(unseenExcluded == 1 ? "an exclusion that stands" : "exclusions that stand")} as the model made {(unseenExcluded == 1 ? "it" : "them")}";
-        return $"{Num(flagged.Count)} {(flagged.Count == 1 ? "decision was" : "decisions were")} flagged for the reviewer: {string.Join("; ", reasons)}. {looked}; {left}; {onFile}";
+        return $"The screening flagged {Count(flagged.Count, "decision")} for the reviewer: {string.Join("; ", reasons)}. {looked}; {left}; {onFile}";
     }
 
     /// <summary>The first reason a decision was flagged, in the order <see cref="Flagged"/> names them.</summary>
