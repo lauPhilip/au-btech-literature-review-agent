@@ -6,15 +6,16 @@ using System.Text.Json;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// A made-up finished systematic review, written to a run folder so the development page /design/report can show
-/// the report page (Components/Pages/SpecMatrix.razor) without a real run, and CI's accessibility job can check and
-/// photograph it. Every value is sample text. The citation verdicts are attached sentence by sentence exactly as the
-/// citation check would split the text, so every [n] on the page finds its verdict.
-/// </summary>
+// A made-up finished systematic review, written to a run folder (its ledger, report, citation audit and protocol) so
+// the development page /design/report can show the report page (Components/Pages/SpecMatrix.razor) without a real run,
+// and CI's accessibility job can check and photograph it. Every value is sample text. The run id is fixed, and its
+// folder is rewritten each time the page opens. The answers and their certainty are filled in, so the preview shows the
+// certainty table with a review marked (#988) and the conclusion's certainty sentence written in code (#987). The
+// citation verdicts are attached sentence by sentence exactly as the citation check would split the text, so every [n]
+// on the page finds its verdict; they are mostly supported, with one of each other verdict, so every colour shows on
+// the page.
 public static class SampleReport
 {
-    /// <summary>The run id of the sample; its folder is rewritten each time the page opens.</summary>
     public static readonly Guid RunId = Guid.Parse("00000000-0000-4000-8000-000000000008");
 
     private static readonly (string Title, string Authors, int Year, string Venue, string Type, string Quartile, string Category)[] Studies =
@@ -56,7 +57,6 @@ public static class SampleReport
         "Agentic frameworks rely on checks before an action and on checkpoints after a failure [1, 6]. " +
         "Their evaluation should move from scripted benchmarks to deployed systems [4].";
 
-    /// <summary>Writes the sample's ledger, report, citation audit and protocol to <paramref name="folder"/>.</summary>
     public static void Write(string folder)
     {
         Directory.CreateDirectory(folder);
@@ -99,8 +99,6 @@ public static class SampleReport
             AvailabilityItem = "The run archive holds every file of the review, fingerprinted with SHA-256.",
             ProtocolItem = "The protocol was written and fingerprinted before the search.",
             CoverageSummary = "The synthesis cites all six included studies.",
-            // The answers and their certainty, so the preview shows the certainty table with a review marked (#988) and
-            // the conclusion's certainty sentence written in code (#987).
             ConclusionAnswersQuestions = true,
             ResearchAnswers =
             {
@@ -115,7 +113,6 @@ public static class SampleReport
         return report;
     }
 
-    /// <summary>One verdict for every [n] in every cited text, split into sentences the way the citation check splits them.</summary>
     public static List<CitationSupportResult> Checks(PrismaReport report)
     {
         var fields = new List<(string Field, string Text)> { ("rationaleItem", report.RationaleItem), ("synthesisResultsItem", report.SynthesisResultsItem) };
@@ -123,7 +120,6 @@ public static class SampleReport
         fields.Add(("discussionItem", report.DiscussionItem));
         fields.Add(("conclusionItem", report.ConclusionItem));
 
-        // Mostly supported, with one of each other verdict, so every colour shows on the page.
         string[] pattern =
         {
             CitationSupportChecker.Supported, CitationSupportChecker.Supported, CitationSupportChecker.Partial,
