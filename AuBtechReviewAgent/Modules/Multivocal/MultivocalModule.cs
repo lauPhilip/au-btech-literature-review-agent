@@ -2,22 +2,18 @@ using System.Collections.Generic;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// The multivocal review (Garousi et al., 2019), and the grey literature review as its variant with only the grey
-/// pool. The Grey Literature Review card is on (G-9, after a run was checked by hand); the Multivocal Literature
-/// Review card stays "coming soon" until the formal pool is built (block I), because a card that promises academic and
-/// grey sources must deliver both. The plan is docs/roadmap/mlr-todo.md.
-/// </summary>
+// The multivocal review (Garousi et al., 2019), and the grey literature review as its variant with only the grey pool.
+// The Grey Literature Review card is on (G-9, after a run was checked by hand); the Multivocal Literature Review card
+// stays "coming soon" until the formal pool is built (block I), because a card that promises academic and grey sources
+// must deliver both. The plan is docs/roadmap/mlr-todo.md. Its archive files are the plan with its protocol
+// fingerprint, every step's file, the reference enrichment of the formal pool and the report; the raw answers are core
+// files.
 public sealed class MultivocalModule : IReviewModule
 {
     public string Key => "multivocal";
     public string Name => "Multivocal review";
     public string RoutePrefix => "/mlr";
 
-    /// <summary>
-    /// The plan with its protocol fingerprint, every step's file, the reference enrichment of the formal pool and the
-    /// report (the raw answers are core files).
-    /// </summary>
     public IReadOnlyList<string> ArchiveFiles { get; } = new[] { RunHeader.FileName, RunStore.ProtocolFile, MultivocalPlanner.PlanFile, MultivocalSearcher.LedgerFile, MultivocalScreener.ScreeningFile, MultivocalPages.PagesFile, MultivocalQualityAssessor.QualityFile, MultivocalMapper.MapFile, MultivocalExtractor.ExtractionFile, MultivocalSynthesiser.SynthesisFile, MultivocalReporter.ReportFile, GreyReferences.BibFile, GreyReferences.RisFile, GreyReferences.ScreenedFile, ReferenceEnrichmentFile.FileName, MultivocalWriter.PaperFile, MultivocalWriter.AuditFile, MultivocalWriter.OutlineFile, MultivocalWriter.PeerReviewFile, RunStepFile.FileName };
 
     public IReadOnlyList<ReviewMethod> Cards { get; } = new[]
