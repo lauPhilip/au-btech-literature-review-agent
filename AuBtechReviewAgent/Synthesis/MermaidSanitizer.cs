@@ -6,35 +6,35 @@ using System.Text.RegularExpressions;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// Repairs the Mermaid flowcharts the model writes before they are stored and rendered. The model puts
-/// citation markers and punctuation inside node labels, e.g. <c>B1[Cognitive MAS for Cloud Automation [1]]</c>
-/// or <c>B2[OS-Layer Recovery (+20%) [4]]</c>. Unquoted, the inner brackets end the label early and Mermaid
-/// shows "Syntax error in text". Quoting every node and edge label (<c>B1["... [1]"]</c>) is valid Mermaid
-/// for any label content, so each label is wrapped in quotes and any quotes inside it are escaped.
-/// </summary>
+// Repairs the Mermaid flowcharts the model writes before they are stored and rendered. The model puts citation markers
+// and punctuation inside node labels, e.g. B1[Cognitive MAS for Cloud Automation [1]] or B2[OS-Layer Recovery (+20%)
+// [4]]. Unquoted, the inner brackets end the label early and Mermaid shows "Syntax error in text". Quoting every node
+// and edge label (B1["... [1]"]) is valid Mermaid for any label content, so each label is wrapped in quotes and any
+// quotes inside it are escaped.
+//
+// Only flowcharts are repaired; anything else with a known header is left alone, and text that does not look like a
+// flowchart at all gives an empty string, so the page can skip the preview instead of showing an error. Edge operators
+// are matched longest first, so "-.->" wins over "-.", and a statement is only split at an operator where brackets are
+// balanced, never inside a label such as "A[x --> y]". A node's opener and closer are paired explicitly and its label
+// is greedy, so a label containing "]" or ")" still runs to the shape's real closing bracket; an unknown shape is left
+// as written. "A & B" chains are cleaned node by node, and "end" (any case) is a Mermaid keyword that cannot be a node
+// id. A statement that cleans to nothing, such as a lone ";", is left out, so a second cleaning gives the same text
+// (#816).
 public static class MermaidSanitizer
 {
     private static readonly string[] PassThroughPrefixes =
         { "graph", "flowchart", "subgraph", "end", "style", "classDef", "class ", "linkStyle", "click", "%%", "direction" };
 
-    // Edge operators, optionally followed by a |label|. Longest first so "-.->" wins over "-.".
     private static readonly Regex EdgePattern = new(
         @"\s*(<-->|-\.->|==>|-->|---|===|--x|--o|-\.-)\s*(\|[^|]*\|)?\s*",
         RegexOptions.Compiled);
 
-    // A node: id followed by a shape with a label. Openers/closers are paired explicitly; the label is
-    // greedy so a label containing "]" or ")" still runs to the shape's real closing bracket.
     private static readonly (string Open, string Close)[] Shapes =
     {
         ("[[", "]]"), ("[(", ")]"), ("((", "))"), ("([", "])"), ("{{", "}}"),
         ("[/", "/]"), ("[\\", "\\]"), ("[", "]"), ("(", ")"), ("{", "}"), (">", "]"),
     };
 
-    /// <summary>
-    /// Returns cleaned Mermaid source, or an empty string when the text does not look like a flowchart at
-    /// all (so the page can skip the preview instead of showing an error).
-    /// </summary>
     public static string Sanitize(string? source)
     {
         if (string.IsNullOrWhiteSpace(source)) return string.Empty;
@@ -44,7 +44,6 @@ public static class MermaidSanitizer
         if (lines.Count == 0) return string.Empty;
         if (!Regex.IsMatch(lines[0].Trim(), @"^(graph|flowchart)\b", RegexOptions.IgnoreCase))
         {
-            // Only flowcharts are repaired; anything else is left alone if it has a known header.
             return Regex.IsMatch(lines[0].Trim(), @"^(sequenceDiagram|classDiagram|stateDiagram|erDiagram|gantt|pie|mindmap|timeline)\b")
                 ? string.Join("\n", lines)
                 : string.Empty;
@@ -60,7 +59,6 @@ public static class MermaidSanitizer
                 sb.AppendLine("    " + line);
                 continue;
             }
-            // A statement that cleans to nothing, such as a lone ";", is left out, so a second cleaning gives the same text (#816).
             string statement = SanitizeStatement(line.TrimEnd(';'));
             if (statement.Length > 0) sb.AppendLine("    " + statement);
         }
@@ -73,7 +71,6 @@ public static class MermaidSanitizer
         int pos = 0;
         foreach (Match m in EdgePattern.Matches(line))
         {
-            // Skip operators that sit inside a label (e.g. "A[x --> y]"): only split where brackets are balanced.
             if (!IsBalanced(line.Substring(pos, m.Index - pos))) continue;
             parts.Add(SanitizeNode(line.Substring(pos, m.Index - pos)));
             string label = m.Groups[2].Success ? QuoteEdgeLabel(m.Groups[2].Value) : "";
@@ -100,7 +97,6 @@ public static class MermaidSanitizer
         string s = segment.Trim();
         if (s.Length == 0) return s;
 
-        // "A & B" chains several nodes; sanitise each one.
         if (s.Contains(" & ") && IsBalanced(s))
         {
             var pieces = SplitTopLevel(s, " & ");
@@ -121,7 +117,7 @@ public static class MermaidSanitizer
             if (label.StartsWith('"') && label.EndsWith('"') && label.Length >= 2) label = label[1..^1];
             return $"{SafeId(id)}{open}\"{EscapeLabel(label)}\"{close}";
         }
-        return s; // unknown shape: leave as written
+        return s;
     }
 
     private static List<string> SplitTopLevel(string s, string separator)
@@ -144,7 +140,6 @@ public static class MermaidSanitizer
         return result;
     }
 
-    // "end" (any case) is a Mermaid keyword and cannot be a node id.
     private static string SafeId(string id) => id.Equals("end", StringComparison.OrdinalIgnoreCase) ? id + "_" : id;
 
     private static string QuoteEdgeLabel(string pipeLabel)

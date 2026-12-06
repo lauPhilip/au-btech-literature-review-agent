@@ -6,13 +6,17 @@ using System.Text.RegularExpressions;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>An included paper together with the text the pipeline has for it.</summary>
+// The source text the model writes the outline and synthesis from. A ReferencedPaper is an included paper together with
+// the text the pipeline has for it, and TextRelevance scores simple lexical relevance: the content words a text shares
+// with a query. Every included paper gets its abstract plus an equal share of its most relevant full-text chunks, kept
+// in page order and labelled with the paper's reference number. The old version took the first 40 chunks across all
+// papers, so one long PDF could fill the whole budget and the other papers were represented by nothing at all (their
+// abstract fallback only kicked in when a paper had no chunks).
 public record ReferencedPaper(int ReferenceNumber, string PaperId, string Title, string Abstract, IReadOnlyList<DocumentChunk> Chunks)
 {
     public bool HasFullText => Chunks.Count > 0;
 }
 
-/// <summary>Simple lexical relevance: shared content words between a text and a query.</summary>
 public static class TextRelevance
 {
     private static readonly HashSet<string> Stopwords = new(StringComparer.OrdinalIgnoreCase)
@@ -37,13 +41,6 @@ public static class TextRelevance
     }
 }
 
-/// <summary>
-/// Builds the source text the model writes the outline and synthesis from. The old version took the first
-/// 40 chunks across all papers, so one long PDF could fill the whole budget and the other papers were
-/// represented by nothing at all (their abstract fallback only kicked in when a paper had no chunks). Now
-/// every included paper gets its abstract plus an equal share of its most relevant full-text chunks, each
-/// labelled with the paper's reference number.
-/// </summary>
 public static class GroundingContextBuilder
 {
     public static string Build(IReadOnlyList<ReferencedPaper> papers, string query, int totalChunkBudget = 40)
@@ -68,7 +65,6 @@ public static class GroundingContextBuilder
         return sb.ToString();
     }
 
-    /// <summary>The <paramref name="count"/> most relevant chunks, returned in page order.</summary>
     public static IReadOnlyList<DocumentChunk> SelectChunks(IReadOnlyList<DocumentChunk> chunks, HashSet<string> queryTerms, int count) =>
         chunks
             .Select((c, i) => (Chunk: c, Index: i, Score: TextRelevance.Score(queryTerms, c.Text)))
