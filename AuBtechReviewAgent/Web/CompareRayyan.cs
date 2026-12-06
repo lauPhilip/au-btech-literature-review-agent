@@ -1,6 +1,6 @@
 namespace AuBtechReviewAgent;
 
-/// <summary>TraceableAI and Rayyan (issue #629): the established tool for team screening, conceded as such.</summary>
+// TraceableAI and Rayyan (issue #629): the established tool for team screening, conceded as such.
 public static class CompareRayyan
 {
     public const string Path = Compare.BasePath + "/rayyan";

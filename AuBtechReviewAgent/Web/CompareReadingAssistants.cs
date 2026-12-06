@@ -1,10 +1,8 @@
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// TraceableAI and the reading tools Consensus, SciSpace and Scholarcy (issue #629). They help a person read and
-/// summarise papers; SciSpace is the one that also claims to run systematic reviews, so the page says what that
-/// claim does and does not include, as observed.
-/// </summary>
+// TraceableAI and the reading tools Consensus, SciSpace and Scholarcy (issue #629). They help a person read and
+// summarise papers; SciSpace is the one that also claims to run systematic reviews, so the page says what that claim
+// does and does not include, as observed.
 public static class CompareReadingAssistants
 {
     public const string Path = Compare.BasePath + "/reading-assistants";

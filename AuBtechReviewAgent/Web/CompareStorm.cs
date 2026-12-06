@@ -1,6 +1,6 @@
 namespace AuBtechReviewAgent;
 
-/// <summary>TraceableAI and STORM (issue #629): Stanford's open, peer-reviewed article writer, and its own stated limit.</summary>
+// TraceableAI and STORM (issue #629): Stanford's open, peer-reviewed article writer, and its own stated limit.
 public static class CompareStorm
 {
     public const string Path = Compare.BasePath + "/storm";
