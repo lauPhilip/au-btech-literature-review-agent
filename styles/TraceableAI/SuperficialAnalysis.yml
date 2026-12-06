@@ -1,0 +1,15 @@
+# A participle clause tacked onto the end of a sentence to claim a meaning the sentence has not shown ("..., highlighting
+# the importance of trust"). Source: Wikipedia, "Signs of AI writing" (CC BY-SA), section "Superficial analyses". Only a
+# participle after a comma counts, so "highlighting" as a plain verb is left alone, and "reflecting",
+# "ensuring" and "contributing to", which plain academic prose uses, are left out.
+# Vale joins the raw lines into one expression, so each alternative but the last ends with "|".
+extends: existence
+message: "'%s' tacks on a meaning; say who reports it, or give it its own sentence."
+level: warning
+ignorecase: true
+raw:
+  - '(?:'
+  - ',\s+(?:thereby\s+|thus\s+)?(?:highlighting|underscoring|emphasi[sz]ing|showcasing|symboli[sz]ing|fostering|cultivating|signalling|signaling|paving the way)\b|'
+  - '\b(?:highlighting|underscoring|emphasi[sz]ing|stressing)\s+the\s+(?:importance|significance|need|value|role)\s+of\b|'
+  - '\bvaluable\s+insights?\b'
+  - ')'

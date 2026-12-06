@@ -1,0 +1,14 @@
+# Set-pieces that knock down a claim nobody made: "not only ... but also", "it is not X, it is Y". Source: Wikipedia,
+# "Signs of AI writing" (CC BY-SA), section "Negative parallelisms". The plain contrast "X, not Y", which the code itself
+# writes ("robust to the prompt, not agreement between people"), is not a fault and is not matched.
+# Vale joins the raw lines into one expression, so each alternative but the last ends with "|".
+extends: existence
+message: "'%s' is a set-piece contrast; state the point directly."
+level: warning
+ignorecase: true
+scope: sentence
+raw:
+  - '(?:'
+  - '\bnot\s+(?:only|just|merely|simply)\b[^.;:]{1,120}?\bbut\b|'
+  - '\b(?:(?:is|are|was|were)\s+not|isn''t|aren''t|wasn''t)\s+[^.;:]{1,60}?[,;—]\s*(?:it|they|this|that)(?:''s|''re|\s+is|\s+are|\s+was|\s+were)\b'
+  - ')'

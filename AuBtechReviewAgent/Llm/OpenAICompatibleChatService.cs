@@ -17,13 +17,19 @@ using Microsoft.SemanticKernel.Connectors.MistralAI;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// A minimal chat client for OpenAI-compatible servers, including the Mistral API itself. It only needs what the
-/// review uses: one user prompt in, one text answer out, with temperature and JSON mode. The engine writes its
-/// settings as MistralAIPromptExecutionSettings; temperature and response_format are read from those, so no prompt
-/// code has to know which provider is behind it. A reasoning model's answer is a list of chunks; only the text
-/// chunks are the answer, and the thinking is never passed on.
-/// </summary>
+// A minimal chat client for OpenAI-compatible servers, including the Mistral API itself. It only needs what the review
+// uses: one user prompt in, one text answer out, with temperature and JSON mode; it never streams, so a streaming call
+// gets the whole message as one chunk. The engine writes its settings as MistralAIPromptExecutionSettings; temperature,
+// top_p and response_format are read from those, so no prompt code has to know which provider is behind it. top_p is
+// always sent (1 by default), as the Semantic Kernel connector did: Mistral answers 400 "top_p must be 1 when using greedy
+// sampling" to temperature 0 without it, and every decision runs at 0. A model that rejects reasoning_effort is asked
+// again without it, and it is left out from then on; the effort actually sent goes into the metadata for the call log.
+// The server's Retry-After (429, 503) is attached to the error for the retry in RecordingChatCompletionService. Only the
+// "message" or "detail" of a JSON error body, cut to 200 characters, goes into the log and the ledger, so a page of HTML
+// never lands there; a body that is not JSON gives its start, on one line. A reasoning model's answer is a list of
+// chunks; only the "text" chunks are the answer, so the thinking is never passed on and a JSON object in the model's
+// reasoning can never be read as its answer. The default HttpClient waits ten minutes, as local models can be slow. The
+// static helpers are public for unit tests.
 public class OpenAICompatibleChatService : IChatCompletionService
 {
     private readonly HttpClient _http;
@@ -40,7 +46,7 @@ public class OpenAICompatibleChatService : IChatCompletionService
         _model = model;
         _apiKey = apiKey;
         _reasoningEffort = reasoningEffort?.Trim() ?? "";
-        _http = http ?? new HttpClient { Timeout = TimeSpan.FromMinutes(10) }; // local models can be slow
+        _http = http ?? new HttpClient { Timeout = TimeSpan.FromMinutes(10) };
     }
 
     public IReadOnlyDictionary<string, object?> Attributes { get; } = new Dictionary<string, object?>();
@@ -63,12 +69,10 @@ public class OpenAICompatibleChatService : IChatCompletionService
             if (response.IsSuccessStatusCode) break;
             if (effort.Length > 0 && RejectsReasoningEffort(response.StatusCode, json))
             {
-                // A model without adjustable reasoning: ask again without the parameter, and leave it out from now on.
                 _reasoningEffort = "";
                 continue;
             }
             var error = new HttpOperationException(response.StatusCode, json, $"The model server answered {(int)response.StatusCode}{ErrorDetail(json)}.", null);
-            // How long the server asks us to wait (429, 503), for the retry in RecordingChatCompletionService.
             if (LlmRetryPolicy.Parse(response.Headers.RetryAfter, DateTimeOffset.UtcNow) is { } retryAfter)
                 error.Data[LlmRetryPolicy.RetryAfterKey] = retryAfter;
             throw error;
@@ -76,7 +80,6 @@ public class OpenAICompatibleChatService : IChatCompletionService
 
         var (text, model, usage) = ParseResponse(json);
         var content = new ChatMessageContent(AuthorRole.Assistant, text) { ModelId = model ?? _model };
-        // What was sent, so the call log can show it: the effort can be dropped for a model that rejects it.
         var metadata = new Dictionary<string, object?> { ["ReasoningEffort"] = sentEffort.Length > 0 ? sentEffort : null };
         if (usage != null) metadata["Usage"] = usage;
         content.Metadata = metadata;
@@ -86,12 +89,10 @@ public class OpenAICompatibleChatService : IChatCompletionService
     public async IAsyncEnumerable<StreamingChatMessageContent> GetStreamingChatMessageContentsAsync(
         ChatHistory chatHistory, PromptExecutionSettings? executionSettings = null, Kernel? kernel = null, [EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
-        // The review never streams; answer with the whole message as one chunk.
         var all = await GetChatMessageContentsAsync(chatHistory, executionSettings, kernel, cancellationToken);
         foreach (var m in all) yield return new StreamingChatMessageContent(m.Role, m.Content) { ModelId = m.ModelId };
     }
 
-    /// <summary>The JSON request body. Public for unit tests.</summary>
     public static string BuildRequestBody(string model, ChatHistory history, PromptExecutionSettings? settings, string reasoningEffort = "")
     {
         var messages = new JsonArray();
@@ -101,8 +102,6 @@ public class OpenAICompatibleChatService : IChatCompletionService
         var body = new JsonObject { ["model"] = model, ["messages"] = messages, ["stream"] = false };
         if (settings is MistralAIPromptExecutionSettings mistral && mistral.Temperature is double t) body["temperature"] = t;
         else if (settings?.ExtensionData?.TryGetValue("temperature", out var temp) == true && temp is double t2) body["temperature"] = t2;
-        // top_p as in the settings (1 by default), which is what the Semantic Kernel connector always sent. Mistral answers
-        // 400 "top_p must be 1 when using greedy sampling" to temperature 0 without it, and every decision runs at 0.
         if (settings is MistralAIPromptExecutionSettings withTopP)
             body["top_p"] = withTopP.TopP;
 
@@ -112,11 +111,6 @@ public class OpenAICompatibleChatService : IChatCompletionService
         return body.ToJsonString();
     }
 
-    /// <summary>
-    /// The server's own reason for an error, for the log and the ledger (": temperature must be ..."), or empty. Only the
-    /// "message" or "detail" text of a JSON error body is used, cut to 200 characters, so a page of HTML never lands there.
-    /// Public for unit tests.
-    /// </summary>
     public static string ErrorDetail(string body)
     {
         string? text = null;
@@ -133,24 +127,21 @@ public class OpenAICompatibleChatService : IChatCompletionService
         }
         catch (JsonException)
         {
-            text = null; // not JSON: the raw body is used below
+            text = null;
         }
         if (!string.IsNullOrWhiteSpace(text))
         {
             text = text.Replace('\r', ' ').Replace('\n', ' ').Trim().TrimEnd('.');
             return ": " + (text.Length > 200 ? text[..200] + "..." : text);
         }
-        // Not a JSON error body (a proxy's page, an empty answer): its start, on one line.
         string raw = (body ?? "").Replace('\r', ' ').Replace('\n', ' ').Trim();
         return raw.Length == 0 ? " with an empty answer" : ": " + (raw.Length > 200 ? raw[..200] + "..." : raw);
     }
 
-    /// <summary>Whether an error answer says the model does not accept reasoning_effort. Public for unit tests.</summary>
     public static bool RejectsReasoningEffort(System.Net.HttpStatusCode status, string body) =>
         (status is System.Net.HttpStatusCode.BadRequest or System.Net.HttpStatusCode.UnprocessableEntity) &&
         (body ?? "").Contains("reasoning_effort", StringComparison.OrdinalIgnoreCase);
 
-    /// <summary>Text, model name and usage from a chat completions response. Public for unit tests.</summary>
     public static (string Text, string? Model, string? Usage) ParseResponse(string json)
     {
         using var doc = JsonDocument.Parse(json);
@@ -164,11 +155,6 @@ public class OpenAICompatibleChatService : IChatCompletionService
         return (text, model, usage);
     }
 
-    /// <summary>
-    /// The answer text of a message's content: a plain string, or, from a reasoning model, a list of chunks of which
-    /// only the "text" chunks are the answer. Thinking chunks are left out, so a JSON object in the model's reasoning
-    /// can never be read as its answer. Public for unit tests.
-    /// </summary>
     public static string ContentText(JsonElement content)
     {
         if (content.ValueKind == JsonValueKind.String) return content.GetString() ?? "";
@@ -179,7 +165,7 @@ public class OpenAICompatibleChatService : IChatCompletionService
             if (chunk.ValueKind == JsonValueKind.String) { text.Append(chunk.GetString()); continue; }
             if (chunk.ValueKind != JsonValueKind.Object) continue;
             string type = chunk.TryGetProperty("type", out var t) && t.ValueKind == JsonValueKind.String ? t.GetString() ?? "" : "text";
-            if (!type.Equals("text", StringComparison.OrdinalIgnoreCase)) continue; // thinking, images, references
+            if (!type.Equals("text", StringComparison.OrdinalIgnoreCase)) continue;
             if (chunk.TryGetProperty("text", out var value) && value.ValueKind == JsonValueKind.String) text.Append(value.GetString());
         }
         return text.ToString();

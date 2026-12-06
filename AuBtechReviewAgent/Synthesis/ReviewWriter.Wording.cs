@@ -21,7 +21,7 @@ public static partial class ReviewWriter
         $"Never open a sentence with a numeral: spell the number out or reword (\"Of the 16 {profile.Sources}, 12 ...\"). " +
         $"Every sentence says what a {profile.Source} found or means; never write a sentence whose only verb is \"is reported\" or \"is described\" (\"X is reported [1], and Y is reported [2].\"), since that says only that something exists. " +
         $"When a sentence uses a term it takes from a {profile.Source} (a name for a part, a step or a mechanism), it says in a few words what the term means; when that takes too long, it leaves the detail out. " +
-        "When you refer to another theme, write its name in lower case, keeping acronyms (\"as reported under architectural and agent-level safety mechanisms\"), never with its capitals.";
+        "When you refer to another theme, write its name in lower case, keeping acronyms (\"as reported under architectural and agent-level safety mechanisms\"), never with its capitals. " + StockPhraseRule;
 
     /// <summary>The prompt rule that keeps the review's own process out of cited sentences (issue #747).</summary>
     public static string ProcessFactsRule(WritingProfile profile) =>

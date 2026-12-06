@@ -1,0 +1,9 @@
+# An em dash set off by spaces, in place of a comma, colon or brackets. Source: Wikipedia, "Signs of AI writing"
+# (CC BY-SA), section "Overuse of em dashes". Vale reads LaTeX "---" as an em dash, so both spellings count. A
+# suggestion only: a single dash is fine, many are the sign.
+extends: existence
+message: "A spaced em dash; a comma, a colon or brackets usually read better in a paper."
+level: suggestion
+nonword: true
+raw:
+  - '\s—\s'
