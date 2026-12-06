@@ -6,16 +6,20 @@ using System.Text.RegularExpressions;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// Checks 4, 7 and 8: how many references a sentence cites, how the citation check came out, and whether the reference
-/// list and the citations agree. Run 50e9a8e3 had nineteen markers with ten or more sources; a reader cannot tell which
-/// source says what in such a sentence.
-/// </summary>
+// Checks 4, 7 and 8 of the paper's self-check: how many references a sentence cites (at most
+// ReviewWriter.MaxReferencesPerSentence, and the share that cites one or two), how the citation check came out after
+// repair and how many citations it removed, and whether the reference list and the citations agree (every cited number
+// is listed, every entry is cited, no work is listed twice, and what the entries lack). Run 50e9a8e3 had nineteen
+// markers with ten or more sources; a reader cannot tell which source says what in such a sentence.
+//
+// The citation check's counts on the run page and in the report are compared, and each one that differs is named. A
+// note is added when more than half of the diagram's links, counted before the cap on dashed links, are the review's
+// own reading (#680), and when the concept map was shown as a list because its boxes mostly stood alone (#986). An
+// arXiv preprint names arXiv as its venue, as APA 7 (10.8) asks (#678).
 public static partial class PaperSelfCheck
 {
     private static string Percent(int part, int whole) => whole == 0 ? "0%" : (100.0 * part / whole).ToString("0", CultureInfo.InvariantCulture) + "%";
 
-    /// <summary>Check 4: no written sentence cites more than <see cref="ReviewWriter.MaxReferencesPerSentence"/> references, and the share that cites one or two.</summary>
     internal static PaperCheck CitationLoadCheck(PaperCheckInput input)
     {
         int max = ReviewWriter.MaxReferencesPerSentence;
@@ -44,7 +48,6 @@ public static partial class PaperSelfCheck
         return check;
     }
 
-    /// <summary>Check 7: the outcome of the citation check after repair, and how many citations it removed.</summary>
     internal static PaperCheck CitationCheckCheck(PaperCheckInput input)
     {
         var check = new PaperCheck
@@ -90,13 +93,8 @@ public static partial class PaperSelfCheck
         return check;
     }
 
-    /// <summary>
-    /// A note when more than half of the diagram's links, counted before the cap on dashed links, are the review's own
-    /// reading (issue #680), and one when the concept map was shown as a list (issue #986).
-    /// </summary>
     private static List<CheckEvidence> MapLinksEvidence(PaperCheckInput input)
     {
-        // A map whose boxes mostly stood alone was shown as a list (issue #986); the note says so beside the links.
         var list = string.IsNullOrWhiteSpace(input.MapShownAsList) ? new List<CheckEvidence>()
             : new() { new("Diagram links", "artifact", "Shown as a list of its concepts", input.MapShownAsList.Trim()) };
         if (input.MapLinks is not { MostlyReading: true } m) return list;
@@ -106,7 +104,6 @@ public static partial class PaperSelfCheck
         return list;
     }
 
-    /// <summary>Each count of the citation check where the run page and the report differ; empty when they agree or the page has none.</summary>
     private static List<CheckEvidence> ShownMismatches(PaperCheckInput input)
     {
         var evidence = new List<CheckEvidence>();
@@ -130,7 +127,6 @@ public static partial class PaperSelfCheck
 
     private static string DoiKey(string? doi) => Key(Regex.Replace(doi ?? "", @"^(?:https?://)?(?:dx\.)?doi\.org/", "", RegexOptions.IgnoreCase));
 
-    /// <summary>Check 8: every cited number is in the reference list and every entry is cited, no work is listed twice, and what the entries lack.</summary>
     internal static PaperCheck ReferencesCheck(PaperCheckInput input)
     {
         var check = new PaperCheck
@@ -166,7 +162,6 @@ public static partial class PaperSelfCheck
         var lacking = new[]
         {
             ("year", input.References.Where(r => r.Year is null or <= 0).Select(r => r.Number).ToList()),
-            // An arXiv preprint names arXiv as its venue ("(arXiv:2512.21309). arXiv."), as APA 7 (10.8) asks (issue #678).
             ("venue", input.References.Where(r => string.IsNullOrWhiteSpace(r.Venue) && !r.Text.Contains("(arXiv:", StringComparison.Ordinal))
                 .Select(r => r.Number).ToList()),
             ("DOI", input.References.Where(r => string.IsNullOrWhiteSpace(r.Doi)).Select(r => r.Number).ToList()),

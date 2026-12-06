@@ -7,13 +7,20 @@ using System.Text.RegularExpressions;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// Writes a <see cref="ReviewPaper"/> as main.tex. The layout is the same for every kind of review: the title block,
-/// the abstract and keywords, the introduction and method in two columns, the data section full width, the results,
-/// discussion and declarations in two columns, the bibliography, and the appendix when there is one. Plain text is
-/// escaped here; LaTeX slots are written as they are. Every section has a \label, and every citation is a \cite whose
-/// key is in the bibliography (issue #537). Decimals in figures need the invariant culture, which the caller sets.
-/// </summary>
+// Writes a ReviewPaper as main.tex. The layout is the same for every kind of review: the title block, the abstract and
+// keywords, the introduction and method in two columns, the data section full width, the results, discussion and
+// declarations in two columns, the bibliography, and the appendix when there is one. Plain text is escaped here; LaTeX
+// slots are written as they are. Every section has a \label, and every citation is a \cite whose key is in the
+// bibliography (issue #537). Decimals in figures need the invariant culture, which the caller sets.
+//
+// An unfinished run's paper says so before anything else, so its "Pending" parts are not read as a review (#981).
+// Figures and wide tables leave the two columns together and come back to them once, so two blocks in a row leave no
+// empty pair of columns between them (#684). The last two-column part is not balanced (multicols*): a new page follows
+// it, and balancing columns that end near the foot of a page pushed them past it. The appendix starts on a new page
+// after the references, with tables A.1, A.2, ..., and "Table A.1" in text written in code links to the table it names.
+// The last pass gives each \cite of "refN" the N-th reference's key (a number with no reference is printed as it is),
+// numbers a \label used twice so every one is unique, and prints the name of a \ref to a missing table or figure
+// instead of "??".
 public static partial class PaperLatex
 {
     private static readonly Regex CiteCommand = new(@"\\cite\{([^}]*)\}", RegexOptions.CultureInvariant);
@@ -27,7 +34,6 @@ public static partial class PaperLatex
         Preamble(sb, paper);
         sb.AppendLine(@"\begin{document}");
         sb.AppendLine();
-        // Issue #981: an unfinished run's paper says so before anything else, so its "Pending" parts are not read as a review.
         if (!string.IsNullOrWhiteSpace(paper.UnfinishedNotice))
         {
             sb.AppendLine(@"\noindent\fbox{\parbox{\dimexpr\linewidth-2\fboxsep-2\fboxrule}{\textbf{" + Escape(paper.UnfinishedNotice) + @"}}}\par\bigskip");
@@ -80,8 +86,6 @@ public static partial class PaperLatex
         foreach (var theme in paper.Themes) Section(theme);
         if (!string.IsNullOrWhiteSpace(paper.CoverageNote))
             Paragraph(@"\par\smallskip\noindent\textit{" + Escape(paper.CoverageNote) + "}");
-        // Figures and wide tables leave the two columns together and come back to them once, so two blocks in a row
-        // leave no empty pair of columns between them (issue #684).
         if (paper.ResultsLatex.Count > 0)
         {
             sb.AppendLine(@"\end{multicols}");
@@ -109,8 +113,6 @@ public static partial class PaperLatex
         }
         Heading("section", "Declarations");
         foreach (var declaration in paper.Declarations) Section(declaration);
-        // The last two-column part is not balanced (multicols*): a new page follows it, and balancing columns that
-        // end near the foot of a page pushed them a few points past it (an overfull \vbox).
         sb.Replace(@"\begin{multicols}{2}", @"\begin{multicols*}{2}", lastColumns, @"\begin{multicols}{2}".Length);
         sb.AppendLine(@"\end{multicols*}");
         sb.AppendLine();
@@ -122,7 +124,6 @@ public static partial class PaperLatex
         sb.AppendLine(@"\end{thebibliography}");
         if (!string.IsNullOrWhiteSpace(paper.AppendixLatex))
         {
-            // The appendix starts on a new page after the references, as in a published review; its tables are A.1, A.2, ...
             sb.AppendLine();
             sb.AppendLine(@"\clearpage");
             sb.AppendLine(@"\section*{Appendix}\label{sec:appendix}");
@@ -162,7 +163,6 @@ public static partial class PaperLatex
         sb.AppendLine();
     }
 
-    /// <summary>The label of a heading or caption: lower-case letters and digits joined by hyphens.</summary>
     public static string Slug(string text)
     {
         string slug = Regex.Replace((text ?? "").ToLowerInvariant(), "[^a-z0-9]+", "-").Trim('-');
@@ -176,14 +176,9 @@ public static partial class PaperLatex
         return candidate;
     }
 
-    // "Table A.1" in text written in code points to the table it names.
     private static string LinkTables(string latex) =>
         Regex.Replace(latex, @"\bTable (A\.\d+)\b", @"Table~\ref{tab:$1}");
 
-    /// <summary>
-    /// The last pass over the document: each \cite of "refN" gets the N-th reference's key, and a number with no
-    /// reference is printed as it is, so every \cite resolves; a \label used twice gets a number, so every one is unique.
-    /// </summary>
     private static string Resolve(string tex, ReviewPaper paper)
     {
         int count = paper.References.Count;
@@ -200,15 +195,12 @@ public static partial class PaperLatex
             tex = Regex.Replace(tex, @"\\bibitem\{ref(\d+)\}", m => @"\bibitem{" + keys[int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture) - 1] + "}");
         var seen = new HashSet<string>(StringComparer.Ordinal);
         tex = LabelCommand.Replace(tex, m => @"\label{" + UniqueLabel(seen, m.Groups[1].Value) + "}");
-        // A \ref to a table or figure the paper does not have prints the name it was given ("A.3"), never "??".
         return Regex.Replace(tex, @"\\ref\{(?:tab|fig|sec):([^}]*)\}", m => seen.Contains(m.Value[5..^1]) ? m.Value : m.Groups[1].Value);
     }
 
-    /// <summary>The keys of a BibTeX file, in the file's order.</summary>
     public static List<string> BibKeys(string bibtex) =>
         Regex.Matches(bibtex ?? "", @"^@\w+\{([^,\s]+),", RegexOptions.Multiline).Select(m => m.Groups[1].Value).ToList();
 
-    /// <summary>The head of a full-width table (ltablex): its caption and label, and the column titles on every page.</summary>
     public static string TableHead(string caption, string label, string titles) =>
         $"\\caption{{{caption}}}\\label{{{label}}}\\\\\n\\toprule\n{titles} \\\\\n\\midrule\n\\endfirsthead%\n\\toprule\n{titles} \\\\\n\\midrule\n\\endhead%\n";
 }

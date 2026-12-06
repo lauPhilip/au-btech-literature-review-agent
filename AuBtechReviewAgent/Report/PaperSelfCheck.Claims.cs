@@ -3,16 +3,13 @@ using System.Linq;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// Check 12 (issue #847): whether the answers and the conclusion claim no more than the certainty of their evidence. An
-/// answer rated low or very low may not say "show", "demonstrate", "prove", "establish" or "cause"; a moderate one may
-/// not say "prove" or "establish". The conclusion reads every answer, so it is held to the weakest. The verbs and their
-/// exceptions are the writer's (<see cref="ReviewWriter.StrongVerbSentences"/>), so the check and the send-back agree. It is
-/// a note, never a fault: the writer already sent such a text back once before keeping it.
-/// </summary>
+// Check 12 of the paper's self-check (issue #847): whether the answers and the conclusion claim no more than the
+// certainty of their evidence. An answer rated low or very low may not say "show", "demonstrate", "prove", "establish"
+// or "cause"; a moderate one may not say "prove" or "establish". The conclusion reads every answer, so it is held to
+// the weakest. The verbs and their exceptions are the writer's (ReviewWriter.StrongVerbSentences), so the check and the
+// send-back agree. It is a note, never a fault: the writer already sent such a text back once before keeping it.
 public static partial class PaperSelfCheck
 {
-    /// <summary>Check 12: sentences of the answers and the conclusion whose verb is stronger than their certainty.</summary>
     public static PaperCheck ClaimStrengthCheck(PaperCheckInput input)
     {
         var check = new PaperCheck
