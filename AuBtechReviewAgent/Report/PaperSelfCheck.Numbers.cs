@@ -6,23 +6,32 @@ using System.Text.RegularExpressions;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// Checks 1 and 5: the numbers of the abstract and the conclusion, and where the result figures appear. The editor's
-/// review of run 50e9a8e3 found an abstract that called 433 sources "grey" when 433 counted both pools, and a figure from
-/// one theme repeated in the answers, the discussion and the conclusion. Both are found here from the text alone.
-/// </summary>
+// Checks 1 and 5 of the paper's self-check: the numbers of the abstract and the conclusion, and where the result
+// figures appear. The editor's review of run 50e9a8e3 found an abstract that called 433 sources "grey" when 433 counted
+// both pools, and a figure from one theme repeated in the answers, the discussion and the conclusion. Both are found
+// here from the text alone.
+//
+// Check 1 holds every number of the abstract and the conclusion to one of the run's counts or the results, attached to
+// the right count. The words after a number in its clause name what it counts, or else the words before it; in "Full
+// text was read for five included studies" the words before name it and the words after only say which studies, so the
+// number is right when it is the count named first (#938). In "3 of the 4 included studies" the second number is the
+// whole the first is part of. A standard or a model named by letters and a number ("ISO 26262", "GPT-4.1") is a name,
+// not a figure, but a decimal after a space ("F1 0.9718") is a figure: only a hyphen joins a decimal to a name (#673).
+// Counts written in words go up to 999,999, with hyphenated or spaced tens and "and" after a hundred; a number word
+// joined by a hyphen to a word before it is part of that word (#800), and since "One study found" is ordinary prose, a
+// count in words is at least two. The records per source in the appendix table are added up against the counts the flow
+// diagram prints; both are written in code from the ledger, so a difference is a fault, not a note.
+//
+// Check 5: a result figure appears in one theme, in the abstract and in one place after the results (one answer, the
+// discussion, one closing part or the concept map), and never in a second theme, the directions for future research or
+// the conclusion (the figure guard's rule, #452; the second theme, #673). The guard sends an answer back twice and then
+// keeps it; this says what was kept.
 public static partial class PaperSelfCheck
 {
     private static readonly Regex Number = new(@"(?<![\p{L}\d.,])(?<!\p{L}-)(?:" + ReviewWriter.DigitsPattern + ")", RegexOptions.Compiled);
 
-    // A standard or a model named by letters and a number ("ISO 26262", "GPT-4.1", "GPT 4") is a name, not a figure. A decimal
-    // after a space ("F1 0.9718", "R1 29.353 s") is a figure: only a hyphen joins a decimal to a name (issue #673).
     private static readonly Regex AcronymNumber = new(@"\b[A-Z][A-Z0-9]+(?:-\d+(?:[.,]\d+)?|\s\d+(?![.,]\d))\b", RegexOptions.Compiled);
 
-    // Counts written in words, up to 999,999: hyphenated or spaced tens ("thirty-eight", "thirty eight") and "and" after a
-    // hundred ("one hundred and five"). A number word joined to a word before it by a hyphen is part of that word, so the
-    // "eight" of "thirty-eight" is never read on its own (issue #800). "One study found" is ordinary prose, not a count, so a
-    // count in words is at least two.
     private static readonly string[] Units = { "zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven",
         "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen" };
     private static readonly string[] Tens = { "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety" };
@@ -32,7 +41,6 @@ public static partial class PaperSelfCheck
     private static readonly Regex WordCount = new(@"(?<![\p{L}\-])\b" + Below1000 + @"(?:\s+thousand(?:\s+(?:and\s+)?" + Below1000 + @")?)?\b" +
         @"(?=\s+(?:\p{L}+\s+)?(?:stud|record|paper|source|theme|code|duplicate|journal|conference|preprint|question|citation))", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
-    /// <summary>The value of a count in words, as <see cref="WordCount"/> finds it: "one hundred and five" is 105.</summary>
     private static int WordValue(string words)
     {
         int total = 0, current = 0;
@@ -51,10 +59,8 @@ public static partial class PaperSelfCheck
 
     private static readonly Regex Partitive = new(@"\d\s+(?:out\s+)?of\s+(?:the\s+|all\s+)?$", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
-    /// <summary>A text without citation markers and without names that carry a number, so only figures and counts are left.</summary>
     internal static string Plain(string text) => AcronymNumber.Replace(Regex.Replace(text ?? "", @"\[[^\]]*\]", ""), "");
 
-    /// <summary>The numbers of a sentence, with where each is and whether it is a percentage or a fold: digits, and counts written as words. Public for unit tests.</summary>
     public static List<(string Value, int Index, int Length, bool Figure)> NumbersOf(string sentence)
     {
         var real = ReviewWriter.ResultFigures(sentence);
@@ -68,7 +74,6 @@ public static partial class PaperSelfCheck
         return found.OrderBy(f => f.Index).ToList();
     }
 
-    /// <summary>The words that name what a number counts: those after it in its clause, or else those before it.</summary>
     private static List<PaperFact> NamedFacts(string sentence, int index, int length, IReadOnlyList<PaperFact> facts)
     {
         string after = sentence[(index + length)..];
@@ -78,7 +83,6 @@ public static partial class PaperSelfCheck
         return named.Count > 0 ? named : NamedBefore(sentence, index, facts);
     }
 
-    /// <summary>The facts the words before a number name, in its clause: "full text was read for" in "Full text was read for five included studies".</summary>
     private static List<PaperFact> NamedBefore(string sentence, int index, IReadOnlyList<PaperFact> facts)
     {
         string before = sentence[..index];
@@ -90,7 +94,6 @@ public static partial class PaperSelfCheck
     private static List<PaperFact> Named(string window, IReadOnlyList<PaperFact> facts) =>
         facts.Where(f => f.Words.Any(w => Regex.IsMatch(window, @"\b(?:" + w + ")", RegexOptions.IgnoreCase))).ToList();
 
-    /// <summary>Check 1: every number of the abstract and the conclusion is one of the run's counts or in the results, and is attached to the right count.</summary>
     internal static PaperCheck NumbersCheck(PaperCheckInput input)
     {
         var check = new PaperCheck
@@ -116,12 +119,9 @@ public static partial class PaperSelfCheck
                         check.Evidence.Add(new(part.Name, part.Field, Short(sentence), $"{value} is neither one of the run's counts nor a figure in the results."));
                         continue;
                     }
-                    // "3 of the 4 included studies": the second number is the whole the first is part of, not what the noun counts.
                     if (figure || Partitive.IsMatch(sentence[..index])) continue;
                     var named = NamedFacts(sentence, index, length, input.Facts);
                     if (named.Count == 0 || named.Any(f => f.Value.ToString() == value)) continue;
-                    // "Full text was read for five included studies": the words before the number name what it counts, and the
-                    // words after it only which studies (issue #938). The number is right when it is the count named first.
                     if (NamedBefore(sentence, index, input.Facts).Any(f => f.Value.ToString() == value)) continue;
                     var actual = input.Facts.Where(f => f.Value.ToString() == value).Select(f => f.Label).ToList();
                     check.Evidence.Add(new(part.Name, part.Field, Short(sentence),
@@ -138,11 +138,6 @@ public static partial class PaperSelfCheck
         return check;
     }
 
-    /// <summary>
-    /// The records per source (the appendix table) added up against the run's counts that the flow diagram prints. Both are written
-    /// in code from the ledger, so a difference is a fault a reader finds by adding a column, not a note. Returns whether the
-    /// review has per-source counts to check.
-    /// </summary>
     private static bool SourceCountsAgainstFlow(PaperCheck check, PaperCheckInput input)
     {
         if (input.SourceCounts is not { Count: > 0 } rows) return false;
@@ -160,16 +155,9 @@ public static partial class PaperSelfCheck
         return true;
     }
 
-    /// <summary>The first sentence of a text that uses <paramref name="figure"/> as a result figure.</summary>
     private static string SentenceWith(string text, string figure, string facts) =>
         CitationSupportChecker.SplitSentences(text).FirstOrDefault(s => ReviewWriter.ResultFigures(Plain(s), facts).Contains(figure)) ?? "";
 
-    /// <summary>
-    /// Check 5: a result figure appears in one theme, in the abstract and in one place after the results (one answer, the
-    /// discussion, one closing part or the concept map), and never in a second theme or in the directions for future research or the
-    /// conclusion (the figure guard's rule, issue #452; the second theme, issue #673). The guard sends an answer back twice
-    /// and then keeps it; this says what was kept.
-    /// </summary>
     internal static PaperCheck FiguresCheck(PaperCheckInput input)
     {
         var check = new PaperCheck

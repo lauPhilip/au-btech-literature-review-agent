@@ -5,32 +5,29 @@ using System.Text.RegularExpressions;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// Checks 2, 3 and 6: every research question has an answer, the closing parts are there, and the included studies are
-/// cited. Run 50e9a8e3 had no discussion, no limitations and no conclusion because the discussion failed a check, and
-/// nothing in the paper said so; a reader saw only a gap.
-/// </summary>
+// Checks 2, 3 and 6 of the paper's self-check: every research question has an answer, the closing parts are there, and
+// the included studies are cited. Run 50e9a8e3 had no discussion, no limitations and no conclusion because the
+// discussion failed a check, and nothing in the paper said so; a reader saw only a gap.
+//
+// An answer passes when it cites a source or says plainly why the evidence cannot answer the question. A missing or
+// empty closing part is a fault unless the paper owns up to it, and a paper with no conclusion is a fault whatever it
+// says. The notice printed in code in place of a part that could not be written (the conclusion's when the closing step
+// failed, #803; the discussion's when every try failed, #943) is not the part, so the part counts as missing. Check 6
+// lists the included sources the results and discussion never cite, and the themes that rest on one source, each with
+// its reason.
 public static partial class PaperSelfCheck
 {
-    // An answer that says plainly why the evidence cannot answer the question (the code-written one says "cannot answer it").
     private static readonly Regex SaysWhyUnanswered = new(
         @"\b(?:can ?not|could not|does not|do not|did not)\s+(?:be\s+)?answer|\bnone of the\b.*\bbears?\b|\bno (?:included )?(?:study|studies|source|sources|finding|findings|evidence)\b.*\b(?:bears?|address|answer|report)|\b(?:not enough|insufficient) evidence\b",
         RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
-    // A sentence by which the paper owns up to a part it lacks.
     private static readonly Regex SaysPartFailed = new(@"\b(?:could not be written|was not written|were not written|is missing|are missing)\b", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
-    /// <summary>
-    /// Whether a part holds the notice, printed in code, that this part could not be written, in place of the part: the
-    /// conclusion's when the closing step failed (issue #803), the discussion's when every try failed (issue #943). A
-    /// notice is not the part, so the part counts as missing. Public within the assembly for the other checks.
-    /// </summary>
     internal static bool HoldsItsFailureNotice(string? text, string name) =>
         Regex.IsMatch(text ?? "", $@"\b{Regex.Escape(name)}\b[^.]*\b(?:could not be written|was not written|were not written)\b", RegexOptions.IgnoreCase);
 
     internal static bool IsEmpty(string? text) => string.IsNullOrWhiteSpace(text) || text.Trim() == "Pending...";
 
-    /// <summary>Check 2: every research question has an answer, and the answer cites a source or says plainly why it cannot answer.</summary>
     internal static PaperCheck AnswersCheck(PaperCheckInput input)
     {
         var check = new PaperCheck
@@ -75,7 +72,6 @@ public static partial class PaperSelfCheck
         return check;
     }
 
-    /// <summary>Check 3: the discussion and the closing parts exist and are not empty; a part that is missing is a fault unless the paper says so.</summary>
     internal static PaperCheck PartsCheck(PaperCheckInput input)
     {
         var check = new PaperCheck
@@ -93,7 +89,6 @@ public static partial class PaperSelfCheck
             bool noConclusion = kind == PaperPartKind.Conclusion;
             if (parts.Count == 0 || parts.All(p => IsEmpty(p.Text) || HoldsItsFailureNotice(p.Text, name)))
             {
-                // A paper with no conclusion is not one a reader accepts, whatever it says; the other parts stay notes when it owns up.
                 outcomes.Add(owned && !noConclusion ? CheckOutcome.Note : CheckOutcome.Fault);
                 check.Evidence.Add(new(char.ToUpperInvariant(name[0]) + name[1..], parts.FirstOrDefault()?.Field ?? "", "",
                     owned && !noConclusion ? $"The {name} is missing, and the paper says a part could not be written." : owned ? $"The {name} is missing; the paper says why, but a paper without a conclusion is not one a reader would accept." : $"The {name} is missing, and the paper does not say so."));
@@ -113,7 +108,6 @@ public static partial class PaperSelfCheck
         return check;
     }
 
-    /// <summary>Check 6: the included sources the results and discussion never cite, and the themes that rest on one source, each with its reason.</summary>
     internal static PaperCheck CoverageCheck(PaperCheckInput input)
     {
         var check = new PaperCheck
