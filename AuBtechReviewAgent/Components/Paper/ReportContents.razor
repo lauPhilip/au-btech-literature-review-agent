@@ -1,5 +1,6 @@
-@* The contents list beside a report (redesign step 8), shown from 1024 px. It sticks to the top of the content area
-   while the report scrolls. Each link carries the page's own address with the section's id, and data-jump-to lets
+@* The contents list beside a report (redesign step 8), shown from 1024 px, with the sections in page order
+   (ReportOutline). It sticks to the top of the content area while the report scrolls. Each link carries the page's
+   own address without a fragment (e.g. /spec-matrix/{id}) plus the section's id, and data-jump-to lets
    wwwroot/js/review-output.js scroll inside the content area (the page has <base href="/">, so a bare "#id" would
    leave the page). The same script marks the section in view with aria-current="location". *@
 
@@ -18,9 +19,7 @@
 </nav>
 
 @code {
-    /// <summary>The sections in page order (<see cref="AuBtechReviewAgent.ReportOutline"/>).</summary>
     [Parameter, EditorRequired] public IReadOnlyList<AuBtechReviewAgent.OutlineEntry> Entries { get; set; } = Array.Empty<AuBtechReviewAgent.OutlineEntry>();
 
-    /// <summary>The page's own address without a fragment, e.g. /spec-matrix/{id}.</summary>
     [Parameter, EditorRequired] public string PageHref { get; set; } = "";
 }

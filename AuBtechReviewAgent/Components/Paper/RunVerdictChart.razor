@@ -1,10 +1,14 @@
+@using System.Globalization
+
 @* The Metrics chart (redesign step 9): every run as one 100% stacked bar of its five citation verdicts, oldest on
    the left. The y-axis runs from 0 to 100% with a gridline every 25%; the x-axis names each bar by the first eight
-   characters of its run id, in monospace and turned on its side. Each bar has a tooltip with the date, version and
-   counts. The chart is at least 560 px wide and scrolls sideways inside its box on a phone. The same figures are in
-   the table "Verdict shares per run" under it, so the chart itself is one image with a sentence for screen readers. *@
-
-@using System.Globalization
+   characters of its run id, in monospace and turned to read from bottom to top, ending just under the axis. Slots are
+   wide when there are few runs and never narrower than 22 px, so the turned id still fits. Each bar has a tooltip
+   with the date, version and counts. For grey literature reviews "abstract only" reads "not judged from the kept
+   text". The chart is at least 560 px wide and scrolls sideways inside its box on a phone. The same figures are in
+   the table "Verdict shares per run" under it, so the chart itself is one image with a sentence for screen readers.
+   Class names are written out in full, so Tailwind finds them, and SVG <text> elements are written as markup,
+   because Razor reserves the <text> tag. *@
 
 <ul class="flex flex-wrap gap-x-4 gap-y-1 text-sm text-ink">
     <li><span class="mr-1.5 inline-block h-2.5 w-2.5 bg-supported-chart" aria-hidden="true"></span><Term Key="supported">Supported</Term></li>
@@ -49,15 +53,12 @@
 <p class="mt-1 text-sm text-muted sm:hidden">Swipe the chart to see all runs.</p>
 
 @code {
-    /// <summary>The runs, oldest first.</summary>
     [Parameter, EditorRequired] public IReadOnlyList<AuBtechReviewAgent.RunMetrics> Runs { get; set; } = Array.Empty<AuBtechReviewAgent.RunMetrics>();
 
-    /// <summary>Grey literature reviews: "abstract only" reads "not judged from the kept text".</summary>
     [Parameter] public bool Grey { get; set; }
 
     private const double Top = 10, PlotHeight = 220, Left = 48, LabelArea = 78, AxisTitle = 22;
 
-    // Wide slots when there are few runs, never narrower than 22 px, so the turned run id still fits.
     private double Slot => Math.Clamp(760.0 / Math.Max(1, Runs.Count), 22, 64);
     private double BarWidth => Math.Min(40, Slot * 0.66);
     private int Width => (int)Math.Max(560, Math.Ceiling(Left + Runs.Count * Slot + 12));
@@ -76,7 +77,6 @@
                $"{c.PartiallySupported} partly, {c.NotSupported} not supported, {c.InsufficientEvidence} {fifth}, {c.Unverifiable} could not be verified";
     }
 
-    // Written out in full, so Tailwind finds the class names.
     private static string Fill(AuBtechReviewAgent.MetricsOverview.Verdict verdict) => verdict switch
     {
         AuBtechReviewAgent.MetricsOverview.Verdict.Supported => "fill-supported-chart",
@@ -88,11 +88,9 @@
 
     private static string F(double v) => v.ToString("0.#", CultureInfo.InvariantCulture);
 
-    // SVG <text> elements are written as markup, because Razor reserves the <text> tag.
     private static MarkupString Text(double x, double y, string anchor, string content, string css, int size) =>
         new($"<text x=\"{F(x)}\" y=\"{F(y)}\" text-anchor=\"{anchor}\" font-size=\"{size}\" class=\"{css}\">{System.Net.WebUtility.HtmlEncode(content)}</text>");
 
-    // The run id under its bar, turned to read from bottom to top and ending just under the axis.
     private static MarkupString RunLabel(double x, double y, string id) =>
         new($"<text x=\"{F(x)}\" y=\"{F(y)}\" transform=\"rotate(-90 {F(x)} {F(y)})\" text-anchor=\"end\" dominant-baseline=\"middle\" font-size=\"12\" class=\"fill-ink font-mono\">{System.Net.WebUtility.HtmlEncode(id)}</text>");
 }

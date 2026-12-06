@@ -1,6 +1,11 @@
 @* The citation-check panel beside a report (redesign step 8), shown from 1500 px and sticky while the report
-   scrolls. It shows the verdict bar, three filters (All, Flagged, Abstract only) and one button that opens the next
-   citation of the chosen kind in reading order; the page owns which citation is open. Under it is the Download card (DownloadCard). Below 1500 px the attention bar above the report steps through the flagged citations instead. *@
+   scrolls. It shows the verdict bar for every verdict of the run's citation check, three filters (All, Flagged,
+   Abstract only, from ReportOutline) and one button that opens the next citation of the chosen kind in reading
+   order; the page owns which citation is open (0-based, -1 before the first). Under it is the Download card
+   (DownloadCard): its downloads are the run's own files, so the gallery, whose copy outlives the run, turns them off
+   (ShowDownloads); a grey literature review's paper offers its manuscript, references, screened sources and data
+   appendix; and the Print row shows only when the page gives a print action, not for a paper that prints from its
+   own header. Below 1500 px the attention bar above the report steps through the flagged citations instead. *@
 
 @{
     int count = Checks.Count(c => AuBtechReviewAgent.ReportOutline.Matches(c, Filter));
@@ -49,26 +54,20 @@
 </aside>
 
 @code {
-    /// <summary>Every verdict of the run's citation check.</summary>
     [Parameter] public IReadOnlyList<AuBtechReviewAgent.CitationSupportResult> Checks { get; set; } = Array.Empty<AuBtechReviewAgent.CitationSupportResult>();
 
-    /// <summary>The chosen filter: <see cref="AuBtechReviewAgent.ReportOutline.All"/>, Flagged or AbstractOnly.</summary>
     [Parameter] public string Filter { get; set; } = AuBtechReviewAgent.ReportOutline.Flagged;
     [Parameter] public EventCallback<string> OnFilter { get; set; }
 
-    /// <summary>Which citation of the filter is open now, 0-based; -1 before the first.</summary>
     [Parameter] public int Position { get; set; } = -1;
     [Parameter] public EventCallback OnNext { get; set; }
 
     [Parameter, EditorRequired] public Guid RunId { get; set; }
     [Parameter] public bool HasProtocol { get; set; }
 
-    /// <summary>False in the gallery, whose copy outlives the run: the downloads are the run's own files.</summary>
     [Parameter] public bool ShowDownloads { get; set; } = true;
 
-    /// <summary>A grey literature review's paper: its downloads are the manuscript, references, screened sources and data appendix.</summary>
     [Parameter] public bool Multivocal { get; set; }
 
-    /// <summary>Gives the Download card its Print row; unset for a paper that prints from its own header.</summary>
     [Parameter] public EventCallback OnPrint { get; set; }
 }

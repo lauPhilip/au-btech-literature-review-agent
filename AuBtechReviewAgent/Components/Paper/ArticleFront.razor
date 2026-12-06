@@ -1,12 +1,19 @@
+@inject NavigationManager Nav
+
 @* The front page of a report, laid out like a journal article but with TraceableAI's own identity and no journal's
    (wiki page 06): the masthead with the run, the banner that says an AI system wrote it, the title, the byline with
    its note, the Article info box beside the abstract, and the buttons for the PDF, the citation, the source archive
-   and the decision log. On paper the buttons become links. No publisher, journal, volume, page range, DOI, university
-   or funder is named. Every value comes from ArticleInfo, which reads the run's files in code. It renders on paper
-   only unless OnScreen is set; the buttons need no live connection (wwwroot/js/review-output.js handles them). *@
-@inject NavigationManager Nav
+   and the decision log. No publisher, journal, volume, page range, DOI, university or funder is named. Every value
+   comes from ArticleInfo, which reads the run's files in code; every character of the title in the running header
+   (CSS margin boxes) is escaped in ArticleInfo.RunningHeaderCss.
 
-@* The running header (CSS margin boxes); every character of the title is escaped in ArticleInfo.RunningHeaderCss. *@
+   It renders on paper only unless OnScreen is set; the buttons need no live connection (wwwroot/js/review-output.js
+   handles them). On paper the buttons are links with full addresses, so a printed or saved copy still leads back to
+   the run. Where the page around the report has its own h1 (UnderPageHeading), as a gallery version's page has the
+   research question (issue #633), the report's title is a second-level heading with the same text and look.
+   AbstractId is the id the contents list jumps to for the abstract; it is null when the page has its own abstract
+   section. *@
+
 <style>@((MarkupString)Info.RunningHeaderCss())</style>
 <header class="article-front @(OnScreen ? "" : "hidden print:block")" aria-label="Front page" data-front-page>
     <div class="af-masthead">
@@ -92,7 +99,6 @@
         <span class="sr-only" role="status" data-copy-status="@CiteId"></span>
     </div>
 
-    @* On paper the buttons are links with full addresses, so a printed or saved copy still leads back to the run. *@
     <ul class="af-links hidden print:block">
         <li>Online: <a href="@Link(Info.ReportPath)">@Link(Info.ReportPath)</a></li>
         @if (Info.LinksToRun)
@@ -115,16 +121,10 @@
 @code {
     [Parameter, EditorRequired] public AuBtechReviewAgent.ArticleInfo Info { get; set; } = default!;
 
-    /// <summary>Show the front page on screen as well; by default it is on paper only.</summary>
     [Parameter] public bool OnScreen { get; set; }
 
-    /// <summary>
-    /// The page around the report has its own h1, as a gallery version's page has the research question (issue #633),
-    /// so the report's title is a second-level heading there. The text and the look are the same.
-    /// </summary>
     [Parameter] public bool UnderPageHeading { get; set; }
 
-    /// <summary>The id the contents list jumps to for the abstract; null when the page has its own abstract section.</summary>
     [Parameter] public string? AbstractId { get; set; }
 
     private string CiteId => $"cite-text-{Info.ShortRunId}";
