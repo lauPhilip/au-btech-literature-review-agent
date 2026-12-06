@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using AuBtechReviewAgent;
 using Xunit;
 
@@ -100,6 +101,15 @@ public class CitationValidatorTests
         Assert.Equal("A [1] and B  and C [2].", result.CleanedText);
         var stripped = Assert.Single(result.Stripped);
         Assert.Equal("99", stripped.InvalidMarker);
+        FsFuzz.Check(nameof(HandlesMultipleSeparateMarkersInOneField), LedgerGen.CitedTexts, t =>
+        {
+            var cleaned = CitationValidator.ValidateAndStrip(t.Text, t.References, "field").CleanedText;
+            var kept = CitationSupportChecker.ReferencesIn(cleaned);
+            Assert.All(kept, n => Assert.InRange(n, 1, t.References));
+            var singles = Regex.Matches(t.Text, @"\[([^\]]*)\]").SelectMany(m => m.Groups[1].Value.Split(", "))
+                .Where(p => int.TryParse(p, out int n) && n >= 1 && n <= t.References).Select(int.Parse);
+            Assert.Empty(singles.Except(kept));
+        }, 1000, t => t.ToString());
     }
 
     [Theory]

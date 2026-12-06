@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using AuBtechReviewAgent;
 using Xunit;
 
@@ -52,6 +53,16 @@ public class CitationSplitTests
         Assert.Equal(OneClause, ReviewWriter.SplitOverCited(OneClause, "the conclusion", notes));
         Assert.All(notes, n => Assert.Contains("could not be split at its clauses, so it was kept", n));
         Assert.Equal(2, notes.Count);
+        FsFuzz.Check(nameof(AListOfMarkersOrAnOverCitedClauseIsKeptWithANote), LedgerGen.CitedTexts, t =>
+        {
+            string text = CitationValidator.ValidateAndStrip(t.Text, t.References, "field").CleanedText;
+            var log = new List<string>();
+            string split = ReviewWriter.SplitOverCited(text, "the discussion", log);
+            static IEnumerable<string> Markers(string s) => Regex.Matches(s, @"\[[^\]]*\]").Select(m => m.Value);
+            Assert.Equal(Markers(text), Markers(split));
+            Assert.Equal(log.Count(n => n.Contains("so it was kept", StringComparison.Ordinal)), ReviewWriter.OverCitedSentences(split).Count);
+            Assert.Equal(ReviewWriter.OverCitedSentences(text).Count, log.Count);
+        }, 1000, t => t.ToString());
     }
 
     [Fact]
