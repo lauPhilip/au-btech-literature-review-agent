@@ -36,5 +36,5 @@ public static class SourceJson
         return e.ValueKind == JsonValueKind.Object && e.TryGetProperty(name, out value) && value.ValueKind == kind;
     }
 
-    public static string? Web(string? address) => PrismaReviewEngine.IsWebAddress(address) ? address : null;
+    public static string? Web(string? address) => WebAddress.IsHttp(address) ? address : null;
 }

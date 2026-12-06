@@ -186,11 +186,11 @@ public class SharingTests : IDisposable
     [Fact]
     public void OnlyWebAddressesAreLinked()
     {
-        Assert.True(PrismaReviewEngine.IsWebAddress("https://arxiv.org/pdf/2401.00001.pdf"));
-        Assert.True(PrismaReviewEngine.IsWebAddress("http://example.org/a.pdf"));
-        Assert.False(PrismaReviewEngine.IsWebAddress("javascript:alert(1)"));
-        Assert.False(PrismaReviewEngine.IsWebAddress("/local/file.pdf"));
-        Assert.False(PrismaReviewEngine.IsWebAddress(null));
+        Assert.True(WebAddress.IsHttp("https://arxiv.org/pdf/2401.00001.pdf"));
+        Assert.True(WebAddress.IsHttp("http://example.org/a.pdf"));
+        Assert.False(WebAddress.IsHttp("javascript:alert(1)"));
+        Assert.False(WebAddress.IsHttp("/local/file.pdf"));
+        Assert.False(WebAddress.IsHttp(null));
     }
 
     [Fact]

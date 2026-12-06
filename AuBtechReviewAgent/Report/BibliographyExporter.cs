@@ -49,7 +49,7 @@ public static class BibliographyExporter
             if (d?.Editors is { Count: > 0 } editors && type == "incollection") fields.Add(("editor", string.Join(" and ", editors.Select(BibAuthor))));
             if (d?.Publisher != null && type is "inproceedings" or "incollection") fields.Add(("publisher", Bib(d.Publisher)));
             if (!string.IsNullOrWhiteSpace(r.Doi)) fields.Add(("doi", r.Doi!));
-            else if (PrismaReviewEngine.IsWebAddress(r.Url)) fields.Add(("url", r.Url!));
+            else if (WebAddress.IsHttp(r.Url)) fields.Add(("url", r.Url!));
             if (d?.ArxivId != null)
             {
                 fields.Add(("eprint", d.ArxivId));
@@ -94,7 +94,7 @@ public static class BibliographyExporter
             if (d?.Publisher != null) sb.AppendLine($"PB  - {OneLine(d.Publisher)}");
             if (!string.IsNullOrWhiteSpace(r.Doi)) sb.AppendLine($"DO  - {r.Doi}");
             if (!string.IsNullOrWhiteSpace(r.Doi)) sb.AppendLine($"UR  - https://doi.org/{r.Doi}");
-            else if (PrismaReviewEngine.IsWebAddress(r.Url)) sb.AppendLine($"UR  - {r.Url}");
+            else if (WebAddress.IsHttp(r.Url)) sb.AppendLine($"UR  - {r.Url}");
             if (d?.ArxivId != null) sb.AppendLine($"M1  - arXiv:{d.ArxivId}");
             if (!string.IsNullOrWhiteSpace(r.Summary)) sb.AppendLine($"N1  - {OneLine(r.Summary)}");
             sb.AppendLine($"N1  - Reference [{r.ReferenceNumber}] in the TraceableAI review");
@@ -123,7 +123,7 @@ public static class BibliographyExporter
             if (!string.IsNullOrWhiteSpace(l.VenueName)) sb.AppendLine($"T2  - {OneLine(l.VenueName)}");
             if (l.Year > 0) sb.AppendLine($"PY  - {l.Year}");
             if (!string.IsNullOrWhiteSpace(l.Doi)) sb.AppendLine($"DO  - {l.Doi}");
-            if (PrismaReviewEngine.IsWebAddress(l.Url)) sb.AppendLine($"UR  - {l.Url}");
+            if (WebAddress.IsHttp(l.Url)) sb.AppendLine($"UR  - {l.Url}");
             sb.AppendLine("KW  - TraceableAI");
             sb.AppendLine("KW  - " + l.Decision switch
             {

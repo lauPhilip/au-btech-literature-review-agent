@@ -28,8 +28,8 @@ public sealed partial class MultivocalSearcher
 
     public static string FormalAddress(AcademicPaper paper) =>
         PrismaReviewEngine.NormalizeDoi(paper.Doi) is { } doi ? $"https://doi.org/{doi}"
-        : PrismaReviewEngine.IsWebAddress(paper.Url) ? paper.Url!.Trim()
-        : PrismaReviewEngine.IsWebAddress(paper.PdfUrl) ? paper.PdfUrl!.Trim()
+        : WebAddress.IsHttp(paper.Url) ? paper.Url!.Trim()
+        : WebAddress.IsHttp(paper.PdfUrl) ? paper.PdfUrl!.Trim()
         : "";
 
     private async Task SearchFormalPoolAsync(Guid runId, string rawFolder, MultivocalPlan plan, int perSearch, MultivocalLedger ledger,

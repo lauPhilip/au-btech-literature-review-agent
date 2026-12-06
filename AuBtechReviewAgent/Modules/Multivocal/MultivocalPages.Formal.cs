@@ -43,7 +43,7 @@ public sealed partial class MultivocalPages
         var snapshot = new PageSnapshot
         {
             Url = record.Url,
-            FinalUrl = full && PrismaReviewEngine.IsWebAddress(fullText.Url) ? fullText.Url! : record.Url,
+            FinalUrl = full && WebAddress.IsHttp(fullText.Url) ? fullText.Url! : record.Url,
             AccessedUtc = accessed,
             ContentType = full ? "application/pdf" : "text/plain",
             Title = record.Title,

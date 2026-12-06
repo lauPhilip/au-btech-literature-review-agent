@@ -39,7 +39,7 @@ public class SourceParserFuzzTests
         }, cases, c => c.ToString());
     }
 
-    private static bool IsLink(string? address) => string.IsNullOrEmpty(address) || PrismaReviewEngine.IsWebAddress(address);
+    private static bool IsLink(string? address) => string.IsNullOrEmpty(address) || WebAddress.IsHttp(address);
 
     private static List<AcademicPaper> Arxiv(string xml)
     {

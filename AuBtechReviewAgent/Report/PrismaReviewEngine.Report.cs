@@ -74,7 +74,7 @@ public partial class PrismaReviewEngine
                 (removed, hidden) = (HiddenTextRemoved.Of(removed?.InvisibleCharacters ?? 0, result.HiddenParts), hidden + result.Hidden);
             ctx.Chunks[included[i].Id] = chunks;
             ctx.State.FullTextSources[included[i].Id] = result.Source;
-            if (IsWebAddress(result.Url)) ctx.State.FullTextUrls[included[i].Id] = result.Url!;
+            if (WebAddress.IsHttp(result.Url)) ctx.State.FullTextUrls[included[i].Id] = result.Url!;
             if (result.Chunks.Count > 0) ctx.State.Stats.FullTextRetrieved++;
             ctx.State.FullTextFlags?.RemoveAll(f => f.PaperId == included[i].Id);
             var flags = HiddenText.Flags(string.Join("\n", chunks.Select(c => c.Text)), hidden);

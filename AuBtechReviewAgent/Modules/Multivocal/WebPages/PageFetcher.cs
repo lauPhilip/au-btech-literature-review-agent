@@ -84,7 +84,7 @@ public sealed partial class PageFetcher
         string current = url;
         for (int hop = 0; hop <= MaxRedirects; hop++)
         {
-            if (!PrismaReviewEngine.IsWebAddress(current) || !Uri.TryCreate(current, UriKind.Absolute, out var uri))
+            if (!WebAddress.IsHttp(current) || !Uri.TryCreate(current, UriKind.Absolute, out var uri))
                 return NotFetched(url, current, null, "not a web address");
             if (SignInPath.IsMatch(uri.AbsolutePath))
                 return NotFetched(url, current, null, "the address is a sign-in page");

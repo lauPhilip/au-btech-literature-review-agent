@@ -98,7 +98,7 @@ public partial class PrismaReviewEngine
             if (fullText.Chunks.Count > 0 && (!state.FullTextSources.TryGetValue(record.PaperId, out var had) || had.StartsWith("none", StringComparison.Ordinal)))
             {
                 state.FullTextSources[record.PaperId] = $"{fullText.Source} (fetched for a re-check after the run)";
-                if (IsWebAddress(fullText.Url)) state.FullTextUrls[record.PaperId] = fullText.Url!;
+                if (WebAddress.IsHttp(fullText.Url)) state.FullTextUrls[record.PaperId] = fullText.Url!;
             }
 
             var referenced = new ReferencedPaper(reference, record.PaperId, record.Title, paper.Abstract, HiddenText.CleanChunks(fullText.Chunks).Chunks);

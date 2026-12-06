@@ -80,14 +80,14 @@ public static partial class GreyReferences
         return new GreyReference(
             number,
             address,
-            Producer: GreyProducer.Of(record?.Producer, PrismaReviewEngine.IsWebAddress(url) ? url : record?.Url),
+            Producer: GreyProducer.Of(record?.Producer, WebAddress.IsHttp(url) ? url : record?.Url),
             Year: record?.Published?.Year,
             Title: OneLine(record?.Title is { Length: > 0 } t ? t : title),
             Site: site,
-            Url: PrismaReviewEngine.IsWebAddress(url) ? url : PrismaReviewEngine.IsWebAddress(record?.Url) ? record!.Url : "",
+            Url: WebAddress.IsHttp(url) ? url : WebAddress.IsHttp(record?.Url) ? record!.Url : "",
             Kind: record?.Kind ?? "",
             AccessedUtc: kept ? page!.AccessedUtc : null,
-            WaybackUrl: kept && PrismaReviewEngine.IsWebAddress(page!.WaybackUrl) ? page.WaybackUrl : null,
+            WaybackUrl: kept && WebAddress.IsHttp(page!.WaybackUrl) ? page.WaybackUrl : null,
             UpdatedUtc: record?.Updated);
     }
 
@@ -178,7 +178,7 @@ public static partial class GreyReferences
             }
             var record = records.GetValueOrDefault(s.Address);
             string site = OneLine(record?.Site ?? "");
-            string url = PrismaReviewEngine.IsWebAddress(s.Url) ? s.Url : "";
+            string url = WebAddress.IsHttp(s.Url) ? s.Url : "";
             string producer = GreyProducer.Of(record?.Producer, url.Length > 0 ? url : record?.Url);
             AppendRis(sb, OneLine(producer), OneLine(s.Title), site, record?.Published?.Year, url);
             sb.AppendLine("KW  - TraceableAI");
