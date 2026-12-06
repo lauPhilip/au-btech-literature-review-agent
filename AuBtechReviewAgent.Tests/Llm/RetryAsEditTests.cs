@@ -92,6 +92,24 @@ public class RetryAsEditTests
         Assert.Equal("""{"text":"x2"}""", histories[2][1].Content);
     }
 
+    [Theory]
+    [InlineData(false, "resend")]
+    [InlineData(true, "edit")]
+    public async Task TheCallLogNamesTheFormOfEachSendBack(bool asEdit, string form)
+    {
+        var fake = new FakeChatService().Returns("""{"text":"x"}""").Returns("""{"text":"y"}""");
+        var recorder = new RecordingChatCompletionService(fake, "fake-model");
+
+        using (LlmJson.RetryAsEditScope(asEdit))
+            await LlmJson.GetAsync<Answer>(recorder, "Write.", null, NoX);
+
+        var calls = recorder.Calls;
+        Assert.Null(calls[0].RetryForm);
+        Assert.Equal(form, calls[1].RetryForm);
+        Assert.DoesNotContain("RetryForm", System.Text.Json.JsonSerializer.Serialize(calls[0]));
+        Assert.Contains($"\"RetryForm\":\"{form}\"", System.Text.Json.JsonSerializer.Serialize(calls[1]));
+    }
+
     [Fact]
     public async Task TheScopeEndsWithItsBlock()
     {
