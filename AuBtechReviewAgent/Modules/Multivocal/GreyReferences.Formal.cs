@@ -6,24 +6,20 @@ using System.Text.RegularExpressions;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// A formal source's reference (block I-6), cited as the systematic review cites a study: its APA line from
-/// <see cref="ApaCitationBuilder"/>, and its BibTeX and RIS records from <see cref="BibliographyExporter"/>, numbered as
-/// in the source repository. A source that rests on its abstract alone says so in each of them (decision 8).
-/// </summary>
+// A formal source's reference (block I-6), cited as the systematic review cites a study: its APA line from
+// ApaCitationBuilder, and its BibTeX and RIS records from BibliographyExporter, numbered as in the source repository
+// and in one key space with the grey entries. Each formal source is taken as the reference enrichment completed it
+// (reference-enrichment.json, its authors and venue), else as the database gave it. A source that rests on its abstract
+// alone says so in each of them (decision 8). A screened formal source in screened.ris is the systematic review's
+// record of it, then the same decision tags as a grey source.
 public static partial class GreyReferences
 {
     public const string AbstractOnlyNote = "abstract only: no open full text was found, so the review read the abstract";
 
-    // Each formal source's record, as the reference enrichment completed it (reference-enrichment.json), else as the database gave it.
     private static Dictionary<string, (AcademicPaper Paper, ReferenceDetails? Details)> Papers(MultivocalLedger ledger) =>
         ledger.FormalPool.GroupBy(s => MultivocalSearcher.AddressKey(s.Record.Url))
             .ToDictionary(g => g.Key, g => Completed(g.First().Paper!, ledger.References));
 
-    /// <summary>
-    /// The formal source as the reference enrichment completed it: its authors and venue from the file, and the details
-    /// to build its reference with; the paper as the database gave it when the file has nothing for it.
-    /// </summary>
     public static (AcademicPaper Paper, ReferenceDetails? Details) Completed(AcademicPaper paper, ReferenceEnrichmentFile? references)
     {
         var completed = references?.References.FirstOrDefault(r => r.PaperId == paper.Id)?.Completed;
@@ -32,13 +28,11 @@ public static partial class GreyReferences
             : (paper with { Authors = completed.Authors.ToList(), JournalSource = completed.Venue }, completed.Details);
     }
 
-    /// <summary>Whether a reference rests on its abstract alone.</summary>
     public static bool AbstractOnly(GreyReference r) => r.Paper != null && r.TextBasis == MultivocalPages.AbstractBasis;
 
     private static string FormalLine(GreyReference r) =>
         ApaCitationBuilder.Build(r.Paper!, r.Details).Citation + (AbstractOnly(r) ? $" ({AbstractOnlyNote})" : "");
 
-    /// <summary>The source as the systematic review's record of an included study, for its exporters.</summary>
     private static IncludedPaperMetricRow Row(AcademicPaper paper, ReferenceDetails? details, int number, string url)
     {
         var apa = ApaCitationBuilder.Build(paper, details);
@@ -62,7 +56,6 @@ public static partial class GreyReferences
     private static string FormalBibTeX(GreyReference r, HashSet<string> used)
     {
         string entry = BibliographyExporter.ToBibTeX(new[] { Row(r.Paper!, r.Details, r.Number, r.Url) });
-        // One key space for the grey and the formal entries of the file.
         var key = Regex.Match(entry, @"^@\w+\{([^,]+),");
         if (key.Success) entry = entry.Remove(key.Groups[1].Index, key.Groups[1].Length).Insert(key.Groups[1].Index, UniqueKey(key.Groups[1].Value, used));
         return AbstractOnly(r) ? entry.Replace($"reference [{r.Number}]}}", $"reference [{r.Number}]; {AbstractOnlyNote}}}") : entry;
@@ -76,7 +69,6 @@ public static partial class GreyReferences
         return at < 0 ? record : record.Insert(at, marks);
     }
 
-    /// <summary>A screened formal source: the systematic review's record of it, then the same decision tags as a grey source.</summary>
     private static string FormalScreenedRis(GreyScreening s, (AcademicPaper Paper, ReferenceDetails? Details) formal, IReadOnlyDictionary<string, int>? numbers)
     {
         string record = BibliographyExporter.ToRis(new[] { Row(formal.Paper, formal.Details, 0, PrismaReviewEngine.IsWebAddress(s.Url) ? s.Url : "") });

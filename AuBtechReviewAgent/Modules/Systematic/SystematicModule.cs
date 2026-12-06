@@ -2,17 +2,15 @@ using System.Collections.Generic;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// The systematic review (PRISMA 2020), and its rapid and living variants. Its runs are done by
-/// <see cref="PrismaReviewEngine"/>; the PRISMA-only files move into this folder step by step.
-/// </summary>
+// The systematic review (PRISMA 2020), and its rapid and living variants. Its runs are done by PrismaReviewEngine; the
+// PRISMA-only files move into this folder step by step. It lists the ledger and audit files of a systematic review in
+// the order they appear in the archive.
 public sealed class SystematicModule : IReviewModule
 {
     public string Key => ReviewMethod.SystematicKey;
     public string Name => "Systematic review";
     public string RoutePrefix => "/review";
 
-    /// <summary>The ledger and audit files of a systematic review, in the order they appear in the archive.</summary>
     public IReadOnlyList<string> ArchiveFiles { get; } = new[]
     {
         RunHeader.FileName, RunStore.ProtocolFile, "transparent-process.json", "prisma-report.json", "llm-calls.json", "extraction.json",

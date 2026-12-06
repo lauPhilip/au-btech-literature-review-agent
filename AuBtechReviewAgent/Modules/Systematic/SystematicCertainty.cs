@@ -6,15 +6,18 @@ using System.Text.RegularExpressions;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// The systematic review's input to the certainty rating (<see cref="EvidenceCertainty"/>): each answer to a research
-/// question with the studies it cites and the themes the codebook maps to its question, and each study's MMAT
-/// appraisal and reading basis from the extraction. Computed from the run's files whenever the report is shown or
-/// archived, so the ratings follow the reviewer's checked edits and older runs get them too.
-/// </summary>
+// The systematic review's input to the certainty rating (EvidenceCertainty): each answer to a research question with
+// the studies it cites and the themes the codebook maps to its question, and each study's MMAT appraisal and reading
+// basis from the extraction. Computed from the run's files whenever the report is shown or archived, so the ratings
+// follow the reviewer's checked edits and older runs get them too. Without answers to research questions there are no
+// ratings.
+//
+// Coherence rests on the studies whose place in a question's themes the two independent codings disagree on, read from
+// the second coding's lines ("Study 3, T1 (Name): first coding only", ThematicSynthesis.CompareCodings); without a
+// usable second coding coherence is reported as not assessed. A secondary study is marked as such, since the table
+// marks it (#988).
 public static class SystematicCertainty
 {
-    /// <summary>The ratings of a run's answers, or null when the run has no answers to research questions.</summary>
     public static CertaintyFile? Assess(PrismaReport report, ThematicCodebook? book, IReadOnlyList<StudyExtraction>? extractions, CertaintyRule? rule = null)
     {
         if (report.ResearchAnswers is not { Count: > 0 } answers) return null;
@@ -41,13 +44,8 @@ public static class SystematicCertainty
         };
     }
 
-    // The second coding writes each disagreement as "Study 3, T1 (Name): first coding only" (ThematicSynthesis.CompareCodings).
     private static readonly Regex Disagreement = new(@"^Study (\d+), (\S+) \(", RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
 
-    /// <summary>
-    /// The studies whose place in one of the question's themes the two independent codings disagree on; null when the
-    /// run has no usable second coding, so coherence is reported as not assessed.
-    /// </summary>
     public static List<int>? Contested(ThematicCodebook? book, IEnumerable<string> themeIds)
     {
         if (book?.SecondCoding is not { Error: null, CellsCompared: > 0 } second) return null;
@@ -58,7 +56,6 @@ public static class SystematicCertainty
             .Distinct().OrderBy(r => r).ToList();
     }
 
-    /// <summary>Each extracted study as the rule sees it.</summary>
     public static List<CertaintySource> Sources(ThematicCodebook? book, IEnumerable<StudyExtraction> extractions, CertaintyRule? rule = null)
     {
         rule ??= CertaintyRule.Default;
@@ -72,7 +69,7 @@ public static class SystematicCertainty
             var tags = book?.Codes.Where(c => c.Reference == e.ReferenceNumber && c.Questions != null).ToList();
             IReadOnlyCollection<string>? questions = tags is { Count: > 0 } ? tags.SelectMany(c => c.Questions!).Distinct(StringComparer.OrdinalIgnoreCase).ToList() : null;
             return new CertaintySource(e.ReferenceNumber, empirical, e.EvidenceBasis is "abstract only" or StudyExtractor.NoText, fails, questions,
-                Secondary: SecondaryStudy.KindOf(e) != null); // issue #988: the table marks it
+                Secondary: SecondaryStudy.KindOf(e) != null);
         }).ToList();
     }
 }

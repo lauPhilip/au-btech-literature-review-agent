@@ -5,11 +5,11 @@ using System.Threading.Tasks;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// Stories on Hacker News, through the free search API that Algolia runs for it. A story usually links to a
-/// practitioner article elsewhere; that article is the source, and the discussion's points and comments are kept
-/// as signals. A story without a link (Ask HN) points to its own discussion page.
-/// </summary>
+// Stories on Hacker News, through the free search API that Algolia runs for it. A story usually links to a practitioner
+// article elsewhere; that article is the source, and the discussion's points and comments are kept as signals. A story
+// without a link (Ask HN) points to its own discussion page. The person who posted a story is not the author of the
+// page it links to, so the producer is left out (GreyProducer works one out from the address); a "Show HN" post is the
+// exception, since by the site's rules it shows something the poster made (#471).
 public sealed class HackerNewsSource : IGreySource
 {
     private const string Api = "https://hn.algolia.com/api/v1";
@@ -30,7 +30,6 @@ public sealed class HackerNewsSource : IGreySource
         return Parse(json);
     }
 
-    /// <summary>Whether a story is a "Show HN" post, which by Hacker News's rules presents the poster's own work.</summary>
     public static bool IsShowHn(string title) => title.StartsWith("Show HN:", StringComparison.OrdinalIgnoreCase);
 
     public static List<GreyRecord> Parse(string json)
@@ -51,9 +50,6 @@ public sealed class HackerNewsSource : IGreySource
                 title,
                 GreySourceHttp.PlainText(GreyJson.Str(hit, "story_text")),
                 url,
-                // The author of a story is the person who posted it; for a link that is not the author of the page it
-                // links to, so the producer is left out (GreyProducer works one out from the address). A "Show HN" post
-                // is the exception: by the site's rules it shows something the poster made (#471).
                 url == discussion || IsShowHn(title) ? GreyJson.Str(hit, "author") : "",
                 GreySourceHttp.HostOf(url),
                 url == discussion ? "qa" : "blogs",

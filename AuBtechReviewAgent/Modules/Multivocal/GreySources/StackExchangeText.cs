@@ -8,33 +8,26 @@ using System.Threading.Tasks;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>One post (the question or an answer) as the Stack Exchange API gave it.</summary>
-/// <param name="Body">The post's HTML, as received; it becomes text through <see cref="PageText"/>.</param>
-/// <param name="Licence">The post's licence as the API names it, e.g. "CC BY-SA 4.0".</param>
+// The text of Stack Exchange questions through the API (#453). Stack Overflow refuses automated page requests, so a
+// question the search found through the API is kept from the API too: the question and its answers, best voted first,
+// with their bodies as received in HTML (made text through PageText), up to 100 questions a request and a capped number
+// of answer pages. The API's backoff field is obeyed before the next request, a backoff too long ends the batch rather
+// than holding the run up, and once quota_remaining reaches 0 no further request is sent; the app keeps one reader, so
+// backoff and quota hold across runs, and a free API key raises the day's quota. A batch says why it stopped (a
+// refusal, the day's quota, a wait too long). Posts are CC BY-SA, so their authors, licences and links are returned for
+// the attribution kept on file.
 public sealed record StackExchangePost(long Id, string Body, long Score, bool Accepted, string Author, string AuthorLink, string Link, string Licence);
 
-/// <summary>A question with its answers, best voted first.</summary>
 public sealed record StackExchangeThread(long QuestionId, string Title, StackExchangePost Question, IReadOnlyList<StackExchangePost> Answers);
 
-/// <summary>What one batch of questions gave: the threads found, every raw answer as received, or why it stopped.</summary>
-/// <param name="Error">Why the batch could not be fetched (a refusal, the day's quota, a wait too long); null when it was.</param>
 public sealed record StackExchangeBatch(IReadOnlyDictionary<long, StackExchangeThread> Threads, IReadOnlyList<string> RawResponses, string? Error);
 
-/// <summary>
-/// The text of Stack Exchange questions through the API (#453). Stack Overflow refuses automated page requests, so a
-/// question the search found through the API is kept from the API too: the question and its answers, with their
-/// bodies, up to 100 questions a request. The API's <c>backoff</c> field is obeyed before the next request, and once
-/// <c>quota_remaining</c> reaches 0 no further request is sent. Posts are CC BY-SA, so their authors and links are
-/// returned for the attribution kept on file.
-/// </summary>
 public sealed class StackExchangeText
 {
     public const int MaxIds = 100;
 
-    /// <summary>A batch never pages through more answers than this many pages of 100.</summary>
     public const int MaxAnswerPages = 10;
 
-    /// <summary>A backoff longer than this ends the batch rather than holding the run up.</summary>
     public static readonly TimeSpan MaxBackoff = TimeSpan.FromMinutes(5);
 
     private const string Api = "https://api.stackexchange.com/2.3";
@@ -46,9 +39,6 @@ public sealed class StackExchangeText
     private DateTime _notBefore = DateTime.MinValue;
     private bool _quotaUsed;
 
-    /// <summary>A reader of the public API; the app keeps one, so its backoff and quota hold across runs.</summary>
-    /// <param name="client">For tests; by default the grey sources' client, which decompresses the API's answers.</param>
-    /// <param name="key">A free Stack Exchange API key, which raises the day's quota; optional.</param>
     public StackExchangeText(HttpClient? client = null, Func<TimeSpan, Task>? delay = null, string key = "", Func<DateTime>? clock = null)
     {
         _client = client ?? GreySourceHttp.Client;
@@ -65,7 +55,6 @@ public sealed class StackExchangeText
 
     private string KeyPart => string.IsNullOrWhiteSpace(_key) ? "" : $"&key={Uri.EscapeDataString(_key)}";
 
-    /// <summary>The questions <paramref name="ids"/> (at most <see cref="MaxIds"/>) on <paramref name="site"/>, with their answers.</summary>
     public async Task<StackExchangeBatch> FetchAsync(string site, IReadOnlyList<long> ids)
     {
         if (ids.Count is 0 or > MaxIds) throw new ArgumentOutOfRangeException(nameof(ids), $"Between 1 and {MaxIds} questions a batch.");
@@ -96,7 +85,6 @@ public sealed class StackExchangeText
         return new StackExchangeBatch(threads, raw, null);
     }
 
-    /// <summary>One request, after any backoff the API asked for; the parsed answer, or why there is none.</summary>
     private async Task<(JsonElement? Json, string? Error)> GetAsync(string url, List<string> raw)
     {
         TimeSpan wait;

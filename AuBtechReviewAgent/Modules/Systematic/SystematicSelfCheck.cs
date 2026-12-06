@@ -6,20 +6,26 @@ using System.Text.Json;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// The self-check of a systematic review (<see cref="PaperSelfCheck"/>): the paper's parts from prisma-report.json, the
-/// counts, themes and references from the ledger and the citation check from citation-audit.json. It runs once the
-/// report files are written and saves self-check.json; a run made before it is checked when its report is opened.
-/// </summary>
+// The self-check of a systematic review (PaperSelfCheck): the paper's parts from prisma-report.json, the counts, themes
+// and references from the ledger, and the citation check from citation-audit.json (after and before repair, the steps
+// of the check, the removed citations and the studies not cited). It runs once the report files are written and saves
+// self-check.json, putting the counts in the ledger's figures; a run made before it is checked afresh, without saving,
+// when its report is opened. At the end of a run a failure is logged and never fails the run, which is already written.
+// A missing or unreadable audit or link file gives an empty check, not an error.
+//
+// The answers are rated as the paper and the writer rate them (SystematicCertainty). The text of each artifact is one
+// line per box and link label of a diagram, per row of a table or per item of a list, so check 5 counts a figure it
+// repeats (#695, #702). The diagram's link check comes from artifact-links.json, which lists every link the model drew
+// before the cap. Each study not cited carries the coverage's reason, or else that the codebook placed it in no theme.
+// The results' opening text leaves out the diagram blocks the page leaves out, and each count carries the words a
+// sentence names it by: "We could not screen 1 record" gives that count, not the screened one (#673).
 public static class SystematicSelfCheck
 {
     private static readonly JsonSerializerOptions Read = new() { PropertyNameCaseInsensitive = true };
     private static readonly JsonSerializerOptions Write = new() { WriteIndented = true };
 
-    /// <summary>What citation-audit.json says about the check: after and before repair, the steps of the check, the removed citations and the studies not cited.</summary>
     public sealed record Audit(CitationSupportSummary? Final, CitationSupportSummary? Initial, int Removed, IReadOnlyList<UncodedStudy> NotCited, CitationCheckSteps? Steps = null, PaperMapLinks? MapLinks = null);
 
-    /// <summary>The paper, counts and checks of a finished systematic review, in the self-check's shape.</summary>
     public static PaperCheckInput Input(PrismaReport report, ReviewState state, Audit audit)
     {
         var book = state.ThematicSynthesis;
@@ -46,7 +52,7 @@ public static class SystematicSelfCheck
 
         var themesById = book?.Themes.ToDictionary(t => t.Id) ?? new();
         var questions = state.ResearchQuestions ?? new List<string>();
-        var certainty = SystematicCertainty.Assess(report, book, state.Extractions); // as the paper and the writer rate the answers
+        var certainty = SystematicCertainty.Assess(report, book, state.Extractions);
         return new PaperCheckInput
         {
             Parts = parts,
@@ -76,10 +82,6 @@ public static class SystematicSelfCheck
         };
     }
 
-    /// <summary>
-    /// The text the artifact shows, one line per box and link label of a diagram, per row of a table or per item of a list,
-    /// so check 5 counts a figure it repeats (issues #695, #702); empty for an artifact that failed or shows no text.
-    /// </summary>
     public static string MapText(ReviewArtifact? artifact)
     {
         if (artifact is not { Error: null }) return "";
@@ -98,7 +100,6 @@ public static class SystematicSelfCheck
         _ => "Concept map",
     };
 
-    /// <summary>Why each study is not cited: the coverage's reason, or else that the codebook placed it in no theme, and why.</summary>
     private static Dictionary<int, string> NotCitedReasons(Audit audit, ThematicCodebook? book)
     {
         var reasons = new Dictionary<int, string>();
@@ -107,11 +108,9 @@ public static class SystematicSelfCheck
         return reasons;
     }
 
-    // The results' opening text without the diagram blocks the page leaves out.
     private static string SpecText(string text) =>
         System.Text.RegularExpressions.Regex.Replace(text ?? "", @"\[(MERMAID|TIKZ)_START\].*?\[\1_END\]", "", System.Text.RegularExpressions.RegexOptions.Singleline).Trim();
 
-    /// <summary>The run's counts, each with the words a sentence names it by.</summary>
     public static List<PaperFact> Facts(ReviewState state)
     {
         var s = state.Stats;
@@ -123,7 +122,6 @@ public static class SystematicSelfCheck
             new("records outside the year range", s.OutsideDateRange, "outside", "year range"),
             new("records over the per-source cap", s.CappedBeyondMaxResults, @"cap\b", "per-source"),
             new("records screened", s.Screened, "screen"),
-            // "We could not screen 1 record" gives this count, not the screened one (issue #673); the methods say "could not be screened".
             new("records that could not be screened", s.ScreeningErrors, "could not (?:be )?screen", "not screened", "unscreened"),
             new("studies included", s.Included, "includ", "retain"),
             new("records excluded", s.Excluded, "exclud"),
@@ -146,10 +144,8 @@ public static class SystematicSelfCheck
         return facts;
     }
 
-    /// <summary>Reads what the self-check needs from citation-audit.json; an empty audit when the file is missing or unreadable.</summary>
     public static Audit ReadAudit(string folder) => ReadCitationAudit(folder) with { MapLinks = ReadMapLinks(folder) };
 
-    /// <summary>The link check of the diagram from artifact-links.json, which lists every link the model drew, before the cap; null when the run has none.</summary>
     public static PaperMapLinks? ReadMapLinks(string folder)
     {
         string path = Path.Join(folder, ArtifactLinks.FileName);
@@ -183,7 +179,6 @@ public static class SystematicSelfCheck
         }
     }
 
-    /// <summary>Checks the finished paper in <paramref name="folder"/>; null when the run has no report.</summary>
     public static PaperSelfCheckFile? Check(string folder, ReviewState state)
     {
         string reportPath = Path.Join(folder, "prisma-report.json");
@@ -193,7 +188,6 @@ public static class SystematicSelfCheck
         return PaperSelfCheck.Run(Input(report, state, ReadAudit(folder)));
     }
 
-    /// <summary>Checks the paper, writes self-check.json and puts the counts in the ledger's figures; null when there is no report.</summary>
     public static PaperSelfCheckFile? WriteFile(string folder, ReviewState state)
     {
         var file = Check(folder, state);
@@ -205,7 +199,6 @@ public static class SystematicSelfCheck
         return file;
     }
 
-    /// <summary><see cref="WriteFile"/> for the end of a run: a failure is logged and never fails the run, which is already written.</summary>
     public static void TryWriteFile(string folder, ReviewState state, Microsoft.Extensions.Logging.ILogger log)
     {
         try { WriteFile(folder, state); }
@@ -215,7 +208,6 @@ public static class SystematicSelfCheck
         }
     }
 
-    /// <summary>The self-check on file, or for a run made before it a fresh one from its files (not saved); null without a report.</summary>
     public static PaperSelfCheckFile? Load(string folder)
     {
         string path = Path.Join(folder, PaperSelfCheckFile.FileName);

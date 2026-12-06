@@ -11,12 +11,18 @@ using Microsoft.SemanticKernel.ChatCompletion;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// Extracts every source that passed the quality check against the fixed systematic map (MLR block F, G12): for each
-/// attribute the values the page states, each with a quote that must be found in the kept page text, or "not stated".
-/// A value of a closed attribute must be one of its values, and a single-choice attribute takes one value. The known
-/// facts and the coverage are recorded by code. The run goes from "Mapped" through "Extracting" to "Extracted".
-/// </summary>
+// Extracts every source that passed the quality check against the fixed systematic map (MLR block F, G12), several
+// sources at a time; it needs the run's edit key and a fixed map. For each attribute the model gives the values the
+// page states, each with a quote, or "not stated". The answer must fit the map: known attributes only, listed values
+// only, one value where only one is allowed; a closed attribute's value is written as the map writes it ("retrieval"
+// becomes "Retrieval"). A value whose quote is not found in the text is moved to Unsupported. The coverage (the
+// research questions a source informs) is every question served by an attribute with at least one supported value. The
+// known facts and the coverage are recorded by code. The run goes from "Mapped" through "Extracting" to "Extracted",
+// and back to "Mapped" when the extraction fails.
+//
+// A long full text or page is sent as selected passages, and every quote is checked against what was sent. The cache
+// key of a formal source holds its academic marker (block I-5), and a grey page's key also holds the passages sent,
+// which depend on the questions too.
 public sealed partial class MultivocalExtractor
 {
     public const string ExtractionFile = "multivocal-extraction.json";
@@ -24,7 +30,6 @@ public sealed partial class MultivocalExtractor
     public const string StageExtracted = "Extracted";
     public const string PromptVersion = "grey-extraction-v4";
 
-    /// <summary>Part of the cache key of a formal source's extraction, whose prompt names it as academic (block I-5).</summary>
     public const string FormalPromptVersion = "formal-extraction-v4";
 
     private static readonly JsonSerializerOptions Json = new() { WriteIndented = true };
@@ -42,7 +47,6 @@ public sealed partial class MultivocalExtractor
     private readonly string _model;
     private readonly int _parallelism;
 
-    /// <summary>An extractor that reads the kept pages and asks <paramref name="chat"/>'s model, several sources at a time.</summary>
     public MultivocalExtractor(RunStore runs, MultivocalPlanner planner, MultivocalSearcher searcher, MultivocalQualityAssessor quality,
         MultivocalMapper mapper, MultivocalPages pages, Func<IChatCompletionService> chat, ReviewCache? cache = null, string model = "", int parallelism = 4)
     {
@@ -68,7 +72,6 @@ public sealed partial class MultivocalExtractor
 
     public static bool IsRunning(Guid runId) => Running.ContainsKey(runId);
 
-    /// <summary>Extracts every source that passed the quality check. Needs the run's edit key and a fixed map.</summary>
     public async Task<MultivocalExtractionFile> ExtractAsync(Guid runId, string? editKey, IProgress<string>? progress = null)
     {
         if (!_runs.CanEdit(runId, editKey)) throw new InvalidOperationException("Only the browser that planned this run can extract its sources.");
@@ -140,14 +143,12 @@ public sealed partial class MultivocalExtractor
         }
         result.TextSha256 = snapshot!.TextSha256;
         if (result.Formal) result.TextBasis = snapshot.TextBasis;
-        // A long full text or page is sent as selected passages; every quote is checked against what was sent.
         var sent = result.Formal ? FormalExtractionText.Select(text, snapshot.TextBasis, plan, map) : GreyPageText.ForExtraction(text, plan, map);
         result.Passages = sent.Passages;
         string forModel = sent.Text;
 
         try
         {
-            // A grey page's key also holds the passages sent, which depend on the questions too.
             string attributes = JsonSerializer.Serialize(map.Attributes);
             string key = result.Formal
                 ? ReviewCache.Key(FormalPromptVersion, TemplateSha256(formal: true), _model, attributes, plan.Topic, record.Title, snapshot.TextSha256)
@@ -174,10 +175,6 @@ public sealed partial class MultivocalExtractor
         return result;
     }
 
-    /// <summary>
-    /// Keeps only what the page shows: a value whose quote is not found in the text is moved to Unsupported. The
-    /// coverage is every research question with at least one supported value.
-    /// </summary>
     public static void Verify(GreyExtraction result, ModelExtraction answer, MapVersion map, MultivocalPlan plan, string text)
     {
         var spans = PassageSelection.Spans(text);
@@ -200,23 +197,19 @@ public sealed partial class MultivocalExtractor
         result.Coverage = CoverageOf(result, map, plan);
     }
 
-    /// <summary>The research questions a source informs: those served by an attribute with at least one supported value.</summary>
     public static List<string> CoverageOf(GreyExtraction source, MapVersion map, MultivocalPlan plan) => plan.Numbered().Select(q => q.Number)
         .Where(q => map.Attributes.Any(a => a.Serves(q) && source.Attributes.Any(x => x.Attribute == a.Name && !x.NotStated)))
         .ToList();
 
-    /// <summary>A closed attribute's value as the map writes it ("retrieval" becomes "Retrieval").</summary>
     private static string Canonical(MapAttribute attribute, string value) =>
         attribute.Open ? value.Trim() : attribute.Values.FirstOrDefault(v => v.Equals(value.Trim(), StringComparison.OrdinalIgnoreCase)) ?? value.Trim();
 }
 
-/// <summary>The model's extraction of one source.</summary>
 public sealed class ModelExtraction
 {
     public ExtractedValue? Purpose { get; set; }
     public List<ModelExtractedAttribute> Attributes { get; set; } = new();
 
-    /// <summary>Null when the answer fits the map: known attributes only, listed values only, one value where only one is allowed.</summary>
     public static string? Problem(ModelExtraction a, MapVersion map)
     {
         foreach (var given in a.Attributes)
@@ -235,7 +228,6 @@ public sealed class ModelExtraction
     }
 }
 
-/// <summary>The model's values for one attribute.</summary>
 public sealed class ModelExtractedAttribute
 {
     public string Attribute { get; set; } = "";

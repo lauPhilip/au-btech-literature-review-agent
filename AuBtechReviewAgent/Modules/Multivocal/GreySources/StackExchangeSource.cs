@@ -6,11 +6,9 @@ using System.Threading.Tasks;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// Questions on a Stack Exchange site (Stack Overflow by default), through the free Stack Exchange API 2.3. Without
-/// a key the API allows a few hundred requests a day per address, enough for a review; a free key raises that.
-/// Score, views and answers are kept for the impact item of the quality checklist.
-/// </summary>
+// Questions on a Stack Exchange site (Stack Overflow by default), through the free Stack Exchange API 2.3. Without a
+// key the API allows a few hundred requests a day per address, enough for a review; a free key raises that. Score,
+// views and answers are kept for the impact item of the quality checklist.
 public sealed class StackExchangeSource : IGreySource
 {
     private const string Api = "https://api.stackexchange.com/2.3";

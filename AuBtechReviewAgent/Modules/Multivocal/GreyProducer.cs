@@ -5,15 +5,14 @@ using System.Text.RegularExpressions;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// Who a grey source is credited to in its reference (issue #471), worked out in code from its search record and its
-/// address, never by the model: the producer the search gave; else the owner of a code repository or of a GitHub
-/// Pages site; else the organisation behind a known publisher's site. When none of these is known the producer is
-/// empty and the reference starts with the title, as APA sets a work with no author. A bare web address is never a producer.
-/// </summary>
+// Who a grey source is credited to in its reference (#471), worked out in code from its search record and its address,
+// never by the model: the producer the search gave; else the owner of a code repository (the first part of the path on
+// a code host, unless that part is not an account) or of a GitHub Pages site; else the organisation behind a known
+// publisher's site, cited as a group author, where a host matches itself and its subdomains. When none of these is
+// known the producer is empty and the reference starts with the title, as APA sets a work with no author. A bare web
+// address is never a producer.
 public static class GreyProducer
 {
-    // Sites whose pages an organisation publishes, cited as a group author. A host matches itself and its subdomains.
     private static readonly Dictionary<string, string> Publishers = new(StringComparer.OrdinalIgnoreCase)
     {
         ["anthropic.com"] = "Anthropic",
@@ -45,16 +44,13 @@ public static class GreyProducer
         ["cursor.com"] = "Cursor",
     };
 
-    // Code hosts where the first part of the path is the account that owns the repository.
     private static readonly HashSet<string> CodeHosts = new(StringComparer.OrdinalIgnoreCase) { "github.com", "gitlab.com", "codeberg.org", "bitbucket.org" };
 
-    // Paths on a code host that are not an account.
     private static readonly HashSet<string> NotAccounts = new(StringComparer.OrdinalIgnoreCase)
         { "orgs", "topics", "sponsors", "marketplace", "features", "explore", "search", "collections", "trending", "about", "blog", "pricing", "login" };
 
     private static readonly Regex HostLike = new(@"^(?:www\.)?[a-z0-9-]+(?:\.[a-z0-9-]+)+$", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
-    /// <summary>The producer to cite, or "" when the reference should start with the title.</summary>
     public static string Of(string? producer, string? url)
     {
         string given = Regex.Replace(producer ?? "", @"\s+", " ").Trim();
