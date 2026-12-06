@@ -6,18 +6,16 @@ using System.Text;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// The full search strategy per source (PRISMA 2020 item 7), as an appendix table written in code from the run's search
-/// log: every search string as it was sent to each database, the day, the records the database returned and whether the
-/// search worked. The note under the table says how each database's API receives the string and which limits applied.
-/// Citation chaining is summarised in the note, since its look-ups are by DOI rather than by search string.
-/// </summary>
+// The full search strategy per source (PRISMA 2020 item 7), as an appendix table written in code from the run's search
+// log: every search string as it was sent to each database, the day, the records the database returned and whether the
+// search worked. The note under the table says how each database's API receives the string (written from the request
+// each class in Sources/ builds; a new source without an entry receives the string as it is), which limits applied (the
+// per-source cap, the year range, the peer-reviewed filter and the arXiv categories, #774, which ArxivSource.QueryUrl
+// writes into the query as (all:string) AND (cat:a OR cat:b)), and where the answers are saved. Citation chaining is
+// summarised in the note, since its look-ups are by DOI rather than by search string. No database searched means no
+// table.
 public static class SearchStrategyTable
 {
-    /// <summary>
-    /// How each source's API receives the search string, keyed by the source name in the search log. Written from the
-    /// request each class in Sources/ builds; a new source without an entry is described as receiving the string as it is.
-    /// </summary>
     public static readonly IReadOnlyDictionary<string, string> HowSent = new Dictionary<string, string>(StringComparer.Ordinal)
     {
         ["arXiv API"] = "arXiv searched all fields for the string (search_query=all:)",
@@ -28,18 +26,9 @@ public static class SearchStrategyTable
         ["Crossref"] = "Crossref received the string as a bibliographic query (query.bibliographic), limited to journal articles, proceedings articles and posted content",
     };
 
-    /// <summary>True for a log entry of citation chaining rather than a database search.</summary>
     public static bool IsChaining(PlatformSearchLog log) =>
         log.SourceName.EndsWith("(citation chaining)", StringComparison.Ordinal) || log.SourceName.EndsWith("(seed chaining)", StringComparison.Ordinal);
 
-    /// <summary>The table as LaTeX, with the label <paramref name="label"/> (for example "tab:A.4"); empty when no database was searched.</summary>
-    /// <param name="logs">The run's search log, in the order the searches ran.</param>
-    /// <param name="maxResultsPerSource">The per-source cap of records that go on to screening.</param>
-    /// <param name="searchStrings">How many search strings the run used.</param>
-    /// <param name="yearFrom">The first year of the year range, or 0 when there was none.</param>
-    /// <param name="yearTo">The last year of the year range, or 0 when there was none.</param>
-    /// <param name="peerReviewOnly">Whether the peer-reviewed-only filter was on.</param>
-    /// <param name="arxivCategories">The arXiv subject categories the arXiv search was limited to, if any (issue #774).</param>
     public static string Latex(IReadOnlyList<PlatformSearchLog> logs, string label, Func<string, string> escape,
         int maxResultsPerSource, int searchStrings, int yearFrom = 0, int yearTo = 0, bool peerReviewOnly = false,
         IReadOnlyList<string>? arxivCategories = null)
@@ -58,7 +47,6 @@ public static class SearchStrategyTable
         return sb.ToString();
     }
 
-    /// <summary>The note under the table: how each source received the string, the limits, chaining and the saved answers.</summary>
     public static string Note(IReadOnlyList<PlatformSearchLog> logs, int maxResultsPerSource, int searchStrings, int yearFrom = 0, int yearTo = 0,
         bool peerReviewOnly = false, IReadOnlyList<string>? arxivCategories = null)
     {
@@ -68,7 +56,6 @@ public static class SearchStrategyTable
         foreach (string source in searches.Select(l => l.SourceName).Distinct())
         {
             string how = HowSent.TryGetValue(source, out var known) ? known : $"{source} received the string as it is";
-            // The category limit is written to the query by ArxivSource.QueryUrl: (all:string) AND (cat:a OR cat:b).
             if (source == "arXiv API" && arxivCategories is { Count: > 0 })
                 how = $"arXiv searched all fields for the string, only in the subject categories {ArxivCategories.Natural(arxivCategories)} (search_query=all: AND cat:)";
             parts.Add(how + ". ");

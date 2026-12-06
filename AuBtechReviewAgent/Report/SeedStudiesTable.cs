@@ -5,14 +5,11 @@ using System.Text;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// The appendix table of the seed studies of citation chaining, written in code from the seed record on file, for the
-/// main.tex of every kind of review that has a seed step: each seed's title, year, citations, citations per year and rank,
-/// and how many neighbours it gave for screening.
-/// </summary>
+// The appendix table of the seed studies of citation chaining, written in code from the seed record on file, for the
+// main.tex of every kind of review that has a seed step: each seed's title, year, citations, citations per year and
+// rank, and how many neighbours it gave for screening. No seeds means no table.
 public static class SeedStudiesTable
 {
-    /// <summary>The table as LaTeX, with the label <paramref name="label"/> (for example "tab:A.4"); empty when there were no seeds.</summary>
     public static string Latex(SeedChainingRecord? record, string label, Func<string, string> escape)
     {
         if (record == null || record.Seeds.Count == 0) return "";
