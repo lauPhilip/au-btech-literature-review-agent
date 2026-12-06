@@ -136,4 +136,25 @@ public class DepositArchiveTests : IDisposable
     [InlineData("other-oa", false)]
     [InlineData(null, false)]
     public void OnlyCreativeCommonsAndPublicDomainCountAsOpen(string? licence, bool open) => Assert.Equal(open, DepositLicences.IsOpenLicence(licence));
+
+    [Theory]
+    [InlineData(0, "It leaves out 0 files of the owner's run archive and holds 0 files in a shortened public form.", "No downloaded paper is included, as none has an open licence on file.")]
+    [InlineData(1, "It leaves out 1 file of the owner's run archive and holds 1 file in a shortened public form.", "The copy includes 1 downloaded paper because an open licence is on file for it.")]
+    [InlineData(3, "It leaves out 3 files of the owner's run archive and holds 3 files in a shortened public form.", "The copy includes 3 downloaded papers because an open licence is on file for them.")]
+    public void TheReadmeOpensNoSentenceOnACountAndAgreesWithEachCount(int n, string files, string papers)
+    {
+        var record = new DepositRecord { RunId = "r1" };
+        for (int i = 0; i < n; i++)
+        {
+            record.PapersKept[$"paper-{i}.txt"] = "CC-BY-4.0";
+            record.LeftOut.Add(new DepositLeftOut($"raw/{i}.json", "licensed", null));
+            record.Changed.Add(new DepositChanged($"quotes-{i}.json", "a", "b"));
+        }
+
+        string readme = DepositArchive.Readme(record);
+
+        Assert.Contains(files, readme);
+        Assert.Contains(papers, readme);
+        Assert.Null(ReviewWriter.NumeralOpeningProblem(readme, "the deposit README"));
+    }
 }

@@ -95,11 +95,11 @@ public class CitationSupportSummary
                (InsufficientEvidence > 0 ? $"{InsufficientEvidence} could not be judged because only the abstract was available and it does not mention the claim, " : "") +
                $"and {Unverifiable} could not be verified.";
         if (SecondChecked > 0)
-            text += $" {SecondChecked} citation{(SecondChecked == 1 ? " that was" : "s that were")} not fully supported went through a second, independent check with more of the paper's text; it agreed with the first check on {SecondCheckAgreed} and found verbatim support that raised the verdict for {UpgradedBySecondCheck}.";
+            text += $" A second, independent check with more of the paper's text went over {SecondChecked} citation{(SecondChecked == 1 ? " that was" : "s that were")} not fully supported; it agreed with the first check on {SecondCheckAgreed} and found verbatim support that raised the verdict for {UpgradedBySecondCheck}.";
         if (Removed > 0)
             text += Removed == 1
-                ? " 1 citation that was still not supported after the repair was removed, with its claim when no other citation backed it; it is not in the counts above and is listed under RemovedCitations in citation-audit.json."
-                : $" {Removed} citations that were still not supported after the repair were removed, with their claim when no other citation backed it; they are not in the counts above and are listed under RemovedCitations in citation-audit.json.";
+                ? " After the repair, 1 citation that was still not supported was removed, with its claim when no other citation backed it; it is not in the counts above and is listed under RemovedCitations in citation-audit.json."
+                : $" After the repair, {Removed} citations that were still not supported were removed, with their claim when no other citation backed it; they are not in the counts above and are listed under RemovedCitations in citation-audit.json.";
         return text + " Every verdict, with the quoted evidence, is listed in citation-audit.json; these are model judgements and should be spot-checked by a human reviewer.";
     }
 }

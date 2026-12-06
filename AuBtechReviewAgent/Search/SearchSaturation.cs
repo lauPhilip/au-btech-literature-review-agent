@@ -64,7 +64,10 @@ public static class SearchSaturation
         if (total == 0) return null;
         string records(int n) => n == 1 ? "1 new record" : $"{n} new records";
         string earlier = string.Join(", ", ran.Take(ran.Count - 1).Select(y => y.New));
-        string skipped = ran.Count < yields.Count ? $" {yields.Count - ran.Count} further string(s) were not needed because every source had already filled its cap." : "";
+        int notRun = yields.Count - ran.Count;
+        string skipped = notRun == 0 ? ""
+            : notRun == 1 ? " The remaining string was not needed because every source had already filled its cap."
+            : $" The remaining {notRun} strings were not needed because every source had already filled its cap.";
         string head = $"The last search string added {records(last.New)} (of {last.Retrieved} retrieved); the earlier ones added {earlier}.";
         if (last.Retrieved == 0) return $"The last search string retrieved nothing; the earlier ones added {earlier} new records.{skipped}";
         int little = Math.Max(1, (int)Math.Floor(last.Retrieved * LowShare));

@@ -144,6 +144,12 @@ public partial class PrismaReviewEngine
         }
     }
 
+    public static string RecheckNote(int rechecks) => rechecks == 0 ? ""
+        : $" After the run, {rechecks} citation{(rechecks == 1 ? " was" : "s were")} checked again on request (listed under Rechecks in citation-audit.json).";
+
+    public static string WithoutRecheckNote(string sentence) => System.Text.RegularExpressions.Regex.Replace(sentence,
+        @" (?:After the run, \d+ citations? (?:was|were) checked again on request|\d+ citations? (?:was|were) checked again on request after the run) \(listed under Rechecks in citation-audit\.json\)\.", "");
+
     private async Task UpdateReportCheckSentenceAsync(string workspace, CitationSupportSummary before, CitationSupportSummary after, int rechecks)
     {
         string path = Path.Join(workspace, "prisma-report.json");
@@ -152,8 +158,8 @@ public partial class PrismaReviewEngine
             if (!File.Exists(path)) return;
             if (JsonNode.Parse(await File.ReadAllTextAsync(path)) is not JsonObject report) return;
             string sentence = report["CitationCheckSummary"]?.GetValue<string>() ?? "";
-            string note = $" {rechecks} citation{(rechecks == 1 ? " was" : "s were")} checked again on request after the run (listed under Rechecks in citation-audit.json).";
-            sentence = System.Text.RegularExpressions.Regex.Replace(sentence, @" \d+ citations? (was|were) checked again on request after the run \(listed under Rechecks in citation-audit\.json\)\.", "");
+            string note = RecheckNote(rechecks);
+            sentence = WithoutRecheckNote(sentence);
             string oldText = before.ToSentence(), newText = after.ToSentence();
             if (sentence.Contains(oldText, StringComparison.Ordinal)) sentence = sentence.Replace(oldText, newText, StringComparison.Ordinal);
             else if (sentence.Contains(before.FinalSentence(), StringComparison.Ordinal)) sentence = sentence.Replace(before.FinalSentence(), after.FinalSentence(), StringComparison.Ordinal);

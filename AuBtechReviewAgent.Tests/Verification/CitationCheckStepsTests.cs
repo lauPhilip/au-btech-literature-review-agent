@@ -65,7 +65,7 @@ public class CitationCheckStepsTests
         Assert.Contains("The 3 that were not fully supported went through a second, independent check with more of the paper's text, which raised the verdict for 1 of them.", text);
         Assert.Contains("After both checks, 2 citations were still not fully supported and went to the repair.", text);
         Assert.Contains("The repair rewrote 1 cited sentence and dropped 1 citation, with the sentence when nothing else backed it, and the changed sentences were checked again.", text);
-        Assert.Contains("1 citation that was still not supported after that was removed", text);
+        Assert.Contains("After that, 1 citation that was still not supported was removed, with the claim when no other citation backed it.", text);
         Assert.Contains("So 2 of the 4 citations first checked left the text, and 2 remain.", text);
         Assert.Contains("Of the 2 citations in the final text, 2 were judged supported, 0 partly supported, 0 not supported, and 0 could not be verified.", text);
         Assert.True(text.IndexOf("first check judged", StringComparison.Ordinal) < text.IndexOf("second, independent check", StringComparison.Ordinal)
@@ -93,7 +93,7 @@ public class CitationCheckStepsTests
         Assert.Contains("raised the verdict for 5 of them", text);
         Assert.Contains("After both checks, 7 citations were still not fully supported and went to the repair.", text);
         Assert.Contains("The repair rewrote 5 cited sentences and dropped 1 citation", text);
-        Assert.Contains("1 citation that was still not supported after that was removed", text);
+        Assert.Contains("After that, 1 citation that was still not supported was removed, with the claim when no other citation backed it.", text);
         Assert.Contains("So 2 of the 82 citations first checked left the text, and 80 remain.", text);
         Assert.Contains("Of the 80 citations in the final text, 68 were judged supported, 5 partly supported, 0 not supported, and 7 could not be verified.", text);
         Assert.DoesNotContain("Before this final count", text);
@@ -121,9 +121,30 @@ public class CitationCheckStepsTests
 
         string text = steps.Paragraph(new CitationSupportSummary { Checked = 15, Supported = 15 });
         Assert.Contains("dropped 2 citations", text);
-        Assert.Contains("1 citation that was still not supported after that was removed", text);
-        Assert.Contains("2 citations were left out by a rewrite", text);
+        Assert.Contains("After that, 1 citation that was still not supported was removed, with the claim when no other citation backed it.", text);
+        Assert.Contains("A rewrite that did not keep the reference left out 2 citations; these are in no list", text);
+        Assert.Null(ReviewWriter.NumeralOpeningProblem(text, "the check paragraph"));
         Assert.Contains("So 5 of the 20 citations first checked left the text, and 15 remain.", text);
+    }
+
+    [Theory]
+    [InlineData(0, 0, null, null)]
+    [InlineData(1, 1, "After that, 1 citation that was still not supported was removed", "A rewrite that did not keep the reference left out 1 citation; it is in no list")]
+    [InlineData(3, 2, "After that, 3 citations that were still not supported were removed", "A rewrite that did not keep the reference left out 2 citations; these are in no list")]
+    public void TheRemovedAndLeftOutSentencesOpenOnWordsForEveryCount(int removed, int leftOut, string? removedText, string? leftOutText)
+    {
+        var steps = new CitationCheckSteps
+        {
+            FirstChecked = 10, FirstNotSupported = 5, FirstSupported = 5, ToRepair = 5, RepairRan = true, Rewritten = 1,
+            Removed = removed, LeftOutByRewrite = leftOut, FinalChecked = 10 - removed - leftOut,
+        };
+        string text = steps.Paragraph(new CitationSupportSummary { Checked = steps.FinalChecked, Supported = steps.FinalChecked });
+
+        if (removedText == null) Assert.DoesNotContain("After that,", text);
+        else Assert.Contains(removedText, text);
+        if (leftOutText == null) Assert.DoesNotContain("left out", text);
+        else Assert.Contains(leftOutText, text);
+        Assert.Null(ReviewWriter.NumeralOpeningProblem(text, "the check paragraph"));
     }
 
     [Fact]

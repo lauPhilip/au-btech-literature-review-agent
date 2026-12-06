@@ -115,14 +115,19 @@ public static class DepositArchive
         return null;
     }
 
-    private static string Readme(DepositRecord record) => string.Join("\n", new[]
+    public static string Readme(DepositRecord record) => string.Join("\n", new[]
     {
         "# Deposit copy of a TraceableAI run archive",
         "",
         $"This archive is the deposit copy of run {record.RunId ?? "unknown"}, made to be shared in a public repository such as Zenodo or OSF.",
         "It holds the protocol, the ledger, the extraction, the citation audit, the manuscript and the references of the run.",
-        $"It leaves out {record.LeftOut.Count} files of the owner's run archive and holds {record.Changed.Count} files in a shortened public form.",
-        $"{record.PapersKept.Count} downloaded papers are included because an open licence is on file for them.",
+        $"It leaves out {Files(record.LeftOut.Count)} of the owner's run archive and holds {Files(record.Changed.Count)} in a shortened public form.",
+        record.PapersKept.Count switch
+        {
+            0 => "No downloaded paper is included, as none has an open licence on file.",
+            1 => "The copy includes 1 downloaded paper because an open licence is on file for it.",
+            int n => $"The copy includes {n} downloaded papers because an open licence is on file for them.",
+        },
         "",
         "Publishers' terms do not allow their abstracts, full texts and database records to be shared on a public platform, so this copy does not hold them.",
         "Quotes keep at most 50 words each and 300 words of one source in all; a shortened quote ends with an ellipsis and a note.",
@@ -131,6 +136,8 @@ public static class DepositArchive
         "manifest.json holds the SHA-256 of every file in this copy.",
         "",
     });
+
+    private static string Files(int n) => n == 1 ? "1 file" : $"{n} files";
 
     private static bool IsIn(ZipArchiveEntry e, string folder) => e.FullName.StartsWith(folder + "/", StringComparison.Ordinal);
 

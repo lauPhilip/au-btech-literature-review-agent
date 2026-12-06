@@ -81,8 +81,19 @@ public class UnconfirmedCitationTests : IDisposable
 
         Assert.Equal("Loops recover [1]." + CitationMarkers.Mark(true), marked.DiscussionItem);
         Assert.Equal("Audits help [2]." + CitationMarkers.Mark(true) + " [MERMAID_START]graph TD[MERMAID_END]", marked.SynthesisResultsItem);
-        Assert.Equal("All checked. 2 sentences whose citation the check did not confirm (judged not supported, or not judged) are marked with a dagger (†) and a footnote.", marked.CitationCheckSummary);
+        Assert.Equal("All checked. A dagger (†) and a footnote mark the 2 sentences whose citation the check did not confirm (judged not supported, or not judged).", marked.CitationCheckSummary);
         Assert.Equal("Loops recover [1].", report.DiscussionItem);
+    }
+
+    [Theory]
+    [InlineData(0, "No sentence is marked with a dagger (†): the check confirmed the citation of every sentence it judged.")]
+    [InlineData(1, "One sentence whose citation the check did not confirm (judged not supported, or not judged) is marked with a dagger (†) and a footnote.")]
+    [InlineData(3, "A dagger (†) and a footnote mark the 3 sentences whose citation the check did not confirm (judged not supported, or not judged).")]
+    public void TheMarkedSentenceOpensOnAWordAndAgreesWithItsCount(int count, string expected)
+    {
+        string sentence = CitationMarkers.MarkedSentence(count);
+        Assert.Equal(expected, sentence);
+        Assert.Null(ReviewWriter.NumeralOpeningProblem(sentence, "the marked sentence"));
     }
 
     [Fact]

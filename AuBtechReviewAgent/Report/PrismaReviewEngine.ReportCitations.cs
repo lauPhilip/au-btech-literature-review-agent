@@ -15,9 +15,12 @@ public partial class PrismaReviewEngine
     /// The sentence of the citation check about citations in a theme subsection to a study not coded under that
     /// theme, singular or plural by the count (issue #119).
     /// </summary>
-    public static string OutsideThemeSentence(int count) => count == 1
-        ? "1 citation in a theme subsection refers to a study not coded under that theme and is flagged in the audit."
-        : $"{count} citations in a theme subsection refer to a study not coded under that theme and are flagged in the audit.";
+    public static string OutsideThemeSentence(int count) => count switch
+    {
+        0 => "In the theme subsections, no citation refers to a study not coded under that theme.",
+        1 => "In the theme subsections, 1 citation refers to a study not coded under that theme and is flagged in the audit.",
+        _ => $"In the theme subsections, {count} citations refer to a study not coded under that theme and are flagged in the audit.",
+    };
 
     private sealed record CitationCheck(List<(string Field, string Text)> Fields, List<StrippedCitation> Strips, List<CitationSupportResult> Checks,
         CitationSupportSummary Initial, CitationSupportSummary Summary, List<CitationRepair> Repairs, List<RemovedCitation> Removed,

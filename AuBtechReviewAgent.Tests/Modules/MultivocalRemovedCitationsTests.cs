@@ -35,8 +35,8 @@ public class MultivocalRemovedCitationsTests
     {
         string note = MultivocalPaper.CheckNote(Audit(2, 1, 1, 2));
 
-        Assert.Contains("2 cited sentences were rewritten or lost a citation and were checked again, and 1 that were still partly supported were rewritten a second time and checked again. ", note);
-        Assert.Contains("2 citations that were still not supported after the repair were removed, with the claim when no other citation backed it; they are not in the counts above", note);
+        Assert.Contains("2 cited sentences were rewritten or lost a citation and were checked again, and 1 that was still partly supported was rewritten a second time and checked again. ", note);
+        Assert.Contains("After the repair, 2 citations that were still not supported were removed, with the claim when no other citation backed it; they are not in the counts above", note);
         Assert.DoesNotContain(" once ", note);
     }
 
@@ -48,6 +48,26 @@ public class MultivocalRemovedCitationsTests
         Assert.Contains("2 cited sentences were rewritten or lost a citation and were checked again. ", note);
         Assert.DoesNotContain("second time", note);
         Assert.DoesNotContain("removed, with the claim", note);
+    }
+
+    [Theory]
+    [InlineData(0, 0, null, null)]
+    [InlineData(1, 1, "After the repair, 1 citation that was still not supported was removed, with the claim when no other citation backed it; it is not in the counts above and is listed",
+        "The check also removed 1 citation marker that pointed outside the reference list.")]
+    [InlineData(3, 2, "After the repair, 3 citations that were still not supported were removed, with the claim when no other citation backed it; they are not in the counts above and are listed",
+        "The check also removed 2 citation markers that pointed outside the reference list.")]
+    public void TheRemovedAndInvalidMarkerSentencesOpenOnWordsForEveryCount(int removed, int invalid, string? removedText, string? invalidText)
+    {
+        var audit = Audit(removed, 1);
+        audit.InvalidMarkersStripped = invalid;
+        string note = MultivocalPaper.CheckNote(audit);
+
+        if (removedText == null) Assert.DoesNotContain("After the repair,", note);
+        else Assert.Contains(removedText, note);
+        if (invalidText == null) Assert.DoesNotContain("citation marker", note);
+        else Assert.Contains(invalidText, note);
+        Assert.Contains("Before the repair, 3 citations were judged not supported and 2 partly supported; 1 cited sentence was rewritten or lost a citation and was checked again. ", note);
+        Assert.Null(ReviewWriter.NumeralOpeningProblem(note, "the check note"));
     }
 
     [Fact]
