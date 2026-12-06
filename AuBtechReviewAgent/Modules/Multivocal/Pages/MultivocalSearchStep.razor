@@ -2,7 +2,8 @@
 
 @* Step 4 of the planning form: the kinds of grey literature and where to search them, the search strings, the
    academic databases of the formal pool with their own strings (multivocal plans only), what to include (G9), the
-   stopping rule (G8) and the quality threshold (G11). *@
+   stopping rule (G8) and the quality threshold (G11). A kind the guidelines name but that is not built yet is shown,
+   so the reviewer knows of it, but it cannot be chosen until it is built (#474). *@
 
 <fieldset>
     <legend class="ui-label">Kinds of grey literature <span class="font-normal text-muted">(at least one)</span></legend>
@@ -26,7 +27,6 @@
             }
             else
             {
-                @* Shown so the reviewer knows the guidelines name it, but it cannot be chosen until it is built (#474). *@
                 <label class="flex items-start gap-2 text-sm text-muted select-none"><input type="checkbox" class="w-4 h-4 mt-0.5 accent-brand" disabled aria-describedby="@($"not-built-{s.Key}")" /> <span>@s.Label <span id="@($"not-built-{s.Key}")" class="text-xs">(not available yet)</span></span></label>
             }
         }
