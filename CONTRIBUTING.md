@@ -64,7 +64,7 @@ If you change the Tailwind classes in a component, rebuild the CSS in the `AuBte
    tools/test-scope.sh --run            # on Windows: .\tools\test-scope.ps1 --run
    ```
    It compares your branch and your uncommitted files with `origin/master`, prints which tests it picked and why, and runs them; without `--run` it only prints the filter. Run the whole `dotnet test` once before you submit.
-   If you're changing or adding behaviour, please add or update a test for it where it makes sense. Your pull request runs the tests its change can affect, and master runs them all.
+   If you're changing or adding behaviour, please cover it with a test. First look for an existing test of the same code and extend it: add a row to a `[Theory]`, add an assertion, or widen a fake. Write a new test only when none fits. Your pull request runs the tests its change can affect, and master runs them all.
 4. Commit with a short, clear message that says what the change does and why.
 
 ## Submitting a pull request

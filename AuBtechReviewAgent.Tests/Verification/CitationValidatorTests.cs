@@ -6,15 +6,6 @@ namespace AuBtechReviewAgent.Tests;
 public class CitationValidatorTests
 {
     [Fact]
-    public void KeepsValidMarker()
-    {
-        var result = CitationValidator.ValidateAndStrip("Fault isolation improves [3].", 5, "synthesisResultsItem");
-
-        Assert.Equal("Fault isolation improves [3].", result.CleanedText);
-        Assert.Empty(result.Stripped);
-    }
-
-    [Fact]
     public void RemovesOutOfRangeMarker()
     {
         var result = CitationValidator.ValidateAndStrip("As shown [56].", 53, "discussionItem");
@@ -26,79 +17,23 @@ public class CitationValidatorTests
         Assert.Equal(53, stripped.ReferenceListSize);
     }
 
-    [Fact]
-    public void KeepsValidAndDropsInvalidInsideGroupedMarker()
-    {
-        var result = CitationValidator.ValidateAndStrip("Both [2, 75] agree.", 53, "field");
-
-        Assert.Equal("Both [2] agree.", result.CleanedText);
-        var stripped = Assert.Single(result.Stripped);
-        Assert.Equal("75", stripped.InvalidMarker);
-    }
-
-    [Fact]
-    public void RemovesGroupedMarkerEntirelyWhenAllInvalid()
-    {
-        var result = CitationValidator.ValidateAndStrip("Nope [99, 100].", 53, "field");
-
-        Assert.Equal("Nope .", result.CleanedText);
-        Assert.Equal(2, result.Stripped.Count);
-    }
-
-    [Fact]
-    public void TreatsZeroAsInvalid()
-    {
-        var result = CitationValidator.ValidateAndStrip("Zero [0].", 5, "field");
-
-        Assert.Equal("Zero .", result.CleanedText);
-        Assert.Single(result.Stripped);
-    }
-
-    [Fact]
-    public void KeepsBoundaryNumberEqualToReferenceCount()
-    {
-        var result = CitationValidator.ValidateAndStrip("Last [53].", 53, "field");
-
-        Assert.Equal("Last [53].", result.CleanedText);
-        Assert.Empty(result.Stripped);
-    }
-
-    [Fact]
-    public void HandlesSpacesInsideGroupedMarker()
-    {
-        var result = CitationValidator.ValidateAndStrip("See [2 , 75].", 53, "field");
-
-        Assert.Equal("See [2].", result.CleanedText);
-        Assert.Single(result.Stripped);
-    }
-
     [Theory]
-    [InlineData("")]
-    [InlineData("   ")]
-    public void ReturnsEmptyOrBlankTextUnchangedWithNoStrips(string input)
+    [InlineData("Fault isolation improves [3].", 5, "Fault isolation improves [3].", "")]
+    [InlineData("Last [53].", 53, "Last [53].", "")]
+    [InlineData("Has [3] marker.", 0, "Has [3] marker.", "")]
+    [InlineData("", 10, "", "")]
+    [InlineData("   ", 10, "   ", "")]
+    [InlineData("Zero [0].", 5, "Zero .", "0")]
+    [InlineData("Both [2, 75] agree.", 53, "Both [2] agree.", "75")]
+    [InlineData("See [2 , 75].", 53, "See [2].", "75")]
+    [InlineData("Nope [99, 100].", 53, "Nope .", "99 100")]
+    [InlineData("A [1] and B [99] and C [2].", 3, "A [1] and B  and C [2].", "99")]
+    public void KeepsMarkersInRangeAndStripsTheOthers(string text, int references, string cleaned, string strippedMarkers)
     {
-        var result = CitationValidator.ValidateAndStrip(input, 10, "field");
+        var result = CitationValidator.ValidateAndStrip(text, references, "field");
 
-        Assert.Equal(input, result.CleanedText);
-        Assert.Empty(result.Stripped);
-    }
-
-    [Fact]
-    public void ReturnsTextUnchangedWhenReferenceCountIsZero()
-    {
-        var result = CitationValidator.ValidateAndStrip("Has [3] marker.", 0, "field");
-
-        Assert.Equal("Has [3] marker.", result.CleanedText);
-        Assert.Empty(result.Stripped);
-    }
-
-    [Fact]
-    public void HandlesMultipleSeparateMarkersInOneField()
-    {
-        var result = CitationValidator.ValidateAndStrip("A [1] and B [99] and C [2].", 3, "field");
-
-        Assert.Equal("A [1] and B  and C [2].", result.CleanedText);
-        var stripped = Assert.Single(result.Stripped);
-        Assert.Equal("99", stripped.InvalidMarker);
+        Assert.Equal(cleaned, result.CleanedText);
+        Assert.Equal(strippedMarkers, string.Join(" ", result.Stripped.Select(s => s.InvalidMarker)));
+        Assert.All(result.Stripped, s => Assert.Equal(("field", references), (s.Field, s.ReferenceListSize)));
     }
 }

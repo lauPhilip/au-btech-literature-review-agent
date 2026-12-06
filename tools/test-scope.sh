@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Which tests can a change affect? Reads the files a git range changes and prints, on standard output, one of:
-#   ALL     run the whole suite (shared code, the test helpers, project files, or a file this script does not know)
+#   ALL     run the whole suite (the test helpers, project files, Program.cs, or a file this script does not know)
 #   NONE    run no tests (nothing changed)
 #   a dotnet test filter naming the test classes to run; docs alone run the doc tests (doc_tests below)
 # and, on standard error, one line per changed file saying what it brings in. See CONTRIBUTING.md.
@@ -15,6 +15,10 @@
 #   tools/test-scope.sh --kind [range]       prints only what kind of change it is: code, docs (docs alone) or none
 #
 # Test classes are found by reading the test files (top-level "class X" or "record X"), so there is no list to keep.
+# Shared code (Llm, Pipeline, Verification, Synthesis, Report) runs its own test folder, the whole runs in Pipeline/,
+# the Report tests (they hold the golden papers every stage ends in), the Synthesis tests for Verification (it feeds
+# the written sections), and the tests that name any type the changed file declares. A *Tests.cs check in Support/
+# is a test file like any other; the helpers beside it run everything. CommentRuleTests is in the set that always runs.
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
@@ -88,10 +92,30 @@ module() {
   naming "$work/module-types" | pick
 }
 
+typenames() { sed -nE 's/^[[:space:]]*((public|internal|private|protected|sealed|static|abstract|readonly|partial|file) )*(class|interface|enum|struct|record( struct| class)?) ([A-Za-z_][A-Za-z0-9_]*).*/\5/p' "$@" 2>/dev/null | sort -u; }
+
+shared() {
+  local name=$1 file=$2
+  folder "$name"; folder Pipeline; folder Report
+  if [ "$name" = Verification ]; then folder Synthesis; fi
+  typenames "$file" > "$work/shared-types"
+  naming "$work/shared-types" | pick
+}
+
+testfile() {
+  echo "$1" | pick
+  declared "$1" > "$work/types"
+  naming "$work/types" | pick
+}
+
 while IFS= read -r path; do
   case $path in
     *.md|*.MD|docs/*|LICENSE|NOTICE|CITATION.cff|.zenodo.json|.github/ISSUE_TEMPLATE/*)
       docs=1; say "$path" "docs: the doc tests" ;;
+    "$tests"/Support/*Tests.cs)
+      code=1
+      if [ ! -f "$path" ]; then full="$path was removed"; say "$path" "whole suite"; continue; fi
+      testfile "$path"; say "$path" "its own tests and the tests that use its classes" ;;
     "$tests"/Support/*|"$tests"/*.csproj|"$tests"/*.props)
       full="$path is shared by every test"; say "$path" "whole suite" ;;
     "$tests"/Security/*)
@@ -99,12 +123,14 @@ while IFS= read -r path; do
     "$tests"/*.cs)
       code=1
       if [ ! -f "$path" ]; then full="$path was removed"; say "$path" "whole suite"; continue; fi
-      echo "$path" | pick
-      declared "$path" > "$work/types"
-      naming "$work/types" | pick
-      say "$path" "its own tests and the tests that use its classes" ;;
+      testfile "$path"; say "$path" "its own tests and the tests that use its classes" ;;
     "$app"/Llm/*|"$app"/Pipeline/*|"$app"/Verification/*|"$app"/Synthesis/*|"$app"/Report/*)
-      full="$path is shared code"; say "$path" "whole suite (shared code)" ;;
+      code=1; sub=${path#"$app"/}; sub=${sub%%/*}
+      if [ ! -f "$path" ]; then full="$path was removed"; say "$path" "whole suite"; continue; fi
+      shared "$sub" "$path"; say "$path" "shared code: $sub, Pipeline and Report tests, and the tests that name its types" ;;
+    tools/test-scope.sh|tools/test-scope.ps1)
+      code=1; grep -E "/TestScopeTests\.cs$" "$work/all" | pick || true
+      say "$path" "TestScopeTests (the release check job runs test_change_map.py)" ;;
     "$app"/Components/*|"$app"/Styles/*|"$app"/wwwroot/*|"$app"/package.json|"$app"/package-lock.json|"$app"/tailwind.config.js)
       code=1; folder Web; say "$path" "Web tests" ;;
     "$app"/Modules/*/*)
@@ -147,7 +173,7 @@ else
   # With code, always: the module kit and every test that runs a whole fake review, the file-length check, the attack
   # set. With docs, the doc tests, so a docs-only change is checked too.
   if [ "$code" = 1 ]; then
-    { grep -E "/(ModuleKitTests|FileLengthTests)\.cs$" "$work/all"
+    { grep -E "/(ModuleKitTests|FileLengthTests|CommentRuleTests)\.cs$" "$work/all"
       folder Security
       xargs grep -lE '\b(ModuleKit|FormalKit)\.' < "$work/all" || true
     } | pick
