@@ -124,11 +124,11 @@ public class MultivocalThemeRulesTests
         Assert.Equal(("F1.1", "F2.1"), (kept.FindingA, kept.FindingB)); // the two quotes the model named
         // The reader sees the values' names, never the ids the model was given.
         Assert.Equal("Summarise against Never summarise. \"Summarise\" keeps a summary, \"Never summarise\" never does, unlike another value.", kept.Description);
-        Assert.Equal("2 tension(s) named a value outside the theme; left out.", Assert.Single(notes));
+        Assert.Equal("Of the tensions the model gave, 2 named a value outside the theme; they were left out.", Assert.Single(notes));
 
         var oneSource = MultivocalSynthesiser.TensionsFor(answer, MultivocalSynthesiser.ValueGroups(findings.Take(2).ToList()), findings.Take(2).ToList(), out var oneNotes);
         Assert.Empty(oneSource);
-        Assert.Equal(new[] { "2 tension(s) named a value outside the theme; left out.", "1 tension(s) were between values of one source only; left out." }, oneNotes);
+        Assert.Equal(new[] { "Of the tensions the model gave, 2 named a value outside the theme; they were left out.", "Of the tensions the model gave, 1 was between values of one source only; it was left out." }, oneNotes);
     }
 
     [Fact]
@@ -234,7 +234,7 @@ public class MultivocalThemeRulesTests
 
         Assert.Equal(30, file.Unassigned.Count);
         Assert.All(file.Unassigned, u => Assert.StartsWith("Not placed", u.Reason));
-        Assert.Contains(file.Notes, n => n.Contains("30 value(s) could not be placed"));
+        Assert.Contains(file.Notes, n => n.Contains("30 values could not be placed"));
         Assert.Contains(file.Notes, n => n.Contains("\"Unused\" got no values"));
         var theme = Assert.Single(file.Themes);
         Assert.Equal(new[] { "F31.1" }, theme.Findings);
