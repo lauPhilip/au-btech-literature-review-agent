@@ -10,18 +10,26 @@ using Microsoft.SemanticKernel.ChatCompletion;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// The coding steps of the thematic synthesis. Every code must point at evidence that was verified in code:
-/// a key finding whose quote <see cref="StudyExtractor"/> found in the paper, or (for a study without such
-/// findings) a verbatim quote that is checked here. Themes are built from codes, and which studies belong to
-/// a theme is derived from its codes in code, not taken from the model.
-/// </summary>
+// The coding steps of the thematic synthesis, and the text written from its data. Every code must point at evidence
+// that was verified in code: a key finding whose quote StudyExtractor found in the paper (by its finding id as shown to
+// the model), or, for a study without such findings, a verbatim quote that is checked here. Studies are coded a batch
+// at a time, and those that could not be coded are returned with the reason; with research questions a finding that
+// bears only on one of them is still coded (the real runs dropped such codes). A reused answer passes the same check
+// again: every study answered, every finding id one of its verified findings. Ids are kept in reference order, so the
+// codebook reads the same on every run with the same answers. Themes are built from codes
+// (ThematicSynthesis.Codebook.cs), and which studies belong to a theme is derived from its codes in code, not taken
+// from the model. About one theme is asked per six studies, between 2 and maxThemes, and exactly one with one coded
+// study (#967); a theme subsection is about one paragraph per four studies, 1 to 8.
+//
+// Every revision of a section (coverage fill, peer review) may not lose a study the section cited, may only cite
+// numbers in the reference list, and may add no sentence that cites more than ReviewWriter.MaxReferencesPerSentence
+// references. The overview paragraph, the sentence on how many included studies the text cites and PRISMA item 13d are
+// written from the codebook with no model; a sentence never opens on a numeral (#746), and the citation checks' model
+// is named only when it differs, so the text says which model did what.
 public static partial class ThematicSynthesis
 {
-    /// <summary>Id of the i-th (0-based) key finding of a study, as shown to the model.</summary>
     public static string FindingId(int reference, int index) => $"F{reference}.{index + 1}";
 
-    /// <summary>The verified key findings of a study, by finding id.</summary>
     public static IReadOnlyList<(string Id, EvidencedValue Finding)> VerifiedFindings(StudyExtraction? e) =>
         e == null || e.Error != null
             ? Array.Empty<(string, EvidencedValue)>()
@@ -29,10 +37,6 @@ public static partial class ThematicSynthesis
                 .Where(x => x.f.QuoteVerified && !x.f.Value.Equals("not reported", StringComparison.OrdinalIgnoreCase))
                 .ToList();
 
-    /// <summary>
-    /// Number of themes to ask for: about one per six studies, between 2 and maxThemes. With one coded study it is exactly
-    /// one (issue #967): two themes of one study each add length and no synthesis.
-    /// </summary>
     public static (int Min, int Max) ThemeRange(int studies, int maxThemes)
     {
         if (studies <= 1) return (1, 1);
@@ -41,16 +45,12 @@ public static partial class ThematicSynthesis
         return (min, max);
     }
 
-    /// <summary>Target length of a theme subsection: about one paragraph per four studies, 1 to 8.</summary>
     public static int ParagraphsFor(int studies) => Math.Clamp((int)Math.Ceiling(studies / 4.0), 1, 8);
-
-    // ─── 1. Coding ──────────────────────────────────────────────────────────────────────────────────────
 
     private sealed class CodingAnswer { public List<CodedStudyAnswer>? Studies { get; set; } }
     private sealed class CodedStudyAnswer { public int Ref { get; set; } public List<CodeAnswer>? Codes { get; set; } public string? Reason { get; set; } }
     private sealed class CodeAnswer { public string Label { get; set; } = ""; public List<string>? Findings { get; set; } public string? Quote { get; set; } public List<string>? Questions { get; set; } }
 
-    /// <summary>Codes every study, a batch at a time. Studies that could not be coded are returned with the reason.</summary>
     public static async Task<(List<ThematicCode> Codes, List<UncodedStudy> Uncoded)> CodeStudiesAsync(
         IChatCompletionService chat, string objective, IReadOnlyList<ReferencedPaper> papers,
         IReadOnlyList<StudyExtraction> extractions, int batchSize, int parallelism, Action<int, int>? progress = null, IReadOnlyList<string>? questions = null,
@@ -85,13 +85,11 @@ public static partial class ThematicSynthesis
         var (secondCodes, stillLeftOut) = await SecondLookAsync(chat, objective, papers, byRef, questions, criteria, cache, batchSize, uncoded, reuse);
         codes.AddRange(secondCodes);
         uncoded = stillLeftOut;
-        // Ids in reference order, so the codebook reads the same on every run with the same answers.
         codes = codes.OrderBy(c => c.Reference).ToList();
         for (int i = 0; i < codes.Count; i++) codes[i].Id = $"C{i + 1}";
         return (codes, uncoded.OrderBy(u => u.Reference).ToList());
     }
 
-    /// <summary>The text a study's codes are checked against when it has no verified findings.</summary>
     private static string EvidenceText(ReferencedPaper p, StudyExtraction? e)
     {
         var sb = new StringBuilder();
@@ -121,7 +119,6 @@ public static partial class ThematicSynthesis
             data.AppendLine();
         }
 
-        // With research questions a finding that bears only on one of them is still coded (the real runs dropped such codes).
         var (aim, bearsOn, questionRules, questionField) = CodingQuestionPrompt(objective, questions, criteria);
         string prompt = $$"""
             You are coding studies for the thematic synthesis of a systematic literature review (Thomas & Harden, 2008: line-by-line coding of findings, then descriptive themes).
@@ -147,7 +144,6 @@ public static partial class ThematicSynthesis
         try
         {
             var expected = batch.Select(p => p.ReferenceNumber).ToHashSet();
-            // A reused answer passes the same check again: every study answered, every finding id one of its verified findings.
             string? Validate(CodingAnswer a)
             {
                 if (a.Studies == null) return "studies must be a list.";
@@ -189,17 +185,9 @@ public static partial class ThematicSynthesis
         return (codes, uncoded, fromCache);
     }
 
-    // ─── 4. Coverage and text from data ─────────────────────────────────────────────────────────────────
-
-    /// <summary>The distinct reference numbers cited in a text.</summary>
     public static SortedSet<int> CitedIn(string? text) =>
         new(CitationSupportChecker.ExtractCitedSentences(text ?? "", "x").SelectMany(s => s.References));
 
-    /// <summary>
-    /// Guard for every revision of a section (coverage fill, peer review): the revision may not lose a study
-    /// the section cited, may only cite numbers in the reference list, and may add no sentence that cites more than
-    /// <see cref="ReviewWriter.MaxReferencesPerSentence"/> references. Returns null when acceptable.
-    /// </summary>
     public static string? RevisionProblem(string before, string after, int referenceCount)
     {
         if (string.IsNullOrWhiteSpace(after)) return "the revision was empty";
@@ -210,13 +198,11 @@ public static partial class ThematicSynthesis
         return ReviewWriter.CitationLoadProblem(after, before) is { } load ? $"the revision breaks the rule on references per sentence ({load})" : null;
     }
 
-    /// <summary>The overview paragraph that opens the synthesis, written from the codebook (no model involved).</summary>
     public static string Overview(ThematicCodebook book, int included)
     {
         var sb = new StringBuilder();
         int coded = book.CodedStudies.Count();
         sb.Append($"The findings of the {included} included {(included == 1 ? "study were" : "studies were")} synthesised thematically. ");
-        // A sentence never opens on a numeral (issue #746): "Of the 16 studies, 12 yielded ...".
         sb.Append($"{(included == 1 ? "The included study" : $"Of the {included} included studies, {coded}")} yielded {book.Codes.Count} {(book.Codes.Count == 1 ? "code" : "codes")}, grouped into {book.Themes.Count} {(book.Themes.Count == 1 ? "theme" : "themes")}: ");
         sb.Append(string.Join("; ", book.Themes.Select(t => $"{t.Name} ({t.Studies.Count} {(t.Studies.Count == 1 ? "study" : "studies")})")));
         sb.Append(". ");
@@ -226,7 +212,6 @@ public static partial class ThematicSynthesis
         return sb.ToString();
     }
 
-    /// <summary>One sentence for the report on how many included studies the text cites.</summary>
     public static string CoverageSentence(int cited, int included, IReadOnlyList<UncodedStudy> notCited)
     {
         if (included == 0) return "";
@@ -236,12 +221,9 @@ public static partial class ThematicSynthesis
         return s;
     }
 
-    /// <summary>PRISMA item 13d, written from the codebook.</summary>
-    /// <param name="checkModelName">The model of the citation checks, when it is not <paramref name="modelName"/>.</param>
     public static string MethodsText(ThematicCodebook? book, string? modelName, bool repairEnabled, string? checkModelName = null)
     {
         string model = string.IsNullOrWhiteSpace(modelName) ? "the language model" : $"the language model {MethodsSectionWriter.ModelInBrackets(modelName)}";
-        // The checks are named only when another model made them, so the text says which model did what.
         string checkedBy = string.IsNullOrWhiteSpace(checkModelName) || checkModelName == modelName ? "" : $" by a second language model {MethodsSectionWriter.ModelInBrackets(checkModelName)}";
         if (book == null || book.Themes.Count == 0)
         {
