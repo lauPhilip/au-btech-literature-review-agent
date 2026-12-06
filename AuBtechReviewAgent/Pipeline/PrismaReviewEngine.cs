@@ -22,8 +22,7 @@ namespace AuBtechReviewAgent;
 // reacts only to its own run. Its logger is a property, not a field, because the engine is created before Program.cs
 // sets AppLog.Factory. Without Report:SupportStatement the paper asks the authors for their funding; it never prints
 // configuration advice. ChatFactory and SourceFactory are test hooks for the model and the source gateways, and ModelId
-// is the default Mistral model, which Llm:Model overrides (kept for tools/ScreeningEval). The stage names are written to
-// ReviewStats.ProcessingStage and read by the dashboard.
+// is the default Mistral model, which Llm:Model overrides (kept for tools/ScreeningEval).
 //
 // A run keeps these rules. Every log line written while it works carries its run id, so a bug report can be matched to
 // the server log. Every caller gets the same input checks (ReviewInputGuard): text is normalised, a field that is too
@@ -90,17 +89,6 @@ public partial class PrismaReviewEngine
     }
 
     public const string ModelId = "mistral-large-latest";
-
-    public const string StageQueued = "Queued";
-    public const string StageScreening = "Screening";
-    public const string StageAwaitingReview = "AwaitingScreeningReview";
-    public const string StageSynthesizing = "Synthesizing";
-    public const string StageComplete = "Complete";
-    public const string StageFailed = "Failed";
-    public const string StageInterrupted = "Interrupted";
-    public const string StageCancelled = "Cancelled";
-
-    public static bool IsFinishedStage(string? stage) => stage is StageComplete or StageFailed or StageInterrupted or StageCancelled;
 
     public bool IsRunActive(Guid runId) => Coordinator.IsActive(runId);
 
