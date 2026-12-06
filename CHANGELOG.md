@@ -80,6 +80,16 @@ When a sentence opens with a claim and a colon, and then cites two or more paper
 - A new setting, `Llm:StageReasoningEffort`, sets the reasoning effort for single stages, such as `style` (#1036). It is empty for now, so runs do not change.
 - A model that rejects one effort now loses only that effort, not the setting for every stage.
 
+### 🌐 Site
+
+#### Run timeline
+
+> A run took over twenty minutes, and nobody could say which steps held it up. The call log had the start of each call, but not its end.
+
+- The call log now records when each model call ended, as well as when it started (#1035).
+- Each run writes `run-timeline.json`: per stage, when it ran, how long, and how many calls ran at once. It also names the chain of calls that set the run's length.
+- The Metrics page shows where the newest run's time went, as a table with a bar per stage. Runs made before this show no timeline.
+
 ### 🐛 Bug fixes
 
 - Fixed a bug where the paged report could end a sheet on the heading of the certainty table, with the table on the next sheet.

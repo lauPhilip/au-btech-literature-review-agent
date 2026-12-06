@@ -48,6 +48,9 @@ public class LlmRetryTests
         var call = Assert.Single(recorder.Calls);
         Assert.Equal(3, call.Attempts);
         Assert.Equal("ok", call.Outcome);
+        Assert.Matches(@"^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\.\d{3} UTC$", call.EndedUtc!);
+        DateTime start = RunTimeline.Parse(call.StartedUtc)!.Value, end = RunTimeline.Parse(call.EndedUtc)!.Value;
+        Assert.InRange((end - start).TotalMilliseconds, call.DurationMs - 1, call.DurationMs + 1);
     }
 
     [Fact]
@@ -59,6 +62,7 @@ public class LlmRetryTests
         var recorder = new RecordingChatCompletionService(limited, "m", retry: policy);
         await Assert.ThrowsAsync<HttpOperationException>(() => recorder.GetChatMessageContentAsync("p"));
         Assert.Equal(6, Assert.Single(recorder.Calls).Attempts);
+        Assert.NotNull(recorder.Calls[0].EndedUtc);
         Assert.Equal(5, waits.Count);
 
         var busy = new FakeChatService();
