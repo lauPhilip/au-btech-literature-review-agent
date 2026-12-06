@@ -4,37 +4,22 @@ using System.Text.RegularExpressions;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// A single inline citation marker that was removed because its number does not
-/// point at a real entry in the run's reference list. Recorded for the audit trail.
-/// </summary>
+// Traceability guardrail for generated report text. Language models occasionally write inline citation markers such as
+// [56] or [42, 75] that point at no entry in the run's reference list. ValidateAndStrip removes every number outside
+// 1..referenceCount from a single "[n]" or grouped "[n, m]" marker, keeps the valid ones, removes a marker whose numbers
+// are all invalid, and records each removal (StrippedCitation, with the field it came from) for the audit trail, so a
+// report never ships a citation that cannot be traced back to a real source. An empty text, or a reference count of zero
+// or less, is returned unchanged with nothing reported. Pure and free of side effects, so it can be tested on its own.
 public record StrippedCitation(string Field, string InvalidMarker, int ReferenceListSize, string Action);
 
 public record CitationValidationResult(string CleanedText, IReadOnlyList<StrippedCitation> Stripped);
 
-/// <summary>
-/// Traceability guardrail for generated report text. Language models occasionally emit
-/// inline citation markers such as [56] or [42, 75] that do not correspond to any entry
-/// in the run's reference list. This class removes those out-of-range markers and reports
-/// exactly which ones were removed, so a report never ships a citation that cannot be
-/// traced back to a real source. Pure and side-effect free so it can be unit-tested on its own.
-/// </summary>
 public static class CitationValidator
 {
     internal const string OutOfRangeAction = "Stripped - out of range of the run's reference list";
 
-    // Matches a single "[n]" or a grouped "[n, m, ...]" marker.
     private static readonly Regex CitationMarker = new(@"\[(\d+(?:\s*,\s*\d+)*)\]", RegexOptions.Compiled);
 
-    /// <summary>
-    /// Removes every inline citation number that falls outside 1..<paramref name="referenceCount"/>
-    /// from <paramref name="text"/>. Valid numbers are kept; a marker whose numbers are all invalid
-    /// is removed entirely. When <paramref name="referenceCount"/> is zero or negative, or the text is
-    /// empty, the text is returned unchanged and nothing is reported.
-    /// </summary>
-    /// <param name="text">The report text to check.</param>
-    /// <param name="referenceCount">The number of entries in the run's reference list.</param>
-    /// <param name="fieldName">A label for the field being checked, recorded against each removal.</param>
     public static CitationValidationResult ValidateAndStrip(string? text, int referenceCount, string fieldName)
     {
         var stripped = new List<StrippedCitation>();

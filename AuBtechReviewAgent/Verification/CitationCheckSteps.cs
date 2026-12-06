@@ -4,16 +4,20 @@ using System.Linq;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// The citation check as one sequence of counts, in the order the steps ran: the first check, the second check on what
-/// was not fully supported, the repair and the removal of what was still not supported, and what is left. The counts
-/// are taken from the checks as they stood after each step, so they add up: the citations first checked, less those
-/// dropped, removed or left out by a rewrite, are the citations in the final text. They are written to citation-audit.json (CheckSteps), and
-/// the methods text and the paper's self-check read them from there.
-/// </summary>
+// The citation check as one sequence of counts, in the order the steps ran (issue #679): the first check, the second check
+// on what was not fully supported, the repair and the removal of what was still not supported, and what is left. The
+// counts are taken from the checks as they stood after each step, so they add up: the citations first checked, less those
+// dropped, removed or left out by a rewrite, are the citations in the final text. They are written to citation-audit.json
+// (CheckSteps), and the methods text and the paper's self-check read them from there.
+//
+// The first check counts one citation per cited sentence and reference. Drops (the references flagged in first-pass
+// repairs with the action drop_citation or delete) and removals (the second pass's RemovedCitations) are counted from
+// those records, not from the change in the count of citations. What else left the text is a rewrite that did not keep
+// its reference (LeftOutByRewrite), which is in neither list of citation-audit.json; LostInSenseCheck is what the sense
+// check of the repaired paragraphs lost (none in practice). Paragraph writes the paragraph of the methods that reports the
+// check, every number of it in citation-audit.json, and ends on the summary of the final checks.
 public sealed record CitationCheckSteps
 {
-    /// <summary>Citations judged by the first check, one per cited sentence and reference.</summary>
     public int FirstChecked { get; init; }
     public int FirstSupported { get; init; }
     public int FirstPartiallySupported { get; init; }
@@ -21,36 +25,22 @@ public sealed record CitationCheckSteps
     public int FirstInsufficientEvidence { get; init; }
     public int FirstUnverifiable { get; init; }
 
-    /// <summary>Citations the second, independent check looked at, and those whose verdict it raised.</summary>
     public int SecondChecked { get; init; }
     public int SecondRaised { get; init; }
 
-    /// <summary>Citations still not fully supported after both checks, which the repair looked at.</summary>
     public int ToRepair { get; init; }
     public bool RepairRan { get; init; }
 
-    /// <summary>
-    /// Cited sentences the repair rewrote, citations it dropped (a marker or a whole sentence; the references flagged in
-    /// the first-pass repairs with the action drop_citation or delete), and citations removed in the second pass (the
-    /// RemovedCitations list). Both are counted from those records, not from the change in the count of citations.
-    /// </summary>
     public int Rewritten { get; init; }
     public int Dropped { get; init; }
     public int Removed { get; init; }
 
-    /// <summary>
-    /// Citations that left the text because a rewrite did not keep their reference. They are in neither list of
-    /// citation-audit.json: the difference of the counts, less the drops and the removals.
-    /// </summary>
     public int LeftOutByRewrite { get; init; }
 
-    /// <summary>Citations that left the text in the sense check of the repaired paragraphs (none in practice).</summary>
     public int LostInSenseCheck { get; init; }
 
-    /// <summary>Citations in the final text.</summary>
     public int FinalChecked { get; init; }
 
-    /// <summary>The first and second check, from the checks as they stand straight after them.</summary>
     public static CitationCheckSteps AfterChecks(IReadOnlyCollection<CitationSupportResult> checks) => new()
     {
         FirstChecked = checks.Count,
@@ -65,11 +55,6 @@ public sealed record CitationCheckSteps
         FinalChecked = checks.Count,
     };
 
-    /// <summary>
-    /// The repair and what it left, from the citation counts after each stage, the repair log and the removed
-    /// citations. The stages are the first check, the first repair, the second pass and the sense check. Drops and
-    /// removals are counted from the records; what else left the text is a rewrite that left out a reference.
-    /// </summary>
     public CitationCheckSteps WithRepair(bool ran, int afterSecondPass, int final, IReadOnlyCollection<CitationRepair> repairs, int removed)
     {
         int dropped = repairs.Where(r => r.Pass == 1 && r.Action is "drop_citation" or "delete").Sum(r => r.FlaggedReferences.Count);
@@ -88,10 +73,6 @@ public sealed record CitationCheckSteps
     private static string Citations(int n) => $"{n} citation{(n == 1 ? "" : "s")}";
     private static string Was(int n) => n == 1 ? "was" : "were";
 
-    /// <summary>
-    /// The paragraph of the methods that reports the check, in the order the steps ran. Every number is in
-    /// citation-audit.json; <paramref name="final"/> is the summary of the final checks.
-    /// </summary>
     public string Paragraph(CitationSupportSummary final)
     {
         if (FirstChecked == 0 && Removed == 0) return "No inline citations were available for the automated support check.";

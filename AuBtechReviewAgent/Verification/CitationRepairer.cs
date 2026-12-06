@@ -9,26 +9,29 @@ using Microsoft.SemanticKernel.ChatCompletion;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>One sentence changed (or left alone) by the citation repair, as written to citation-audit.json; Pass is 1 or 2.</summary>
+// The citation repair, shared by every kind of review. For each section, one call asks the model to rewrite each sentence
+// whose citation the support check rejected from the cited source's evidence, to drop that citation, or to delete the
+// sentence, and the answer is validated in code. A rewrite may only keep or remove the sentence's own citations, never add
+// one, and a rewrite that gives back the same sentence changed nothing, so it is not recorded as one (issue #569). Only
+// the changed sentences are checked again, with the review's own wording and cache as in the first check; unchanged
+// sentences keep their verdicts under their new position. A rewrite narrows the claim of the flagged citations but keeps
+// the sentence's other citations; when one of those is then judged worse than before, the rewrite is undone and the
+// sentence keeps its first verdicts (issue #124). Every decision goes into the repair log in citation-audit.json (one
+// CitationRepair per sentence, Pass 1 or 2), so nothing is changed silently.
+//
+// The repair looks at citations that are not supported or partly supported (the sentence claims more than the paper
+// says), and at positive verdicts whose quote was not found. Not at "insufficient evidence": with only an abstract there
+// is nothing to rewrite the sentence from. DefaultReview is how the prompts name the review when no other kind is given.
 public record CitationRepair(string Field, string Before, string After, string Action, IReadOnlyList<int> FlaggedReferences, string InitialVerdicts, string Note, int Pass = 1);
 
-/// <summary>
-/// The citation repair pass, shared by every kind of review. Sentences whose citation the support check rejected
-/// are rewritten once from the cited source's evidence, lose that citation, or are deleted; a rewrite may never add
-/// a citation. Only the changed sentences are checked again. Every decision goes into the repair log
-/// (citation-audit.json), so nothing is changed silently.
-/// </summary>
 public static partial class CitationRepairer
 {
-    /// <summary>How the prompts name the review when no other kind is given.</summary>
     public const string DefaultReview = "systematic literature review";
 
     private sealed class RepairAnswer { public List<RepairItem>? Repairs { get; set; } }
-    /// <summary>The repair answers for one section, or why the repair call failed.</summary>
     private sealed record RepairBatch(string Field, List<(int Id, string Sentence, List<CitationSupportResult> Checks)> Items, List<RepairItem> Answers, string? Error);
     private sealed class RepairItem { public int Id { get; set; } public string Action { get; set; } = ""; public string? Sentence { get; set; } public string? Reason { get; set; } }
 
-    /// <summary>Removes one reference number from the citation markers of a sentence (and an emptied marker).</summary>
     public static string RemoveReference(string sentence, int reference)
     {
         string cleaned = Regex.Replace(sentence, @"\s*\[(\d+(?:\s*[,–-]\s*\d+)*)\]", m =>
@@ -41,23 +44,10 @@ public static partial class CitationRepairer
         return Regex.Replace(cleaned, @"\s+([.,;:!?])", "$1");
     }
 
-    /// <summary>
-    /// Should the repair pass look at this verdict? Not supported, partly supported (the sentence claims more
-    /// than the paper says), or a positive verdict whose quote was not found. Not "insufficient evidence":
-    /// with only an abstract there is nothing to rewrite the sentence from.
-    /// </summary>
     public static bool NeedsRepair(CitationSupportResult r) =>
         r.Verdict is CitationSupportChecker.NotSupported or CitationSupportChecker.Partial ||
         (r.Verdict == CitationSupportChecker.Unverifiable && r.EvidenceBasis != "none" && r.Reason.StartsWith("Model said", StringComparison.Ordinal));
 
-    /// <summary>
-    /// For every sentence with a rejected citation: one call per section asks the model to rewrite the sentence
-    /// from the cited paper's evidence, to drop that citation, or to delete the sentence. A rewrite may only keep
-    /// or remove the sentence's own citations (never add new ones). The changed sentences are checked again;
-    /// unchanged sentences keep their verdicts, and the changed ones are checked with the review's own wording and
-    /// cache, as in the first check. <paramref name="needsRepair"/> picks the citations to repair (<see cref="NeedsRepair"/>
-    /// by default). Returns the new texts, the merged results and the repair log.
-    /// </summary>
     public static async Task<(List<(string Field, string Text)> Fields, List<CitationSupportResult> Results, List<CitationRepair> Repairs)> RepairAsync(
         IChatCompletionService chat, List<(string Field, string Text)> fields, List<CitationSupportResult> results,
         IReadOnlyList<ReferencedPaper> papers, IReadOnlyDictionary<int, IReadOnlyList<string>> findings, int referenceCount,
@@ -169,7 +159,6 @@ public static partial class CitationRepairer
                     }
                 }
 
-                // A "rewrite" that gives back the same sentence changed nothing, so it is not recorded as one (issue #569).
                 if (replacement == item.Sentence)
                 {
                     repairs.Add(new CitationRepair(field, item.Sentence, item.Sentence, "not applied", flaggedRefs, verdicts,
@@ -195,7 +184,6 @@ public static partial class CitationRepairer
 
         var newFields = fields.Select(f => (f.Field, texts[f.Field])).ToList();
 
-        // Check again only what changed; unchanged sentences keep their verdicts (with their new position).
         var previous = results.GroupBy(r => (r.Field, r.Sentence, r.Reference)).ToDictionary(g => g.Key, g => g.First());
         var cited = newFields.SelectMany(f => CitationSupportChecker.ExtractCitedSentences(f.Item2, f.Field)).ToList();
         var merged = new List<CitationSupportResult>();
@@ -223,9 +211,6 @@ public static partial class CitationRepairer
             merged.AddRange(fresh);
         }
 
-        // A rewrite narrows the claim of the flagged citations, but keeps the sentence's other citations. When one of
-        // those is now judged worse than before (the narrowed claim is no longer what that paper says), the rewrite
-        // made the sentence worse: it is undone, and the sentence keeps its first verdicts (issue #124).
         bool reverted = false;
         foreach (var w in rewrites)
         {
