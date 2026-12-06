@@ -12,7 +12,9 @@
    version; /gallery/{id}/v/{n} always shows version n. The page reads as a topic page (issue #633): its title and h1
    are the research question, with the PRISMA counts, the themes and the verdict bar above the report
    (GalleryTopicHeader, written in code from the version's copy). The notes above the report are plain; the report and
-   the owner's withdraw button are the only live parts. *@
+   the owner's withdraw button are the only live parts. The newest version's
+   canonical address is the entry's own, so search engines keep one address for the same page. Only the systematic review's report can be drawn from a copy yet, and a review whose
+   card is not shown stays out of sight. *@
 
 @if (entry != null && newest != null)
 {
@@ -77,7 +79,6 @@
     private AuBtechReviewAgent.GalleryEntry? entry, newest;
     private AuBtechReviewAgent.GalleryTopic.Summary? topic;
 
-    // The newest version's own address is the entry's, so search engines keep one address for the same page.
     private string CanonicalPath => entry!.Version == newest!.Version ? $"/gallery/{entry.Id}" : AuBtechReviewAgent.GalleryCard.VersionPath(entry.Id, entry.Version);
 
     private IReadOnlyList<Guid> RunIds => entry!.Versions.Select(v => v.RunId).ToList();
@@ -86,7 +87,6 @@
     {
         newest = Store.Find(Id);
         entry = Version is int number ? Store.Find(Id, number) : newest;
-        // Only the systematic review's report can be drawn from a copy yet; a review whose card is not shown stays out of sight.
         if (entry == null || newest == null || !ModuleOptions.Shows(entry.Card) || entry.Module != AuBtechReviewAgent.ReviewModules.Default.Key)
         {
             entry = null;
