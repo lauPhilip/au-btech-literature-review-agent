@@ -6,15 +6,13 @@ using Microsoft.SemanticKernel.ChatCompletion;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// The appraisal of a formal source (block I-4): its open full text, or its abstract when there is none, is kept as
-/// its text (decision 8), and it is appraised with the systematic review's own extraction and MMAT appraisal
-/// (<see cref="StudyExtractor"/>), every answer backed by a quote found in that text. Table 7 is for grey literature,
-/// so a formal source gets no points, and the quality threshold does not apply to it: an appraised source is kept.
-/// </summary>
+// The appraisal of a formal source (block I-4): its open full text, or its abstract when there is none, is kept as its
+// text (decision 8), and it is appraised with the systematic review's own extraction and MMAT appraisal
+// (StudyExtractor), every answer backed by a quote found in that text. Table 7 is for grey literature, so a formal
+// source gets no points, and the quality threshold does not apply to it: an appraised source is kept. A version number
+// is part of the cache key of the appraisal; raise it whenever that appraisal changes.
 public sealed partial class MultivocalQualityAssessor
 {
-    /// <summary>Part of the cache key of a formal source's appraisal: raise it whenever that appraisal changes.</summary>
     public const string FormalAppraisalVersion = "formal-mmat-v1";
 
     private async Task<GreyQuality> AppraiseFormalAsync(Guid runId, string? editKey, IChatCompletionService chat, GreyRecord record, bool fetch = true)
