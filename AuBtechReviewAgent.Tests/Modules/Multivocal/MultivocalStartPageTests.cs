@@ -16,7 +16,7 @@ public class MultivocalStartPageTests
         while (root != null && !File.Exists(Path.Join(root, "AuBtechReviewAgent.sln"))) root = Path.GetDirectoryName(root);
         if (root == null) return null; // not run from the repository (packaged tests)
         string folder = Path.Join(root, "AuBtechReviewAgent", "Modules", "Multivocal", "Pages");
-        var files = Directory.GetFiles(folder, "*.razor").Concat(Directory.GetFiles(folder, "*.cs"))
+        var files = Directory.GetFiles(folder, "*.razor", SearchOption.AllDirectories).Concat(Directory.GetFiles(folder, "*.cs", SearchOption.AllDirectories))
             .Where(f => !Path.GetFileName(f).StartsWith("MultivocalPaperPage", StringComparison.Ordinal)
                      && !Path.GetFileName(f).StartsWith("MultivocalReportPage", StringComparison.Ordinal))
             .OrderBy(f => f, StringComparer.Ordinal);

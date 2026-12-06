@@ -1,6 +1,6 @@
 # Modules/Multivocal/WebPages
 
-Fetching the web page of a grey source and keeping its readable text, so that every quote and citation check can be repeated against the page as it was. `MultivocalPages.cs` in the folder above uses it for every found source.
+Fetching the web page of a grey source and keeping its readable text, so that every quote and citation check can be repeated against the page as it was. `Search/MultivocalPages.cs` in the module folder uses it for every found source.
 
 | File | What it does |
 |---|---|

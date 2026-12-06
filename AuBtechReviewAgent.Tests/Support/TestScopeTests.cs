@@ -55,7 +55,7 @@ public class TestScopeTests
 
     /// <summary>The test classes declared in a test folder's files that hold tests.</summary>
     private static HashSet<string> TestClassesIn(string folder) =>
-        Directory.GetFiles(Path.Join(Root()!, "AuBtechReviewAgent.Tests", folder), "*.cs")
+        Directory.GetFiles(Path.Join(Root()!, "AuBtechReviewAgent.Tests", folder), "*.cs", SearchOption.AllDirectories)
             .Select(File.ReadAllText)
             .Where(text => text.Contains("[Fact") || text.Contains("[Theory"))
             .SelectMany(text => Regex.Matches(text, @"^public (?:sealed )?(?:partial )?class (\w+)", RegexOptions.Multiline))
@@ -124,26 +124,34 @@ public class TestScopeTests
         Assert.Empty(TestClassesIn("Search").Intersect(Classes(scope)));
     }
 
-    [Fact]
-    public void AModuleRunsTheTestsThatNameItsTypes()
+    [Theory]
+    [InlineData("AuBtechReviewAgent/Modules/Multivocal/GreySources/GreySource.cs")]
+    [InlineData("AuBtechReviewAgent/Modules/Multivocal/Screening/MultivocalScreener.cs")]
+    [InlineData("AuBtechReviewAgent/Modules/Multivocal/Paper/MultivocalWriter.cs")]
+    [InlineData("AuBtechReviewAgent/Modules/Multivocal/MultivocalModule.cs")]
+    public void AModuleRunsTheTestsThatNameItsTypes(string path)
     {
-        string? scope = Scope("AuBtechReviewAgent/Modules/Multivocal/GreySources/GreySource.cs");
+        string? scope = Scope(path);
         if (scope == null) return;
         var picked = Classes(scope);
 
         Assert.Superset(new HashSet<string> { "MultivocalPlanTests", "GreySourceTests", "MultivocalPagesTests" }, picked);
+        Assert.NotEmpty(TestClassesIn(Path.Join("Modules", "Multivocal")));
+        Assert.Superset(TestClassesIn(Path.Join("Modules", "Multivocal")), picked);
         Assert.Superset(Always.ToHashSet(), picked);
         Assert.Empty(TestClassesIn("Search").Intersect(picked));
     }
 
-    [Fact]
-    public void ATestFileRunsItselfAndTheTestsThatUseItsClasses()
+    [Theory]
+    [InlineData("AuBtechReviewAgent.Tests/Web/PageSource.cs", "PageSource")]
+    [InlineData("AuBtechReviewAgent.Tests/Modules/Multivocal/LongGreyRun.cs", "LongGreyRun")]
+    public void ATestFileRunsItselfAndTheTestsThatUseItsClasses(string path, string type)
     {
-        string? scope = Scope("AuBtechReviewAgent.Tests/Web/PageSource.cs");
+        string? scope = Scope(path);
         if (scope == null) return;
         var picked = Classes(scope);
         var users = Directory.GetFiles(Path.Join(Root()!, "AuBtechReviewAgent.Tests"), "*Tests.cs", SearchOption.AllDirectories)
-            .Where(f => Regex.IsMatch(File.ReadAllText(f), @"\bPageSource\b"))
+            .Where(f => Regex.IsMatch(File.ReadAllText(f), $@"\b{type}\b"))
             .Select(f => Path.GetFileNameWithoutExtension(f))
             .ToList();
 

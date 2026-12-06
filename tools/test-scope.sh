@@ -85,7 +85,7 @@ folder() { grep "^$tests/$1/" "$work/all" | pick || true; }
 
 module() {
   local name=$1
-  grep -E "^$tests/Modules/$name[^/]*\.cs$" "$work/all" | pick || true
+  grep -E "^$tests/Modules/$name([^/]*|/.*)\.cs$" "$work/all" | pick || true
   # Tests anywhere that name a type or component of this module.
   { find "$app/Modules/$name" -name '*.cs' -print0 | xargs -0 cat | declared
     find "$app/Modules/$name" -name '*.razor' -exec basename {} .razor \; ; } | sort -u > "$work/module-types"

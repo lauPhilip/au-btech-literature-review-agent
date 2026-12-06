@@ -14,4 +14,4 @@ The free grey literature searches of the multivocal review. Each search is a cla
 | `ZenodoSource.cs` | Reports, theses and white papers on Zenodo |
 | `GreyJson.cs` | Small readers for API answers whose fields may be missing |
 
-A new grey search is a class here, an entry in the catalogue and tests in `AuBtechReviewAgent.Tests/Modules/`. The searches and their limits are on [wiki page 19](../../../../docs/wiki/19-multivocal-run-folder.md).
+A new grey search is a class here, an entry in the catalogue and tests in `AuBtechReviewAgent.Tests/Modules/Multivocal/`. The searches and their limits are on [wiki page 19](../../../../docs/wiki/19-multivocal-run-folder.md).

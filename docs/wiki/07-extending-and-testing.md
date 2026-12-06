@@ -107,7 +107,7 @@ The table shows how a changed file is mapped.
 | Docs only: any `.md`, `docs/`, `LICENSE`, `NOTICE`, `CITATION.cff` | The doc tests: `DocPathsTests`, `FileLengthTests`, `WikiDocsTests`, `WikiPagesTests`, `LlmsTxtTests` and `MetricsExportTests` |
 | `Api/`, `Evidence/`, `Mcp/`, `Runs/`, `Screening/`, `Search/`, `Sources/`, `Web/` | The test folder of the same name |
 | `Components/`, `Styles/`, `wwwroot/`, the npm and Tailwind files | `Web/` |
-| `Modules/<Name>/` | Test classes whose name starts with the module's name, and every test file that names a type or component the module declares |
+| `Modules/<Name>/` | The module's test folder `AuBtechReviewAgent.Tests/Modules/<Name>/` with its subfolders, test files beside it whose name starts with the module's name, and every test file that names a type or component the module declares. A file in a stage subfolder of the module counts the same |
 | A test file | Its own classes, and every test file that names a class it declares |
 | `.github/`, `tools/a11y/`, `tools/ReleaseCheck/`, `tools/ScreeningEval/`, `tools/Benchmark/`, `deploy/`, `Dockerfile`, `styles/`, `.vale.ini` | Only the set that always runs (their own CI jobs check them) |
 | `Llm/`, `Pipeline/`, `Verification/`, `Synthesis/`, `Report/` | Shared code: the test folder of the same name, `Pipeline/` and `Report/` (and `Synthesis/` for `Verification/`), and every test file that names a type the changed file declares |
