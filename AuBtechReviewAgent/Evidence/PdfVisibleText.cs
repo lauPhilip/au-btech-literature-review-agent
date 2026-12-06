@@ -10,38 +10,33 @@ using UglyToad.PdfPig.Tokens;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>A PDF page's text as a reader sees it, how many hidden runs of letters were taken out, and their text.</summary>
+// Takes the letters a reader of a PDF never sees out of its text (#534), as HiddenText.DropHiddenHtml does for a web
+// page. A letter is hidden when it is drawn in the invisible render mode (3 or 7), when it is smaller than MinPointSize
+// (the smallest real superscripts are about 4 pt), when it lies wholly outside the page's crop box (with a point of
+// tolerance), when it is in an optional content layer that is off when the document opens (the default configuration's
+// OFF list, or with BaseState OFF every layer not in its ON list), or when every colour channel is at least White and no
+// filled shape or image is drawn under it. Ordinary text stays: grey headers, superscripts and footnote markers are above
+// the size limit and not white, white text in a dark box or on a figure has something drawn under it, and the invisible
+// text layer of a scanned page is kept when images cover at least ScanCover of the page, since that layer is its only
+// text. A space inside a hidden run belongs to it. Whatever PdfPig cannot read hides nothing: a damaged layer list or
+// optional content counts as shown, an unusual colour is not white, and a page whose drawing cannot be read is assumed to
+// have something under its white text. A page with no hidden letter keeps exactly the text PdfPig gives it.
 public sealed record PdfPageText(string Text, int HiddenParts, string Hidden);
 
-/// <summary>
-/// Takes the letters a reader of a PDF never sees out of its text (#534), as <see cref="HiddenText.DropHiddenHtml"/> does
-/// for a web page. A letter is hidden when it is drawn in the invisible render mode (3 or 7), when its size is below
-/// <see cref="MinPointSize"/>, when it lies wholly outside the page's crop box, when it is in an optional content layer
-/// that is off when the document opens, or when it is white or nearly so and no box, figure or image is drawn under it.
-/// Ordinary text stays: grey headers, superscripts and footnote markers are above the size limit and not white, white
-/// text in a dark box or on a figure has something drawn under it, and the invisible text layer of a scanned page is kept
-/// when images cover at least half the page, since that layer is the page's only text. A page with no hidden letter
-/// keeps exactly the text PdfPig gives it, so nothing changes for a paper without tricks.
-/// </summary>
 public static class PdfVisibleText
 {
-    /// <summary>Letters smaller than this many points cannot be read; the smallest real superscripts are about 4 pt.</summary>
     public const double MinPointSize = 1.0;
 
-    /// <summary>A colour channel at or above this (0 to 1) counts as white.</summary>
     public const double White = 0.94;
 
-    /// <summary>Images that cover this share of the page or more make it a scan, whose invisible text layer is kept.</summary>
     public const double ScanCover = 0.5;
 
-    /// <summary>The visible text of every page, with the names of the layers that are off read once from the document.</summary>
     public static IEnumerable<(int Number, PdfPageText Text)> Pages(PdfDocument document)
     {
         var off = OffLayers(document);
         foreach (var page in document.GetPages()) yield return (page.Number, Read(page, off));
     }
 
-    /// <summary>The page's text without the letters a reader cannot see.</summary>
     public static PdfPageText Read(Page page, IReadOnlySet<string>? offLayers = null)
     {
         var letters = page.Letters;
@@ -79,16 +74,12 @@ public static class PdfVisibleText
                 if (!inRun) { parts++; inRun = true; if (hidden.Length > 0) hidden.Append('\n'); }
                 hidden.Append(value);
             }
-            else if (string.IsNullOrWhiteSpace(value) && inRun) hidden.Append(value); // a space inside a hidden run is part of it
+            else if (string.IsNullOrWhiteSpace(value) && inRun) hidden.Append(value);
             else { kept.Append(value); inRun = false; }
         }
         return new PdfPageText(kept.ToString(), parts, hidden.ToString());
     }
 
-    /// <summary>
-    /// The names of the optional content layers that are off when the document opens: those in the default
-    /// configuration's OFF list, and with BaseState OFF every layer not in its ON list.
-    /// </summary>
     public static IReadOnlySet<string> OffLayers(PdfDocument document)
     {
         var names = new HashSet<string>(StringComparer.Ordinal);
@@ -115,7 +106,7 @@ public static class PdfVisibleText
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            // A damaged layer list hides nothing; the page text is still read.
+            return names;
         }
         return names;
     }
@@ -138,7 +129,7 @@ public static class PdfVisibleText
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            // Optional content PdfPig cannot read is treated as shown.
+            return keys;
         }
         return keys;
     }
@@ -165,11 +156,10 @@ public static class PdfVisibleText
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            return false; // a pattern or an unusual colour space: not known to be white
+            return false;
         }
     }
 
-    /// <summary>Filled shapes that are not white themselves, and images: what white text can be drawn on.</summary>
     private static List<PdfRectangle> Backdrops(Page page)
     {
         var list = new List<PdfRectangle>();
@@ -181,7 +171,7 @@ public static class PdfVisibleText
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            list.Add(page.CropBox.Bounds); // the page's drawing could not be read: assume white text has something under it
+            list.Add(page.CropBox.Bounds);
         }
         return list;
     }
@@ -206,7 +196,6 @@ public static class PdfVisibleText
         return w > 0 && h > 0 ? w * h : 0;
     }
 
-    /// <summary>Wholly outside the crop box, with a point of tolerance for letters that touch its edge.</summary>
     private static bool Outside(PdfRectangle glyph, PdfRectangle crop) =>
         glyph.Right < crop.Left - 1 || glyph.Left > crop.Right + 1 || glyph.Top < crop.Bottom - 1 || glyph.Bottom > crop.Top + 1;
 

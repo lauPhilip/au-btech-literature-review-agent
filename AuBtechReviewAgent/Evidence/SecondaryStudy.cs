@@ -5,17 +5,18 @@ using System.Text.RegularExpressions;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// Included studies that are themselves reviews (a systematic review, a meta-analysis, a scoping review, a literature
-/// survey) are secondary studies: they summarise other studies and add no new evidence of their own. In a real run a
-/// systematic review alone carried the answer to RQ1. The class is decided in code and only from the paper's own words:
-/// its title, or a verbatim quote found in the paper's text (its method, or its sample or a finding that names "primary
-/// sources" or "primary studies") when the model's study type also names a review design. The model's study type alone never makes a study secondary (AGENTS.md rule 1).
-/// Table A.2 labels them, the methods name them and an answer that rests on them is marked.
-/// </summary>
+// Included studies that are themselves reviews (a systematic review, a meta-analysis, a scoping review, a literature
+// survey) are secondary studies: they summarise other studies and add no new evidence of their own. In a real run a
+// systematic review alone carried the answer to RQ1. The class is decided in code and only from the paper's own words
+// (AGENTS.md rule 1): its title, or a verified quote of its method when the model's study type also names a review design,
+// so a primary study whose method mentions an earlier review is not counted. A review's method quote may name no design,
+// so a verified sample or finding quote that names the "primary sources" or "primary studies" it reads also counts, again
+// only with a review design in the study type ("primary sources" in history or law names documents). "Survey" alone also
+// names a questionnaire study: a title such as "A survey of agent memory" is a literature survey, but a bare study type
+// of "survey" is not. Table A.2 labels them, the methods name them, the article info counts every study whose study type
+// names a review design, and an answer that rests on them is marked.
 public static class SecondaryStudy
 {
-    // Review designs, named in the study type or the title. Each pattern maps to the label the report prints.
     private static readonly (Regex Pattern, string Kind)[] Kinds =
     {
         (new Regex(@"\bmeta[\s-]?analys[ie]s\b", RegexOptions.IgnoreCase | RegexOptions.Compiled), "meta-analysis"),
@@ -26,12 +27,9 @@ public static class SecondaryStudy
         (new Regex(@"\bliterature survey\b|\bsurvey of (?:the )?literature\b", RegexOptions.IgnoreCase | RegexOptions.Compiled), "survey"),
     };
 
-    // "Survey" alone also names a questionnaire study, which is primary. A title such as "A survey of agent memory"
-    // is a literature survey; a study type of just "survey" is not counted, since the extraction prompt uses it for questionnaires.
     private static readonly Regex SurveyTitle = new(@"^\s*(?:an?\s+)?(?:\w+\s+){0,2}survey\s+(?:of|on)\b(?!.{0,40}\b(?:practitioners|respondents|participants|users|developers|employees|students|engineers|managers)\b)",
         RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
-    /// <summary>The kind of review design one text names ("systematic review", "meta-analysis", ...), or null.</summary>
     public static string? KindIn(string? text)
     {
         foreach (var (pattern, kind) in Kinds)
@@ -39,15 +37,8 @@ public static class SecondaryStudy
         return null;
     }
 
-    /// <summary>The kind of review design a title names, including a literature survey ("A survey of agent memory").</summary>
     public static string? KindInTitle(string? title) => KindIn(title) ?? (SurveyTitle.IsMatch(title ?? "") ? "survey" : null);
 
-    /// <summary>
-    /// The kind of secondary study and the verbatim text it rests on, or null for a primary study or a failed extraction.
-    /// A verified method quote counts only when the model's study type names a review design too, so a primary study
-    /// whose method mentions an earlier review ("following a systematic review, we interviewed ...") is not counted
-    /// unless the model also called it a review.
-    /// </summary>
     public static (string Kind, string Basis, string Text)? Classify(StudyExtraction e)
     {
         if (e.Error != null) return null;
@@ -55,22 +46,16 @@ public static class SecondaryStudy
         if (KindIn(e.StudyType) == null) return null;
         if (e.Method is { QuoteVerified: true } method && KindIn(method.Quote) is { } fromQuote)
             return (fromQuote, "method quote", method.Quote);
-        // A review's method quote may name no design ("thematic analysis of extracted data"), while another verified
-        // quote shows it reads a body of studies ("the 25 primary sources"). The study type must name a review design too.
         if (e.Sample is { QuoteVerified: true } sample && PrimaryStudies.IsMatch(sample.Quote)) return (KindIn(e.StudyType)!, "sample quote", sample.Quote);
         foreach (var finding in e.KeyFindings)
             if (finding.QuoteVerified && PrimaryStudies.IsMatch(finding.Quote)) return (KindIn(e.StudyType)!, "quote", finding.Quote);
         return null;
     }
 
-    // A paper that analyses "primary sources" or "primary studies" is a review of them. "Primary sources" in history or law
-    // names documents, so this counts only together with a review design in the study type.
     private static readonly Regex PrimaryStudies = new(@"\bprimary (?:sources|studies|papers|articles)\b", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
-    /// <summary>The kind for one extraction, or null when it is primary or nothing was extracted from it.</summary>
     public static string? KindOf(StudyExtraction e) => Classify(e)?.Kind;
 
-    /// <summary>The run's secondary studies by reference number, with their kind.</summary>
     public static SortedDictionary<int, string> In(IEnumerable<StudyExtraction>? extractions)
     {
         var result = new SortedDictionary<int, string>();
@@ -79,18 +64,12 @@ public static class SecondaryStudy
         return result;
     }
 
-    /// <summary>
-    /// How many included studies are reviews, for the article info. It counts every secondary study decided by <see cref="Classify"/>
-    /// and also a study whose extracted study type names a review design ("systematic literature review"), since the reader
-    /// is told only how many of the included studies are reviews. A bare "survey" is not counted (it names questionnaires too).
-    /// </summary>
     public static int ReviewCount(IEnumerable<StudyExtraction>? extractions)
     {
         var all = (extractions ?? Enumerable.Empty<StudyExtraction>()).Where(e => e.Error == null).ToList();
         return all.Where(e => KindOf(e) != null || KindIn(e.StudyType) != null).Select(e => e.ReferenceNumber).Distinct().Count();
     }
 
-    /// <summary>The methods sentence on the secondary studies; empty when the run included none.</summary>
     public static string MethodsSentence(IReadOnlyDictionary<int, string> secondary)
     {
         if (secondary.Count == 0) return "";
@@ -100,10 +79,6 @@ public static class SecondaryStudy
                $"{(one ? "It summarises" : "They summarise")} the work of others and add{(one ? "s" : "")} no new evidence, so {(one ? "it is" : "they are")} labelled as secondary in Table A.2, and an answer to a research question that cites {(one ? "it" : "them")} is marked as resting on a secondary study.";
     }
 
-    /// <summary>
-    /// The note under an answer that cites a secondary study, or null. An answer that cites only secondary studies rests on
-    /// them alone; one that also cites primary studies is marked for the secondary ones it cites.
-    /// </summary>
     public static string? AnswerNote(string? answer, IReadOnlyDictionary<int, string>? secondary)
     {
         if (secondary is not { Count: > 0 } || string.IsNullOrWhiteSpace(answer)) return null;
