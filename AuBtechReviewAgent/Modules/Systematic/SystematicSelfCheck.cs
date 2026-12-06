@@ -11,7 +11,8 @@ namespace AuBtechReviewAgent;
 // of the check, the removed citations and the studies not cited). It runs once the report files are written and saves
 // self-check.json, putting the counts in the ledger's figures; a run made before it is checked afresh, without saving,
 // when its report is opened. At the end of a run a failure is logged and never fails the run, which is already written.
-// A missing or unreadable audit or link file gives an empty check, not an error.
+// A missing or unreadable audit or link file gives an empty check, not an error. Each reference carries its verdict from
+// reference-reality.json, when the run has one.
 //
 // The answers are rated as the paper and the writer rate them (SystematicCertainty). The text of each artifact is one
 // line per box and link label of a diagram, per row of a table or per item of a list, so check 5 counts a figure it
@@ -24,7 +25,8 @@ public static class SystematicSelfCheck
     private static readonly JsonSerializerOptions Read = new() { PropertyNameCaseInsensitive = true };
     private static readonly JsonSerializerOptions Write = new() { WriteIndented = true };
 
-    public sealed record Audit(CitationSupportSummary? Final, CitationSupportSummary? Initial, int Removed, IReadOnlyList<UncodedStudy> NotCited, CitationCheckSteps? Steps = null, PaperMapLinks? MapLinks = null);
+    public sealed record Audit(CitationSupportSummary? Final, CitationSupportSummary? Initial, int Removed, IReadOnlyList<UncodedStudy> NotCited, CitationCheckSteps? Steps = null, PaperMapLinks? MapLinks = null,
+        ReferenceRealityFile? Reality = null);
 
     public static PaperCheckInput Input(PrismaReport report, ReviewState state, Audit audit)
     {
@@ -66,7 +68,7 @@ public static class SystematicSelfCheck
             Questions = questions.Select((q, i) => new PaperQuestion($"RQ{i + 1}", q, report.ResearchAnswers.FirstOrDefault(a => a.Number == i + 1)?.Answer ?? "",
                 certainty?.Answers.FirstOrDefault(a => a.Number == i + 1)?.Overall)).ToList(),
             References = records.Select(r => new PaperReference(r.Number, r.Record.ApaCitation, r.Record.Year, r.Record.VenueName, r.Record.Doi, r.Record.Title,
-                r.Record.Details?.EnrichedFrom?.Count ?? 0)).ToList(),
+                r.Record.Details?.EnrichedFrom?.Count ?? 0, audit.Reality?.References.FirstOrDefault(e => e.PaperId == r.Record.PaperId))).ToList(),
             Included = records.Select(r => r.Number).ToList(),
             SecondaryStudies = SecondaryStudy.In(state.Extractions),
             NotCitedReasons = NotCitedReasons(audit, book),
@@ -144,7 +146,7 @@ public static class SystematicSelfCheck
         return facts;
     }
 
-    public static Audit ReadAudit(string folder) => ReadCitationAudit(folder) with { MapLinks = ReadMapLinks(folder) };
+    public static Audit ReadAudit(string folder) => ReadCitationAudit(folder) with { MapLinks = ReadMapLinks(folder), Reality = ReferenceRealityText.Load(folder) };
 
     public static PaperMapLinks? ReadMapLinks(string folder)
     {

@@ -65,6 +65,9 @@ public class ReferenceEnrichmentRunTests : IDisposable
         var reality = JsonSerializer.Deserialize<ReferenceRealityFile>(Read(ReferenceRealityFile.FileName))!;
         Assert.Equal(new[] { RealityStatus.Confirmed, RealityStatus.NotFound }, reality.References.OrderBy(r => r.PaperId).Select(r => r.Status));
         Assert.Equal("saved answer reused", reality.References.Single(r => r.Doi != null).Lookups[0].Status);
+        var references = JsonSerializer.Deserialize<PaperSelfCheckFile>(Read(PaperSelfCheckFile.FileName))!.Checks.Single(c => c.Id == "references");
+        Assert.Contains(references.Evidence, e => e.Detail == "Reference not confirmed: no record of this work was found at Crossref or OpenAlex.");
+        Assert.Contains("1 of 2 entries confirmed against Crossref, OpenAlex or arXiv", references.Summary);
 
         var audit = JsonSerializer.Deserialize<ReferenceEnrichmentFile>(Read(ReferenceEnrichmentFile.FileName))!;
         var entry = Assert.Single(audit.References, r => r.Doi == "10.3390/fi1234567");
