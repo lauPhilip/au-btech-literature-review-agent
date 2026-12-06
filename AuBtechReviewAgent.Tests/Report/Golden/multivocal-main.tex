@@ -182,7 +182,8 @@ Each of the 2 sources found was screened once by the language model against the 
 Following the rapid-review practice of single screening with a verified sample, a source was screened a second time, independently and with the steps in a different order, when the first screening included it, was unsure (low or medium confidence, or no summary to judge by) or found text that looked like instructions to the model, and when it fell in a random audit sample of 20\% of its pool (at least 10), drawn with the seed SEED from every source the first screening decided, whatever it decided.
 Of the 2 sources screened, 2 were screened twice and 0 once: 2 for a reason above (2 included, 0 unsure, 0 flagged), of which 2 agreed with the first screening, and 2 in the audit sample, 0 of them for that reason alone.
 Cohen's $\kappa$ was computed on the audit sample only, so the targeted second screenings do not enter it: $\kappa$ = 1.00 over 2 sources.
-Both screenings are the same model at temperature 0, so $\kappa$ measures how stable the model's decisions are, not agreement between two people. 2 were included, 0 excluded and 0 set aside as duplicates of a source with the same title. 1 decision was flagged for the reviewer: 1 because the source's text looked like instructions to the model.
+Both screenings are the same model at temperature 0, so $\kappa$ measures how stable the model's decisions are, not agreement between two people.
+Of the sources screened, 2 were included, 0 excluded and 0 set aside as duplicates of a source with the same title. 1 decision was flagged for the reviewer: 1 because the source's text looked like instructions to the model.
 The reviewer looked at 0 decisions and changed 0; 1 of the flagged decisions was not looked at, 0 of them exclusions that stand as the model made them; the model's decision stays on file next to the reviewer's.
 
 Inclusion criteria: Sources whose main subject is how the context of an LLM agent is built, selected or managed, meaning what goes into its context window and why.
@@ -192,14 +193,16 @@ Exclusion criteria: Sources that mention an agent's context only in passing; gen
 \subsection{Quality (G11)}\label{sec:quality-g11}
 
 Every included source was scored on the 20 items of the quality checklist in the guidelines' Table 7, each 1, 0.5 or 0 points, with a threshold of 10 points.
-The language model answered the items that need reading the source, and every point it gave rests on a quote found in the kept text of the source's page; the date, the impact and the outlet type were decided in code (impact: 0.5 point from 1 citations, 5 score, 1,000 views, 3 answers, 100 stars, 20 forks, 20 points, 10 comments; 1 point from 10 citations, 50 score, 10,000 views, 10 answers, 1,000 stars, 200 forks, 100 points, 50 comments). 1 sources passed, 0 scored below the threshold and 1 could not be assessed, most often because their page could not be read.
+The language model answered the items that need reading the source, and every point it gave rests on a quote found in the kept text of the source's page; the date, the impact and the outlet type were decided in code (impact: 0.5 point from 1 citations, 5 score, 1,000 views, 3 answers, 100 stars, 20 forks, 20 points, 10 comments; 1 point from 10 citations, 50 score, 10,000 views, 10 answers, 1,000 stars, 200 forks, 100 points, 50 comments).
+Of the included sources, 1 passed, 0 scored below the threshold and 1 could not be assessed, most often because their page could not be read.
 
 Of the sources that passed, 0 came from 1st-tier outlets, 0 from 2nd-tier and 1 from 3rd-tier outlets (checklist item 8.1); their mean score was 18 of 20 points.
 
 \subsection{Systematic map and extraction (G12)}\label{sec:systematic-map-and-extraction-g12}
 
 The language model proposed the attributes of the systematic map from the research questions, with values generalised over 1 source that passed the quality check.
-The reviewer kept it as proposed, and version 1 was fixed before any source was extracted. 1 sources were extracted against it; every value rests on a quote found in the kept text of the source's page, and what a page does not state was recorded as not stated.
+The reviewer kept it as proposed, and version 1 was fixed before any source was extracted.
+It was used to extract 1 source; every value rests on a quote found in the kept text of the source's page, and what a page does not state was recorded as not stated.
 The kind of each source, whether it is grey or formal literature, its site, date and quality points were recorded in code.
 
 \par\smallskip\noindent{\scriptsize\setlength{\tabcolsep}{3pt}%

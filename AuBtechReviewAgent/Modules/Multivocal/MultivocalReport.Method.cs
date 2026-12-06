@@ -71,7 +71,7 @@ public sealed partial class MultivocalReporter
         var section = new ReportSection { Heading = "3. Selection (G9, G10)" };
         section.Blocks.Add(ReportBlock.Paragraph(
             MultivocalScreeningText.Method(s) +
-            $"{Num(s.Count("Included"))} were included, {Num(s.Count("Excluded"))} excluded and {Num(s.Count("Duplicate"))} set aside as duplicates of a source with the same title" +
+            $"Of the sources screened, {Num(s.Count("Included"))} {(s.Count("Included") == 1 ? "was" : "were")} included, {Num(s.Count("Excluded"))} excluded and {Num(s.Count("Duplicate"))} set aside as duplicates of a source with the same title" +
             $"{(s.Count("Error") > 0 ? $"; {Num(s.Count("Error"))} could not be screened" : "")}. " +
             MultivocalScreeningText.Flagged(s).TrimEnd()));
         if (input.Ledger.HasFormalPool) section.Blocks.Add(ReportBlock.Paragraph(MultivocalFormalText.SelectionText(input)));
@@ -96,7 +96,7 @@ public sealed partial class MultivocalReporter
         section.Blocks.Add(ReportBlock.Paragraph(
             $"Every included {(input.Ledger.HasFormalPool ? "grey " : "")}source was scored on the {q.MaxPoints} items of the quality checklist in the guidelines' Table 7, each 1, 0.5 or 0 points, with a threshold of {q.Threshold} points. " +
             $"The language model answered the items that need reading the source, and every point it gave rests on a quote found in the kept text of the source's page; the date, the impact and the outlet type were decided in code (impact: {Lower(q.ImpactRule.TrimEnd('.'))}). " +
-            $"{Num(passed.Count)} sources passed, {Num(below)} scored below the threshold and {Num(notAssessed)} could not be assessed{(notAssessed > 0 ? ", most often because their page could not be read" : "")}." +
+            $"Of the included {(input.Ledger.HasFormalPool ? "grey " : "")}sources, {Num(passed.Count)} passed, {Num(below)} scored below the threshold and {Num(notAssessed)} could not be assessed{(notAssessed > 0 ? ", most often because their page could not be read" : "")}." +
             GreyPageText.QualityMethod(grey) +
             (opinions > 0 ? $" {Count(opinions, "source")} {(opinions == 1 ? "was" : "were")} recorded as an opinion piece, with the critical questions for an expert opinion (G13)." : "")));
         if (passed.Count > 0)
@@ -124,7 +124,7 @@ public sealed partial class MultivocalReporter
         section.Blocks.Add(ReportBlock.Paragraph(
             $"The language model proposed the attributes of the systematic map from the research questions, with values generalised over {Count(map.SourcesSeen, "source")} that passed the quality check. " +
             $"The reviewer {(edited > 0 ? $"edited it {Count(edited, "time")}" : "kept it as proposed")}, and version {fixedMap.Number} was fixed before any source was extracted. " +
-            $"{Num(extracted)} sources were extracted against it{(failed > 0 ? $" and {Num(failed)} could not be" : "")}; every value rests on a quote found in the kept text of the source's page, and what a page does not state was recorded as not stated." +
+            $"It was used to extract {Count(extracted, "source")}{(failed > 0 ? $", and {Num(failed)} could not be extracted" : "")}; every value rests on a quote found in the kept text of the source's page, and what a page does not state was recorded as not stated." +
             GreyPageText.ExtractionMethod(input.Extraction) +
             " The kind of each source, whether it is grey or formal literature, its site, date and quality points were recorded in code." +
             OpenValuesText(input.Extraction, fixedMap.Attributes.Any(a => a.Open)) +

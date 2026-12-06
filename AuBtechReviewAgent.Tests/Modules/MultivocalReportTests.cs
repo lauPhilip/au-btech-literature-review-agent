@@ -116,10 +116,11 @@ public class MultivocalReportTests
         Assert.Contains("κ = 0.85", md);
         Assert.Contains("The reviewer looked at 1 decision and changed 1", md);
         Assert.Contains("| Marketing page | 1 |", md);
-        Assert.Contains("2 sources passed, 1 scored below the threshold and 0 could not be assessed.", md);
+        Assert.Contains("Of the included sources, 2 passed, 1 scored below the threshold and 0 could not be assessed.", md);
         Assert.Contains("| G8 | When to stop | The top 100 hits of each search string. |", md);
         Assert.Contains("version 1 was fixed", md);
-        Assert.Contains("3 sources were extracted against it and 1 could not be", md);
+        Assert.Contains("It was used to extract 3 sources, and 1 could not be extracted;", md);
+        Assert.Contains("Of the sources screened, ", md);
         Assert.DoesNotContain("formal literature has not been searched", md); // a grey literature review does not apologise for the formal pool
     }
 
