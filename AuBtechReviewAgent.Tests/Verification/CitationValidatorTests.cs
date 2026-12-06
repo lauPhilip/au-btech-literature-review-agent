@@ -101,4 +101,19 @@ public class CitationValidatorTests
         var stripped = Assert.Single(result.Stripped);
         Assert.Equal("99", stripped.InvalidMarker);
     }
+
+    [Theory]
+    [InlineData("Wide [2-60].", 10, "Wide .", 1)]
+    [InlineData("Inside [2-4].", 10, "Inside [2-4].", 0)]
+    [InlineData("Dash [2–4, 9].", 5, "Dash [2–4].", 1)]
+    [InlineData("Falling [5-3].", 10, "Falling .", 1)]
+    [InlineData("Zero [0-2].", 10, "Zero .", 1)]
+    public void KeepsARangeOnlyWhenItRisesInsideTheList(string text, int references, string expected, int strips)
+    {
+        var result = CitationValidator.ValidateAndStrip(text, references, "field");
+
+        Assert.Equal(expected, result.CleanedText);
+        Assert.Equal(strips, result.Stripped.Count);
+        Assert.All(CitationSupportChecker.ReferencesIn(result.CleanedText), n => Assert.InRange(n, 1, references));
+    }
 }
