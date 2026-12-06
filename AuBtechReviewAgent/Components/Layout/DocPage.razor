@@ -1,10 +1,13 @@
-@* The template of the trust pages (redesign step 10): About and FAQ, Model card, Privacy, Glossary, Verify an
-   archive and the accessibility statement (issue #544). From 1024 px a 240 px side list of the trust pages sticks to the left, with the current page's sections
-   indented under it; the page itself is one reading card. A section link jumps inside the content area through
-   data-jump-to (wwwroot/js/review-output.js), because the page has <base href="/">. On a phone the side list is hidden.
-   With the API switched on (ApiSwitch), its documentation page is listed last. The guides (issue #614) follow
-   under their own heading, and the comparisons (issue #629) under theirs. *@
 @inject IServiceProvider Services
+
+@* The template of the trust pages (redesign step 10): About and FAQ, Model card, Privacy, Glossary, Verify an
+   archive and the accessibility statement (issue #544), in the same order as the footer's links. From 1024 px a
+   240 px side list of the trust pages sticks to the left, with the current page's sections indented under it; the
+   page itself is one reading card, wider for a page with wide tables or two columns (Model card, Verify). A section
+   link jumps inside the content area through data-jump-to (wwwroot/js/review-output.js), because the page has
+   <base href="/">. On a phone the side list is hidden. With the API switched on (ApiSwitch), its documentation page
+   is listed last. The guides (Web/Guide.cs, issue #614) follow under their own heading, and the comparisons
+   (Web/Compare.cs, issue #629) under theirs. *@
 
 <div class="mx-auto w-full max-w-[1600px] px-[clamp(16px,3vw,40px)] py-6 sm:py-10">
     <div class="grid grid-cols-1 items-start gap-8 lg:grid-cols-[240px_minmax(0,1fr)]">
@@ -46,20 +49,17 @@
 </div>
 
 @code {
-    /// <summary>The trust pages, in the order of the side list (the footer links to the same pages).</summary>
     public static readonly (string Href, string Label)[] Pages =
     {
         ("/about", "About and FAQ"), ("/model-card", "Model card"), ("/privacy", "Privacy"), ("/glossary", "Glossary"), ("/verify", "Verify an archive"),
         ("/accessibility", "Accessibility"),
     };
 
-    /// <summary>The pages in the side list: the trust pages, and the API's page while the API is on.</summary>
     private IEnumerable<(string Href, string Label)> Shown =>
         (Services.GetService(typeof(AuBtechReviewAgent.ApiSwitch)) as AuBtechReviewAgent.ApiSwitch)?.Enabled == true
             ? Pages.Append((AuBtechReviewAgent.ApiSwitch.DocsPath, AuBtechReviewAgent.ApiSwitch.DocsLabel))
             : Pages;
 
-    /// <summary>One page in the side list, with the current page's sections indented under it.</summary>
     private RenderFragment Item((string Href, string Label) link) => __builder =>
     {
         var pageHref = link.Href;
@@ -83,26 +83,20 @@
         </li>
     };
 
-    /// <summary>The guides (Web/Guide.cs), listed under the trust pages; the comparisons have their own group.</summary>
     public static IEnumerable<(string Href, string Label)> GuidePages =>
         AuBtechReviewAgent.Guides.All.Except(AuBtechReviewAgent.Compare.Pages).Select(g => (g.Path, g.Label));
 
-    /// <summary>The comparison pages (Web/Compare.cs), listed after the guides.</summary>
     public static IEnumerable<(string Href, string Label)> ComparePages => AuBtechReviewAgent.Compare.Pages.Select(g => (g.Path, g.Label));
 
-    /// <summary>The address of this page, one of <see cref="Pages"/> or <see cref="GuidePages"/>.</summary>
     [Parameter, EditorRequired] public string Current { get; set; } = "";
 
-    /// <summary>The page's sections (id, label), listed under it in the side list.</summary>
     [Parameter] public IReadOnlyList<(string Id, string Label)> Sections { get; set; } = Array.Empty<(string, string)>();
 
     [Parameter, EditorRequired] public string Eyebrow { get; set; } = "";
     [Parameter, EditorRequired] public string Title { get; set; } = "";
 
-    /// <summary>One paragraph under the title.</summary>
     [Parameter] public RenderFragment? Lead { get; set; }
 
-    /// <summary>A wider card, for a page with wide tables or two columns (Model card, Verify).</summary>
     [Parameter] public bool Wide { get; set; }
 
     [Parameter] public RenderFragment? ChildContent { get; set; }
