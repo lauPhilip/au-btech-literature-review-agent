@@ -1,7 +1,8 @@
 @* The bar at the top of a paper with the citations that need the reader's attention (module design M9, shared by
-   every kind of review): how many are partly or not supported, and buttons to step through them in reading order.
-   It sticks to the top of the content area while the paper scrolls. A page with the citation-check panel hides it
-   from 1500 px, where the panel does the same job (HideFromLarge). *@
+   every kind of review): how many are partly or not supported, and buttons to step through them in reading order
+   (CitationView.Attention). The page passes which one is shown now (-1 before the first) and is called with -1 or 1
+   to step back or forward. It sticks to the top of the content area while the paper scrolls. A page with the
+   citation-check panel hides it from 1500 px, where the panel does the same job (HideFromLarge). *@
 
 @if (Attention.Count > 0)
 {
@@ -22,15 +23,11 @@
 }
 
 @code {
-    /// <summary>The citations that need attention, in reading order (<see cref="AuBtechReviewAgent.CitationView.Attention"/>).</summary>
     [Parameter] public IReadOnlyList<AuBtechReviewAgent.CitationSupportResult> Attention { get; set; } = Array.Empty<AuBtechReviewAgent.CitationSupportResult>();
 
-    /// <summary>Which of them is shown now; -1 before the first.</summary>
     [Parameter] public int Index { get; set; } = -1;
 
-    /// <summary>Called with -1 or 1 to step back or forward.</summary>
     [Parameter] public EventCallback<int> OnStep { get; set; }
 
-    /// <summary>Hide the bar from 1500 px, where the page shows its citation-check panel instead.</summary>
     [Parameter] public bool HideFromLarge { get; set; }
 }
