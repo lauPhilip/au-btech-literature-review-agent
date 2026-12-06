@@ -2,9 +2,11 @@
 
 @* The progress of a multivocal run, laid out like the systematic review's progress tab (RunProgressPanel and
    PrismaFunnel): the overall bar with the elapsed time, the step running with its progress line, the list of steps,
-   and below it the funnel of the sources from search to synthesis. The numbers come from the run's files and the
-   runner's status (MultivocalProgress); this component only shows them. The progress line is not a live region:
-   it changes with every count, so the page's head (MultivocalRunHeader) announces only the kind of work. *@
+   and below it the funnel of the sources from search to synthesis. A review with both pools shows them side by side
+   (block I-6); a grey literature review keeps the funnel below. The numbers come from the run's files and the
+   runner's status (MultivocalProgress); this component only shows them. While the run goes, a timer ticks once a
+   second so the elapsed time moves between the runner's updates. The progress line is not a live region: it changes
+   with every count, so the page's head (MultivocalRunHeader) announces only the kind of work. *@
 
 @{
     bool complete = Stage == AuBtechReviewAgent.MultivocalWriter.StageChecked;
@@ -82,7 +84,6 @@
     <div class="space-y-1.5 text-xs">
         @if (Ledger?.HasFormalPool == true)
         {
-            @* Both pools side by side (block I-6); a grey literature review keeps the funnel below. *@
             <MultivocalPoolFunnel Grey="AuBtechReviewAgent.MultivocalPools.For(false, Ledger, Screening, Quality, Extraction)"
                                   Formal="AuBtechReviewAgent.MultivocalPools.For(true, Ledger, Screening, Quality, Extraction)"
                                   Kappa="Screening?.Kappa" Screened="Screening != null" Assessed="Quality != null" Extracted="Extraction != null" />
@@ -179,7 +180,6 @@
 
     protected override void OnParametersSet()
     {
-        // Tick once a second while the run is going, so the elapsed time moves between the runner's updates.
         bool running = Status is { Running: true };
         if (running && _timer == null)
             _timer = new System.Threading.Timer(_ => InvokeAsync(StateHasChanged), null, 1000, 1000);
