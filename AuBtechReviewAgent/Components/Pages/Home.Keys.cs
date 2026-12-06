@@ -5,11 +5,13 @@ using Microsoft.JSInterop;
 
 namespace AuBtechReviewAgent.Components.Pages;
 
-// The API keys dialog, edit access to a run, copying its link and deleting it.
+// The API keys dialog, edit access to a run, copying its link and deleting it. When the dialog opens, the next render
+// moves the focus into it (OnAfterRenderAsync). The run's edit key is read from this browser's storage, once per run:
+// only the browser that started a run has it. Deleting removes the finished run shown on this page, with its folder,
+// report and downloaded papers.
 public partial class Home
 {
     internal bool confirmDelete;
-    // Set when the dialog opens, so the next render moves focus into it (OnAfterRenderAsync).
     internal bool keyModalJustOpened;
 
     internal void OpenKeyModal()
@@ -75,12 +77,10 @@ public partial class Home
         StateHasChanged();
     }
 
-    // The run's edit key, read from this browser's storage; only the browser that started a run has it.
     internal string? editKey;
     internal Guid editKeyFor;
     internal bool canEdit;
 
-    /// <summary>Looks up this browser's edit key for the run on the page, once per run.</summary>
     internal async Task RefreshEditAccessAsync()
     {
         if (!hasRun || currentSessionId == Guid.Empty || editKeyFor == currentSessionId) return;
@@ -107,7 +107,6 @@ public partial class Home
         catch (Exception ex) when (ex is JSException or InvalidOperationException or TaskCanceledException) { linkCopied = false; }
     }
 
-    /// <summary>Deletes the finished run shown on this page (its folder, report and downloaded papers).</summary>
     internal void DeleteRun()
     {
         confirmDelete = false;
