@@ -4,7 +4,16 @@ All notable changes to TraceableAI are listed here, newest first. The format fol
 
 Each version's section becomes the notes of its GitHub release, so write it like a game's patch notes, for someone deciding which version to use or cite. Versions after 0.6.0, and [Unreleased], follow the shape below; the release check stops the release when they break it. Versions up to 0.6.0 stay in the older Keep a Changelog form (**Added**, **Changed** and **Fixed**, with exactly one emoji) and are never rewritten. Changes that are merged but not yet released go under [Unreleased]. How to publish a version is in [CONTRIBUTING.md](CONTRIBUTING.md#publishing-a-version).
 
-A section starts with a signed dev note: a blockquote that begins `> **Dev note:**`, two to four casual sentences on what the patch is about and why, and the signature `> — The TraceableAI team`. Then comes `### 🌟 Patch highlights`, one short paragraph with the headline changes for someone running a review and whether a new run can differ from the last version. After it come the areas that have changes, one `###` section each, in the order of the table. Inside an area, a `####` heading names a stage or a feature, such as Screening or Themes. Under it a short "why" quote (`>`) says why it changed, and one bullet follows for each change. A change with a before and after is written as `- **Label**: old ⇒ new`, with one arrow and exact values; a change without a clean before and after is a plain bullet. The last section, `### 🐛 Bug fixes`, is a list in which every item starts with "Fixed a bug where".
+A section starts with a signed dev note: a blockquote that begins `> **Dev note:**`, two to four casual sentences on what the patch is about and why, and the signature `> — The TraceableAI team`. Then comes `### 🌟 Patch highlights`, one short paragraph with the headline changes for someone running a review and whether a new run can differ from the last version. After it come the areas that have changes, one `###` section each, in the order of the table. Inside an area, a `####` heading names a stage or a feature, such as Screening or Themes. Under it a short "why" quote (`>`) says why it changed, and one bullet follows for each change. A change with a before and after is written as `- **Label**: old ⇒ new`, with one arrow and exact values; a change without a clean before and after is a plain bullet. The last section, `### ✅ Self-check
+
+#### References
+
+> A sentence can name "Smith et al. (2023)" in plain words, with no [n], and no check looked at it.
+
+- Check 8 marks a reference whose title or first author differs from its record as a fault, and a year that differs or a missing record as a note.
+- Check 8 marks an author named with a year in the text as a fault when no reference starts with that author and year.
+
+### 🐛 Bug fixes`, is a list in which every item starts with "Fixed a bug where".
 
 | Area | Emoji |
 |---|---|
@@ -28,7 +37,7 @@ Versions 0.9.2, 0.9.1 and 0.9.0 are in [docs/changelog-0.9.md](docs/changelog-0.
 
 ### 🌟 Patch highlights
 
-When a sentence opens with a claim and a colon, and then cites two or more papers, the citation check now asks each paper whether it backs its part as a case of that claim. Before, only the first paper was asked. A new run can mark more of such citations as not supported, and then repair them as before. When the parts after the discussion fail their checks on the last try, a sentence without a citation that reads as a finding is now dropped, and a part that still fails is left out on its own. The paper keeps its conclusion and the parts that passed. The abstract and the answers now keep what a figure measures, and one source is no longer called several. A study the coding calls off topic is now coded once more with the research questions in view. If it is still left out, the paper says it was included at screening but bears on no question.
+When a sentence opens with a claim and a colon, and then cites two or more papers, the citation check now asks each paper whether it backs its part as a case of that claim. Before, only the first paper was asked. A new run can mark more of such citations as not supported, and then repair them as before. When the parts after the discussion fail their checks on the last try, a sentence without a citation that reads as a finding is now dropped, and a part that still fails is left out on its own. The paper keeps its conclusion and the parts that passed. The abstract and the answers now keep what a figure measures, and one source is no longer called several. A study the coding calls off topic is now coded once more with the research questions in view. If it is still left out, the paper says it was included at screening but bears on no question. Every reference is now checked against Crossref, OpenAlex or arXiv. A reference that does not match its record is marked for the reader and never changed.
 
 ### 🔬 Systematic review
 
@@ -66,6 +75,14 @@ When a sentence opens with a claim and a colon, and then cites two or more paper
 
 - A study the coding leaves out is coded once more with the research questions in view (#1011).
 - A study left out again is listed as included at screening but bearing on no question, and the synthesis overview says so.
+
+#### References
+
+> The model never writes a reference, but a database can give a DOI to the wrong paper. Nothing checked that the paper behind each reference is real.
+
+- After the references are completed, each one is looked up by its DOI, its arXiv number or its title, and its title, first author and year are compared with the record.
+- A reference that differs or is not found keeps its text and gets a note under its title in Table A.1.
+- The methods say how many references were confirmed, and every lookup and verdict is in `reference-reality.json`.
 
 #### Send-backs
 
