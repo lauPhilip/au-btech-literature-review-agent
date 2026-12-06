@@ -149,7 +149,7 @@ Stricter checks come first (`StudyExtractor.StrictProblem`). Method and sample a
 |---|---|---|
 | Grounded context | Each paper's abstract and an equal share of its best chunks, labelled with its number, so one long PDF cannot crowd out others; about two chunks per paper, 40 to 120 in all | `GroundingContextBuilder.Build` |
 | Methods | Eligibility, sources, search, selection, data collection and protocol, from the run's own numbers | `MethodsSectionWriter` |
-| Thematic synthesis | One cited subsection per theme, then the discussion ([page 12](12-thematic-synthesis.md)) | `RunThematicSynthesisAsync` |
+| Thematic synthesis | One cited subsection per theme ([page 12](12-thematic-synthesis.md)), then the discussion ([page 18](18-discussion-and-answers.md)) | `RunThematicSynthesisAsync` |
 | Peer review | Critique, then revision of sections with medium or high comments | `ReviewWriter.PeerReviewAsync` |
 | Front matter | Title, abstract, rationale and objectives, written last | `ReviewWriter.WriteFrontMatterAsync` |
 | Artifact | Diagram, table or list ([below](#the-artifact)) | `ArtifactBuilder.BuildAsync` |
@@ -222,7 +222,7 @@ A run with fewer than 50 records per source or fewer than 100 identified is a pi
 
 ## Thematic synthesis
 
-The coding, the codebook, the theme subsections, the discussion, the answers to the research questions and the closing sections are on [page 12](12-thematic-synthesis.md).
+The coding, the codebook and the theme subsections are on [page 12](12-thematic-synthesis.md). The discussion, the answers to the research questions and the closing sections are on [page 18](18-discussion-and-answers.md).
 
 ## Certainty of the evidence
 
