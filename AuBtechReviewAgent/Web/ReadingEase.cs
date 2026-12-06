@@ -5,18 +5,21 @@ using System.Text.RegularExpressions;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// The Flesch Reading Ease of a text, the C# twin of reading_ease in tools/ReleaseCheck/release_notes.py: the same
-/// sentence split, the same words and the same syllable estimate, so a page and the release notes meet one bar.
-/// 206.835 - 1.015 x (words per sentence) - 84.6 x (syllables per word). Higher is easier; 60 is plain English.
-/// Emoji are not removed here, because the pages that use it have none.
-/// </summary>
+// The Flesch Reading Ease of a text, the C# twin of reading_ease in tools/ReleaseCheck/release_notes.py: the same
+// sentence split, the same words and the same syllable estimate, so a page and the release notes meet one bar. 206.835
+// - 1.015 x (words per sentence) - 84.6 x (syllables per word). Higher is easier; 60 is plain English and is the
+// Minimum the release notes and the API documentation page must reach. The score is null when the text has no words.
+// Emoji are not removed here, because the pages that use it have none.
+//
+// The text is split into sentences of plain text. Headings are left out; a list item or a paragraph without a full stop
+// still ends a sentence; links keep their words and lose their address; code marks and emphasis go. A full stop,
+// question or exclamation mark followed by a space ends a sentence; "v0.1.0" does not. Syllables are estimated from
+// groups of vowels, less a silent final e, at least one; a number, or a version such as v0.1.0, counts as one, and
+// parts joined by a hyphen are counted one by one.
 public static partial class ReadingEase
 {
-    /// <summary>The bar the release notes and the API documentation page must reach.</summary>
     public const double Minimum = 60.0;
 
-    /// <summary>The score of the text, or null when it has no words.</summary>
     public static double? Score(string markdown)
     {
         var sentences = Sentences(markdown);
@@ -26,10 +29,6 @@ public static partial class ReadingEase
         return 206.835 - 1.015 * ((double)words.Count / sentences.Count) - 84.6 * ((double)syllables / words.Count);
     }
 
-    /// <summary>
-    /// The text as sentences of plain text. Headings are left out; a list item or a paragraph without a full stop
-    /// still ends a sentence; links keep their words and lose their address; code marks and emphasis go.
-    /// </summary>
     public static List<string> Sentences(string markdown)
     {
         var blocks = new List<string>();
@@ -55,7 +54,6 @@ public static partial class ReadingEase
             string text = Link().Replace(block, "$1");
             text = Address().Replace(text, " ");
             text = Marks().Replace(text, "");
-            // A full stop, question or exclamation mark followed by a space ends a sentence; "v0.1.0" does not.
             sentences.AddRange(SentenceEnd().Split(text).Where(s => Words(s).Count > 0));
         }
         return sentences;
@@ -63,10 +61,6 @@ public static partial class ReadingEase
 
     public static List<string> Words(string text) => Word().Matches(text).Select(m => m.Value).ToList();
 
-    /// <summary>
-    /// An estimate of the syllables in an English word: groups of vowels, less a silent final e, at least one.
-    /// A number, or a version such as v0.1.0, counts as one. Parts joined by a hyphen are counted one by one.
-    /// </summary>
     public static int CountSyllables(string word)
     {
         var parts = word.Split('-', StringSplitOptions.RemoveEmptyEntries);
