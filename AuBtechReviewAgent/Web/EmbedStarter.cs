@@ -20,7 +20,7 @@ public sealed class EmbedStarter(IServiceProvider services, ActionLimiter action
 {
     public async Task<EmbedStart> StartAsync(string query, string inclusion, string objective, string apiKey, bool acceptFlagged, string clientAddress, string baseUrl)
     {
-        string key = SecurityUtility.SanitizeApiKey(apiKey);
+        string key = KeyCleaner.SanitizeApiKey(apiKey);
         if (key.Length == 0)
             return Refused("The review cannot start", "Paste your own Mistral API key. This form has no free runs and does not use a key of the server.");
         if (!actions.TryTake(ActionLimiter.StartReview, clientAddress, out string tooMany)) return Refused("The review cannot start", tooMany);

@@ -42,10 +42,10 @@ public partial class Home
 
     internal async Task SaveSessionKeys()
     {
-        string sMistral = AuBtechReviewAgent.SecurityUtility.SanitizeApiKey(modalMistral);
-        string sElsevier = AuBtechReviewAgent.SecurityUtility.SanitizeApiKey(modalElsevier);
-        string sIeee = AuBtechReviewAgent.SecurityUtility.SanitizeApiKey(modalIeee);
-        string sScholar = AuBtechReviewAgent.SecurityUtility.SanitizeApiKey(modalScholar);
+        string sMistral = AuBtechReviewAgent.KeyCleaner.SanitizeApiKey(modalMistral);
+        string sElsevier = AuBtechReviewAgent.KeyCleaner.SanitizeApiKey(modalElsevier);
+        string sIeee = AuBtechReviewAgent.KeyCleaner.SanitizeApiKey(modalIeee);
+        string sScholar = AuBtechReviewAgent.KeyCleaner.SanitizeApiKey(modalScholar);
 
         sessionKeys = new AuBtechReviewAgent.UserApiKeys(sMistral, sElsevier, sIeee, sScholar);
 

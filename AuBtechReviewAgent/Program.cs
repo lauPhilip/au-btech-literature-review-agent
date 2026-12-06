@@ -100,11 +100,11 @@ builder.Services.AddScoped<AuBtechReviewAgent.UiStateContainer>();
 var llmOptions = builder.Configuration.GetSection("Llm").Get<AuBtechReviewAgent.LlmOptions>() ?? new AuBtechReviewAgent.LlmOptions();
 AuBtechReviewAgent.LlmJson.RetryAsEditDefault = llmOptions.RetryAsEdit;
 var stageEffortWarnings = llmOptions.CheckStageReasoningEffort();
-string mistralApiKey = AuBtechReviewAgent.SecurityUtility.ConfiguredServerKey(builder.Configuration["MISTRAL_API_KEY"]);
+string mistralApiKey = AuBtechReviewAgent.KeyCleaner.ConfiguredServerKey(builder.Configuration["MISTRAL_API_KEY"]);
 if (!llmOptions.IsOpenAICompatible && string.IsNullOrWhiteSpace(mistralApiKey))
     throw new InvalidOperationException("MISTRAL_API_KEY is missing. Set it with dotnet user-secrets, or set Llm:Provider to OpenAICompatible.");
-string elsevierApiKey = AuBtechReviewAgent.SecurityUtility.ConfiguredServerKey(builder.Configuration["ELSEVIER_API_KEY"]);
-string ieeeApiKey = AuBtechReviewAgent.SecurityUtility.ConfiguredServerKey(builder.Configuration["IEEE_API_KEY"]);
+string elsevierApiKey = AuBtechReviewAgent.KeyCleaner.ConfiguredServerKey(builder.Configuration["ELSEVIER_API_KEY"]);
+string ieeeApiKey = AuBtechReviewAgent.KeyCleaner.ConfiguredServerKey(builder.Configuration["IEEE_API_KEY"]);
 var openSources = builder.Configuration.GetSection("OpenSources").Get<AuBtechReviewAgent.OpenSourcesOptions>() ?? new AuBtechReviewAgent.OpenSourcesOptions();
 string scholarApiKey = openSources.SemanticScholarApiKey;
 

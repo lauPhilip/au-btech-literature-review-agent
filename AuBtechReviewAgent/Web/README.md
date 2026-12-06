@@ -33,7 +33,7 @@ The website around the review: what search engines and readers get, the security
 | File | What it is |
 |---|---|
 | `SecurityHeaders.cs` | The Content-Security-Policy and the other security headers |
-| `SecurityUtility.cs` | Cleans pasted API keys and other input before use |
+| `KeyCleaner.cs` | Cleans pasted API keys and other input before use |
 | `PublicNetwork.cs` | The guard that connects only to public addresses, for every address that came from outside |
 | `SiteRateLimits.cs` | Rate limits per client address on plain HTTP; `SiteRateLimits.Server.cs` caps request bodies and live connections |
 | `ActionLimiter.cs` | Limits the costly actions of the live connection per address and hour |

@@ -5,7 +5,7 @@ using Xunit;
 
 namespace AuBtechReviewAgent.Tests;
 
-public class SecurityUtilityTests
+public class KeyCleanerTests
 {
     [Theory]
     [InlineData("YOUR_MISTRAL_API_KEY_PLACEHOLDER", true)]
@@ -17,7 +17,7 @@ public class SecurityUtilityTests
     [InlineData(null, false)]
     public void RecognisesTheShippedPlaceholders(string? value, bool expected)
     {
-        Assert.Equal(expected, SecurityUtility.IsPlaceholderKey(value));
+        Assert.Equal(expected, KeyCleaner.IsPlaceholderKey(value));
     }
 
     [Theory]
@@ -28,13 +28,13 @@ public class SecurityUtilityTests
     [InlineData("not a key!")]
     public void NoUsableServerKeyComesBackEmpty(string? configured)
     {
-        Assert.Equal(string.Empty, SecurityUtility.ConfiguredServerKey(configured));
+        Assert.Equal(string.Empty, KeyCleaner.ConfiguredServerKey(configured));
     }
 
     [Fact]
     public void ARealServerKeyIsKeptAndCleaned()
     {
-        Assert.Equal("abc-123_x", SecurityUtility.ConfiguredServerKey("  abc-123_x\n"));
+        Assert.Equal("abc-123_x", KeyCleaner.ConfiguredServerKey("  abc-123_x\n"));
     }
 }
 
