@@ -4,11 +4,14 @@ using System.Linq;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// Puts what the reference enrichment found into a study's screening record: it fills gaps and never overrides what the
-/// source gave, except an author list that a better one replaces. The reference is then built again in code
-/// (<see cref="ApaCitationBuilder"/>), and every filled field is named in <see cref="ReferenceDetails.EnrichedFrom"/>.
-/// </summary>
+// Puts what the reference enrichment found into a study's screening record: it fills gaps and never overrides what the
+// source gave, except an author list that a better one replaces. A list a source gave in part ("et al.") or not at all
+// is replaced; otherwise only by one with at least as many names whose parts are known, or by a longer one. Given and
+// family fields (Crossref) come first, as they need no guess about which name is the surname. A book series is not
+// where a chapter was published; the book is (#678). The published version of an arXiv preprint is cited as APA 7 cites
+// the version of record (#566): its DOI, year, venue and details replace the preprint's and the arXiv number is kept.
+// The reference is then built again in code (ApaCitationBuilder), and every filled or replaced field is named in
+// ReferenceDetails.EnrichedFrom.
 public static class ReferenceMerge
 {
     public static ScreeningLog Merge(ScreeningLog log, IReadOnlyList<ReferenceAnswer> answers, IDictionary<string, string> filled)
@@ -18,7 +21,6 @@ public static class ReferenceMerge
         var details = log.Details == null ? new ReferenceDetails() : Copy(log.Details);
         string venue = log.VenueName ?? "";
 
-        // Given and family fields (Crossref) first: they need no guess about which name is the surname.
         var candidate = answers.Where(a => a.Authors.Count > 0).OrderByDescending(a => a.StructuredNames).FirstOrDefault();
         if (candidate != null && BetterAuthors(authors, candidate)
             && ApaCitationBuilder.FormatAuthorList(candidate.Authors) != ApaCitationBuilder.FormatAuthorList(authors))
@@ -31,7 +33,6 @@ public static class ReferenceMerge
             venue = withVenue.Venue;
             filled["venue"] = withVenue.Service;
         }
-        // A book series is not where a chapter was published; the book is (issue #678).
         else if (ApaCitationBuilder.IsBookSeries(venue) && answers.FirstOrDefault(a => a.Details.Book != null) is { } withBook)
         {
             venue = withBook.Details.Book!;
@@ -66,11 +67,6 @@ public static class ReferenceMerge
         };
     }
 
-    /// <summary>
-    /// Cites the published version of an arXiv preprint (issue #566): its DOI, year, journal or proceedings and details
-    /// replace the preprint's, as APA 7 cites the version of record. The arXiv number is kept in the details, and every
-    /// replaced field is named in <paramref name="filled"/>.
-    /// </summary>
     public static ScreeningLog Published(ScreeningLog log, ReferenceAnswer published, string doi, int year, IDictionary<string, string> filled)
     {
         var authors = log.Authors ?? new List<string>();
@@ -101,8 +97,6 @@ public static class ReferenceMerge
         };
     }
 
-    // A list a source gave in part ("et al.") or not at all is replaced; otherwise only by one with at least as many names
-    // whose parts are known, or by a longer one.
     private static bool BetterAuthors(IReadOnlyList<string> current, ReferenceAnswer candidate)
     {
         bool partial = current.Any(a => a.Trim().Equals(ApaCitationBuilder.EtAl, StringComparison.OrdinalIgnoreCase));
