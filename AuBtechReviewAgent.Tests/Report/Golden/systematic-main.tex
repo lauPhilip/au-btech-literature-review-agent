@@ -170,12 +170,16 @@ The appraisal was done by a language model without a second human appraiser, so 
 \subsection{Synthesis Methods}\label{sec:synthesis-methods}
 
 The findings were synthesised thematically, following the thematic synthesis method of Thomas and Harden (2008), with the language model (mistral-large-latest, Mistral API) performing each step (descriptive themes only; no analytical themes were developed).
-First, the key findings extracted from each study (whose supporting quotes had been found in the paper's text) were coded; each code names the findings it comes from, and for studies without verified findings the code had to quote the abstract verbatim, which was checked in code (2 of 2 codes were anchored this way).
-Second, the codes were grouped into 1 descriptive themes; a study belongs to a theme when one of its codes does, and the model's answer was rejected until every coded study was either placed in a theme or explicitly left out with a reason.
+First, the key findings extracted from each study (whose supporting quotes had been found in the paper's text) were coded, and each code names the findings it comes from.
+For studies without verified findings, the code had to quote the abstract verbatim, which was checked in code (2 of 2 codes were anchored this way).
+Second, the codes were grouped into 1 descriptive theme, and a study belongs to a theme when one of its codes does.
+The model's answer was rejected until every coded study was either placed in a theme or explicitly left out with a reason.
 A second, independent coding assigned the studies to the same themes; agreement over 2 study-theme decisions was Cohen's kappa = 1.00 (0 disagreements, listed in thematic-codebook.\allowbreak{}json).
 Raw agreement was 100\% (2 of 2), PABAK = 1.00, n = 2.
 The two codings are two prompts of the same model, so their agreement measures how robust the decisions are to the prompt, not inter-rater reliability between independent reviewers.
-Third, each theme was written up as a subsection from its own studies only, with no sentence citing more than 3 studies; in a theme of up to 5 studies every study was to be cited, and studies still uncited were given to one further revision pass, while a larger theme was synthesised from the studies that report its claims most directly, and its uncited studies are listed with the citation coverage.
+Third, each theme was written up as a subsection from its own studies only, with no sentence citing more than 3 studies.
+In a theme of up to 5 studies every study was to be cited, and studies still uncited were given to one further revision pass.
+A larger theme was synthesised from the studies that report its claims most directly, and its uncited studies are listed with the citation coverage.
 Finally, the part of every cited sentence attributed to a paper was checked against that paper; sentences judged not supported or only partly supported were rewritten once from the paper's evidence and checked again.
 The requested artifact could not be built: The artifact could not be built from the results (LlmOutputException).
 

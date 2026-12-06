@@ -250,8 +250,9 @@ public static partial class ThematicSynthesis
         }
         var sb = new StringBuilder();
         sb.Append($"The findings were synthesised thematically, following the thematic synthesis method of Thomas and Harden (2008), with {model} performing each step (descriptive themes only; no analytical themes were developed). ");
-        sb.Append($"First, the key findings extracted from each study (whose supporting quotes had been found in the paper's text) were coded; each code names the findings it comes from, and for studies without verified findings the code had to quote the abstract verbatim, which was checked in code ({book.Codes.Count(c => c.Anchor != "unanchored")} of {book.Codes.Count} codes were anchored this way). ");
-        sb.Append($"Second, the codes were grouped into {book.Themes.Count} descriptive themes; a study belongs to a theme when one of its codes does, and the model's answer was rejected until every coded study was either placed in a theme or explicitly left out with a reason. ");
+        sb.Append($"First, the key findings extracted from each study (whose supporting quotes had been found in the paper's text) were coded, and each code names the findings it comes from. For studies without verified findings, the code had to quote the abstract verbatim, which was checked in code ({book.Codes.Count(c => c.Anchor != "unanchored")} of {book.Codes.Count} codes were anchored this way). ");
+        sb.Append($"Second, the codes were grouped into {book.Themes.Count} descriptive {(book.Themes.Count == 1 ? "theme" : "themes")}, and a study belongs to a theme when one of its codes does. ");
+        sb.Append("The model's answer was rejected until every coded study was either placed in a theme or explicitly left out with a reason. ");
         if (ReuseSentence(book.Reuse) is { Length: > 0 } reused) sb.Append(reused).Append(' ');
         if (book.SecondCoding is { } second)
         {
@@ -260,8 +261,9 @@ public static partial class ThematicSynthesis
                   Agreement.Sentence(second.Agreements, second.CellsCompared) + Agreement.SameModelSentence("codings")
                 : $"A second, independent coding was attempted but could not be completed ({second.Error}). ");
         }
-        sb.Append($"Third, each theme was written up as a subsection from its own studies only, with no sentence citing more than {ReviewWriter.MaxReferencesPerSentence} studies; " +
-            $"in a theme of up to {ReviewWriter.CiteEveryUpTo} studies every study was to be cited, and studies still uncited were given to one further revision pass, while a larger theme was synthesised from the studies that report its claims most directly, and its uncited studies are listed with the citation coverage. ");
+        sb.Append($"Third, each theme was written up as a subsection from its own studies only, with no sentence citing more than {ReviewWriter.MaxReferencesPerSentence} studies. " +
+            $"In a theme of up to {ReviewWriter.CiteEveryUpTo} studies every study was to be cited, and studies still uncited were given to one further revision pass. " +
+            "A larger theme was synthesised from the studies that report its claims most directly, and its uncited studies are listed with the citation coverage. ");
         sb.Append(repairEnabled
             ? $"Finally, the part of every cited sentence attributed to a paper was checked against that paper{checkedBy}; sentences judged not supported or only partly supported were rewritten once from the paper's evidence and checked again."
             : $"Finally, the part of every cited sentence attributed to a paper was checked against that paper{checkedBy}.");
