@@ -7,14 +7,12 @@ using System.Text.Json;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>One line of the comparison of two versions: what is compared, its value in each, and what changed.</summary>
+// The side-by-side comparison of two versions of a review in the gallery: one row per figure, with its value in each
+// version and what changed. It is computed in code from the files each version keeps (entry.json's figures, the copied
+// ledger for the themes, in the order of the codebook, and run-metrics.json for the effort). No model is asked
+// anything. A figure a version did not record shows as "not recorded".
 public sealed record ComparisonRow(string Label, string From, string To, string Change);
 
-/// <summary>
-/// The side-by-side comparison of two versions of a review in the gallery, computed in code from the files each
-/// version keeps (entry.json's figures, the copied ledger for the themes, run-metrics.json for the effort). No model is
-/// asked anything. A figure a version did not record shows as "not recorded".
-/// </summary>
 public static class GalleryComparison
 {
     public const string NotRecorded = "not recorded";
@@ -62,7 +60,6 @@ public static class GalleryComparison
         return rows;
     }
 
-    /// <summary>The theme names in the copied ledger, in the order of the codebook.</summary>
     public static IReadOnlyList<string> ThemeNames(string folder) =>
         (GallerySnapshot.LoadLedger(folder)?.ThematicSynthesis?.Themes ?? new())
             .Select(t => t.Name.Trim()).Where(n => n.Length is > 0 and <= 120).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
