@@ -8,14 +8,17 @@ using Microsoft.Extensions.Logging;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// One change the reviewer made to a sentence of the finished report, as kept in report-edits.json. Action is
-/// "edit" (the reviewer wrote the sentence and its citations were checked again) or "undo" (the sentence went back
-/// to what it said before; <see cref="Undoes"/> names the edit that was taken back). SentenceIndex counts the
-/// sentences of the field as the run wrote it, as citation-audit.json does. Checks holds a verdict with its quote for
-/// every citation in <see cref="After"/>: for an undo, the verdicts the restored text had (none when it is the run's
-/// own text again, whose verdicts are in citation-audit.json).
-/// </summary>
+// Every edit of a run's report, in order, as report-edits.json in the run folder (part of the archive). Nothing is ever
+// taken out: an undo is one more entry, so the file is the full history of who changed what, when, and how it was
+// checked. A ReportEdit's Action is "edit" (the reviewer wrote the sentence and its citations were checked again) or
+// "undo" (the sentence went back to what it said before; Undoes names the edit that was taken back). SentenceIndex
+// counts the sentences of the field as the run wrote it, as citation-audit.json does. Checks holds a verdict with its
+// quote for every citation in After: for an undo, the verdicts the restored text had (none when it is the run's own
+// text again, whose verdicts are in citation-audit.json).
+//
+// For each sentence, every edit adds one to its stack and every undo takes the newest away; the last one is what the
+// sentence says now, and with none it says what the run wrote. The sentence for the report's citation-check paragraph
+// and the statement on AI use is written in code from this file, and is empty when no sentence is edited now.
 public sealed record ReportEdit(
     int Number, string Action, string Field, int SentenceIndex, string Before, string After, DateTime EditedUtc,
     string Editor, List<CitationSupportResult> Checks, string Model, string AppVersion, int? Undoes = null)
@@ -24,11 +27,6 @@ public sealed record ReportEdit(
     public const string Undone = "undo";
 }
 
-/// <summary>
-/// Every edit of a run's report, in order, as report-edits.json in the run folder (part of the archive). Nothing is
-/// ever taken out: an undo is one more entry, so the file is the full history of who changed what, when, and how it
-/// was checked.
-/// </summary>
 public sealed class ReportEditLog
 {
     public const string FileName = "report-edits.json";
@@ -38,7 +36,6 @@ public sealed class ReportEditLog
     private static ILogger _log => AppLog.For<ReportEditLog>();
     private static readonly JsonSerializerOptions Indented = new() { WriteIndented = true };
 
-    /// <summary>The run's edits, or an empty log when there are none (or the file cannot be read).</summary>
     public static ReportEditLog Load(string runFolder)
     {
         string path = Path.Join(runFolder, FileName);
@@ -54,10 +51,6 @@ public sealed class ReportEditLog
     public System.Threading.Tasks.Task SaveAsync(string runFolder) =>
         SafeFile.WriteAllTextAsync(Path.Join(runFolder, FileName), JsonSerializer.Serialize(this, Indented));
 
-    /// <summary>
-    /// The edits still in force for one sentence, oldest first: every edit adds one, every undo takes the newest away.
-    /// The last one is what the sentence says now; with none it says what the run wrote.
-    /// </summary>
     public List<ReportEdit> Stack(string field, int sentenceIndex)
     {
         var stack = new List<ReportEdit>();
@@ -69,7 +62,6 @@ public sealed class ReportEditLog
         return stack;
     }
 
-    /// <summary>The edit each changed sentence shows now; a sentence back to the run's own text is not in it.</summary>
     public Dictionary<(string Field, int SentenceIndex), ReportEdit> Current()
     {
         var current = new Dictionary<(string Field, int SentenceIndex), ReportEdit>();
@@ -78,10 +70,6 @@ public sealed class ReportEditLog
         return current;
     }
 
-    /// <summary>
-    /// What the edits did, for the report's citation-check paragraph and the statement on AI use, written in code
-    /// from this file. Empty when no sentence is edited now.
-    /// </summary>
     public string Sentence()
     {
         var current = Current().Values.ToList();
