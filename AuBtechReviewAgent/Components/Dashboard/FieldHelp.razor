@@ -1,7 +1,8 @@
 @* A short help line under a form field; the character count only appears when the text gets near the limit.
    The id is what the field's aria-describedby points to, so screen readers read the help with the field. Under
    640 px the help text is hidden to keep the form on one screen, but the count still shows. A field whose label
-   says it all has no help text (issue #729): the line then holds only the count, and takes no room until it shows. *@
+   says it all has no help text (issue #729): the line then holds only the count, and takes no room until it shows.
+   Invalid gives "true" for aria-invalid when the last start attempt reported a problem with the field, else null. *@
 
 @{
     int length = Value?.Length ?? 0;
@@ -20,12 +21,10 @@
 
 @code {
     [Parameter, EditorRequired] public string Id { get; set; } = "";
-    /// <summary>The help line; empty when the label says it all.</summary>
     [Parameter] public string Text { get; set; } = "";
     [Parameter] public string? Value { get; set; }
     [Parameter] public int Max { get; set; }
 
-    /// <summary>"true" when the last start attempt reported a problem with this field (for aria-invalid), else null.</summary>
     public static string? Invalid(AuBtechReviewAgent.InputCheck? check, string fieldName) =>
         check is { IsValid: false } && check.Errors.Any(e => e.StartsWith(fieldName, StringComparison.Ordinal)) ? "true" : null;
 }
