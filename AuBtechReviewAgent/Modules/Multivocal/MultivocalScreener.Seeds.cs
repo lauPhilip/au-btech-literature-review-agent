@@ -98,7 +98,7 @@ public sealed partial class MultivocalScreener
     private static IEnumerable<string> Keys(AcademicPaper paper, string address)
     {
         yield return "id:" + paper.Id;
-        if (PrismaReviewEngine.NormalizeDoi(paper.Doi) is { } doi) yield return "doi:" + doi;
+        if (Doi.Normalize(paper.Doi) is { } doi) yield return "doi:" + doi;
         if (PrismaReviewEngine.NormalizeTitle(paper.Title) is { Length: > 0 } title) yield return "title:" + title;
         if (address.Length > 0) yield return "address:" + MultivocalSearcher.AddressKey(address);
     }

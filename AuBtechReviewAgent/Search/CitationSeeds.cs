@@ -53,7 +53,7 @@ public static class CitationSeeds
 
     public static SeedChainingRecord Select(IEnumerable<SeedCandidate> included, int count, int perDirection, int referenceYear)
     {
-        var withDoi = included.Where(c => PrismaReviewEngine.NormalizeDoi(c.Doi) != null).ToList();
+        var withDoi = included.Where(c => Doi.Normalize(c.Doi) != null).ToList();
         var rankable = withDoi.Where(c => c.CitedByCount != null && c.Year > 0).ToList();
         var record = new SeedChainingRecord
         {
@@ -78,7 +78,7 @@ public static class CitationSeeds
                 Year = c.Year,
                 CitedByCount = c.CitedByCount!.Value,
                 CitationsPerYear = Math.Round(PerYear(c.CitedByCount!.Value, c.Year, referenceYear), 2),
-                Doi = PrismaReviewEngine.NormalizeDoi(c.Doi)!,
+                Doi = Doi.Normalize(c.Doi)!,
             })
             .ToList();
         return record;

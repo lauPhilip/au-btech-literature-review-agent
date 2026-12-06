@@ -147,10 +147,10 @@ public partial class PrismaReviewEngine
         var stats = ctx.State.Stats;
         int candidateYear = ApaCitationBuilder.ExtractYear(candidate.PublishedDate);
         RemovedRecord Removed(string reason, string? duplicateOf = null) => new(
-            candidate.Id, candidate.Title ?? "", sourceName, queryUsed, candidateYear, reason, duplicateOf, NormalizeDoi(candidate.Doi));
+            candidate.Id, candidate.Title ?? "", sourceName, queryUsed, candidateYear, reason, duplicateOf, Doi.Normalize(candidate.Doi));
 
         string normalizedTitle = NormalizeTitle(candidate.Title);
-        string? doi = NormalizeDoi(candidate.Doi);
+        string? doi = Doi.Normalize(candidate.Doi);
         string? firstSeen =
             ctx.SeenIds.TryGetValue(candidate.Id, out var byId) ? byId
             : doi != null && ctx.SeenDois.TryGetValue(doi, out var byDoi) ? byDoi

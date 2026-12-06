@@ -47,7 +47,7 @@ public static partial class GreyReferences
             ReferenceNumber = number,
             PaperId = paper.Id,
             Authors = paper.Authors ?? new List<string>(),
-            Doi = PrismaReviewEngine.NormalizeDoi(paper.Doi),
+            Doi = Doi.Normalize(paper.Doi),
             Url = url,
             Details = apa.Details,
         };

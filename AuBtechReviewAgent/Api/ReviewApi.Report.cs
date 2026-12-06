@@ -96,7 +96,7 @@ public sealed partial class ReviewApi
         .OrderBy(r => r.ReferenceNumber)
         .Select((r, i) =>
         {
-            string? doi = PrismaReviewEngine.NormalizeDoi(r.Doi);
+            string? doi = Doi.Normalize(r.Doi);
             string? link = doi != null ? "https://doi.org/" + doi : WebAddress.IsHttp(r.Url) ? r.Url : null;
             return new ApiReportReference(r.ReferenceNumber > 0 ? r.ReferenceNumber : i + 1, r.ApaCitation.Trim().TrimEnd('.'), doi, link);
         })

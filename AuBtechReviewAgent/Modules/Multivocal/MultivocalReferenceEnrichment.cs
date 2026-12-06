@@ -39,6 +39,6 @@ public static class MultivocalReferenceEnrichment
     {
         var apa = ApaCitationBuilder.Build(paper);
         return new ScreeningLog(paper.Id, paper.Title ?? "", "Included", "", apa.Citation, "", apa.VenueType, apa.VenueName, apa.Year,
-            paper.Authors ?? new List<string>(), PrismaReviewEngine.NormalizeDoi(paper.Doi), paper.Url, Details: apa.Details);
+            paper.Authors ?? new List<string>(), Doi.Normalize(paper.Doi), paper.Url, Details: apa.Details);
     }
 }

@@ -27,7 +27,7 @@ public sealed partial class MultivocalSearcher
     public const string NoWebAddress = "No web address";
 
     public static string FormalAddress(AcademicPaper paper) =>
-        PrismaReviewEngine.NormalizeDoi(paper.Doi) is { } doi ? $"https://doi.org/{doi}"
+        Doi.Normalize(paper.Doi) is { } doi ? $"https://doi.org/{doi}"
         : WebAddress.IsHttp(paper.Url) ? paper.Url!.Trim()
         : WebAddress.IsHttp(paper.PdfUrl) ? paper.PdfUrl!.Trim()
         : "";
@@ -68,7 +68,7 @@ public sealed partial class MultivocalSearcher
                     string foundBy = $"{key}: {text}";
                     foreach (var paper in papers)
                     {
-                        string doi = PrismaReviewEngine.NormalizeDoi(paper.Doi) ?? "";
+                        string doi = Doi.Normalize(paper.Doi) ?? "";
                         string title = PrismaReviewEngine.NormalizeTitle(paper.Title);
                         string address = FormalAddress(paper);
                         var first = seenIds.GetValueOrDefault(paper.Id)
@@ -126,7 +126,7 @@ public sealed partial class MultivocalSearcher
 
     internal static RemovedRecord Removed(AcademicPaper paper, string database, string query, string reason, string? duplicateOf = null) =>
         new(paper.Id, paper.Title ?? "", database, query, ApaCitationBuilder.ExtractYear(paper.PublishedDate), reason, duplicateOf,
-            PrismaReviewEngine.NormalizeDoi(paper.Doi));
+            Doi.Normalize(paper.Doi));
 
     internal static async Task SaveFormalRawAsync(string rawFolder, string baseName, IReadOnlyList<string> raw, GreySearchLog log)
     {

@@ -4,9 +4,9 @@ namespace AuBtechReviewAgent;
 
 // A DOI reduced to its bare "10.x/y" form, lower case and without a doi.org or doi: prefix, so duplicates are found
 // and references matched; anything that is not a DOI gives null.
-public partial class PrismaReviewEngine
+public static class Doi
 {
-    public static string? NormalizeDoi(string? doi)
+    public static string? Normalize(string? doi)
     {
         if (string.IsNullOrWhiteSpace(doi)) return null;
         string d = Regex.Replace(doi.Trim(), @"^(https?://(dx\.)?doi\.org/|doi:)", "", RegexOptions.IgnoreCase).ToLowerInvariant();
