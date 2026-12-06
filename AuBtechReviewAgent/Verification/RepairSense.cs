@@ -7,23 +7,22 @@ using Microsoft.SemanticKernel.ChatCompletion;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// One paragraph looked at after the citation repair, as written to citation-audit.json (SenseChecks). Outcome is
-/// <see cref="RepairSense.ReadsWell"/>, <see cref="RepairSense.Rewritten"/>, <see cref="RepairSense.KeptBack"/> or
-/// <see cref="RepairSense.NotChecked"/>; Before and After are the paragraph before and after this step.
-/// </summary>
+// Whether a repaired paragraph still reads well (issue #248). A repair checks each sentence for support on its own, so it
+// can leave a paragraph that no longer makes sense, as in a live run: "Three dominant architectures emerge: master
+// orchestrator and hierarchical models", followed by "One model, the master orchestrator, is also described in [7]."
+// Every paragraph (split at blank lines) with a sentence the repair changed is read once by the model for sense, with the
+// answer validated in code. A paragraph that does not read well is rewritten once around its supported claims, and every
+// citation in the rewrite is checked again with the same check; the rewrite is kept only when every one of them is
+// supported, so the check is never relaxed. Lists (a line break inside the paragraph) and one-sentence paragraphs, such
+// as the cells of an artifact, are left alone.
+//
+// The paragraph a deleted sentence came from is found through the text before the repair: it is the paragraph that now
+// shares the most sentences with the one the sentence was in. After a rewrite, unchanged sentences keep their verdicts
+// under their new position and the rewritten ones take the fresh verdicts. Each paragraph looked at is written to
+// citation-audit.json (SenseChecks) with its outcome (reads well, rewritten, rewrite kept back, not checked) and the
+// paragraph before and after this step.
 public sealed record RepairSenseCheck(string Field, string Before, string After, string Outcome, string Note);
 
-/// <summary>
-/// Whether a repaired paragraph still reads well (issue #248). A repair checks each sentence for support on its own,
-/// so it can leave a paragraph that no longer makes sense, as in a live run: "Three dominant architectures emerge:
-/// master orchestrator and hierarchical models", followed by "One model, the master orchestrator, is also described
-/// in [7]." Every paragraph with a repaired sentence is read once by the model for sense, with the answer validated in
-/// code. A paragraph that does not read well is rewritten once around its supported claims, and every citation in the
-/// rewrite is checked again with the same check; the rewrite is kept only when every one of them is supported, so the
-/// check is never relaxed. Lists (a line break inside the paragraph) and one-sentence paragraphs, such as the cells
-/// of an artifact, are left alone.
-/// </summary>
 public static partial class RepairSense
 {
     public const string ReadsWell = "reads well";
@@ -31,14 +30,8 @@ public static partial class RepairSense
     public const string KeptBack = "rewrite kept back";
     public const string NotChecked = "not checked";
 
-    /// <summary>The repair actions that change a sentence.</summary>
     private static readonly HashSet<string> Changes = new(StringComparer.Ordinal) { "rewrite", "drop_citation", "delete" };
 
-    /// <summary>
-    /// Reads every repaired paragraph for sense and rewrites the ones that do not read well. <paramref name="before"/>
-    /// is the text before the repair, so the paragraph a deleted sentence came from is found. Returns the fields, the
-    /// verdicts (rebuilt for a rewritten paragraph) and the log of every paragraph looked at.
-    /// </summary>
     public static async Task<(List<(string Field, string Text)> Fields, List<CitationSupportResult> Checks, List<RepairSenseCheck> Log)> CheckAsync(
         IChatCompletionService chat, List<(string Field, string Text)> before, List<(string Field, string Text)> fields,
         List<CitationSupportResult> checks, IReadOnlyList<CitationRepair> repairs, IReadOnlyList<ReferencedPaper> sources,
@@ -74,14 +67,9 @@ public static partial class RepairSense
         return (fields.Select(f => (f.Field, texts[f.Field])).ToList(), checks, log);
     }
 
-    /// <summary>The paragraphs of a text, split at blank lines.</summary>
     public static List<string> Paragraphs(string text) =>
         Regex.Split(text.Trim(), @"\n\s*\n").Select(p => p.Trim()).Where(p => p.Length > 0).ToList();
 
-    /// <summary>
-    /// The paragraph that now holds what was around a removed sentence: the one that shares the most sentences with
-    /// the paragraph the sentence was in before the repair, or -1.
-    /// </summary>
     private static int ParagraphOf(string sentence, string earlierText, List<string> paragraphs)
     {
         var old = Paragraphs(earlierText).FirstOrDefault(p => p.Contains(sentence, StringComparison.Ordinal));
@@ -92,10 +80,6 @@ public static partial class RepairSense
         return best.Shared > 0 ? best.i : -1;
     }
 
-    /// <summary>
-    /// The verdicts of a field after one of its paragraphs was rewritten: a sentence that did not change keeps its
-    /// verdicts under its new position, and the rewritten sentences take the fresh ones.
-    /// </summary>
     private static List<CitationSupportResult> Rebuild(List<CitationSupportResult> checks, string field, string text, List<CitationSupportResult> fresh)
     {
         var known = new Dictionary<(string, string, int), CitationSupportResult>();

@@ -7,23 +7,21 @@ using Microsoft.SemanticKernel.ChatCompletion;
 
 namespace AuBtechReviewAgent;
 
-// The two model calls of the sense check, each answer validated in code and kept in the review cache.
+// The two model calls of the sense check: whether a repaired paragraph reads well and, when it does not, one rewrite
+// around its supported claims (sentences whose every citation is supported, plus the review's own uncited text). Each
+// answer is validated in code: the rewrite is one paragraph, keeps markers only from the supported claims and adds no
+// number. Every citation of the rewrite is checked again with the same check, and the rewrite stays only when all of them
+// are supported. A failed call leaves the paragraph as the repair left it, and says so. Answers are kept in the review
+// cache under CacheKind, keyed by PromptVersion (raised whenever either prompt changes), the sense model and the prompt.
 public static partial class RepairSense
 {
-    /// <summary>Part of the cache key of both prompts: raise it whenever either prompt changes.</summary>
     public const string PromptVersion = "repair-sense-v1";
 
-    /// <summary>The cache kind the answers are kept under.</summary>
     public const string CacheKind = "repair-sense";
 
     private sealed class SenseAnswer { public bool? ReadsWell { get; set; } public string? Problem { get; set; } }
     private sealed class TextAnswer { public string? Text { get; set; } }
 
-    /// <summary>
-    /// One repaired paragraph: the sense check and, when it does not read well, one rewrite around its supported
-    /// claims and a check of every citation in it. Returns the log entry, the rewrite (null when the paragraph stays as
-    /// it is) and the rewrite's verdicts. A failed call leaves the paragraph as the repair left it, and says so.
-    /// </summary>
     private static async Task<(RepairSenseCheck Entry, string? Rewrite, List<CitationSupportResult>? Fresh)> ParagraphAsync(
         IChatCompletionService chat, string field, string paragraph, IReadOnlyList<CitationRepair> changed, List<CitationSupportResult> checks,
         IReadOnlyList<ReferencedPaper> sources, IReadOnlyDictionary<int, IReadOnlyList<string>> verifiedQuotes, GroundingOptions options)
@@ -56,7 +54,6 @@ public static partial class RepairSense
         if (sense.ReadsWell == true) return (new RepairSenseCheck(field, paragraph, paragraph, ReadsWell, ""), null, null);
         string problem = sense.Problem!.Trim();
 
-        // The claims the rewrite may use: sentences whose every citation is supported, and the review's own uncited text.
         var sentences = CitationSupportChecker.SplitSentences(paragraph);
         bool Supported(string s) => CitationSupportChecker.ReferencesIn(s).All(r =>
             checks.Any(c => c.Field == field && c.Sentence == s && c.Reference == r && c.Verdict == CitationSupportChecker.Supported));
@@ -99,7 +96,6 @@ public static partial class RepairSense
             return (new RepairSenseCheck(field, paragraph, paragraph, KeptBack, $"Does not read well ({problem}); the rewrite failed ({ex.GetType().Name}), so it stays as the repair left it."), null, null);
         }
 
-        // Every citation of the rewrite is checked again, with the same check; the rewrite stays only when all are supported.
         var cited = CitationSupportChecker.ExtractCitedSentences(rewrite, field).ToList();
         List<CitationSupportResult> fresh;
         using (LlmStage.Begin("citation-check"))
@@ -112,7 +108,6 @@ public static partial class RepairSense
         return (new RepairSenseCheck(field, paragraph, rewrite, Rewritten, $"Did not read well ({problem}); rewritten around its supported claims, and every citation in the rewrite was checked again and supported."), rewrite, fresh);
     }
 
-    /// <summary>A validated JSON answer, taken from the review cache when the same prompt was answered before by the same model.</summary>
     private static async Task<T> CachedAsync<T>(IChatCompletionService chat, string prompt, CheckCache? cache, Func<T, string?> validate) where T : class
     {
         string? key = cache == null ? null : ReviewCache.Key(PromptVersion, cache.SenseModel ?? cache.Model, prompt);
