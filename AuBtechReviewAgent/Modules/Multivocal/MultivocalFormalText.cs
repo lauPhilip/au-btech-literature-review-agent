@@ -103,7 +103,7 @@ public static partial class MultivocalFormalText
         return $"The {Count(appraised.Count, "academic source")} included {Was(appraised.Count)} appraised as in the systematic review, with the Mixed Methods Appraisal Tool (MMAT, 2018), not with Table 7, " +
                "which is written for grey literature; every answer rests on a quote found in the source's kept text. " +
                $"That text was its open-access full text where one was found and otherwise its abstract: {Num(withMmat.Count - onAbstract)} {(withMmat.Count - onAbstract == 1 ? "rests" : "rest")} on a full text and {Num(onAbstract)} on the abstract alone. " +
-               $"{Num(empirical)} {Was(empirical)} appraised as {(empirical == 1 ? "an empirical study" : "empirical studies")} and {Num(withMmat.Count - empirical)} {Was(withMmat.Count - empirical)} not empirical, so MMAT does not apply to {(withMmat.Count - empirical == 1 ? "it" : "them")}. " +
+               $"Of these sources, {Num(empirical)} {Was(empirical)} appraised as {(empirical == 1 ? "an empirical study" : "empirical studies")} and {Num(withMmat.Count - empirical)} {Was(withMmat.Count - empirical)} not empirical, so MMAT does not apply to {(withMmat.Count - empirical == 1 ? "it" : "them")}. " +
                "The quality threshold applies to grey sources only, so every appraised academic source was kept" +
                (appraised.Count > withMmat.Count ? $"; {Num(appraised.Count - withMmat.Count)} could not be appraised{NotAppraisedReasons(appraised.Where(q => q.Mmat == null))}." : ".");
     }
