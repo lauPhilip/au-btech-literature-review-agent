@@ -98,7 +98,7 @@ public sealed partial class MultivocalReporter
             $"The language model answered the items that need reading the source, and every point it gave rests on a quote found in the kept text of the source's page; the date, the impact and the outlet type were decided in code (impact: {Lower(q.ImpactRule.TrimEnd('.'))}). " +
             $"Of the included {(input.Ledger.HasFormalPool ? "grey " : "")}sources, {Num(passed.Count)} passed, {Num(below)} scored below the threshold and {Num(notAssessed)} could not be assessed{(notAssessed > 0 ? ", most often because their page could not be read" : "")}." +
             GreyPageText.QualityMethod(grey) +
-            (opinions > 0 ? $" {Count(opinions, "source")} {(opinions == 1 ? "was" : "were")} recorded as an opinion piece, with the critical questions for an expert opinion (G13)." : "")));
+            (opinions > 0 ? $" The quality check recorded {Count(opinions, "source")} as {(opinions == 1 ? "an opinion piece" : "opinion pieces")}, with the critical questions for an expert opinion (G13)." : "")));
         if (passed.Count > 0)
             section.Blocks.Add(ReportBlock.Paragraph(
                 $"Of the sources that passed, {TierCount(passed, input, 1)} came from 1st-tier outlets, {TierCount(passed, input, 2)} from 2nd-tier and {TierCount(passed, input, 3)} from 3rd-tier outlets (checklist item 8.1); " +
@@ -166,8 +166,8 @@ public sealed partial class MultivocalReporter
                 ? $"A second, independent placement of the values in the other order agreed with the first with Cohen's κ = {string.Join(", ", placements.Select(a => $"{a.Kappa!.Value.ToString("0.00", CultureInfo.InvariantCulture)} for {a.Question}"))}; it did not change the themes. "
                 : "") +
             $"The review produced {Count(shown.Count, "theme")}. What each theme rests on (how many sources, their outlet tiers and quality points, grey or formal literature) was counted in code, never by the model." +
-            (notCoded > 0 ? $" {Count(notCoded, "finding")} had the map's \"Other\" value; they are listed under their question as not coded by the map, not themed." : "") +
-            (s.Unassigned.Count > 0 ? $" {Count(s.Unassigned.Count, "value")} fit no theme; they are listed with the reason." : "") +
+            (notCoded > 0 ? $" The map's \"Other\" value was given to {Count(notCoded, "finding")}; {(notCoded == 1 ? "it is listed under its" : "they are listed under their")} question as not coded by the map, not themed." : "") +
+            (s.Unassigned.Count > 0 ? $" Of the values, {Num(s.Unassigned.Count)} fit no theme; {(s.Unassigned.Count == 1 ? "it is" : "they are")} listed with the reason." : "") +
             (input.Ledger.HasFormalPool ? MultivocalFormalText.SynthesisText(input) : "")));
         if (s.Notes.Count > 0)
         {

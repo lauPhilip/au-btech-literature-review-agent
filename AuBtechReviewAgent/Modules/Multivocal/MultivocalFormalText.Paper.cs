@@ -15,11 +15,14 @@ public static partial class MultivocalFormalText
     {
         var (grey, formal) = Pools(input);
         return $"The grey searches found {Count(grey.Identified, "source")} and the academic databases{(formal.ViaSeeds > 0 ? $" and citation chaining from the most-cited included sources ({Num(formal.ViaSeeds)})" : "")} returned {Count(formal.Identified, "record")}, of which {Num(formal.DuplicatesRemoved + formal.NoAddressRemoved)} {Was(formal.DuplicatesRemoved + formal.NoAddressRemoved)} set aside before screening. " +
-               $"{Num(grey.Screened)} grey and {Num(formal.Screened)} academic sources were screened, and {Num(grey.Included)} and {Num(formal.Included)} included; " +
+               ScreenedClause(grey.Screened, formal.Screened, grey.Included, formal.Included) +
                $"{Count(grey.Kept, "grey source")} passed the quality threshold of {input.Quality.Threshold} points and {Count(formal.Kept, "academic source")} {Was(formal.Kept)} appraised with MMAT, " +
                $"and {Num(grey.Extracted)} grey and {Num(formal.Extracted)} academic sources were extracted against the systematic map ({Num(formal.AbstractOnly)} academic on the abstract alone). " +
                "The figures below show the flow of sources in each pool, the extracted sources by kind and outlet tier, and the grey sources' quality scores; the table shows how many sources state each value of the map.";
     }
+
+    public static string ScreenedClause(int greyScreened, int formalScreened, int greyIncluded, int formalIncluded) =>
+        $"Screening covered {Count(greyScreened, "grey source")} and {Count(formalScreened, "academic source")}, and included {Num(greyIncluded)} and {Num(formalIncluded)} of them, in that order; ";
 
     /// <summary>The flow of sources with one arm per pool, from the search to the extraction, joined at the synthesis.</summary>
     public static string FlowTikz(MultivocalReportInput input)

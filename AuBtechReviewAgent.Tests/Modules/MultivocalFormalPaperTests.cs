@@ -38,12 +38,47 @@ public class MultivocalFormalPaperTests
         var (_, tex) = await Paper();
 
         Assert.Contains("The grey searches found 2 sources and the academic databases returned 4 records, of which 2 were set aside before screening.", tex);
+        Assert.Contains("Screening covered 2 grey sources and 2 academic sources, and included", tex);
         Assert.Contains("Grey literature found: 2", tex);
         Assert.Contains("Academic records found: 4", tex);
         Assert.Contains("Appraised with MMAT: 2", tex);
         Assert.Contains("of which on the abstract only: 1", tex);
         Assert.Contains(@"\legend{1st tier, 2nd tier, 3rd tier, academic}", tex);
         Assert.Contains("{Academic literature}", tex);
+    }
+
+    [Theory]
+    [InlineData(0, 0, "Screening covered 0 grey sources and 0 academic sources, and included 0 and 0 of them, in that order; ")]
+    [InlineData(1, 1, "Screening covered 1 grey source and 1 academic source, and included 1 and 0 of them, in that order; ")]
+    [InlineData(5, 3, "Screening covered 5 grey sources and 3 academic sources, and included 1 and 0 of them, in that order; ")]
+    public void TheScreenedClauseOpensOnAWordAndAgreesWithEachCount(int grey, int formal, string expected)
+    {
+        string clause = MultivocalFormalText.ScreenedClause(grey, formal, Math.Min(grey, 1), 0);
+        Assert.Equal(expected, clause);
+        Assert.Null(ReviewWriter.NumeralOpeningProblem(clause, "the data text"));
+    }
+
+    [Theory]
+    [InlineData(0, null, null, null)]
+    [InlineData(1, " The quality check recorded 1 source as an opinion piece,", " The map's \"Other\" value was given to 1 finding; it is listed under its question", " Of the values, 1 fit no theme; it is listed with the reason.")]
+    [InlineData(3, " The quality check recorded 3 sources as opinion pieces,", " The map's \"Other\" value was given to 3 findings; they are listed under their question", " Of the values, 3 fit no theme; they are listed with the reason.")]
+    public void TheOpinionNotCodedAndUnthemedSentencesOpenOnWords(int n, string? opinion, string? notCoded, string? unthemed)
+    {
+        var input = MultivocalPaperTests.Input();
+        input.Quality.Sources.ForEach(x => x.Argument = null);
+        input.Quality.Sources.AddRange(Enumerable.Range(0, n).Select(i => new GreyQuality { Address = $"https://example.org/{i}", Outcome = "Passed", Argument = new GreyArgument() }));
+        input.Synthesis.NotCoded.Clear();
+        input.Synthesis.Unassigned.Clear();
+        if (n > 0) input.Synthesis.NotCoded.Add(new NotCodedValue { Question = "RQ1", Attribute = "Practice", Findings = Enumerable.Range(0, n).Select(i => $"F{i}").ToList() });
+        input.Synthesis.Unassigned.AddRange(Enumerable.Range(0, n).Select(i => new UnassignedFinding { Finding = $"F{i}", Reason = "fits none" }));
+
+        string text = string.Join(" ", MultivocalReporter.MethodSections(input).SelectMany(x => x.Blocks).Select(b => b.Text));
+
+        foreach (var (expected, absent) in new[] { (opinion, "opinion piece"), (notCoded, "\"Other\" value"), (unthemed, "fit no theme") })
+            if (expected == null) Assert.DoesNotContain(absent, text);
+            else Assert.Contains(expected, text);
+        foreach (string sentence in new[] { opinion, notCoded, unthemed }.OfType<string>())
+            Assert.Null(ReviewWriter.NumeralOpeningProblem(sentence, "the method"));
     }
 
     [Fact]
