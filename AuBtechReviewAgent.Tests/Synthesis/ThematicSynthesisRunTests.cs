@@ -180,6 +180,6 @@ public class ThematicSynthesisRunTests : IDisposable
             second.ThematicSynthesis.Themes.Select(t => (t.Name, string.Join(",", t.Studies))));
         Assert.Equal((0, 0, false), (first.ThematicSynthesis.Reuse!.CodingAnswersReused, 0, first.ThematicSynthesis.Reuse.CodebookReused));
         Assert.DoesNotContain("coding answer", firstReport.SynthesisMethodsItem);
-        Assert.Contains("1 of 1 coding answer and the codebook were reused from an earlier identical answer", report.SynthesisMethodsItem);
+        Assert.Contains("Of the coding answers, 1 of 1 was reused from an earlier identical answer, and so was the codebook", report.SynthesisMethodsItem);
     }
 }

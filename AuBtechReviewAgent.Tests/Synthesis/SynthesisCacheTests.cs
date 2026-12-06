@@ -127,14 +127,15 @@ public class SynthesisCacheTests : IDisposable
     {
         Assert.Equal("", ThematicSynthesis.ReuseSentence(null));
         Assert.Equal("", ThematicSynthesis.ReuseSentence(new SynthesisReuse { CodingAnswers = 3 }));
-        Assert.StartsWith("3 of 3 coding answers and the codebook were reused from an earlier identical answer",
+        Assert.StartsWith("Of the coding answers, 3 of 3 were reused from an earlier identical answer, and so was the codebook (",
             ThematicSynthesis.ReuseSentence(new SynthesisReuse { CodingAnswers = 3, CodingAnswersReused = 3, CodebookReused = true }));
-        Assert.StartsWith("1 of 2 coding answers was reused", ThematicSynthesis.ReuseSentence(new SynthesisReuse { CodingAnswers = 2, CodingAnswersReused = 1 }));
+        Assert.StartsWith("Of the coding answers, 1 of 2 was reused from an earlier identical answer (", ThematicSynthesis.ReuseSentence(new SynthesisReuse { CodingAnswers = 2, CodingAnswersReused = 1 }));
+        Assert.StartsWith("Of the coding answers, 2 of 2 were reused", ThematicSynthesis.ReuseSentence(new SynthesisReuse { CodingAnswers = 2, CodingAnswersReused = 2 }));
         Assert.StartsWith("The codebook was reused", ThematicSynthesis.ReuseSentence(new SynthesisReuse { CodingAnswers = 2, CodebookReused = true }));
 
         var book = new ThematicCodebook { Codes = Codes(), Themes = { new Theme { Id = "T1", Name = "Safe operation", Studies = { 1, 2 } } } };
         Assert.DoesNotContain("reused", ThematicSynthesis.MethodsText(book, "m", true));
         book.Reuse = new SynthesisReuse { CodingAnswers = 1, CodingAnswersReused = 1, CodebookReused = true };
-        Assert.Contains("1 of 1 coding answer and the codebook were reused", ThematicSynthesis.MethodsText(book, "m", true));
+        Assert.Contains("Of the coding answers, 1 of 1 was reused from an earlier identical answer, and so was the codebook", ThematicSynthesis.MethodsText(book, "m", true));
     }
 }
