@@ -1,12 +1,18 @@
 @* The button that switches between the light and the dark theme. It needs no Blazor events: wwwroot/js/theme.js
    listens for clicks on any [data-theme-toggle] button, sets data-theme on <html> and remembers the choice.
    The icon and the button's name follow the theme through CSS (dark:), so they are right on the first paint
-   and on pages that are not interactive. *@
+   and on pages that are not interactive: a moon in the light theme and a sun in the dark theme, showing what the
+   button switches to. FollowSystem gives a visitor who has not chosen the dark theme when their system is dark, and
+   OfferedOnAppPages shows the button on the app pages (AppLayout); both are on since redesign step 12, when every
+   page moved to the theme-aware colours, and OfferedOnAppPages goes off again only if a page goes back to fixed
+   light colours. The landing page always shows the button. ReadyFor says whether the page at an address can take
+   the dark theme; App.razor writes it on <html> as data-theme-ready, and theme.js keeps every other page light, so a
+   dark choice made on the landing page does not darken the app pages before they are ready. The /design pages are
+   ready because CI checks the frame on them in the dark theme. *@
 
 <button type="button" data-theme-toggle
         class="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-btn text-muted transition-colors hover:bg-active hover:text-heading">
     <span class="sr-only"><span class="dark:hidden">Switch to dark theme</span><span class="hidden dark:inline">Switch to light theme</span></span>
-    @* Moon in the light theme, sun in the dark theme: the icon shows what the button switches to. *@
     <svg class="h-5 w-5 dark:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
         <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" />
     </svg>
@@ -17,26 +23,10 @@
 </button>
 
 @code {
-    /// <summary>
-    /// Whether a visitor who has not chosen a theme gets the dark theme when their system is set to dark.
-    /// On since redesign step 12, when every page moved to the theme-aware colours. App.razor writes it on
-    /// &lt;html&gt; for theme.js.
-    /// </summary>
     public static readonly bool FollowSystem = true;
 
-    /// <summary>
-    /// Whether the app pages (AppLayout) show this button and can take the dark theme. On since redesign step 12,
-    /// when every page uses the theme-aware colours; the landing page always shows the button (LandingLayout).
-    /// Turn it off again only if a page goes back to fixed light colours.
-    /// </summary>
     public static readonly bool OfferedOnAppPages = true;
 
-    /// <summary>
-    /// Whether the page at this address (relative to the site root, as NavigationManager.ToBaseRelativePath
-    /// gives it) can take the dark theme. App.razor writes it on &lt;html&gt; as data-theme-ready, and theme.js
-    /// keeps every other page light, so a dark choice made on the landing page does not darken the app pages
-    /// before they are ready. The /design pages are ready because CI checks the frame on them in the dark theme.
-    /// </summary>
     public static bool ReadyFor(string relativePath)
     {
         if (OfferedOnAppPages) return true;

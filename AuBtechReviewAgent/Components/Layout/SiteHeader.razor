@@ -1,12 +1,19 @@
+@inject NavigationManager Navigation
+
 @* The top bar of every page: a "Skip to content" link for keyboard users (it jumps to the element with id="main"),
    the bare mark and the name linking to the landing page, and the four places of the app with the current one
-   marked (New review, Review output, Example reports and Metrics; the trust pages stay in the footer). Under 768 px the places fold into a menu button (a <details>; wwwroot/js/menu.js closes it on Escape and gives the focus back to the button). The landing page shows the bar without the places
-   (ShowNav="false"), apart from the phone menu the landing layout asks for (PhoneMenu). The theme toggle is shown where the layout asks for it (ShowThemeToggle):
-   always on the landing page, and on the app pages while ThemeToggle.OfferedOnAppPages is on (since step 12).
+   marked (New review, Review output, Example reports and Metrics; the trust pages stay in the footer). Under 768 px
+   the places fold into a menu button: a <details>, so it opens without a script on pages that are not interactive,
+   and wwwroot/js/menu.js closes it on Escape and gives the focus back to the button. The landing page shows the bar
+   without the places (ShowNav="false"), apart from the phone menu the landing layout asks for (PhoneMenu). The theme
+   toggle is shown where the layout asks for it (ShowThemeToggle): always on the landing page, and on the app pages
+   while ThemeToggle.OfferedOnAppPages is on (since step 12). Class names are written out in full, so Tailwind finds
+   them.
 
    Which place is current, and where New review and Review output lead, follow from the address when the page
-   does not say (Locate), so the layouts can render this bar without being told. *@
-@inject NavigationManager Navigation
+   does not say (Locate), so the layouts can render this bar without being told. /review/{id} and /spec-matrix/{id}
+   link both places to that run, and the grey literature pages (/mlr/{id}, /mlr-paper/{id}, /mlr-report/{id}) count
+   as New review for their run. *@
 
 <a href="#main" data-skip-to="main" class="ui-skip">Skip to content</a>
 
@@ -32,7 +39,6 @@
                         }
                     </ul>
                     }
-                    @* A <details> menu opens without a script, so it works on pages that are not interactive. *@
                     <details data-menu class="group relative md:hidden">
                         <summary class="inline-flex h-11 cursor-pointer list-none items-center gap-2 rounded-btn px-2 sm:px-3 font-display text-sm font-semibold text-heading hover:bg-active [&::-webkit-details-marker]:hidden">
                             <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false">
@@ -60,22 +66,16 @@
 </header>
 
 @code {
-    /// <summary>Which item is the current page: "overview", "dashboard", "output", "gallery" or "metrics". Empty: follow the address.</summary>
     [Parameter] public string Active { get; set; } = "";
 
-    /// <summary>Where New review links to (the run this tab shows, when there is one). Empty: follow the address.</summary>
     [Parameter] public string DashboardHref { get; set; } = "";
 
-    /// <summary>Where Review output links to. Empty: follow the address.</summary>
     [Parameter] public string OutputHref { get; set; } = "";
 
-    /// <summary>Whether the four places are shown; the landing page has only the mark and the theme toggle.</summary>
     [Parameter] public bool ShowNav { get; set; } = true;
 
-    /// <summary>Whether the phone menu is shown even though the places are not (ShowNav false): the landing page has no places on a wide screen, but a phone gets the menu button.</summary>
     [Parameter] public bool PhoneMenu { get; set; }
 
-    /// <summary>Whether the theme toggle is shown. LandingLayout always asks for it; AppLayout once ThemeToggle.OfferedOnAppPages is on.</summary>
     [Parameter] public bool ShowThemeToggle { get; set; }
 
     private Place current = new("", "/review", "/spec-matrix");
@@ -89,13 +89,8 @@
             OutputHref.Length > 0 ? OutputHref : fromAddress.OutputHref);
     }
 
-    /// <summary>The current place and the run-aware links, read from an address relative to the site root.</summary>
     public readonly record struct Place(string Active, string DashboardHref, string OutputHref);
 
-    /// <summary>
-    /// Reads the current place from the address: /review/{id} and /spec-matrix/{id} link both places to that run,
-    /// and the grey literature pages (/mlr/{id}, /mlr-paper/{id}, /mlr-report/{id}) count as New review for their run.
-    /// </summary>
     public static Place Locate(string relativePath)
     {
         string path = (relativePath ?? "").Split('?', '#')[0].Trim('/');
@@ -124,7 +119,6 @@
         ("metrics", "Metrics", "/metrics"),
     };
 
-    // Class names written out in full, so Tailwind finds them.
     private string LinkClass(string key) => key == current.Active
         ? "rounded-btn bg-active font-display text-sm font-semibold text-heading"
         : "rounded-btn font-display text-sm font-medium text-muted transition-colors hover:bg-active hover:text-heading";
