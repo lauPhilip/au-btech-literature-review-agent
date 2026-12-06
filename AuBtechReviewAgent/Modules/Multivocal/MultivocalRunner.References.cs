@@ -7,22 +7,17 @@ using Microsoft.Extensions.Logging;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>The reference enrichment of the formal pool, after the extraction and before the references are written.</summary>
+// The reference enrichment of the formal pool, after the extraction and before the references are written: the
+// extracted academic sources' references are completed by MultivocalReferenceEnrichment from Crossref, OpenAlex and
+// arXiv. The polite-pool contact e-mail and the OpenAlex key are never written to its file. Without a fetcher (as in
+// the tests unless a test sets one), or when the enrichment fails, the formal references stay as the databases gave
+// them and the run goes on, as in the systematic review.
 public sealed partial class MultivocalRunner
 {
-    /// <summary>
-    /// Fetches an address for the reference enrichment of the formal pool (Crossref, OpenAlex, arXiv). Null, as in the
-    /// tests unless a test sets it, leaves the formal references as the databases gave them.
-    /// </summary>
     public Func<string, Task<string>>? ReferenceLookup { get; init; }
 
-    /// <summary>The polite-pool contact e-mail and the OpenAlex key for the enrichment; never written to its file.</summary>
     public OpenSourcesOptions ReferenceContact { get; init; } = new();
 
-    /// <summary>
-    /// Completes the extracted academic sources' references (<see cref="MultivocalReferenceEnrichment"/>). A failure
-    /// leaves them as the databases gave them, and the run goes on, as in the systematic review.
-    /// </summary>
     private async Task EnrichReferencesAsync(Guid runId)
     {
         if (ReferenceLookup == null) return;

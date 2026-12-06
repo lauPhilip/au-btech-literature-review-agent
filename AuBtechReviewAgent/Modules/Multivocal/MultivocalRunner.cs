@@ -10,22 +10,30 @@ using Microsoft.SemanticKernel.ChatCompletion;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// What the runner is doing for one run: the step it is on, its last progress line, why it stopped, and when this
-/// start of the run began and ended (for the elapsed time on the page).
-/// </summary>
+// Runs a planned multivocal review from where it stands to the synthesis, without a click between the steps, as the
+// systematic review runs (MLR block H): search, screening, quality, the map (the model's proposal is used as proposed),
+// extraction, synthesis, the reference enrichment of the formal pool, the references written in code (references.bib,
+// references.ris and screened.ris, G-6) and then the writing and the citation check of the paper (MultivocalWriter),
+// which cites the references by their numbers. Each step is the module's own service, so every step keeps its checks
+// and writes its files as before; the runner only decides which step comes next from the run's stage. Each pass of the
+// loop runs the step the stage asks for and moves the stage on, so the loop ends once the citations are checked; a
+// bound guards against a stage that does not move. A search stopped by the server starts again from the planned stage.
+//
+// It runs on the server, so closing the page does not stop it, and a page whose listener fails does not stop it either.
+// A step that fails stops the run where it is; starting it again continues from that step, and decisions already made
+// come from the cache. Before each step a run-step file is saved, as a trace if the server stops (#980). Each step
+// catches its own model failures, so a refused key is asked about after the step (#983). With a chat factory, every
+// model call of a start goes through one recording service (LlmRecording), labelled with the step, and is added to the
+// run's llm-calls.json after each step; the log is a by-product and never stops the run. The metrics of a run checked
+// in this start come from its files and the call log written after the last step.
+//
+// The status of a run on this server holds the step it is on, its last progress line, why it stopped, and when this
+// start began and ended (for the elapsed time on the page). Progress<T> posts its lines to the thread pool, so a line
+// can arrive after the step or the whole run has ended; it then changes nothing, and it keeps the name of the step that
+// sent it. Before, a late line overwrote "Done" with "running" (seen in CI). Starting in the background is refused when
+// the run is running already, the key does not fit or the line refused it.
 public sealed record MultivocalRunStatus(bool Running, string Step, string? Progress, string? Error, DateTime? StartedUtc = null, DateTime? EndedUtc = null);
 
-/// <summary>
-/// Runs a planned multivocal review from where it stands to the synthesis, without a click between the steps, as the
-/// systematic review runs (MLR block H): search, screening, quality, the map (the model's proposal is fixed as it
-/// is), extraction, synthesis, and then the writing and the citation check of the paper (MultivocalWriter). Each step is the module's own service, so every step keeps its checks and writes
-/// its files as before; the runner only decides which step comes next from the run's stage. It runs on the server,
-/// so closing the page does not stop it. A step that fails stops the run where it is; starting it again continues
-/// from that step, and decisions already made come from the cache. With a chat factory, every model call of a start
-/// goes through one recording service (<see cref="LlmRecording"/>), labelled with the step, and is added to the
-/// run's llm-calls.json after each step.
-/// </summary>
 public sealed partial class MultivocalRunner
 {
     private static ILogger _log => AppLog.For("AuBtechReviewAgent.MultivocalRunner");
@@ -43,7 +51,6 @@ public sealed partial class MultivocalRunner
     private readonly string _model;
     private readonly ConcurrentDictionary<Guid, MultivocalRunStatus> _status = new();
 
-    /// <summary>Raised whenever a run's status changes, with the run's id; pages listen to show the progress.</summary>
     public event Action<Guid>? Changed;
 
     public MultivocalRunner(RunStore runs, MultivocalSearcher searcher, MultivocalScreener screener, MultivocalQualityAssessor quality,
@@ -63,18 +70,12 @@ public sealed partial class MultivocalRunner
         _synthesiser = synthesiser;
     }
 
-    /// <summary>The runner's status for a run on this server, or null when it has not run here since the server started.</summary>
     public MultivocalRunStatus? StatusOf(Guid runId) => _status.TryGetValue(runId, out var status) ? status : null;
 
     public bool IsRunning(Guid runId) => StatusOf(runId)?.Running == true;
 
-    /// <summary>Whether a run at this stage has steps left for the runner.</summary>
     public static bool HasStepsLeft(string? stage) => stage is not (null or "" or MultivocalWriter.StageChecked);
 
-    /// <summary>
-    /// Starts the run in the background and returns at once; false when it is running already, the key does not
-    /// fit, or the line refused it (the status then says why). <see cref="RunAsync"/> does the work; tests call it directly.
-    /// </summary>
     public bool Start(Guid runId, string? editKey, string? client = null)
     {
         if (!_runs.CanEdit(runId, editKey)) return false;
@@ -84,7 +85,6 @@ public sealed partial class MultivocalRunner
         return true;
     }
 
-    /// <summary>Runs every step left, in this call. Throws when the run is running already or the key does not fit.</summary>
     public async Task RunAsync(Guid runId, string? editKey)
     {
         if (!_runs.CanEdit(runId, editKey)) throw new InvalidOperationException("Only the browser that planned this run can run it.");
@@ -114,11 +114,6 @@ public sealed partial class MultivocalRunner
         Notify(runId);
     }
 
-    /// <summary>
-    /// A progress line from a step. Progress&lt;T&gt; posts its lines to the thread pool, so a line can arrive after the step,
-    /// or the whole run, has ended; it then changes nothing. Before, a late line overwrote "Done" with "running" (seen in CI).
-    /// Public for unit tests.
-    /// </summary>
     public void SetProgress(Guid runId, string step, string line)
     {
         while (_status.TryGetValue(runId, out var current) && current.Running && current.Step == step)
@@ -136,7 +131,6 @@ public sealed partial class MultivocalRunner
         try { Changed?.Invoke(runId); }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            // A page that has gone away must not stop the run.
             _log.LogDebug("A listener failed: {Message}", ex.Message);
         }
     }
@@ -151,16 +145,14 @@ public sealed partial class MultivocalRunner
             var earlier = recorder == null ? new List<LlmCallRecord>() : MultivocalRunLog.LoadCalls(folder)?.Calls ?? new List<LlmCallRecord>();
             using var recording = recorder == null ? null : LlmRecording.Begin(recorder);
             bool checkedNow = false;
-            // Each pass runs the step the stage asks for; a step moves the stage on, so the loop ends once the citations are checked.
-            // The bound only guards against a stage that does not move.
             for (int guard = 0; guard < 12; guard++)
             {
                 string stage = _runs.LoadHeader(runId)?.Stage ?? throw new InvalidOperationException("This run could not be found.");
                 if (!HasStepsLeft(stage) || await StoppedAsync(runId)) break;
                 step = StepFor(stage);
                 Set(runId, new MultivocalRunStatus(true, step, null, null));
-                RunStepFile.Save(folder, step, MemoryReading.Now(MultivocalProgress.KeyFor(stage))); // issue #980: a trace if the server stops
-                string thisStep = step; // the loop changes step; a late line must keep the name of the step that sent it
+                RunStepFile.Save(folder, step, MemoryReading.Now(MultivocalProgress.KeyFor(stage)));
+                string thisStep = step;
                 var progress = new Progress<string>(line => SetProgress(runId, thisStep, line));
                 using var label = LlmStage.Begin(MultivocalProgress.KeyFor(stage));
                 bool ended = false;
@@ -168,7 +160,6 @@ public sealed partial class MultivocalRunner
                 try { ended = await RunStepAsync(runId, editKey, stage, progress); }
                 catch (Exception ex) when (ModelKeyRefusedException.From(ex) is { } fromStep) { refused = fromStep; }
                 finally { await SaveCallsAsync(folder, earlier, recorder); }
-                // Issue #983 for this module: a step catches its own model failures, so a refused key is asked about here.
                 if ((recorder?.KeyRefused ?? refused) is { } keyRefused)
                 {
                     await StopForRefusedKeyAsync(runId, stage, step, keyRefused);
@@ -177,7 +168,6 @@ public sealed partial class MultivocalRunner
                 if (ended) return;
                 checkedNow |= stage is MultivocalWriter.StageWritten or MultivocalWriter.StageChecking;
             }
-            // The metrics of a run checked in this start, from its files and the call log written after the last step.
             if (checkedNow && _writer != null) await _writer.WriteMetricsAsync(runId);
             if (StatusOf(runId)?.Step != PrismaReviewEngine.StageCancelled) Set(runId, new MultivocalRunStatus(false, "Done", null, null));
         }
@@ -194,14 +184,13 @@ public sealed partial class MultivocalRunner
         }
     }
 
-    /// <summary>Runs the step a stage asks for; true when the run ends here (nothing passed, or no writer).</summary>
     private async Task<bool> RunStepAsync(Guid runId, string? editKey, string stage, IProgress<string> progress)
     {
         switch (stage)
         {
             case MultivocalPlanner.StagePlanned:
             case MultivocalSearcher.StageSearching:
-                if (stage == MultivocalSearcher.StageSearching) await ResetAsync(runId, MultivocalPlanner.StagePlanned); // a search stopped by the server starts again
+                if (stage == MultivocalSearcher.StageSearching) await ResetAsync(runId, MultivocalPlanner.StagePlanned);
                 await _searcher.SearchAsync(runId, editKey, progress);
                 break;
             case MultivocalSearcher.StageSearched:
@@ -221,20 +210,18 @@ public sealed partial class MultivocalRunner
                 await _mapper.ProposeAsync(runId, editKey);
                 break;
             case MultivocalMapper.StageMapping:
-                await _mapper.FixAsync(runId, editKey); // the model's map is used as proposed
+                await _mapper.FixAsync(runId, editKey);
                 break;
             case MultivocalMapper.StageMapped:
             case MultivocalExtractor.StageExtracting:
                 await _extractor.ExtractAsync(runId, editKey, progress);
                 break;
             case MultivocalExtractor.StageExtracted:
-                // The formal references are completed once the sources they cite are known, before anything cites them.
                 await EnrichReferencesAsync(runId);
                 await _synthesiser.SynthesiseAsync(runId, editKey, progress);
                 break;
             case MultivocalSynthesiser.StageSynthesised:
             case MultivocalWriter.StageWriting:
-                // The references are written in code first; the paper cites them by their numbers.
                 await SaveReferencesAsync(runId);
                 if (_writer == null) { Set(runId, new MultivocalRunStatus(false, "Done", null, null)); return true; }
                 await _writer.WriteAsync(runId, editKey, progress);
@@ -250,7 +237,6 @@ public sealed partial class MultivocalRunner
         return false;
     }
 
-    /// <summary>Adds this start's calls to llm-calls.json. Never stops the run: the log is a by-product.</summary>
     private async Task SaveCallsAsync(string folder, IReadOnlyList<LlmCallRecord> earlier, RecordingChatCompletionService? recorder)
     {
         if (recorder == null || recorder.Calls.Count == 0) return;
@@ -261,7 +247,6 @@ public sealed partial class MultivocalRunner
         }
     }
 
-    /// <summary>Writes references.bib, references.ris and screened.ris to the run folder, in code (G-6).</summary>
     private async Task SaveReferencesAsync(Guid runId)
     {
         var ledger = _searcher.LoadLedger(runId);
@@ -276,7 +261,6 @@ public sealed partial class MultivocalRunner
             await RunHeader.WriteAsync(_runs.FolderOf(runId), header with { Stage = stage });
     }
 
-    /// <summary>The step the runner takes at a stage, in the words the page shows.</summary>
     public static string StepFor(string stage) => stage switch
     {
         MultivocalPlanner.StagePlanned or MultivocalSearcher.StageSearching => "Searching",

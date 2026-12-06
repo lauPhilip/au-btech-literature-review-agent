@@ -6,31 +6,32 @@ using System.Text.RegularExpressions;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// A relationship question ("are X and Y related?", Garousi et al. 2019) answered in code (issue #458). In a real run
-/// such a question was answered by grouping every finding by its outcome, so a theme called "Retrieval reduces
-/// failures" held findings that had nothing to do with retrieval, and the abstract concluded that it did. Counting
-/// outcomes can never show a relationship. Now the map serves such a question with an attribute for each side, and the
-/// answer pairs, per source, the values of the two: a table of how many sources state both. When no source states
-/// both, or the map has only one side, the answer says in code that the sources do not allow the question to be
-/// answered, the facts for the front matter say so, and an abstract that claims the relationship is sent back.
-/// </summary>
+// A relationship question ("are X and Y related?", Garousi et al. 2019) answered in code (issue #458). In a real run
+// such a question was answered by grouping every finding by its outcome, so a theme called "Retrieval reduces failures"
+// held findings that had nothing to do with retrieval, and the abstract concluded that it did. Counting outcomes can
+// never show a relationship. Now the map serves such a question with an attribute for each side, and the answer pairs,
+// per source, the values of the first two attributes that serve it: a table of how many sources state both. A side is
+// null when the map has no attribute for it.
+//
+// When no source states both, or the map has only one side, the answer says in code that the sources do not allow the
+// question to be answered, the facts for the front matter say so, and an abstract that claims the relationship is sent
+// back. Such a claim is a sentence that uses a word of relation (reduces, related, associated ...) with two of the
+// question's own words and does not say it cannot be answered. The topic's own words ("context", "agents") are in most
+// sentences of the abstract, so they do not count, and the first five letters of a word are enough to find it again
+// ("failures" and "failure", "retrieval" and "retrieve").
 public static class MultivocalRelationship
 {
     public const string Type = "relationship";
 
-    /// <summary>The pairing of one relationship question: its two sides, the sources that state both, and the pairs.</summary>
     public sealed record Pairing(MapAttribute? X, MapAttribute? Y, int Extracted, IReadOnlyList<int> Both,
         IReadOnlyList<(string X, string Y, IReadOnlyList<int> References)> Pairs)
     {
         public bool Answerable => X != null && Y != null && Both.Count > 0;
     }
 
-    /// <summary>The relationship questions of the plan, by number.</summary>
     public static IEnumerable<(string Number, PlannedQuestion Question)> Questions(MultivocalPlan plan) =>
         plan.Numbered().Where(q => q.Question.Type == Type);
 
-    /// <summary>The values of the first two attributes that serve the question, paired per source; a side is null when the map has no attribute for it.</summary>
     public static Pairing Pair(MultivocalReportInput input, string number)
     {
         var map = input.Map.Versions.FirstOrDefault(v => v.Number == input.Map.FixedVersion) ?? input.Map.Latest;
@@ -55,21 +56,18 @@ public static class MultivocalRelationship
     private static (string X, string Y, IReadOnlyList<int> References) PairOf(IGrouping<(string X, string Y), (string X, string Y, int Reference)> g) =>
         (g.First().X, g.First().Y, g.Select(p => p.Reference).Distinct().OrderBy(n => n).ToList());
 
-    /// <summary>Why the sources do not allow the question to be answered, in code; null when they do.</summary>
     public static string? NotAnswerableText(Pairing p) =>
         p.X == null ? "The systematic map has no attribute for this question, so the sources do not allow the relationship to be answered."
         : p.Y == null ? $"The systematic map records only \"{p.X.Name}\" for this question, not both sides of the relationship, so no source can be counted for both; the sources do not allow the relationship to be answered."
         : p.Both.Count == 0 ? $"No extracted source states both a value of \"{p.X.Name}\" and a value of \"{p.Y.Name}\", so the sources do not report both and do not allow the relationship to be answered."
         : null;
 
-    /// <summary>The sentence before the table of a relationship question, or its whole answer when it cannot be answered.</summary>
     public static string Lead(MultivocalReportInput input, string number)
     {
         var p = Pair(input, number);
         return NotAnswerableText(p) ?? $"This question asks whether two things are related, so it is answered by pairing, in code: for each source that states both a value of \"{p.X!.Name}\" and a value of \"{p.Y!.Name}\", the table counts the pair. Of the {p.Extracted} extracted sources, {p.Both.Count} {(p.Both.Count == 1 ? "states" : "state")} both. A count says how often two values are reported together by the same source, not that one causes the other.";
     }
 
-    /// <summary>The table of pairs, with the sources that state each; none when the question cannot be answered.</summary>
     public static IReadOnlyList<PaperTable> Tables(MultivocalReportInput input, string number)
     {
         var p = Pair(input, number);
@@ -79,7 +77,6 @@ public static class MultivocalRelationship
             "A source that states several values of a side counts once for each pair it states.") };
     }
 
-    /// <summary>The answer in a few sentences, in code, for the answers to the research questions.</summary>
     public static string Summary(MultivocalReportInput input, string number)
     {
         var p = Pair(input, number);
@@ -89,7 +86,6 @@ public static class MultivocalRelationship
         return $"Of the {p.Extracted} extracted sources, {p.Both.Count} {(p.Both.Count == 1 ? "states" : "state")} both \"{p.X!.Name}\" and \"{p.Y!.Name}\"; the pairs stated most often are {list}. Counted in code; a pair reported together does not show that one causes the other.";
     }
 
-    /// <summary>The line on the relationship questions for the facts of the front matter; empty without any.</summary>
     public static string FactsLine(MultivocalReportInput input)
     {
         var lines = Questions(input.Planned.Plan).Select(q =>
@@ -113,10 +109,6 @@ public static class MultivocalRelationship
     private static readonly HashSet<string> CommonWords = new(StringComparer.OrdinalIgnoreCase)
         { "which", "there", "their", "about", "between", "related", "reported", "sources", "source", "practice", "practices", "these", "those", "where", "using" };
 
-    /// <summary>
-    /// Why an abstract claims a relationship the sources do not allow to be answered, or null: a sentence that uses a word
-    /// of relation (reduces, related, associated …) with two of the question's own words, and does not say it cannot be answered.
-    /// </summary>
     public static string? AbstractProblem(string abstractText, MultivocalReportInput input)
     {
         if (string.IsNullOrWhiteSpace(abstractText)) return null;
@@ -124,7 +116,6 @@ public static class MultivocalRelationship
         {
             var p = Pair(input, number);
             if (p.Answerable) continue;
-            // The topic's own words ("context", "agents") are in most sentences of the abstract, so they do not count.
             string topic = input.Planned.Plan.Topic.ToLowerInvariant();
             var words = Regex.Matches(question.Text, @"\p{L}{5,}", RegexOptions.None, TimeSpan.FromSeconds(1))
                 .Select(m => m.Value.ToLowerInvariant()).Where(w => !CommonWords.Contains(w) && !topic.Contains(Stem(w), StringComparison.Ordinal)).Distinct().ToList();
@@ -139,7 +130,6 @@ public static class MultivocalRelationship
         return null;
     }
 
-    // "failures" and "failure", "retrieval" and "retrieve": the first five letters are enough to find the word again.
     private static string Stem(string word) => word.Length <= 6 ? word : word[..Math.Max(5, word.Length - 3)];
 
     private static string Sources(int n) => n == 1 ? "1 source" : $"{n} sources";

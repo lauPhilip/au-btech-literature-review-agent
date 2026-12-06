@@ -7,31 +7,28 @@ using Microsoft.SemanticKernel.ChatCompletion;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// The seed step of the formal pool, with the systematic review's rule (<see cref="CitationSeeds"/>): after screening, the
-/// included academic sources with the most citations per year since publication are chosen in code, never by the model,
-/// and only from sources already included. Each is built out one round in both directions through OpenAlex, its
-/// neighbours ranked the same way. What they find joins the formal pool in the ledger, with the same duplicate checks as
-/// the formal search, each raw answer saved with its SHA-256, and is screened like any academic source.
-/// </summary>
+// The seed step of the formal pool, with the systematic review's rule (CitationSeeds): after screening, the included
+// academic sources with the most citations per year since publication are chosen in code, never by the model, and only
+// from sources already included. Each is built out one round in both directions through OpenAlex, its neighbours ranked
+// the same way. How many seeds (OpenSources:SeedStudies; 0 switches the step off) and how many references and citing
+// works per seed (OpenSources:SeedChainingPerDirection) are settings; without a citation index the step does not run.
+// What they find joins the formal pool in the ledger, with the same duplicate checks as the formal search (id, DOI,
+// title and address), each raw answer saved with its SHA-256, and is screened like any academic source; a title already
+// screened makes it a duplicate. A screening started again after a stop finds the seed step on file already, and its
+// sources in the ledger.
 public sealed partial class MultivocalScreener
 {
-    /// <summary>What a source found by the seed step is found by, and the database name of its records not kept.</summary>
     public const string SeedChainingName = "OpenAlex (seed chaining)";
 
-    /// <summary>The citation index for the seed step (OpenAlex on the server); without it the step does not run.</summary>
     public Func<ICitationGraph>? CitationGraph { get; init; }
 
-    /// <summary>How many included academic sources are built out (OpenSources:SeedStudies); 0 switches the step off.</summary>
     public int SeedStudies { get; init; }
 
-    /// <summary>How many references and citing works are kept per seed (OpenSources:SeedChainingPerDirection).</summary>
     public int SeedChainingPerDirection { get; init; } = 20;
 
     private async Task ChainFromSeedsAsync(Guid runId, MultivocalPlan plan, MultivocalLedger ledger, MultivocalScreeningFile file,
         Dictionary<string, string> byTitle, IChatCompletionService chat, IProgress<string>? progress)
     {
-        // A screening started again after a stop finds the seed step on file already, and its sources in the ledger.
         if (CitationGraph == null || SeedStudies <= 0 || !plan.UsesFormalPool || ledger.SeedChaining != null) return;
 
         var byAddress = ledger.Sources.GroupBy(s => MultivocalSearcher.AddressKey(s.Record.Url)).ToDictionary(g => g.Key, g => g.First());
@@ -98,7 +95,6 @@ public sealed partial class MultivocalScreener
         await ScreenBatchAsync(plan, file, toScreen, chat, progress, pilot: false);
     }
 
-    /// <summary>The keys a formal source is known by, as in the formal search: its id, DOI, title and address.</summary>
     private static IEnumerable<string> Keys(AcademicPaper paper, string address)
     {
         yield return "id:" + paper.Id;
@@ -115,7 +111,6 @@ public sealed partial class MultivocalScreener
         foreach (var key in keys) seen.TryAdd(key, source);
     }
 
-    /// <summary>Enters a new source in the screening file, as the found sources are: a title already screened makes it a duplicate.</summary>
     private static (int Index, GreyRecord Record)? Enter(MultivocalScreeningFile file, GreyRecord r, Dictionary<string, string> byTitle)
     {
         var entry = new GreyScreening { Address = MultivocalSearcher.AddressKey(r.Url), Title = r.Title, Url = r.Url, Formal = true };

@@ -8,10 +8,14 @@ using System.Threading.Tasks;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>One block of a report section: a paragraph, a quotation, a list or a table.</summary>
+// The report of a multivocal run (MLR block G, G14), as data: the page shows it and ToMarkdown writes it to
+// multivocal-report.md for the archive. A report has lines under the title (run, dates, method, protocol fingerprint)
+// and sections with a heading level of 2 or 3; a section holds blocks of kind "paragraph", "quote", "list" or "table".
+// Every sentence is written in code from the run's files, loaded into one input record, never by the model; the only
+// model text in it is the themes' names and descriptions, which say so, and every quotation is a finding whose quote
+// was found in the kept page text.
 public sealed class ReportBlock
 {
-    /// <summary>"paragraph", "quote", "list" or "table".</summary>
     public string Kind { get; init; } = "paragraph";
     public string Text { get; init; } = "";
     public IReadOnlyList<string> Items { get; init; } = Array.Empty<string>();
@@ -25,7 +29,6 @@ public sealed class ReportBlock
         new() { Kind = "table", Headers = headers.ToList(), Rows = rows.Select(r => (IReadOnlyList<string>)r.ToList()).ToList() };
 }
 
-/// <summary>A section of the report, with its heading level (2 or 3).</summary>
 public sealed class ReportSection
 {
     public string Heading { get; init; } = "";
@@ -33,17 +36,10 @@ public sealed class ReportSection
     public List<ReportBlock> Blocks { get; } = new();
 }
 
-/// <summary>
-/// The report of a multivocal run (MLR block G, G14), as data: the page shows it and <see cref="ToMarkdown"/> writes it
-/// to multivocal-report.md for the archive. Every sentence is written in code from the run's files, never by the
-/// model; the only model text in it is the themes' names and descriptions, which say so, and every quotation is a
-/// finding whose quote was found in the kept page text.
-/// </summary>
 public sealed class MultivocalReport
 {
     public string Title { get; init; } = "";
 
-    /// <summary>The lines under the title: run, dates, method, protocol fingerprint.</summary>
     public List<string> Meta { get; } = new();
     public List<ReportSection> Sections { get; } = new();
 
@@ -84,7 +80,6 @@ public sealed class MultivocalReport
     private static string Cell(string text) => text.Replace("|", "\\|").Replace("\r", " ").Replace("\n", " ");
 }
 
-/// <summary>Everything the report is written from: the run's files, loaded.</summary>
 public sealed record MultivocalReportInput(
     PlannedRun Planned,
     MultivocalLedger Ledger,

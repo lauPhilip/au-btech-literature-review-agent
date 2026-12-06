@@ -2,28 +2,25 @@ using System;
 using System.Collections.Concurrent;
 using System.Threading;
 using System.Threading.Tasks;
+using Microsoft.Extensions.Logging;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// A multivocal run waits in the same line as every other review (<see cref="RunCoordinator"/>) and holds one slot
-/// for all its steps. While it waits, its status is "Waiting in line" with its place and a rough wait, and its owner
-/// can leave the line by cancelling it. Without a coordinator (the tests that call the runner directly) it starts at once.
-/// </summary>
+// A multivocal run waits in the same line as every other review (RunCoordinator) and holds one slot for all its steps.
+// While it waits, its status is "Waiting in line" with its place and a rough wait. When the line refuses it, the status
+// says why and the run is not started. An admitted run is held as active (RunCoordinator.Hold, also when RunAsync is
+// called without Admit) from then until its steps end, so it cannot be deleted, noted or cleaned up while it waits or
+// runs. Its owner can leave the line by cancelling it: the run then leaves the line at once and ends as cancelled, as
+// it would between two steps; a run that got its slot in the meantime stops before its first step, which is logged at
+// debug level. Without a coordinator (the tests that call the runner directly) it starts at once.
 public sealed partial class MultivocalRunner
 {
     public const string StepWaiting = "Waiting in line";
 
     private readonly ConcurrentDictionary<Guid, CancellationTokenSource> _waits = new();
 
-    /// <summary>The line every review shares; null runs the steps without waiting.</summary>
     public RunCoordinator? Coordinator { get; init; }
 
-    /// <summary>
-    /// Joins the line; when it is refused, the status says why and the run is not started. An admitted run is held as
-    /// active (<see cref="RunCoordinator.Hold"/>) from here until its steps end, so it cannot be deleted, noted or
-    /// cleaned up while it waits or runs.
-    /// </summary>
     private bool Admit(Guid runId, string? client)
     {
         if (Coordinator == null) return true;
@@ -44,7 +41,7 @@ public sealed partial class MultivocalRunner
             await RunStepsAsync(runId, editKey);
             return;
         }
-        Coordinator.Hold(runId); // RunAsync comes here without Admit
+        Coordinator.Hold(runId);
         try
         {
             using var slot = await WaitForSlotAsync(Coordinator, runId);
@@ -57,7 +54,6 @@ public sealed partial class MultivocalRunner
         }
     }
 
-    /// <summary>Waits in line, showing the place; null when the owner left the line, after the run is marked cancelled.</summary>
     private async Task<IDisposable?> WaitForSlotAsync(RunCoordinator coordinator, Guid runId)
     {
         using var wait = new CancellationTokenSource();
@@ -72,7 +68,6 @@ public sealed partial class MultivocalRunner
         }
         catch (OperationCanceledException)
         {
-            // The owner left the line: the run ends as cancelled, as it would between two steps.
             if (!await StoppedAsync(runId)) Set(runId, new MultivocalRunStatus(false, StepWaiting, null, "The run left the line before it started."));
             return null;
         }
@@ -82,11 +77,10 @@ public sealed partial class MultivocalRunner
         }
     }
 
-    /// <summary>A run that is cancelled while it waits leaves the line at once instead of at its first step.</summary>
     private void StopWaiting(Guid runId)
     {
         if (!_waits.TryGetValue(runId, out var wait)) return;
         try { wait.Cancel(); }
-        catch (ObjectDisposedException) { /* the run got its slot in the meantime; it stops before its first step */ }
+        catch (ObjectDisposedException) { _log.LogDebug("Run {RunId} got its slot before it left the line; it stops before its first step.", runId); }
     }
 }

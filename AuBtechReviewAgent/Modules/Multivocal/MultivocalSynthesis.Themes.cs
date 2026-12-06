@@ -10,23 +10,27 @@ using Microsoft.SemanticKernel.ChatCompletion;
 
 namespace AuBtechReviewAgent;
 
-// One research question's themes: the value groups, the themes the model names, the placement of the groups in
-// them and its second, independent check.
+// One research question's themes, in three steps that each stay small. The findings are grouped by attribute and value
+// in code ("Practice: Retrieval"), as the map's values are already the first codes, so the model groups a few dozen
+// values (by ids such as "V12") instead of hundreds of findings. The model names the themes from the value groups; it
+// places the groups in the themes a few at a time, so that it places every one, and a batch that still fails after two
+// retries is kept on file as not placed, with a note, not lost; and for each theme with claims from two sources or more
+// it names the tensions, from sample quotes that each carry their finding's id, so a tension can name the two quotes
+// that disagree (issue #463). Tensions are an extra: a failed answer leaves the theme without them and says so. Values
+// of an open attribute (a tool's name, say) are names, not claims, so they are never asked about tensions. Every
+// finding of a group goes into its group's themes.
+//
+// A second, independent placement with the values in the other order, as the systematic review's second coding, does
+// not change the themes; its agreement with the first, over every value placed both times and every theme, is reported
+// as Cohen's kappa with each value and theme the two disagree on. Two themes holding exactly the same values say the
+// same thing twice (seen in a live run: two pairs of RQ3 themes with the same sources and quotes), so the later one is
+// merged into the first, with a note; themes without values are left to the caller.
 public sealed partial class MultivocalSynthesiser
 {
-    /// <summary>How many value groups are placed in one call: few enough that the model places every one.</summary>
     public const int GroupsPerCall = 30;
 
-    /// <summary>A value group's id ("V12") in the model's text.</summary>
     private static readonly Regex ValueId = new(@"\bV\d+\b", RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
 
-    /// <summary>
-    /// One question, in three steps that each stay small: the model names the themes from the question's value groups;
-    /// it places the groups in the themes a batch at a time (every group placed, or a batch that still fails after two
-    /// retries is listed as not placed, with a note); and for each theme with claims from two sources or more it names
-    /// the tensions, from sample quotes. Values of an open attribute (a tool's name, say) are names, not claims, so they
-    /// are never asked about tensions. Every finding of a group goes into its group's themes.
-    /// </summary>
     public static async Task SynthesiseQuestionAsync(IChatCompletionService chat, string topic, string question, string questionText,
         List<ValueGroup> groups, List<SynthesisFinding> findings, IReadOnlySet<string> openAttributes, MultivocalSynthesisFile file, IProgress<string>? progress)
     {
@@ -42,7 +46,6 @@ public sealed partial class MultivocalSynthesiser
             try { placed = await AskPlacementAsync(chat, question, questionText, named, batch); }
             catch (LlmOutputException ex)
             {
-                // A batch the model cannot place after two retries is kept on file as not placed, not lost.
                 file.Notes.Add($"{question}: {batch.Count} value(s) could not be placed by the model ({ex.Message}).");
                 file.Unassigned.AddRange(batch.Select(g => new UnassignedFinding { Finding = g.Label, Reason = "Not placed: the model's answers failed the check." }));
                 continue;
@@ -57,8 +60,6 @@ public sealed partial class MultivocalSynthesiser
             }
         }
 
-        // A second, independent placement with the values in the other order, as the systematic review's second
-        // coding: it does not change the themes, and its agreement with the first is reported as Cohen's kappa.
         var secondPlacement = new Dictionary<string, HashSet<string>>();
         string? secondError = null;
         for (int at = 0; at < groups.Count; at += GroupsPerCall)
@@ -80,8 +81,6 @@ public sealed partial class MultivocalSynthesiser
         agreement.Error = secondError;
         file.SecondPlacements.Add(agreement);
 
-        // Two themes holding exactly the same values say the same thing twice (seen in a live run: two pairs of RQ3
-        // themes with the same sources and quotes); the later one is merged into the first, with a note.
         var merged = MergeIdenticalThemes(named.Themes.Select(t => (t.Name.Trim(), placement[t.Name.Trim()].Select(g => g.Id).ToList())).ToList());
         foreach (var (kept, dropped) in merged)
             file.Notes.Add($"{question}: the theme \"{dropped}\" held exactly the same values as \"{kept}\" and was merged into it.");
@@ -115,7 +114,6 @@ public sealed partial class MultivocalSynthesiser
                 }
                 catch (LlmOutputException ex)
                 {
-                    // Tensions are an extra: a failed answer leaves the theme without them and says so.
                     file.Notes.Add($"{question}, \"{result.Name}\": the tensions could not be read ({ex.Message}).");
                 }
             }
@@ -123,10 +121,6 @@ public sealed partial class MultivocalSynthesiser
         }
     }
 
-    /// <summary>
-    /// The agreement of two placements of a question's values, over every value placed both times and every theme:
-    /// Cohen's kappa, and each value and theme the two placements disagree on.
-    /// </summary>
     public static PlacementAgreement ComparePlacements(string question, IReadOnlyList<string> themes,
         IReadOnlyDictionary<string, HashSet<string>> first, IReadOnlyDictionary<string, HashSet<string>> second)
     {
@@ -145,10 +139,6 @@ public sealed partial class MultivocalSynthesiser
         return result;
     }
 
-    /// <summary>
-    /// The themes that hold exactly the same values as an earlier theme, each with the earlier theme it is merged into.
-    /// Themes without values are left to the caller.
-    /// </summary>
     public static List<(string Kept, string Dropped)> MergeIdenticalThemes(IReadOnlyList<(string Name, List<string> Groups)> themes)
     {
         var merged = new List<(string, string)>();
@@ -163,10 +153,6 @@ public sealed partial class MultivocalSynthesiser
         return merged;
     }
 
-    /// <summary>
-    /// The findings of one question grouped by attribute and value ("Practice: Retrieval"), in code: the map's values are
-    /// already the first codes, so the model groups a few dozen values instead of hundreds of findings.
-    /// </summary>
     public static List<ValueGroup> ValueGroups(IReadOnlyList<SynthesisFinding> findings) => findings
         .GroupBy(f => (f.Attribute, Value: f.Value.Trim().ToLowerInvariant()))
         .Select((g, i) => new ValueGroup
@@ -176,7 +162,6 @@ public sealed partial class MultivocalSynthesiser
             Value = g.First().Value.Trim(),
             Findings = g.Select(f => f.Id).ToList(),
             Sources = g.Select(f => f.Address).Distinct().Count(),
-            // Each example carries its finding's id, so a tension can name the two quotes that disagree (issue #463).
             Samples = g.GroupBy(f => f.Address).Select(s => s.First()).Take(2).Select(f => $"{f.Id} \"{Short(f.Quote)}\" ({f.Title})").ToList(),
         })
         .ToList();

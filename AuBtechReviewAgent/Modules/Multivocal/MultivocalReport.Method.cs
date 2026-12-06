@@ -8,14 +8,16 @@ using System.Threading.Tasks;
 
 namespace AuBtechReviewAgent;
 
-// The method sections of the report and the paper, one per phase of the guidelines.
+// The method sections of the report and the paper, one per phase of the guidelines (planning G1-G5, search G6-G8,
+// selection G9-G10, quality G11, map and extraction G12, synthesis G13), written in code from the run's files. The
+// report and the paper's method section use the same text. The grey pool's searches come first; a formal pool's
+// searches and its MMAT appraisal follow in their own paragraphs (block I-6), as Table 7 scores the grey sources only.
+// Only the kinds the searches actually found are named, in the guidelines' order, so the method never claims a kind no
+// search reached. How the open attributes' names were made countable is said in code: the rules of ToolNameRules with
+// what they did (#466), or for a run extracted before them, the merges and own-source values alone. Only what the paper
+// shows is counted (#462): a question answered by counting has no themes and no second placement.
 public sealed partial class MultivocalReporter
 {
-    /// <summary>
-    /// The method, one section per phase of the guidelines (planning G1–G5, search G6–G8, selection G9–G10, quality
-    /// G11, map and extraction G12, synthesis G13), written in code from the run's files. The report and the paper's
-    /// method section use the same text.
-    /// </summary>
     public static IReadOnlyList<ReportSection> MethodSections(MultivocalReportInput input) => new[]
     {
         Planning(input), Search(input), Selection(input), QualitySection(input), MapAndExtraction(input), SynthesisMethod(input),
@@ -40,10 +42,8 @@ public sealed partial class MultivocalReporter
         var plan = input.Planned.Plan;
         var ledger = input.Ledger;
         var section = new ReportSection { Heading = "2. Search (G6–G8)" };
-        // The grey pool's searches; a formal pool's follow in their own paragraph (block I-6).
         var ran = ledger.Searches.Where(s => s.Error == null && !s.Formal).ToList();
         string kinds = Join(plan.GreyTypes.Select(KindLabel).Select(Lower), "; ");
-        // The kinds the searches actually found, in the guidelines' order, so the method never claims a kind no search reached.
         var foundKinds = ledger.GreyPool.Select(x => x.Record.Kind).Distinct()
             .OrderBy(k => MultivocalGuidelines.GreyTypes.ToList().FindIndex(t => t.Key == k) is var i && i < 0 ? int.MaxValue : i).ToList();
         string covered = foundKinds.Count == 0 || foundKinds.ToHashSet().SetEquals(plan.GreyTypes)
@@ -88,7 +88,6 @@ public sealed partial class MultivocalReporter
     {
         var q = input.Quality;
         var section = new ReportSection { Heading = "4. Quality (G11)" };
-        // Table 7 scores the grey sources; a formal pool's MMAT appraisal has its own paragraph (block I-6).
         var grey = q.Sources.Where(x => !x.Formal).ToList();
         var passed = grey.Where(x => x.Outcome == "Passed").ToList();
         int below = grey.Count(x => x.Outcome == "Below threshold"), notAssessed = grey.Count(x => x.Outcome == "Not assessed");
@@ -134,10 +133,6 @@ public sealed partial class MultivocalReporter
         return section;
     }
 
-    /// <summary>
-    /// How the open attributes' names were made countable, in code: the rules of <see cref="ToolNameRules"/> with what they
-    /// did (#466), or for a run extracted before them, the merges and own-source values alone.
-    /// </summary>
     private static string OpenValuesText(MultivocalExtractionFile x, bool anyOpen)
     {
         if (x.NameRules != null && anyOpen)
@@ -153,7 +148,6 @@ public sealed partial class MultivocalReporter
     {
         var s = input.Synthesis;
         var section = new ReportSection { Heading = "6. Synthesis (G13)" };
-        // Only what the paper shows is counted (#462): a question answered by counting has no themes and no second placement.
         var shown = MultivocalPaperParts.ShownThemes(input);
         var themed = shown.Select(t => t.Question).ToHashSet();
         var placements = s.SecondPlacements.Where(a => a.Kappa != null && themed.Contains(a.Question)).ToList();

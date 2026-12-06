@@ -11,22 +11,25 @@ using Microsoft.SemanticKernel.ChatCompletion;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// Scores the included grey sources of a screened multivocal run on the quality checklist (MLR block E, G11, Table 7).
-/// The page texts of all the sources are kept first, with their own slots (MultivocalQuality.Fetch.cs), so a model
-/// slot never waits on a slow site; then the model answers the 17 items that
-/// need reading, each point backed by a quote, and a quote that is not in the kept text gives no points. The date,
-/// the impact and the outlet type are decided in code (<see cref="GreyQualityChecklist"/>). A source at or above the
-/// plan's threshold passes; one below it is excluded for quality with its score; one whose page cannot be read is
-/// not assessed and says why. The run goes from "Screened" through "Assessing" to "Assessed".
-/// </summary>
+// Scores the included grey sources of a screened multivocal run on the quality checklist (MLR block E, G11, Table 7).
+// The run goes from "Screened" through "Assessing" to "Assessed", and the step needs the run's edit key. The page texts
+// of all the sources are kept first, with their own slots (MultivocalQuality.Fetch.cs), so a model slot never waits on
+// a slow site and a source whose page could not be fetched is on file before any model call. The model then answers the
+// 17 items that need reading, each point backed by a quote; a quote that is not in the kept text gives no points. A
+// long page is sent as its start, its end and the passages that show the items (GreyPageText), and every quote is
+// checked against what was sent. The date, the impact and the outlet type are decided in code (GreyQualityChecklist).
+//
+// A source at or above the plan's threshold passes; one below it is excluded for quality with its score; one whose page
+// cannot be read is not assessed and says why. One source whose quality could not be assessed (no readable page, or a
+// failed model call) can be assessed again on its own, so one failure does not mean planning the run again; a source
+// that was assessed keeps its score. The prompt version is part of the cache key: raise it whenever the quality prompt
+// changes.
 public sealed partial class MultivocalQualityAssessor
 {
     public const string QualityFile = "multivocal-quality.json";
     public const string StageAssessing = "Assessing";
     public const string StageAssessed = "Assessed";
 
-    /// <summary>Part of the cache key: raise it whenever the quality prompt changes.</summary>
     public const string PromptVersion = "grey-quality-v4";
 
     private static readonly JsonSerializerOptions Json = new() { WriteIndented = true };
@@ -44,7 +47,6 @@ public sealed partial class MultivocalQualityAssessor
     private readonly int _parallelism;
     private readonly int _fetchParallelism;
 
-    /// <summary>An assessor that keeps pages through <paramref name="pages"/> and asks <paramref name="chat"/>'s model.</summary>
     public MultivocalQualityAssessor(RunStore runs, MultivocalPlanner planner, MultivocalSearcher searcher, MultivocalScreener screener,
         MultivocalPages pages, Func<IChatCompletionService> chat, ReviewCache? cache = null, string model = "", int parallelism = 4,
         int fetchParallelism = DefaultFetchParallelism)
@@ -71,10 +73,6 @@ public sealed partial class MultivocalQualityAssessor
 
     public static bool IsRunning(Guid runId) => Running.ContainsKey(runId);
 
-    /// <summary>
-    /// Assesses one source again whose quality could not be assessed (its page could not be read, or the model call
-    /// failed), so one failure does not mean planning the run again. A source that was assessed keeps its score.
-    /// </summary>
     public async Task<GreyQuality> RetryAsync(Guid runId, string? editKey, string address)
     {
         if (!_runs.CanEdit(runId, editKey)) throw new InvalidOperationException("Only the browser that planned this run can assess its sources.");
@@ -100,7 +98,6 @@ public sealed partial class MultivocalQualityAssessor
         }
     }
 
-    /// <summary>Assesses every included source of a screened run. Needs the run's edit key.</summary>
     public async Task<MultivocalQualityFile> AssessAsync(Guid runId, string? editKey, IProgress<string>? progress = null)
     {
         if (!_runs.CanEdit(runId, editKey)) throw new InvalidOperationException("Only the browser that planned this run can assess its sources.");
@@ -129,7 +126,6 @@ public sealed partial class MultivocalQualityAssessor
                 FormalAppraisalVersion = planned.Plan.UsesFormalPool ? FormalAppraisalVersion : null,
             };
 
-            // Every page first, so a source whose page could not be fetched is on file before any model call.
             var unfetched = await KeepMissingAsync(runId, editKey, included.Select(s => records[s.Address]).ToList(), progress);
             var chat = _chat();
             using var throttle = new SemaphoreSlim(_parallelism);
@@ -163,14 +159,11 @@ public sealed partial class MultivocalQualityAssessor
         }
     }
 
-    /// <summary>Scores one source on its kept text.</summary>
-    /// <param name="fetch">Whether a page that is not kept is fetched now; false when the pages were kept first.</param>
     private async Task<GreyQuality> AssessOneAsync(Guid runId, string? editKey, IChatCompletionService chat, MultivocalPlan plan, GreyRecord record, bool fetch = true)
     {
         if (record.Kind == MultivocalSearcher.FormalKind) return await AppraiseFormalAsync(runId, editKey, chat, record, fetch);
         var result = new GreyQuality { Address = MultivocalSearcher.AddressKey(record.Url), Title = record.Title, Url = record.Url };
 
-        // The page text first: a kept snapshot, or keep it now.
         string? text = null;
         var snapshot = _pages.Load(runId).Pages.FirstOrDefault(p => MultivocalSearcher.AddressKey(p.Url) == result.Address);
         if (snapshot == null && !fetch) return NotAssessed(result, "the page was not kept");
@@ -193,7 +186,6 @@ public sealed partial class MultivocalQualityAssessor
         }
         result.TextSha256 = snapshot.TextSha256;
 
-        // A long page is sent as its start, its end and the passages that show the items (GreyPageText); every quote is checked against what was sent.
         var sent = GreyPageText.ForQuality(text, TopicLine(plan));
         result.Passages = sent.Passages;
         string forModel = sent.Text;

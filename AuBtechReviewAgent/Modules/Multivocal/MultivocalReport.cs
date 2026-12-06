@@ -8,17 +8,22 @@ using System.Threading.Tasks;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// Writes the report of a synthesised multivocal run, in code, following the guidelines' phases (planning, conducting,
-/// reporting): the methods from the run's files, a table of how each guideline G1–G14 was followed, the results per
-/// research question with what each theme rests on, the limits, and the source repository (G14). Writing it changes
-/// nothing in the run, so it can be written again; it is saved as multivocal-report.md, which is in the archive.
-/// </summary>
+// Writes the report of a synthesised multivocal run, in code, following the guidelines' phases (planning, conducting,
+// reporting): the methods from the run's files, a table of how each guideline G1-G14 was followed, the results per
+// research question with what each theme rests on, the limits, and the source repository (G14). Writing it changes
+// nothing in the run, so it can be written again; it is saved as multivocal-report.md, in the archive, and saving needs
+// the run's edit key. There is no report before the run is synthesised or when one of its files is missing. The written
+// paper (mlr-paper.json), once there, names the citation checks' model. A theme shows a fixed number of quotations,
+// each from another source.
+//
+// The run's references are written in code (G-6): "bib" or "ris" for the sources the results rest on once the run is
+// extracted, or "screened" for every screened source once it is screened. Each source is numbered in the source
+// repository ("S3") in the order of the extraction; that is the number in its findings' ids ("F3.2"), so a finding can
+// always be traced to its source. An exclusion reason is shown by the screening's fixed group label, or as written.
 public sealed partial class MultivocalReporter
 {
     public const string ReportFile = "multivocal-report.md";
 
-    /// <summary>How many quotations a theme shows in the report, each from another source.</summary>
     public const int QuotesPerTheme = 3;
 
     private readonly RunStore _runs;
@@ -31,7 +36,6 @@ public sealed partial class MultivocalReporter
     private readonly MultivocalExtractor _extractor;
     private readonly MultivocalSynthesiser _synthesiser;
 
-    /// <summary>A reporter that reads the run's files through the services that wrote them.</summary>
     public MultivocalReporter(RunStore runs, MultivocalPlanner planner, MultivocalSearcher searcher, MultivocalScreener screener, MultivocalPages pages,
         MultivocalQualityAssessor quality, MultivocalMapper mapper, MultivocalExtractor extractor, MultivocalSynthesiser synthesiser)
     {
@@ -46,14 +50,12 @@ public sealed partial class MultivocalReporter
         _synthesiser = synthesiser;
     }
 
-    /// <summary>The report of a synthesised run, or null when the run is not synthesised.</summary>
     public MultivocalReport? Build(Guid runId)
     {
         var input = LoadInput(runId);
         return input == null ? null : Write(input, LoadPaper(runId));
     }
 
-    /// <summary>The run's written paper (mlr-paper.json), for the models it names; null before it is written or when it cannot be read.</summary>
     private MultivocalPaperFile? LoadPaper(Guid runId)
     {
         string path = Path.Join(_runs.FolderOf(runId), MultivocalWriter.PaperFile);
@@ -62,7 +64,6 @@ public sealed partial class MultivocalReporter
         catch (System.Text.Json.JsonException) { return null; }
     }
 
-    /// <summary>Writes the report to the run folder (multivocal-report.md). Needs the run's edit key.</summary>
     public async Task<MultivocalReport> SaveAsync(Guid runId, string? editKey)
     {
         if (!_runs.CanEdit(runId, editKey)) throw new InvalidOperationException("Only the browser that planned this run can write its report.");
@@ -71,10 +72,6 @@ public sealed partial class MultivocalReporter
         return report;
     }
 
-    /// <summary>
-    /// The run's references in code (G-6): "bib" or "ris" for the sources the results rest on, once the run is
-    /// extracted, or "screened" for every screened source, once it is screened; null otherwise.
-    /// </summary>
     public string? ExportReferences(Guid runId, string format)
     {
         var ledger = _searcher.LoadLedger(runId);
@@ -87,7 +84,6 @@ public sealed partial class MultivocalReporter
         return format == "ris" ? GreyReferences.ToRis(references) : format == "bib" ? GreyReferences.ToBibTeX(references) : null;
     }
 
-    /// <summary>The run's files, loaded, once the run is synthesised; null before that or when a file is missing.</summary>
     public MultivocalReportInput? LoadInput(Guid runId)
     {
         if (!MultivocalWriter.IsSynthesised(_runs.LoadHeader(runId)?.Stage)) return null;
@@ -102,7 +98,6 @@ public sealed partial class MultivocalReporter
         return new MultivocalReportInput(planned, ledger, screening, _pages.WithCurrentFlags(runId, _pages.Load(runId)), quality, map, extraction, synthesis);
     }
 
-    /// <summary>The report, written in code from the run's files; <paramref name="paper"/>, once written, names the citation checks' model.</summary>
     public static MultivocalReport Write(MultivocalReportInput input, MultivocalPaperFile? paper = null)
     {
         var plan = input.Planned.Plan;
@@ -122,10 +117,6 @@ public sealed partial class MultivocalReporter
         return report;
     }
 
-    /// <summary>
-    /// The number of each source in the source repository ("S3"), in the order of the extraction; it is the number in
-    /// its findings' ids ("F3.2"), so a finding can always be traced to its source.
-    /// </summary>
     public static IReadOnlyDictionary<string, int> SourceNumbers(MultivocalExtractionFile extraction) => extraction.Sources
         .Where(s => s.Error == null)
         .Select((s, i) => (s.Address, Number: i + 1))
@@ -148,7 +139,6 @@ public sealed partial class MultivocalReporter
     private static string Ordinal(int tier) => tier switch { 1 => "1st", 2 => "2nd", _ => "3rd" };
     private static string KindLabel(string key) => MultivocalGuidelines.GreyTypes.FirstOrDefault(t => t.Key == key).Label ?? key;
 
-    /// <summary>An exclusion reason in words: the screening's fixed groups by their label, anything else as written.</summary>
     private static string ReasonLabel(string? reason)
     {
         if (string.IsNullOrWhiteSpace(reason)) return "No reason given";
