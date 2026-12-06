@@ -13,6 +13,9 @@ public class MethodsGrammarTests
         Assert.Contains("The model call failed for 1 record, so it could not be screened; it is listed in the run ledger.", one);
         string two = MethodsSectionWriter.SelectionProcess(false, new ReviewStats { ScreeningErrors = 2 });
         Assert.Contains("The model call failed for 2 records, so they could not be screened; they are listed in the run ledger.", two);
+        string single = MethodsSectionWriter.SelectionProcess(false, new ReviewStats { Screened = 1, Included = 1, DualScreened = 1 });
+        Assert.Contains("The two screenings agreed on 1 of 1 record;", single);
+        Assert.Contains("Of 1 record screened, 1 was included and 0 excluded.", single);
     }
 
     [Fact]

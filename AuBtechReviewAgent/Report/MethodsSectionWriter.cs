@@ -228,7 +228,7 @@ public static partial class MethodsSectionWriter
         {
             int agreed = stats.DualScreened - stats.ScreeningDisagreements;
             sb.Append(DualScreeningSentence(model, secondModelName));
-            sb.Append($"The two screenings agreed on {agreed} of {stats.DualScreened} records");
+            sb.Append($"The two screenings agreed on {agreed} of {stats.DualScreened} record{(stats.DualScreened == 1 ? "" : "s")}");
             sb.Append(stats.ScreeningKappa is double k ? $" (Cohen's kappa = {k.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)}); " : "; ");
             sb.Append(stats.ScreeningDisagreements == 0
                 ? "there were no disagreements to resolve. "
@@ -263,7 +263,7 @@ public static partial class MethodsSectionWriter
             sb.Append((humanReviewOutcome ?? "A human screening review was requested but not completed.") + " ");
         }
 
-        sb.Append($"Of {stats.Screened} records screened, {stats.Included} were included and {stats.Excluded + stats.FailedPeerReviewCheck} excluded. ");
+        sb.Append($"Of {stats.Screened} record{(stats.Screened == 1 ? "" : "s")} screened, {stats.Included} {(stats.Included == 1 ? "was" : "were")} included and {stats.Excluded + stats.FailedPeerReviewCheck} excluded. ");
         if (!(humanReviewRequested && stats.HumanReviewed > 0))
             sb.Append("No human reviewer took part in screening during the run. ");
         sb.Append("Every decision and its rationale is recorded in the run ledger (transparent-process.json) so that a human reviewer can verify it.");
