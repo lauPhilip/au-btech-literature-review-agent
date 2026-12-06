@@ -125,7 +125,4 @@ public static class SourceStatus
         Problem.Slow => $"is slow (answered in {Math.Round(h.LastDuration?.TotalSeconds ?? 0)} s)",
         _ => "",
     };
-
-    /// <summary>Test hook: forget everything.</summary>
-    public static void Reset() => Hosts.Clear();
 }

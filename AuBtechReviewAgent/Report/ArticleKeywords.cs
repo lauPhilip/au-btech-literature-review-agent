@@ -37,7 +37,7 @@ public static class ArticleKeywords
     {
         var kept = new List<string>();
         var keys = new List<string>();
-        void Offer(string phrase, int maxWords = MaxWords)
+        void Offer(string phrase, int maxWords)
         {
             if (kept.Count >= Max) return;
             string shown = Shown(phrase, maxWords);
@@ -48,12 +48,12 @@ public static class ArticleKeywords
             keys.Add(key);
         }
 
-        foreach (var phrase in Phrases(topic)) Offer(phrase);
+        foreach (var phrase in Phrases(topic)) Offer(phrase, MaxWords);
         var themeList = (themes ?? Array.Empty<string>()).Where(t => !string.IsNullOrWhiteSpace(t)).ToList();
         var stringPhrases = (searchStrings ?? Array.Empty<string>()).SelectMany(Phrases).ToList();
         for (int i = 0; i < Math.Max(themeList.Count, stringPhrases.Count) && kept.Count < Max; i++)
         {
-            if (i < themeList.Count) Offer(themeList[i]);
+            if (i < themeList.Count) Offer(themeList[i], MaxWords);
             if (i < stringPhrases.Count) Offer(stringPhrases[i], MaxSearchWords);
         }
         return kept;

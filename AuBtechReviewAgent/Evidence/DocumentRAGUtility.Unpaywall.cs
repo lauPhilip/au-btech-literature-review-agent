@@ -36,10 +36,6 @@ public static partial class DocumentRAGUtility
         return (name.Length > 50 ? name[..50] : name) + ".pdf";
     }
 
-    /// <summary>Unpaywall (unpaywall.org) lists legal open-access copies of papers by DOI.</summary>
-    public static async Task<string?> FindUnpaywallPdfAsync(string doi, string contactEmail) =>
-        await AskUnpaywallAsync(doi, contactEmail) is { } json ? ParseUnpaywallPdfUrl(json) : null;
-
     /// <summary>
     /// Keeps the Unpaywall answer a PDF was found through in SourceResponses/, as every source's answer is kept: it
     /// records the paper's licence, which decides whether the deposit archive may share the PDF (Report/DepositLicences.cs).
