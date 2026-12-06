@@ -1,0 +1,92 @@
+@* The Metrics page's quality table: per run, newest first, how far each step of the review can be trusted, from the
+   run's run-metrics.json alone (Runs/RunInsights.cs), so it adds no model call or search. A run recorded before a
+   figure was counted shows a dash, never 0. The footer pools counts over the runs that have them, and gives the mean
+   of the kappas. The cells use the page's classes (Metrics.razor.cs); the terms are explained by Web/Glossary.cs. *@
+
+@using System.Globalization
+
+<section id="quality" aria-labelledby="quality-title" class="ui-card scroll-mt-6 p-5 sm:p-6">
+    <h2 id="quality-title" class="font-display text-xl font-semibold tracking-tight text-heading">Quality per run</h2>
+    <p class="mt-1 max-w-[70ch] text-[15px] text-muted">
+        How far each step of a run can be trusted, newest first. Screening κ and PABAK say how well the two screenings agreed; PABAK stays fair when nearly every record is excluded.
+        Full text is the share of @(Grey ? "kept sources" : "included studies") read in full rather than from the abstract.
+        Supported first and supported last are the citations supported before and after the repair. Cited is the share of @(Grey ? "kept sources" : "included studies") the text cites,
+        and not in a theme counts those placed in no theme. Coding κ is the agreement of the second coding. Self-check gives the faults the finished paper found in itself.
+        A dash means the run did not count the figure.
+    </p>
+    <div class="mt-4 max-h-[70vh] overflow-auto border border-line" tabindex="0" role="region" aria-labelledby="quality-title">
+        <table class="w-full border-separate border-spacing-0 text-sm">
+            <thead>
+                <tr>
+                    @Th("Run") @Th("Model") @ThTerm("Screening κ", "kappa") @ThTerm("PABAK", "pabak") @ThTerm("Full text", "full-text")
+                    @ThTerm("Supported first", "supported") @Th("Supported last", true) @Th("Cited", true) @ThTerm("Not in a theme", "thematic-synthesis")
+                    @Th("Coding κ", true) @ThTerm("Self-check faults", "self-check")
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var run in Runs.Reverse())
+                {
+                    var r = run;
+                    <tr class="hover:bg-soft">
+                        <th scope="row" class="@Metrics.Td text-left font-mono font-normal">@AuBtechReviewAgent.MetricsOverview.ShortId(r.RunId)</th>
+                        <td class="@Metrics.Td font-mono">@(string.IsNullOrEmpty(r.Model) ? "–" : r.Model)</td>
+                        <td class="@Metrics.TdNum">@AuBtechReviewAgent.MetricsOverview.Kappa(r.ScreeningKappa)</td>
+                        <td class="@Metrics.TdNum">@AuBtechReviewAgent.MetricsOverview.Kappa(AuBtechReviewAgent.RunInsights.Pabak(r))</td>
+                        <td class="@Metrics.TdNum">@Pct(AuBtechReviewAgent.RunInsights.FullTextShare(r))</td>
+                        <td class="@Metrics.TdNum">@Pct(AuBtechReviewAgent.RunInsights.FirstSupportedShare(r))</td>
+                        <td class="@Metrics.TdNum">@Pct(AuBtechReviewAgent.RunInsights.FinalSupportedShare(r))</td>
+                        <td class="@Metrics.TdNum">@Pct(AuBtechReviewAgent.RunInsights.CitedShare(r))</td>
+                        <td class="@Metrics.TdNum">@Count(AuBtechReviewAgent.RunInsights.NotInATheme(r))</td>
+                        <td class="@Metrics.TdNum">@AuBtechReviewAgent.MetricsOverview.Kappa(r.CodingKappa)</td>
+                        <td class="@Metrics.TdNum" title="@SelfCheckTitle(r)">@Count(r.SelfCheckFaults)</td>
+                    </tr>
+                }
+            </tbody>
+            <tfoot>
+                <tr class="bg-soft font-semibold">
+                    <th scope="row" class="@Metrics.Td text-left" colspan="2">All @Runs.Count runs</th>
+                    <td class="@Metrics.TdNum">@AuBtechReviewAgent.MetricsOverview.Kappa(AuBtechReviewAgent.RunInsights.Mean(Runs.Select(r => r.ScreeningKappa)))</td>
+                    <td class="@Metrics.TdNum">@AuBtechReviewAgent.MetricsOverview.Kappa(AuBtechReviewAgent.RunInsights.PooledPabak(Runs))</td>
+                    <td class="@Metrics.TdNum">@Pct(AuBtechReviewAgent.RunInsights.PooledFullTextShare(Runs))</td>
+                    <td class="@Metrics.TdNum">@Pct(AuBtechReviewAgent.RunInsights.PooledFirstSupportedShare(Runs))</td>
+                    <td class="@Metrics.TdNum">@Pct(AuBtechReviewAgent.RunInsights.PooledFinalSupportedShare(Runs))</td>
+                    <td class="@Metrics.TdNum">@Pct(AuBtechReviewAgent.RunInsights.PooledCitedShare(Runs))</td>
+                    <td class="@Metrics.TdNum">@Sum(Runs.Select(AuBtechReviewAgent.RunInsights.NotInATheme))</td>
+                    <td class="@Metrics.TdNum">@AuBtechReviewAgent.MetricsOverview.Kappa(AuBtechReviewAgent.RunInsights.Mean(Runs.Select(r => r.CodingKappa)))</td>
+                    <td class="@Metrics.TdNum">@Sum(Runs.Select(r => r.SelfCheckFaults))</td>
+                </tr>
+            </tfoot>
+        </table>
+    </div>
+</section>
+
+@code {
+    private static readonly CultureInfo Culture = CultureInfo.InvariantCulture;
+
+    [Parameter, EditorRequired] public IReadOnlyList<AuBtechReviewAgent.RunMetrics> Runs { get; set; } = Array.Empty<AuBtechReviewAgent.RunMetrics>();
+
+    [Parameter] public bool Grey { get; set; }
+
+    private static string Pct(double? share) => share is double s ? AuBtechReviewAgent.MetricsOverview.Percent(s) : "–";
+
+    private static string Count(int? n) => n is int v ? v.ToString(Culture) : "–";
+
+    private static string Sum(IEnumerable<int?> values)
+    {
+        var known = values.OfType<int>().ToList();
+        return known.Count == 0 ? "–" : known.Sum().ToString("N0", Culture);
+    }
+
+    private static string? SelfCheckTitle(AuBtechReviewAgent.RunMetrics r) =>
+        r.SelfCheckPassed is int passed ? AuBtechReviewAgent.PaperSelfCheck.SummaryLine(passed, r.SelfCheckNotes ?? 0, r.SelfCheckFaults ?? 0) : null;
+
+    private static RenderFragment Th(string label, bool numeric = false) => __builder =>
+    {
+        <th scope="col" class="@Metrics.ThClass @(numeric ? "text-right" : "text-left")">@label</th>
+    };
+
+    private static RenderFragment ThTerm(string label, string term) => __builder =>
+    {
+        <th scope="col" class="@Metrics.ThClass text-right">@label<Term Key="@term" Icon="true" Below="true" /></th>
+    };
+}

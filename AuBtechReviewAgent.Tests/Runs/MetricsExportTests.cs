@@ -15,15 +15,15 @@ public class MetricsExportTests
     // end of its group with a line in docs/metrics-dictionary.md, and this list changes with it.
     private static readonly string RunsHeader =
         "run,review_type,completed_utc,tool_version,git_sha,schema_version,config_fingerprint,model,settings," +
-        "identified,duplicates_removed,screened,included,screening_kappa,screening_kappa_basis,uncertain_decisions,full_text_retrieved,full_text_share," +
+        "identified,duplicates_removed,screened,included,screening_kappa,screening_kappa_basis,uncertain_decisions,screened_twice,screening_agreed,screening_pabak,full_text_retrieved,full_text_share," +
         "key_findings,verified_finding_share,extraction_errors,values_rejected,mean_quality_points,max_quality_points," +
         "thematic_synthesis_used,themes,codes,anchored_code_share,studies_coded,studies_uncoded,coding_kappa,studies_cited,coverage_share," +
-        "citations_initial,initial_supported,initial_partly_supported,initial_not_supported,initial_insufficient_evidence,initial_unverifiable," +
+        "citations_initial,initial_supported,initial_partly_supported,initial_not_supported,initial_insufficient_evidence,initial_unverifiable,initial_supported_share," +
         "citations,supported,partly_supported,not_supported,insufficient_evidence,unverifiable,supported_share," +
         "second_checked,second_check_agreed,upgraded_by_second_check,repaired,removed,outside_theme,invalid_markers_stripped,self_check_passed,self_check_notes,self_check_faults," +
         "synthesis_words,discussion_words,sentences,cited_sentence_share,citations_per_100_words,multi_paper_sentence_share," +
-        "duration_minutes,llm_minutes,llm_calls,llm_retries,llm_failures,calls_without_usage,tokens,input_tokens,cached_input_tokens,output_tokens,reasoning_tokens," +
-        "estimated_cost,cost_currency," + Pool("grey", "table7_scored,mean_table7_points") + "," + Pool("formal", "mmat_appraised,mmat_empirical");
+        "duration_minutes,llm_minutes,llm_calls,llm_retries,llm_failures,calls_without_usage,tokens,input_tokens,cached_input_tokens,output_tokens,reasoning_tokens,cached_input_share,busiest_stage,busiest_stage_seconds," +
+        "estimated_cost,cost_currency,cost_per_included," + Pool("grey", "table7_scored,mean_table7_points") + "," + Pool("formal", "mmat_appraised,mmat_empirical");
 
     private static string Pool(string prefix, string own) => string.Join(",",
         "identified,duplicates_removed,no_address_removed,duplicates_at_screening,not_screened,screened,included,excluded,kappa,kappa_basis,screened_twice,audit_sample,targeted_second,targeted_agreed,kept,below_threshold,not_assessed,extracted,not_extracted,abstract_only"
@@ -121,6 +121,26 @@ public class MetricsExportTests
         Assert.DoesNotContain("e026e4ed8f3b", all); // nor the hash of the research question
         Assert.DoesNotContain("QueryHash", all, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("query_hash", all);
+    }
+
+    [Fact]
+    public void TheFiguresWorkedOutFromARunAreEmptyWhenTheRunDidNotCountThem()
+    {
+        var run = Systematic();
+        run.ScreenedTwice = 20;
+        run.ScreeningAgreed = 19;
+        run.Included = 2;
+        var prices = new MetricsPrices { Currency = "USD", Models = { ["mistral-large-latest"] = new ModelPrice { InputPerMillion = 2, OutputPerMillion = 6 } } };
+        var rows = Lines(MetricsExport.RunsCsv(new[] { run, Multivocal() }, prices));
+        var header = rows[0].Split(',');
+        string Value(int row, string column) => Cells(rows[row])[Array.IndexOf(header, column)];
+
+        Assert.Equal(("20", "19", "0.9"), (Value(1, "screened_twice"), Value(1, "screening_agreed"), Value(1, "screening_pabak")));
+        Assert.Equal(("0.5", "screening", "90"), (Value(1, "cached_input_share"), Value(1, "busiest_stage"), Value(1, "busiest_stage_seconds")));
+        Assert.Equal("0.0005", Value(1, "cost_per_included"));
+        Assert.Equal("", Value(1, "initial_supported_share"));
+        foreach (string column in new[] { "screening_pabak", "initial_supported_share", "cached_input_share", "busiest_stage", "cost_per_included" })
+            Assert.Equal("", Value(2, column));
     }
 
     [Fact]

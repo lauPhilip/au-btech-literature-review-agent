@@ -6,13 +6,30 @@ using System.Text.RegularExpressions;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// Closes the gap the range validator leaves open: a citation can point at a real reference that does not
-/// actually say what the sentence claims. For every cited reference, the sentences citing it are sent to the
-/// model together with the most relevant excerpts of that paper, and the model must answer per sentence
-/// with a verdict and a verbatim quote. The quote is then checked against the excerpt in code.
-/// Nothing is removed from the report; the results are an audit for the human reviewer.
-/// </summary>
+// The citation support check closes the gap the range validator leaves open: a citation can point at a real reference
+// that does not say what the sentence claims. This part holds the verdicts and the text helpers the check and the pages
+// share; the model call is in CitationSupportChecker.Check.cs. Nothing is removed from the report here; the results are an
+// audit for the human reviewer. CheckPromptVersion is part of the cache key and is raised whenever the check prompt
+// changes (v2: a lead-in frames each source, #984). Rank orders verdicts for the second-check rule: only verified support
+// counts.
+//
+// The part of a sentence attributed to a reference is the text between the previous citation marker (or the start of the
+// sentence) and its own marker. Text after the last marker, three words or more, is the review's own interpretation and is
+// attributed to no paper. A clause too short to stand alone ("Studies [3] show ...") falls back to the sentence up to the
+// marker, then to the whole sentence. A lead-in before a colon or a spaced dash, four words or more, frames every later
+// clause (#984: in run 63e454a5 such a lead-in joined two sources under one claim, and the check passed a coverage figure
+// from a paper on hardware-in-the-loop testing under a claim about human oversight). The sentence split is the one the
+// Review Output page uses, so a clicked [n] in sentence i finds the verdict recorded for sentence i; ranges like [2-4] are
+// expanded.
+//
+// The quote match compares letters and digits only, lower case, after Unicode normalisation: PDF text has line-break
+// hyphens, ligatures, odd quotes and spacing that a model does not reproduce, so a faithful quote matches while a
+// paraphrase does not. A quote needs at least 15 such characters and must occur as one run of text, not across a sentence
+// end or paragraph break it does not have (#606, QuoteSpan). Models often shorten a quote with "..."; every part must then
+// occur in order, with a short gap inside one paragraph. Parts shorter than 10 letters are ignored, so an ellipsis cannot
+// turn a quote into loose keywords, and a joining word after an ellipsis ("... and use tools") is the model's glue, not
+// part of the source. The text's canonical form is made before the quote is read, as before, so a text that cannot be
+// normalised refuses first.
 public static partial class CitationSupportChecker
 {
     public const string Supported = "supported";
@@ -20,22 +37,13 @@ public static partial class CitationSupportChecker
     public const string NotSupported = "not_supported";
     public const string Unverifiable = "unverifiable";
 
-    /// <summary>Part of the cache key of a check: raise it whenever the check prompt changes.</summary>
-    public const string CheckPromptVersion = "citation-check-v2"; // v2: a lead-in frames each source (#984)
+    public const string CheckPromptVersion = "citation-check-v2";
 
-    /// <summary>A model answer kept in the cache, as received.</summary>
     public sealed class CachedAnswer { public string Text { get; set; } = ""; }
     public const string InsufficientEvidence = "insufficient_evidence";
 
-    /// <summary>Rank of a verdict for the second-check rule: only verified support counts.</summary>
     public static int Rank(string verdict) => verdict switch { Supported => 2, Partial => 1, _ => 0 };
 
-    /// <summary>
-    /// The part of a sentence attributed to one reference: the text between the previous citation marker (or
-    /// the start of the sentence) and the marker that cites it. Text after the last marker is the review's own
-    /// interpretation and is not attributed to any paper. Falls back to the whole sentence when the clause is
-    /// too short to stand alone (e.g. "Studies [3] show ...").
-    /// </summary>
     public static string AttributedClause(string sentence, int reference)
     {
         var markers = MarkerPattern.Matches(sentence).Cast<Match>().ToList();
@@ -46,7 +54,6 @@ public static partial class CitationSupportChecker
         string clause = sentence[start..markers[index].Index];
         clause = Regex.Replace(clause, @"^[\s,;:.\u2014\u2013-]*(and|or|while|whereas|but|yet|with|from|to|as well as)?\s+", "", RegexOptions.IgnoreCase);
         clause = Plain(clause).Trim(' ', ',', ';', ':', '\u2014', '\u2013', '-');
-        // Issue #984: a lead-in before a colon frames every clause after it, so each later source is judged in that frame.
         if (index > 0 && clause.Length > 0 && LeadIn(sentence, markers[0].Index) is { } frame) return $"{Plain(frame)}: {clause}";
         if (clause.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length < 4)
             clause = Plain(sentence[..markers[index].Index]).Trim(' ', ',', ';', ':');
@@ -54,13 +61,6 @@ public static partial class CitationSupportChecker
         return clause;
     }
 
-    /// <summary>
-    /// The sentence's lead-in: the text before a colon or a spaced dash that comes before the first citation marker, four
-    /// words or more ("Human oversight is applied selectively: a gate ... [1], and HIL pipelines ... [2]"). Issue #984:
-    /// in run 63e454a5 such a lead-in joined two sources under one claim. Only the first source's clause held it, so the
-    /// check passed a coverage figure from a paper on hardware-in-the-loop testing under a claim about human oversight.
-    /// Null when the sentence has no such lead-in.
-    /// </summary>
     public static string? LeadIn(string sentence, int firstMarker)
     {
         var match = LeadInEnd().Match(sentence[..Math.Clamp(firstMarker, 0, sentence.Length)]);
@@ -72,7 +72,6 @@ public static partial class CitationSupportChecker
     [GeneratedRegex(@":\s|\s[\u2014\u2013]\s")]
     private static partial Regex LeadInEnd();
 
-    /// <summary>Text after the last citation marker (three words or more): the review's own interpretation.</summary>
     public static string? UnattributedTail(string sentence)
     {
         var markers = MarkerPattern.Matches(sentence).Cast<Match>().ToList();
@@ -84,7 +83,6 @@ public static partial class CitationSupportChecker
 
     private static readonly Regex MarkerPattern = new(@"\[(\d+(?:\s*[,–-]\s*\d+)*)\]", RegexOptions.Compiled);
 
-    /// <summary>Splits text into sentences and returns the ones carrying [n] markers (ranges like [2-4] are expanded).</summary>
     public static IReadOnlyList<CitedSentence> ExtractCitedSentences(string text, string field)
     {
         var result = new List<CitedSentence>();
@@ -99,18 +97,12 @@ public static partial class CitationSupportChecker
         return result;
     }
 
-    /// <summary>
-    /// The sentence split used by the check. The Review Output page uses the same split, so a clicked [n] in
-    /// sentence i finds the verdict recorded for sentence i.
-    /// </summary>
     public static IReadOnlyList<string> SplitSentences(string text)
     {
         if (string.IsNullOrWhiteSpace(text)) return Array.Empty<string>();
-        // Split after ., ! or ? (optionally following a citation marker) when the next sentence starts.
         return Regex.Split(text.Trim(), @"(?<=[.!?])\s+(?=[A-Z\[(""])").Select(s => s.Trim()).ToList();
     }
 
-    /// <summary>Reference numbers cited in one marker text or sentence; ranges like [2-4] are expanded.</summary>
     public static IReadOnlyList<int> ReferencesIn(string sentence)
     {
         var refs = new SortedSet<int>();
@@ -128,7 +120,6 @@ public static partial class CitationSupportChecker
         return refs.ToList();
     }
 
-    /// <summary>Splits a sentence into plain text and citation markers, in order (for rendering clickable markers).</summary>
     public static IReadOnlyList<(string Text, bool IsMarker)> SplitMarkers(string sentence)
     {
         var parts = new List<(string, bool)>();
@@ -143,25 +134,13 @@ public static partial class CitationSupportChecker
         return parts;
     }
 
-    /// <summary>
-    /// True when the quote (whitespace/case-insensitive, at least 15 characters) occurs in the excerpt as one run of
-    /// text: not across a sentence end or paragraph break the quote does not have (#606, <see cref="QuoteSpan"/>).
-    /// </summary>
     public static bool QuoteOccursIn(string? quote, string? excerpt) => QuoteOccursIn(quote, CanonicalText.Of(excerpt));
 
-    /// <summary>
-    /// The same check against a text made canonical once (<see cref="CanonicalText.Of"/>): a source checked against
-    /// many quotes is normalised once instead of once per quote, which on a long page is most of the cost.
-    /// </summary>
     public static bool QuoteOccursIn(string? quote, CanonicalText excerpt)
     {
         if (string.IsNullOrWhiteSpace(quote) || excerpt.IsBlank) return false;
-        _ = excerpt.Value; // made first, as before, so a text that cannot be normalised refuses before the quote
+        _ = excerpt.Value;
 
-        // Models often shorten a quote with "..." (seen in real runs); every part must then occur, in order, with a
-        // short gap inside one paragraph between two parts (QuoteSpan.MaxElidedCharacters).
-        // Parts shorter than 10 letters are ignored, so an ellipsis cannot turn a quote into loose keywords.
-        // A joining word after an ellipsis ("... and use tools") is the model's glue, not part of the source.
         var parts = Ellipsis().Split(quote)
             .Select((p, i) => i == 0 ? p : Glue().Replace(p, ""))
             .Select(p => (Raw: p, Canon: Canonical(p))).Where(p => p.Canon.Length > 0).ToList();
@@ -176,11 +155,6 @@ public static partial class CitationSupportChecker
     [GeneratedRegex(@"^[\s,;:]*(and|or|but)\s+", RegexOptions.IgnoreCase)]
     private static partial Regex Glue();
 
-    /// <summary>
-    /// Letters and digits only, lower case, after Unicode normalisation. PDF text has line-break hyphens,
-    /// ligatures ("ﬁ"), odd quotes and spacing that a model does not reproduce; comparing only the letters
-    /// and digits makes a faithful quote match while a paraphrase still does not.
-    /// </summary>
     public static string Canonical(string s)
     {
         string text = ReviewInputGuard.WithoutInvalidCodePoints(s).Normalize(System.Text.NormalizationForm.FormKC).ToLowerInvariant();
