@@ -11,7 +11,8 @@ namespace AuBtechReviewAgent;
 // The call log and the metrics of a multivocal run (MLR G-8). The call log is llm-calls.json in the run folder, in the
 // systematic review's shape ({ RunSettings, Calls }). A run can be started more than once (a step that stops is started
 // again), so the calls of each start are added after the calls already in the file and numbered on from them; nothing
-// is written when there are no calls at all, and a log that cannot be read counts as none.
+// is written when there are no calls at all, and a log that cannot be read counts as none. The run's timeline
+// (run-timeline.json, #1035) is written from the whole log each time, so a run started again shows the pause.
 //
 // The metrics are run-metrics.json, written for a checked run from its own files, in the systematic review's shape so
 // the metrics store can hold both kinds of run, with the setting Module = "multivocal". The figures mean the same as in
@@ -63,6 +64,7 @@ public static class MultivocalRunLog
         if (calls.Count == 0) return null;
         var log = new CallLog { RunSettings = RecordingChatCompletionService.Summarize(calls, model, RecordingChatCompletionService.AppVersion), Calls = calls };
         await SafeFile.WriteAllTextAsync(Path.Join(folder, CallsFile), JsonSerializer.Serialize(log, Json));
+        await RunTimeline.WriteAsync(folder, calls);
         return log;
     }
 
@@ -198,6 +200,6 @@ public static class MultivocalRunLog
         Sequence = c.Sequence, Stage = c.Stage, StartedUtc = c.StartedUtc, DurationMs = c.DurationMs, ModelRequested = c.ModelRequested,
         ModelReported = c.ModelReported, Temperature = c.Temperature, ReasoningEffort = c.ReasoningEffort, Attempts = c.Attempts, Outcome = c.Outcome,
         PromptSha256 = c.PromptSha256, PromptChars = c.PromptChars, ResponseSha256 = c.ResponseSha256, ResponseChars = c.ResponseChars, Usage = c.Usage,
-        RetryForm = c.RetryForm,
+        RetryForm = c.RetryForm, EndedUtc = c.EndedUtc,
     };
 }

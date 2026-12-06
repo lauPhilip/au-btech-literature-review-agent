@@ -19,6 +19,7 @@ The module lives in `Modules/Multivocal/`. It keeps one file per step in the sam
 | `mlr-paper.json`, `grounded-outline.txt`, `peer-review-feedback.json`, `citation-audit.json` | `MultivocalWriter` | The written paper, its outline and peer review, and the citation check |
 | `multivocal-report.md` | the report page | The report written in code, when opened in the browser that planned the run |
 | `llm-calls.json` | `MultivocalRunner` | Every model call, labelled with its step and copied whole, reasoning effort included. Each start of the run adds its calls after the earlier ones (`MultivocalRunLog`) |
+| `run-timeline.json` | `MultivocalRunLog`, with `llm-calls.json` | Where the run's time went, from the whole call log: per stage, and the critical path ([page 5](05-ledger-and-archive.md#the-metrics-store)) |
 | `progress-step.json` | `MultivocalRunner`, through `RunStepFile.Save(folder, step, memory)` | The step begun last (such as "Extracting") and the server's memory then. `run.json` already says where a run stopped; this adds the memory, so a stop with the server leaves a trace |
 | `run-metrics.json` | `MultivocalWriter.WriteMetricsAsync` | The run's figures with the setting `Module = multivocal`, also added to the metrics store, which returns them apart from the systematic runs |
 

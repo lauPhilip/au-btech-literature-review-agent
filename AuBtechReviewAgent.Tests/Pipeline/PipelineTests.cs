@@ -107,7 +107,7 @@ public class PipelineTests : IDisposable
         byte[] zip = engine.GenerateWorkspaceArchiveFromDisk(runId);
         using var archive = new ZipArchive(new MemoryStream(zip));
         var names = archive.Entries.Select(e => e.FullName).ToList();
-        foreach (var expected in new[] { "main.tex", "references.bib", "references.ris", "citation-audit.json", "llm-calls.json", "transparent-process.json", "prisma-report.json" })
+        foreach (var expected in new[] { "main.tex", "references.bib", "references.ris", "citation-audit.json", "llm-calls.json", "transparent-process.json", "prisma-report.json", "run-timeline.json" })
             Assert.Contains(expected, names);
 
         using var texReader = new StreamReader(archive.GetEntry("main.tex")!.Open());
