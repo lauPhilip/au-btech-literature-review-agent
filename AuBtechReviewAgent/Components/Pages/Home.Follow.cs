@@ -2,7 +2,16 @@ using Microsoft.AspNetCore.Components;
 
 namespace AuBtechReviewAgent.Components.Pages;
 
-// Following a run: reading its state file, subscribing to progress, and the human screening check.
+// Following a run: reading its state file, subscribing to progress, and the human screening check. The engine is shared
+// by all users, so the page reacts only to its own run. The ledger is parsed only when it changed since the last tick
+// (issue #306), and if the page went away while the state was shown, the loop ends or tries again next tick. The saved
+// ledger can be a little behind the live events, so the progress bar never moves back. While the review is written and
+// checked the ledger is not saved, so a page opened then would show the last saved step (extraction) until the next
+// event, which can be minutes away; the page takes the run's live step instead.
+//
+// A finished run counts its citations from the audit, as its report does, so both pages give the same numbers; while
+// the run is going there is no tally. While the run is queued, the page shows its place in line and a rough wait, from
+// the one line every review shares.
 public partial class Home
 {
     internal bool awaitingReview;
@@ -32,7 +41,6 @@ public partial class Home
         }
     }
 
-    /// <summary>The finished run's citation counts, from the same audit the report reads; null while the run is going.</summary>
     internal AuBtechReviewAgent.VerdictTally? citationTally;
 
     internal string StatePath(Guid id) =>
@@ -51,10 +59,7 @@ public partial class Home
 
     internal void ApplyState(AuBtechReviewAgent.ReviewState state, string? rawJson)
     {
-        // The saved ledger can be a little behind the live events; never let the progress bar move back.
         var s = AuBtechReviewAgent.RunProgress.KeepFurthest(State.Stats, state.Stats);
-        // While the review is written and checked the ledger is not saved, so a page opened then would show the last
-        // saved step (extraction) until the next event, which can be minutes away. Take the run's live step instead.
         if (ReviewEngine.LiveStats(currentSessionId) is { } live)
             lock (live) s = AuBtechReviewAgent.RunProgress.KeepFurthest(live, s);
         State.Stats = s;
@@ -69,7 +74,6 @@ public partial class Home
         State.PassedPeerReviewCount = s.PassedPeerReviewCheck;
         State.FailedPeerReviewCount = s.FailedPeerReviewCheck;
         stage = s.ProcessingStage;
-        // A finished run counts its citations from the audit, as its report does, so both pages give the same numbers.
         citationTally = stage == AuBtechReviewAgent.PrismaReviewEngine.StageComplete
             ? AuBtechReviewAgent.VerdictTally.ForRun(Runs.FolderOf(currentSessionId), s) : null;
         queuePosition = s.QueuePosition;
@@ -109,7 +113,6 @@ public partial class Home
         monitorCts = new CancellationTokenSource();
         var token = monitorCts.Token;
         Guid runId = currentSessionId;
-        // Parses the ledger only when it changed since the last tick (issue #306).
         var ledger = new AuBtechReviewAgent.RunLedgerWatch(StatePath(runId));
 
         _ = Task.Run(async () =>
@@ -128,14 +131,13 @@ public partial class Home
                         StateHasChanged();
                     });
                 }
-                catch { /* the page went away while the state was shown; the loop ends or tries again next tick */ }
+                catch { Logger.LogDebug("The page went away while the run's state was shown."); }
             }
         });
     }
 
     internal void HandleEngineProgress(Guid runSessionId, ReviewStats updatedStats)
     {
-        // The engine is shared by all users; only react to this dashboard's own run.
         if (runSessionId != currentSessionId) return;
 
         InvokeAsync(() =>
@@ -169,7 +171,6 @@ public partial class Home
         });
     }
 
-    /// <summary>The run's place in line and a rough wait while it is queued, from the one line every review shares.</summary>
     internal string? QueueText() => stage == AuBtechReviewAgent.PrismaReviewEngine.StageQueued
         ? ReviewEngine.Coordinator.PlaceOf(currentSessionId)?.Text : null;
 }

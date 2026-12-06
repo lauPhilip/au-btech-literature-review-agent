@@ -2,7 +2,17 @@ using Microsoft.AspNetCore.Components;
 
 namespace AuBtechReviewAgent.Components.Pages;
 
-// The review form: previewing search strings, the year range, the blocker that keeps Start from running, and moving focus to a field with a problem.
+// The review form: previewing search strings, the year range, the blocker that keeps Start from running, and moving
+// focus to a field with a problem. A preview is a model call: the page's own allowance of previews starts again with a
+// reload, the limit per address does not. "Start review" is never silently disabled: why the review cannot start yet is
+// shown next to the button, not after a click, and pressing it takes you to the field that can fix it (there is none
+// for the quota). The composer and the criteria panel report every change, so the page re-checks what is missing and
+// saves the draft. The input guard names fields by label, and FieldsByName says where each one lives in the form.
+// Advanced options open by themselves when the arXiv categories, which live there, have a problem.
+//
+// The worked example fills the form so a first-time visitor sees what good input looks like. The exclusion criterion is
+// optional, so an empty one reads "None"; a run from before the criteria were stored (no inclusion criterion either)
+// points to the protocol, as the Include row does (issue #152).
 public partial class Home
 {
     [Inject] private AuBtechReviewAgent.ActionLimiter Actions { get; set; } = default!;
@@ -10,7 +20,6 @@ public partial class Home
     internal async Task PreviewSearchStrings()
     {
         if (previewingStrings || previewsLeft <= 0 || string.IsNullOrWhiteSpace(searchQuery)) return;
-        // The page's five start again with a reload; the limit per address does not.
         if (!Actions.TryTake(AuBtechReviewAgent.ActionLimiter.ProposeStrings, clientAddress, out string limited))
         {
             previewError = limited;
@@ -59,7 +68,6 @@ public partial class Home
         yearTo = DateTime.UtcNow.Year;
     }
 
-    /// <summary>Why the review cannot start yet, or null when it can. Shown next to the button, not after a click.</summary>
     internal string? StartBlocker()
     {
         if (!quotaStatus.Allowed) return string.IsNullOrWhiteSpace(quotaStatus.Message) ? "No runs left for now." : quotaStatus.Message;
@@ -69,7 +77,6 @@ public partial class Home
         return null;
     }
 
-    /// <summary>The field to go to for the current blocker, or null when no field can fix it (quota).</summary>
     internal string? BlockerTarget()
     {
         if (!quotaStatus.Allowed) return null;
@@ -90,10 +97,8 @@ public partial class Home
         if (BlockerTarget() is { } fieldId) FocusField(fieldId);
     }
 
-    /// <summary>Called by the composer and the criteria panel on every change, so the page re-checks what is missing and saves the draft.</summary>
     internal void FormChanged() { }
 
-    /// <summary>"Start review" is never silently disabled: when something is missing it takes you there instead.</summary>
     internal async Task StartOrShowProblem()
     {
         if (StartBlocker() != null)
@@ -104,7 +109,6 @@ public partial class Home
         await StartReviewProcess();
     }
 
-    // The input guard names fields by these labels; this is where each one lives in the form.
     internal static readonly (string Name, string FieldId)[] FieldsByName =
     {
         ("Search query", "f-query"), ("Review objective", "f-objective"), ("Research question", "f-questions"),
@@ -126,7 +130,6 @@ public partial class Home
         }
     }
 
-    /// <summary>Advanced options open by themselves when the arXiv categories, which live there, have a problem.</summary>
     internal bool AdvancedForced() =>
         AuBtechReviewAgent.Components.Dashboard.FieldHelp.Invalid(inputCheck, AuBtechReviewAgent.Components.Dashboard.ArxivCategoriesField.ErrorPrefix) != null;
 
@@ -142,7 +145,6 @@ public partial class Home
         return on.Count == 0 ? $"{maxResults} per source" : $"{string.Join(", ", on)} · {maxResults} per source";
     }
 
-    /// <summary>Fills the form with a worked example, so a first-time visitor sees what good input looks like.</summary>
     internal void LoadExample()
     {
         searchQuery = "agentic AI software frameworks";
@@ -154,8 +156,6 @@ public partial class Home
         prefillNotice = "An example review was filled in. Change anything you like, or start it as it is.";
     }
 
-    // The exclusion criterion is optional, so an empty one reads "None". A run from before the criteria were stored
-    // (no inclusion criterion either) points to the protocol, as the Include row does (issue #152).
     internal string ExclusionShown() =>
         runInfo == null ? (string.IsNullOrWhiteSpace(exclusionCriteria) ? "None" : exclusionCriteria)
         : !string.IsNullOrWhiteSpace(runInfo.ExclusionCriteria) ? runInfo.ExclusionCriteria
