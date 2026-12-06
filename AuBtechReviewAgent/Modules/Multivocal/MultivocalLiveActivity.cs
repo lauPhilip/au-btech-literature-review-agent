@@ -3,12 +3,11 @@ using System.Text.RegularExpressions;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// The live line of a running multivocal review (<see cref="LiveLine"/>), from the runner's status: the step it runs
-/// (<see cref="MultivocalRunner.StepFor"/>) and the progress line that step reports ("12 of 30 sources screened",
-/// <c>3 of 8 searches · GitHub: "agent runtime"</c>). Nothing here calls a model. Search strings and research questions
-/// are the reviewer's text and are shown as text, cut to <see cref="LiveActivity.MaxSubject"/> characters.
-/// </summary>
+// The live line of a running multivocal review (LiveLine), from the runner's status: the step it runs
+// (MultivocalRunner.StepFor) and the progress line that step reports ("12 of 30 sources screened", '3 of 8 searches ·
+// GitHub: "agent runtime"'), with the sources on file so far ("312 found · 41 included", left out while there are
+// none). There is no line when the run is not running. Nothing here calls a model. Search strings and research
+// questions are the reviewer's text and are shown as text, cut to LiveActivity.MaxSubject characters.
 public static class MultivocalLiveActivity
 {
     private static readonly Regex SearchLine = new("searches · (?<subject>.+)$", RegexOptions.CultureInvariant | RegexOptions.Singleline);
@@ -16,7 +15,6 @@ public static class MultivocalLiveActivity
     private static readonly Regex WritingLine = new("writing steps · (?<what>.+)$", RegexOptions.CultureInvariant | RegexOptions.Singleline);
     private static readonly Regex RangeLine = new(@"values (\d+)–(\d+) of (\d+)", RegexOptions.CultureInvariant);
 
-    /// <summary>The line for a multivocal run; null when it is not running.</summary>
     public static LiveLine? For(MultivocalRunStatus? status, string? found = null)
     {
         if (status is not { Running: true }) return null;
@@ -85,7 +83,6 @@ public static class MultivocalLiveActivity
         return LiveActivity.Line("writing", $"Writing {LiveActivity.Cut(what)}", of is { } w ? $"writing step {w.Done} of {w.Total}" : found);
     }
 
-    /// <summary>"312 found · 41 included": the sources on file so far, left out while there are none.</summary>
     public static string? Counts(MultivocalLedger? ledger, MultivocalScreeningFile? screening)
     {
         if (ledger == null || ledger.Sources.Count == 0) return null;
