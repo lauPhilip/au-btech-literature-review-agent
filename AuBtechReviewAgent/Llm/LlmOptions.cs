@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace AuBtechReviewAgent;
 
@@ -19,6 +20,12 @@ namespace AuBtechReviewAgent;
 // asked again without it. FastModel is an optional second model for the narrow, high-volume checks of a systematic review
 // (FastStages: the peer-review filter, both screenings and the citation checks); everything that writes or reasons stays
 // on Model. FastReasoningEffort "none" switches reasoning off on Mistral Small 4.
+//
+// StageReasoningEffort maps a stage name (LlmStage) to the effort sent for that stage's calls to the main model, so a
+// stage that edits rather than reasons can think less (#1036); stages not in the map use ReasoningEffort. It is empty by
+// default. CheckStageReasoningEffort runs at startup: an effort outside none, low, medium and high stops the app, and a
+// stage name that no code uses, or a stage that goes to another model, gives a warning. KnownStages lists the stage names
+// the code sets; a test keeps it in step with every stage label the app passes to LlmStage.Begin.
 //
 // SecondScreenerModel is an optional model for the second, independent screening (#777): two prompts on one model share
 // its blind spots, so their kappa can look better than the real agreement. Empty, or the first screening's model: both
@@ -53,6 +60,40 @@ public class LlmOptions
     public int ParallelismFor(string stage) => Math.Max(1, HasFastModel && FastStages.Contains(stage) ? FastParallelism : QualityParallelism);
 
     public string ReasoningEffort { get; set; } = "low";
+
+    public Dictionary<string, string> StageReasoningEffort { get; set; } = new(StringComparer.Ordinal);
+
+    public string ReasoningEffortFor(string stage) =>
+        StageReasoningEffort.TryGetValue(stage, out var effort) && !string.IsNullOrWhiteSpace(effort) ? effort.Trim().ToLowerInvariant() : ReasoningEffort;
+
+    public static readonly IReadOnlyList<string> ReasoningEfforts = new[] { "none", "low", "medium", "high" };
+
+    public static readonly IReadOnlySet<string> KnownStages = new SortedSet<string>(StringComparer.Ordinal)
+    {
+        "artifact", "automated-peer-review", "citation-check", "citation-recheck", "citation-repair", "citation-repair-sense",
+        "cited-sections", "closing", "coverage-fill", "discussion", "extraction", "extraction-support", "front-matter", "outline",
+        "peer-review-filter", "practitioner-summary", "report-draft", "screening", "screening-second", "search-perspectives",
+        "style", "thematic-codebook", "thematic-coding", "thematic-coding-second", "theme-repeats", "theme-sections",
+        "search", "quality", "map", "synthesis", "writing", "checking",
+    };
+
+    public IReadOnlyList<string> CheckStageReasoningEffort()
+    {
+        var bad = StageReasoningEffort.Where(e => !ReasoningEfforts.Contains((e.Value ?? "").Trim().ToLowerInvariant())).ToList();
+        if (bad.Count > 0)
+            throw new InvalidOperationException("Llm:StageReasoningEffort has an effort that is not " + string.Join(", ", ReasoningEfforts) + ": " +
+                string.Join(", ", bad.Select(e => $"{e.Key} = '{e.Value}'")) + ".");
+        var warnings = new List<string>();
+        var unknown = StageReasoningEffort.Keys.Where(k => !KnownStages.Contains(k)).ToList();
+        if (unknown.Count > 0)
+            warnings.Add($"Llm:StageReasoningEffort names stages that no call uses: {string.Join(", ", unknown)}. The known stages are {string.Join(", ", KnownStages)}.");
+        var elsewhere = StageReasoningEffort.Keys.Where(k => KnownStages.Contains(k) && ModelFor(k) != Model).ToList();
+        if (elsewhere.Count > 0)
+            warnings.Add($"Llm:StageReasoningEffort names stages that go to another model, so their entry is not used: {string.Join(", ", elsewhere)}.");
+        if (StageReasoningEffort.Count > 0 && IsOpenAICompatible)
+            warnings.Add("Llm:StageReasoningEffort is only sent to the Mistral API; it is not used with Provider OpenAICompatible.");
+        return warnings;
+    }
 
     public string FastModel { get; set; } = "";
 

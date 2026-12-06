@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
 using System.Net.Http;
@@ -22,8 +23,9 @@ namespace AuBtechReviewAgent;
 // gets the whole message as one chunk. The engine writes its settings as MistralAIPromptExecutionSettings; temperature,
 // top_p and response_format are read from those, so no prompt code has to know which provider is behind it. top_p is
 // always sent (1 by default), as the Semantic Kernel connector did: Mistral answers 400 "top_p must be 1 when using greedy
-// sampling" to temperature 0 without it, and every decision runs at 0. A model that rejects reasoning_effort is asked
-// again without it, and it is left out from then on; the effort actually sent goes into the metadata for the call log.
+// sampling" to temperature 0 without it, and every decision runs at 0. The reasoning_effort sent is the one stageEfforts
+// names for the call's stage (LlmStage.Name, #1036), or the default. A model that rejects an effort is asked again without
+// it, and that effort is left out from then on; the effort actually sent goes into the metadata for the call log.
 // The server's Retry-After (429, 503) is attached to the error for the retry in RecordingChatCompletionService. Only the
 // "message" or "detail" of a JSON error body, cut to 200 characters, goes into the log and the ledger, so a page of HTML
 // never lands there; a body that is not JSON gives its start, on one line. A reasoning model's answer is a list of
@@ -36,9 +38,12 @@ public class OpenAICompatibleChatService : IChatCompletionService
     private readonly string _model;
     private readonly Uri _endpoint;
     private readonly string _apiKey;
-    private volatile string _reasoningEffort;
+    private readonly string _reasoningEffort;
+    private readonly IReadOnlyDictionary<string, string> _stageEfforts;
+    private readonly ConcurrentDictionary<string, bool> _rejected = new(StringComparer.Ordinal);
 
-    public OpenAICompatibleChatService(string baseUrl, string model, string apiKey = "", HttpClient? http = null, string reasoningEffort = "")
+    public OpenAICompatibleChatService(string baseUrl, string model, string apiKey = "", HttpClient? http = null, string reasoningEffort = "",
+        IReadOnlyDictionary<string, string>? stageEfforts = null)
     {
         if (!Uri.TryCreate(baseUrl.TrimEnd('/') + "/chat/completions", UriKind.Absolute, out var endpoint))
             throw new ArgumentException($"Llm:BaseUrl '{baseUrl}' is not a valid URL.");
@@ -46,6 +51,7 @@ public class OpenAICompatibleChatService : IChatCompletionService
         _model = model;
         _apiKey = apiKey;
         _reasoningEffort = reasoningEffort?.Trim() ?? "";
+        _stageEfforts = stageEfforts ?? new Dictionary<string, string>();
         _http = http ?? new HttpClient { Timeout = TimeSpan.FromMinutes(10) };
     }
 
@@ -58,7 +64,7 @@ public class OpenAICompatibleChatService : IChatCompletionService
         string sentEffort;
         while (true)
         {
-            string effort = _reasoningEffort;
+            string effort = EffortFor(LlmStage.Name);
             sentEffort = effort;
             string body = BuildRequestBody(_model, chatHistory, executionSettings, effort);
             using var request = new HttpRequestMessage(HttpMethod.Post, _endpoint) { Content = new StringContent(body, Encoding.UTF8, "application/json") };
@@ -69,7 +75,7 @@ public class OpenAICompatibleChatService : IChatCompletionService
             if (response.IsSuccessStatusCode) break;
             if (effort.Length > 0 && RejectsReasoningEffort(response.StatusCode, json))
             {
-                _reasoningEffort = "";
+                _rejected[effort] = true;
                 continue;
             }
             var error = new HttpOperationException(response.StatusCode, json, $"The model server answered {(int)response.StatusCode}{ErrorDetail(json)}.", null);
@@ -84,6 +90,12 @@ public class OpenAICompatibleChatService : IChatCompletionService
         if (usage != null) metadata["Usage"] = usage;
         content.Metadata = metadata;
         return new[] { content };
+    }
+
+    private string EffortFor(string stage)
+    {
+        string effort = _stageEfforts.TryGetValue(stage, out var e) && !string.IsNullOrWhiteSpace(e) ? e.Trim().ToLowerInvariant() : _reasoningEffort;
+        return _rejected.ContainsKey(effort) ? "" : effort;
     }
 
     public async IAsyncEnumerable<StreamingChatMessageContent> GetStreamingChatMessageContentsAsync(
