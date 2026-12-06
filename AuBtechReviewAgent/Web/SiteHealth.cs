@@ -5,38 +5,33 @@ using System.Linq;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// GET /health: whether the app can do its work, for uptime monitoring. Checks what can be checked without
-/// spending anything: the run folder is writable and has room, a model is configured (the model itself is
-/// not called, that would cost money on every probe), and how the scholarly databases answered lately.
-/// "unhealthy" (HTTP 503) only when runs cannot be stored; slow or rate-limited databases make it "degraded".
-/// No keys, paths or visitor data are included.
-/// </summary>
+// GET /health: whether the app can do its work, for uptime monitoring. Checks what can be checked without spending
+// anything: the run folder is writable and has room, a model is configured (the model itself is not called, that would
+// cost money on every probe), and how the scholarly databases answered lately, one line per database asked something
+// since the app started. "unhealthy" (HTTP 503) only when runs cannot be stored; slow or rate-limited databases make it
+// "degraded". Shared hosting may not allow asking for the free space, and then that check is left out. No keys, paths
+// or visitor data are included.
+//
+// The report also carries the app's version, the runs going on by kind of review, and the process's memory. Commit is
+// the full hash the build was made from, so the deploy can check that the new version started. ActiveRuns counts every
+// running review of every kind; the deploy waits until it is 0 (deploy/site_health.py). The memory (issue #980) is the
+// working set, the managed heap and the largest working set since start, in MB; it does not change the status, and is
+// there so a stop on the memory limit can be read afterwards. Gc says which garbage collector runs ("workstation" or
+// "server") and Bits whether the process is 32- or 64-bit, since a 32-bit process has about 2 GB of address space in
+// all.
 public static class SiteHealth
 {
     public const long LowDiskBytes = 500L * 1024 * 1024;
     public const long CriticalDiskBytes = 100L * 1024 * 1024;
 
     public sealed record Check(string Name, string Status, string Detail);
-    /// <summary>The runs going on this server, by kind of review.</summary>
     public sealed record RunCounts(int Systematic, int Multivocal);
 
-    /// <summary>
-    /// Commit is the full hash the build was made from, so the deploy can check that the new version started.
-    /// ActiveRuns counts every running review of every kind; the deploy waits until it is 0 (deploy/site_health.py).
-    /// </summary>
     public sealed record Report(string Status, string Version, string? Commit, DateTime CheckedUtc, int ActiveRuns,
         RunCounts Runs, IReadOnlyList<Check> Checks, ProcessMemory? Memory = null);
 
-    /// <summary>
-    /// The server process's memory now, in MB (issue #980): its working set, the managed heap and the largest working set
-    /// since it started. It does not change the status; it is there so a stop on the memory limit can be read afterwards.
-    /// Gc says which garbage collector runs ("workstation" or "server") and Bits whether the process is 32- or 64-bit,
-    /// since a 32-bit process has about 2 GB of address space in all.
-    /// </summary>
     public sealed record ProcessMemory(long WorkingSetMb, long GcHeapMb, long PeakWorkingSetMb, string Gc = "", int Bits = 0);
 
-    /// <summary>The memory of the server process now, from <see cref="MemoryReading.Now"/>.</summary>
     public static ProcessMemory Memory()
     {
         var now = MemoryReading.Now("");
@@ -51,7 +46,6 @@ public static class SiteHealth
         return Create(checks, ToolVersion.Current, utcNow, engine.Coordinator.ActiveRunIds.Count, multivocalRuns, Memory());
     }
 
-    /// <summary>The report from its checks, the app's version, the runs going on and the process's memory.</summary>
     public static Report Create(IReadOnlyList<Check> checks, string appVersion, DateTime utcNow, int systematicRuns, int multivocalRuns, ProcessMemory? memory = null)
     {
         string status = checks.Any(c => c.Status == "unhealthy") ? "unhealthy"
@@ -60,7 +54,6 @@ public static class SiteHealth
             systematicRuns + multivocalRuns, new RunCounts(systematicRuns, multivocalRuns), checks, memory);
     }
 
-    /// <summary>The run folder can be written to, and the drive has room for more runs.</summary>
     public static Check Disk(string workspaceRoot, Func<string, long?>? freeBytes = null)
     {
         try
@@ -92,7 +85,7 @@ public static class SiteHealth
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
         {
-            return null; // shared hosting may not allow asking
+            return null;
         }
     }
 
@@ -101,7 +94,6 @@ public static class SiteHealth
             ? new Check("model", "ok", $"{llm.DisplayName} is configured (not called by this check).")
             : new Check("model", "unhealthy", "No model key is configured, so runs on the server key cannot start.");
 
-    /// <summary>One line per database that has been asked something since the app started.</summary>
     public static IEnumerable<Check> Sources()
     {
         var now = SourceStatus.UtcNow();

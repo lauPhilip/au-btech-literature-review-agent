@@ -14,45 +14,44 @@ using Microsoft.Extensions.Logging;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>Settings bound from the "Site:Limits" section; every value has a default here, so the section may be left out.</summary>
+// ASP.NET Core rate limiting for every plain HTTP address of the site, per normalised client address (the address the
+// forwarded-headers set-up trusts). The API and MCP addresses keep their own limiter (ApiEndpoints), chained after this
+// one, and write their own problem answer. The server itself is not limited: a request from a loopback address, or with
+// no address, is a health probe or a test on the machine, not a visitor. A refused request gets 429 with Retry-After; a
+// refused live connection gets 429 too, and the browser's reconnect banner offers to try again. Refusals are logged at
+// most once a minute per address and kind, so a flood of refusals cannot flood the log, with a short fingerprint of the
+// address that is the same within one run of the app and unrelated after a restart, never the address.
+//
+// The settings are the "Site:Limits" section (SiteLimitOptions); every value has a default, so the section may be left
+// out. They are per address: page requests a minute, generous because a class behind one campus address shares it;
+// scripts, styles, fonts and images a minute (a first visit loads about fifteen); run downloads a minute (archive,
+// references, protocol, main.tex); calls to /health and the other plain-text addresses a minute; new live connections
+// (Blazor negotiations) a minute; live connections open at once, since each holds server memory; and the largest
+// request body in KB (the API's start is 64 KB; a file upload travels over the live connection). The Metrics page's
+// files count as downloads, because they are built from every run on each request. The run downloads
+// (WorkspaceDownloads) also name their own policy, which counts per address with the same number as the global limiter.
 public class SiteLimitOptions
 {
-    /// <summary>Page requests per minute per address. Generous, because a class behind one campus address shares it.</summary>
     public int PagesPerMinute { get; set; } = 300;
 
-    /// <summary>Scripts, styles, fonts and images per minute per address (a first visit loads about fifteen).</summary>
     public int StaticFilesPerMinute { get; set; } = 1200;
 
-    /// <summary>Run downloads per minute per address (archive, references, protocol, main.tex).</summary>
     public int DownloadsPerMinute { get; set; } = 20;
 
-    /// <summary>Calls to /health and the other plain-text addresses per minute per address.</summary>
     public int ProbesPerMinute { get; set; } = 30;
 
-    /// <summary>New live connections (Blazor negotiations) per minute per address.</summary>
     public int ConnectionsPerMinute { get; set; } = 120;
 
-    /// <summary>Live connections (Blazor circuits) open at once per address; each one holds server memory.</summary>
     public int OpenConnectionsPerClient { get; set; } = 50;
 
-    /// <summary>The largest request body in KB. The API's start is 64 KB, a file upload travels over the live connection.</summary>
     public int MaxRequestBodyKb { get; set; } = 1024;
 }
 
-/// <summary>
-/// ASP.NET Core rate limiting for every plain HTTP address of the site, per normalised client address (the address the
-/// forwarded-headers set-up trusts). The API and MCP addresses keep their own limiter (ApiEndpoints), chained after
-/// this one. The server itself is not limited: a request from a loopback address, or with no address, is a health
-/// probe or a test on the machine, not a visitor. A refused request gets 429 with Retry-After; a refused live
-/// connection gets 429 too, and the browser's reconnect banner offers to try again. Refusals are logged at most once a
-/// minute per address and kind, with a fingerprint of the address that changes on every restart, never the address.
-/// </summary>
 public static partial class SiteRateLimits
 {
     public const string Pages = "pages", StaticFiles = "static", Downloads = "downloads", Probes = "probes",
         Negotiations = "negotiate", Connections = "connections", Api = "api";
 
-    /// <summary>The policy the run downloads name (WorkspaceDownloads); it counts per address like the rest.</summary>
     public const string DownloadPolicy = "ArchiveDownloadPolicy";
 
     private static readonly byte[] LogKey = RandomNumberGenerator.GetBytes(32);
@@ -63,14 +62,12 @@ public static partial class SiteRateLimits
         ".css", ".js", ".mjs", ".map", ".png", ".svg", ".ico", ".jpg", ".jpeg", ".webp", ".gif", ".woff", ".woff2", ".webmanifest", ".txt", ".wasm",
     };
 
-    /// <summary>Which limit a request counts against; null for the addresses another limiter guards (API, downloads).</summary>
     public static string? Category(PathString path)
     {
         string value = path.Value ?? "/";
         if (path.StartsWithSegments("/api/v1", StringComparison.OrdinalIgnoreCase) || path.StartsWithSegments("/mcp", StringComparison.OrdinalIgnoreCase)
             || path.StartsWithSegments("/openapi", StringComparison.OrdinalIgnoreCase)) return Api;
         if (path.StartsWithSegments("/api/workspace", StringComparison.OrdinalIgnoreCase)) return Downloads;
-        // The Metrics page's files (runs.csv, runs.json, stages.csv) are built from every run on each request.
         if (path.StartsWithSegments("/metrics", StringComparison.OrdinalIgnoreCase) && System.IO.Path.HasExtension(value)) return Downloads;
         if (path.StartsWithSegments("/_blazor/negotiate", StringComparison.OrdinalIgnoreCase)) return Negotiations;
         if (path.StartsWithSegments("/_blazor", StringComparison.OrdinalIgnoreCase)) return Connections;
@@ -81,7 +78,6 @@ public static partial class SiteRateLimits
         return Pages;
     }
 
-    /// <summary>True for the server itself (loopback) and for a request with no address (a test server).</summary>
     public static bool IsExempt(IPAddress? address) => address == null || IPAddress.IsLoopback(address.IsIPv4MappedToIPv6 ? address.MapToIPv4() : address);
 
     public static IServiceCollection AddSiteRateLimits(IServiceCollection services, SiteLimitOptions limits)
@@ -90,7 +86,6 @@ public static partial class SiteRateLimits
         {
             options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
             options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(context => Partition(context, limits));
-            // Kept for the downloads, which name it; the global limiter counts them as well, with the same number.
             options.AddPolicy(DownloadPolicy, context => IsExempt(context.Connection.RemoteIpAddress)
                 ? RateLimitPartition.GetNoLimiter("server")
                 : PerMinute("download-policy:" + RunQuotaService.NormalizeClientAddress(context.Connection.RemoteIpAddress), limits.DownloadsPerMinute));
@@ -101,7 +96,7 @@ public static partial class SiteRateLimits
                 int seconds = context.Lease.TryGetMetadata(MetadataName.RetryAfter, out var retry) ? (int)Math.Ceiling(retry.TotalSeconds) : 30;
                 http.Response.Headers.RetryAfter = Math.Max(1, seconds).ToString(System.Globalization.CultureInfo.InvariantCulture);
                 LogRefusal(category, http.Connection.RemoteIpAddress);
-                return category == Api ? ValueTask.CompletedTask // the API writes its own problem answer
+                return category == Api ? ValueTask.CompletedTask
                     : new ValueTask(http.Response.WriteAsync("Too many requests from your network address. Please wait a minute and try again."));
             };
         });
@@ -130,18 +125,15 @@ public static partial class SiteRateLimits
         RateLimitPartition.GetFixedWindowLimiter(key,
             _ => new FixedWindowRateLimiterOptions { PermitLimit = Math.Max(1, permits), Window = TimeSpan.FromMinutes(1), QueueLimit = 0 });
 
-    /// <summary>A short fingerprint of an address for the log: the same within one run of the app, unrelated after a restart.</summary>
     public static string Fingerprint(IPAddress? address)
     {
         using var hmac = new HMACSHA256(LogKey);
         return Convert.ToHexString(hmac.ComputeHash(Encoding.UTF8.GetBytes(RunQuotaService.NormalizeClientAddress(address))))[..10].ToLowerInvariant();
     }
 
-    /// <summary>As <see cref="LogRefusal(string, IPAddress?)"/>, for the normalised address the pages and the quota use.</summary>
     public static void LogRefusal(string kind, string clientAddress) =>
         LogRefusal(kind, IPAddress.TryParse(clientAddress.Split('/')[0], out var address) ? address : null);
 
-    /// <summary>One log line per kind and address a minute at most, so a flood of refusals cannot flood the log.</summary>
     public static void LogRefusal(string kind, IPAddress? address)
     {
         string fingerprint = Fingerprint(address);

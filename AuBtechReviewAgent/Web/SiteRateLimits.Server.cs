@@ -8,30 +8,28 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// The limits below the rate limiter: how large a request body may be, and what one live connection (Blazor circuit)
-/// may hold. The circuit values are Blazor's own defaults except the number of disconnected circuits kept, which is
-/// halved; they are written out so they are on file and can be changed in one place.
-/// </summary>
+// The limits below the rate limiter: how large a request body may be, and what one live connection (Blazor circuit) may
+// hold. The circuit values are Blazor's own defaults except the number of disconnected circuits kept for a reconnect,
+// which is halved (the oldest is dropped beyond it); they are written out so they are on file and can be changed in one
+// place. The largest message the browser may send over the live connection is fixed too; a file upload is sent in
+// smaller pieces.
+//
+// The body limit is set on Kestrel (Docker, development); under IIS the middleware sets it per request. The middleware
+// refuses a body that says it is too large with 413 before it is read, and lowers the server's own limit for a body
+// without a length (IIS in-process allows 30 MB by default; the request's body-size feature is how its limit is set per
+// request).
 public static partial class SiteRateLimits
 {
-    /// <summary>Disconnected circuits kept in memory for a reconnect; the oldest is dropped beyond this.</summary>
     public const int DisconnectedCircuitsKept = 50;
 
-    /// <summary>The largest message the browser may send over the live connection; a file upload is sent in smaller pieces.</summary>
     public const int MaxHubMessageBytes = 32 * 1024;
 
-    /// <summary>Sets the body limit on Kestrel (Docker, development). Under IIS the middleware below sets it per request.</summary>
     public static void LimitRequestBodies(WebApplicationBuilder builder, SiteLimitOptions limits)
     {
         long bytes = Math.Max(64, limits.MaxRequestBodyKb) * 1024L;
         builder.WebHost.ConfigureKestrel(options => options.Limits.MaxRequestBodySize = bytes);
     }
 
-    /// <summary>
-    /// Refuses a body that says it is too large with 413 before it is read, and lowers the server's own limit for a
-    /// body without a length (IIS in-process allows 30 MB by default; this feature is how its limit is set per request).
-    /// </summary>
     public static void UseRequestBodyLimit(WebApplication app, SiteLimitOptions limits)
     {
         long bytes = Math.Max(64, limits.MaxRequestBodyKb) * 1024L;
