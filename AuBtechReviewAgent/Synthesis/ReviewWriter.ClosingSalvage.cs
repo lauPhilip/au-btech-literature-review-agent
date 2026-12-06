@@ -4,27 +4,25 @@ using System.Linq;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// What the closing keeps when its last try still fails (issue #1008). In run f1029d7e one uncited conclusion sentence that
-/// named "practice-based reports" failed the attribution check on the last try, and the paper lost its conclusion, the
-/// limitations of the evidence, the implications and the directions for future research, three of which had nothing wrong
-/// with them. Now such a sentence is dropped in code on the last try, as the discussion has done since issue #936, and a
-/// part that still fails costs only that part: the paper says in its place that it could not be written.
-/// </summary>
+// What the closing keeps when its last try still fails (issue #1008). In run f1029d7e one uncited conclusion sentence
+// that named "practice-based reports" failed the attribution check on the last try, and the paper lost its conclusion,
+// the limitations of the evidence, the implications and the directions for future research, three of which had nothing
+// wrong with them. Now such a sentence is dropped in code on the last try, as the discussion has done since issue #936,
+// with the same rule as the check (the limitations, the future research and the conclusion may name kinds of source);
+// each drop is written to the notes, and a dropped sentence carries no citation, so no reference is lost. A part that
+// still fails costs only that part: each of the limitations, the implications and the future research that fails on its
+// own is replaced by a text, written in code, that says it could not be written. Each part is checked with the others
+// standing in as a filler that names nothing, cites nothing and has no number, so one part's fault is never charged to
+// another. When the conclusion or an answer fails, or the parts kept fail together, the paper goes without the closing,
+// as before, and says so. The closing parts repeat no result figure (issue #452): the future research and the
+// conclusion use none, and the others none that the answers, the discussion or an earlier part already gives.
 public static partial class ReviewWriter
 {
-    /// <summary>What the paper says, in code, in place of one closing part that failed its checks on every try.</summary>
     public static string ClosingPartUnwrittenText(string name) =>
         $"The {name} could not be written: the language model's answer failed the checks in code on every try.";
 
-    // Stands in for a part while another part is checked on its own: it names nothing, cites nothing and has no number.
     private const string Filler = "None.";
 
-    /// <summary>
-    /// Drops, from every part of the last try's answer, the uncited sentences that still read as a finding (issue #1008),
-    /// with the same rule as the check: the limitations, the future research and the conclusion may name kinds of source.
-    /// Each drop is written to <paramref name="notes"/>; a dropped sentence carries no citation, so no reference is lost.
-    /// </summary>
     private static void DropUncitedFromClosing(ClosingAnswer a, string facts, List<string> notes)
     {
         a.Limitations = DropUncitedAttribution(a.Limitations, facts, "the limitations", notes, designsAllowed: true);
@@ -34,12 +32,6 @@ public static partial class ReviewWriter
         if (a.Answers != null) a.Answers = a.Answers.Select((t, i) => DropUncitedAttribution(t, facts, $"answer {i + 1}", notes)).ToList();
     }
 
-    /// <summary>
-    /// The last try's answer with each of the limitations, the implications and the future research that fails
-    /// <paramref name="hard"/> on its own replaced by <see cref="ClosingPartUnwrittenText"/>, or null when the conclusion or
-    /// an answer fails, or the parts kept fail together. The paper then goes without the closing, as before, and says so.
-    /// Each part is checked with the others standing in as <see cref="Filler"/>, so one part's fault is never charged to another.
-    /// </summary>
     private static ClosingAnswer? KeepPassingParts(ClosingAnswer a, Func<ClosingAnswer, string?> hard, List<string> notes)
     {
         ClosingAnswer With(string? limitations, string? implications, string? future, string? conclusion) => new()
@@ -74,10 +66,6 @@ public static partial class ReviewWriter
         };
     }
 
-    /// <summary>
-    /// Where the closing parts repeat a result figure (issue #452): the future research and the conclusion use none, and the
-    /// others none that the answers, the discussion or an earlier part already gives.
-    /// </summary>
     private static string? ClosingFigureProblem(ClosingAnswer a, IReadOnlyList<SynthesisSection> sections, string discussion, IReadOnlyList<string>? given, string facts)
     {
         var parts = (a.Answers ?? new()).Select((t, i) => ($"answer {i + 1}", t ?? "")).ToList();
@@ -86,7 +74,6 @@ public static partial class ReviewWriter
             (given ?? Array.Empty<string>()).Append(discussion), new[] { "the future research", "the conclusion" });
     }
 
-    /// <summary>The first part of a closing answer that breaks the rule on references per sentence, or null.</summary>
     private static string? ClosingLoadProblem(ClosingAnswer a) =>
         new (string Part, string? Text)[] { ("limitations", a.Limitations), ("implications", a.Implications), ("futureResearch", a.FutureResearch), ("conclusion", a.Conclusion) }
             .Concat((a.Answers ?? new()).Select<string, (string Part, string? Text)>((t, i) => ($"answer {i + 1}", t)))

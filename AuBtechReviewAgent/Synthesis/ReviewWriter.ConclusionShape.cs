@@ -5,16 +5,21 @@ using System.Text.RegularExpressions;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// The conclusion as a journal writes it (issue #968): one or two paragraphs of flowing prose that answer the research
-/// questions in turn, without the questions as headings, labels or a list, and that state only what the results and the
-/// discussion found. In run b0ead76c the conclusion was a list of bold questions with their answers, and its closing
-/// paragraph added "a potential pattern of embedding fault tolerance directly within operational decision loops", which
-/// no part before it says. The checks are soft: the closing is sent back for them, then kept with a note on file.
-/// </summary>
+// The conclusion as a journal writes it (issue #968), when WritingProfile.ConclusionAnswersQuestions is on: one or two
+// paragraphs of flowing prose that answer the research questions in turn, without the questions as headings, labels or
+// a list, and that state only what the results and the discussion found. In run b0ead76c the conclusion was a list of
+// bold questions with their answers, and its closing paragraph added "a potential pattern of embedding fault tolerance
+// directly within operational decision loops", which no part before it says. A question's id or number used as a label
+// ("RQ1", "RQ1.1", "Research question 2", "Q2:"), a question repeated, a line that opens as a list item or a heading,
+// more than two paragraphs, a citation the parts before it do not have, or a sentence with NewWordsInConclusion or more
+// content words that no part before it uses is sent back. Content words are compared on their first five letters, so
+// "evaluation" and "evaluated" meet, and words a conclusion uses to say how sure and how general its answer is are no
+// claim of their own. A sentence may not end on a bare passive with no agent or complement ("these mechanisms are
+// suggested"), and, with research questions, may not name a certainty level, which code writes as its own sentence
+// after the conclusion (issue #987). The checks are soft: the closing is sent back for them, then kept with a note on
+// file.
 public static partial class ReviewWriter
 {
-    /// <summary>The prompt rule on the conclusion when <see cref="WritingProfile.ConclusionAnswersQuestions"/> is on.</summary>
     public static string ConclusionProseRule(bool questions) =>
         $"\"conclusion\": one or two paragraphs of flowing prose, at most {MaxConclusionWords} words, that answer the review objective" +
         (questions ? " by answering the research questions in turn, in their order," : "") +
@@ -25,15 +30,12 @@ public static partial class ReviewWriter
         "End every sentence on what it claims, never on a bare passive such as \"are suggested\" or \"is indicated\". " +
         "Add nothing the results and the discussion do not already say: no new claim, interpretation, recommendation or direction, and no limitation, since those have their own parts.";
 
-    // A question's id or number used as a label: "RQ1", "RQ1.1", "Research question 2", "Q2:".
     private static readonly Regex QuestionLabel = new(@"\bRQ\s*\d|\bresearch\s+question\s*\d|\bQ\d+\s*[:.)]", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
-    // A line that opens as a list item or a heading: "- ", "* ", "1. ", "2) ", "# ", "**".
     private static readonly Regex ListOrHeading = new(@"^\s*(?:[-*•]\s|\d+[.)]\s|#+\s|\*\*|__)", RegexOptions.Multiline | RegexOptions.Compiled);
 
     private static readonly Regex ContentWord = new(@"\p{L}[\p{L}-]{4,}", RegexOptions.Compiled);
 
-    // Words a conclusion uses to say how sure and how general its answer is; none of them is a claim of its own.
     private static readonly HashSet<string> ConclusionWords = new(StringComparer.Ordinal)
     {
         "about", "above", "across", "again", "along", "among", "answe", "avail", "based", "being", "certa", "concl", "curre", "direc", "evide",
@@ -42,24 +44,16 @@ public static partial class ReviewWriter
         "under", "where", "which", "while", "whose", "withi", "would",
     };
 
-    /// <summary>The content words of a text, each cut to its first five letters, so "evaluation" and "evaluated" meet.</summary>
     private static HashSet<string> ContentStems(string text) =>
         ContentWord.Matches(text ?? "").Select(m => m.Value.ToLowerInvariant()).Select(w => w.Length > 5 ? w[..5] : w).ToHashSet();
 
-    // A sentence that ends on a form of "be" and a reporting verb with no agent or complement: "these mechanisms are suggested."
     private static readonly Regex BarePassiveEnd = new(
         @"\b(?:is|are|was|were|be|been|being)\s+(?:\w+ly\s+)?(?:suggested|indicated|implied|proposed|recommended|highlighted|supported|shown|demonstrated|evidenced|noted)\W*$",
         RegexOptions.IgnoreCase | RegexOptions.Compiled, TimeSpan.FromSeconds(1));
 
-    // A certainty level named in the conclusion; code writes it as its own sentence after the conclusion (issue #987).
     private static readonly Regex CertaintyNamed = new(@"\b(?:high|moderate|low|very\s+low)\s+certainty\b|\brated\s+(?:high|moderate|low|very\s+low)\b",
         RegexOptions.IgnoreCase | RegexOptions.Compiled, TimeSpan.FromSeconds(1));
 
-    /// <summary>
-    /// Why a conclusion sentence says nothing or carries the certainty code adds after it, or null (issue #987): a sentence
-    /// that ends on a bare passive ("these mechanisms are suggested"), and, with research questions, one that names a
-    /// certainty level. Public for unit tests.
-    /// </summary>
     public static string? ConclusionWordingProblem(string? conclusion, bool questions)
     {
         foreach (var sentence in CitationSupportChecker.SplitSentences(conclusion ?? "").Select(s => s.Trim()))
@@ -72,16 +66,8 @@ public static partial class ReviewWriter
         return null;
     }
 
-    /// <summary>A conclusion sentence brings in something new when this many of its content words are in no part before it.</summary>
     public const int NewWordsInConclusion = 3;
 
-    /// <summary>
-    /// Why the conclusion is not one or two paragraphs of prose that state only what <paramref name="known"/> (the results,
-    /// the discussion, the answers and the questions) says, or null (issue #968): a question's id as a label, a question
-    /// repeated, a list or a heading, more than two paragraphs, a citation <paramref name="known"/> does not have, or a
-    /// sentence with <see cref="NewWordsInConclusion"/> or more content words that no part before it uses, or a wording fault
-    /// (<see cref="ConclusionWordingProblem"/>). Public for unit tests.
-    /// </summary>
     public static string? ConclusionShapeProblem(string? conclusion, IReadOnlyList<string>? questions, string known)
     {
         string text = conclusion?.Trim() ?? "";
