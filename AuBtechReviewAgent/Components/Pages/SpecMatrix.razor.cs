@@ -5,13 +5,21 @@ using Microsoft.JSInterop;
 
 namespace AuBtechReviewAgent.Components.Pages;
 
-// The report page's state and how it is loaded from the run folder. The sections (SpecMatrix*.razor) read it through Page.
+// The report page's state and how it is loaded from the run folder. The sections (SpecMatrix*.razor) read it through
+// Page. /spec-matrix/{RunId} reopens a report from a link; a run made by another kind of review is sent to its own
+// report page. A second load of the same run (the router sets the parameters again) keeps the citation the reader
+// opened. The verdicts, the removed citations and re-checks come from citation-audit.json, and the front page's count
+// follows a re-check or an edit, as the rest of the page does. The self-check is the run's self-check.json, or for an
+// older run a fresh check from its files (not saved). A gallery copy outlives its run: it has no protocol link and no
+// notes, and its front page names the gallery address and links nowhere into the run. The summary of the included set
+// is built only from the run's own data and points to the appendix tables with the same sentence as main.tex (#139).
+// Older runs have ReferenceNumber 0 everywhere (a stable sort keeps their order) and an unrepaired model diagram, which
+// is cleaned here too. The colour classes are written out in full so the Tailwind build finds them.
 public partial class SpecMatrix
 {
     [Inject] internal UiStateContainer State { get; set; } = default!;
     [Inject] internal ILogger<SpecMatrix> Logger { get; set; } = default!;
 
-    /// <summary>Set when the page is opened as /spec-matrix/{RunId}, so a report can be reopened from a link.</summary>
     [Parameter] public Guid? RunId { get; set; }
 
     internal PrismaReport report = new PrismaReport();
@@ -20,9 +28,7 @@ public partial class SpecMatrix
     internal readonly List<IncludedPaperMetricRow> tableRecords = new();
     internal readonly List<AuBtechReviewAgent.StudyExtraction> extractions = new();
     internal readonly List<AuBtechReviewAgent.CitationSupportResult> auditChecks = new();
-    /// <summary>How many citations the second repair pass removed (RemovedCitations in citation-audit.json).</summary>
     internal int auditRemoved;
-    /// <summary>The paper's check of itself: the run's self-check.json, or for an older run a fresh check from its files (not saved); null without a report.</summary>
     internal AuBtechReviewAgent.PaperSelfCheckFile? selfCheck;
     internal AuBtechReviewAgent.ThematicCodebook? codebook;
     internal AuBtechReviewAgent.CertaintyFile? certainty;
@@ -31,7 +37,6 @@ public partial class SpecMatrix
     internal sealed record PlatformShare(string Category, string Label, int Count, string Color, string Badge);
     internal List<PlatformShare> platformShares = new();
 
-    // Literal class names so the Tailwind build finds them.
     internal static readonly string[] BarColors = { "bg-teal-500", "bg-orange-500", "bg-blue-400", "bg-yellow-400", "bg-purple-400", "bg-rose-400", "bg-lime-500", "bg-unverifiable-chart" };
     internal static readonly string[] BadgeColors = { "text-teal-800 bg-teal-50", "text-orange-800 bg-orange-50", "text-blue-800 bg-blue-50", "text-yellow-800 bg-yellow-50", "text-purple-800 bg-purple-50", "text-rose-800 bg-rose-50", "text-lime-800 bg-lime-50", "text-ink bg-soft" };
 
@@ -41,19 +46,15 @@ public partial class SpecMatrix
     internal bool hasProtocol;
     internal string mermaidDiagramCode = "";
 
-    // The citation marker the reader clicked: (field, sentence index, reference number).
     internal (string Field, int Sentence, int Reference)? openCitation;
     private Guid openedFor;
 
-    // The run's figures and its PRISMA flow, for the run line and Figure 2.1; null for a run without a ledger.
     internal AuBtechReviewAgent.ReviewStats? stats;
     internal AuBtechReviewAgent.PrismaFlowCounts? flow;
     internal string runLine = "";
-    /// <summary>The printed front page (Components/Paper/ArticleFront.razor); null until the report is loaded.</summary>
     internal AuBtechReviewAgent.ArticleInfo? articleInfo;
     internal string dateLine = "";
 
-    /// <summary>The sections of this report, for the contents list (the page gives each the same id).</summary>
     internal List<AuBtechReviewAgent.OutlineEntry> Outline => AuBtechReviewAgent.ReportOutline.Systematic(report);
 
     internal bool HasReport => !deleted && report != null && !string.IsNullOrEmpty(report.TitleItem) && report.TitleItem != "Pending...";
@@ -69,7 +70,6 @@ public partial class SpecMatrix
 
     internal static string Deg(double d) => d.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
 
-    /// <summary>One line under the title: studies and records, themes, citations checked (as the report counts them) and the app version.</summary>
     public static string RunLine(AuBtechReviewAgent.ReviewState state, AuBtechReviewAgent.VerdictTally citations)
     {
         var s = state.Stats;
@@ -94,12 +94,9 @@ public partial class SpecMatrix
         e.AppraisalCategory == "not_empirical" ? "not empirical (MMAT does not apply)" :
         e.AppraisalCategory.Replace('_', ' ');
 
-    /// <summary>A one-paragraph description of the included set, built only from the run's own data.</summary>
-    // Section 3 points to the tables in the appendix (issue #139), with the same sentence as main.tex.
     internal string DataParagraph() => (AuBtechReviewAgent.MethodsSectionWriter.IncludedSet(tableRecords) + " " +
         AuBtechReviewAgent.MethodsSectionWriter.AppendixPointer(tableRecords.Count, extractions)).Trim();
 
-    /// <summary>Reads the verdicts and re-checks from citation-audit.json (and, after a re-check, the report's check sentence).</summary>
     internal async Task LoadAuditAsync(string folder, bool reloadReport = true)
     {
         string auditPath = Path.Join(folder, "citation-audit.json");
@@ -122,7 +119,6 @@ public partial class SpecMatrix
             catch (Exception ex) when (ex is JsonException or IOException) { auditChecks.Clear(); rechecks = new(); }
         }
         rechecksLeft = auditChecks.Count == 0 ? 0 : Math.Max(0, AuBtechReviewAgent.PrismaReviewEngine.MaxRechecksPerRun - rechecks.Count);
-        // The front page's count follows a re-check or an edit, as the rest of the page does.
         if (articleInfo != null) articleInfo = articleInfo with { Citations = AuBtechReviewAgent.VerdictTally.From(auditChecks, auditRemoved) };
 
         string reportPath = Path.Join(folder, "prisma-report.json");
@@ -180,7 +176,6 @@ public partial class SpecMatrix
         }
         else if (RunId is Guid id && id != Guid.Empty)
         {
-            // A run made by another kind of review has its own report page.
             if (AuBtechReviewAgent.ReviewModules.ElsewhereFor(Runs.LoadHeader(id), AuBtechReviewAgent.ReviewMethod.SystematicKey) is string elsewhere)
             {
                 Nav.NavigateTo(elsewhere, replace: true);
@@ -205,7 +200,6 @@ public partial class SpecMatrix
         copyNotice = null;
         passedPeerReviewCheck = failedPeerReviewCheck = 0;
         mermaidDiagramCode = "";
-        // A second call for the same run (the router sets the parameters again) must not close what the reader opened.
         if (openedFor != State.CurrentSessionId || InGallery) openCitation = null;
         openedFor = State.CurrentSessionId;
         deleted = false;
@@ -219,7 +213,6 @@ public partial class SpecMatrix
 
         string folder = ReportFolder();
         string reportPath = Path.Join(folder, "prisma-report.json");
-        // The protocol's link is a download of the run, which a gallery copy outlives.
         hasProtocol = !InGallery && File.Exists(Path.Join(folder, "protocol.md"));
         ResetEdits(folder);
 
@@ -237,7 +230,6 @@ public partial class SpecMatrix
         await LoadAuditAsync(folder, reloadReport: false);
 
         var state = LoadLedger();
-        // A gallery copy outlives its run, so its front page names the gallery address and links nowhere into the run.
         if (HasReport)
             articleInfo = AuBtechReviewAgent.ArticleInfo.ForSystematic(ReportRunId, state, report, ScrubAnchors(report.TitleItem), ScrubAnchors(report.AbstractItem), hasProtocol,
                 AuBtechReviewAgent.VerdictTally.From(auditChecks, auditRemoved), InGallery ? ReportHref : null, AuBtechReviewAgent.GallerySelfCheck.Read(folder),
@@ -261,10 +253,9 @@ public partial class SpecMatrix
         codebook = state.ThematicSynthesis;
         certainty = AuBtechReviewAgent.SystematicCertainty.Assess(report, codebook, extractions);
 
-        // Older runs have ReferenceNumber = 0 everywhere; OrderBy is stable, so they keep their order.
         tableRecords.AddRange(state.SynthesizedRecords.OrderBy(r => r.ReferenceNumber));
         fullTextUrls = state.FullTextUrls ?? new();
-        notes = InGallery ? new() : Runs.LoadNotes(State.CurrentSessionId).ToList(); // the gallery never copies notes
+        notes = InGallery ? new() : Runs.LoadNotes(State.CurrentSessionId).ToList();
         includedCitations = tableRecords.Select(r => r.ApaCitation.Trim().TrimEnd('.')).ToList();
 
         platformShares = tableRecords
@@ -292,7 +283,6 @@ public partial class SpecMatrix
         else if (!string.IsNullOrEmpty(report.SynthesisResultsItem))
         {
             var mermaidMatch = Regex.Match(report.SynthesisResultsItem, @"\[MERMAID_START\](.*?)\[MERMAID_END\]", RegexOptions.Singleline);
-            // Older runs stored the model's diagram unrepaired; clean it here as well.
             if (mermaidMatch.Success) mermaidDiagramCode = AuBtechReviewAgent.MermaidSanitizer.Sanitize(mermaidMatch.Groups[1].Value.Trim());
         }
     }

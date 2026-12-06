@@ -2,18 +2,20 @@ using System;
 
 namespace AuBtechReviewAgent;
 
+// The state of the review form and the dashboard, kept across tab switches and page navigation within one circuit:
+// the session ID, the fields as typed (research questions one per line, arXiv categories as typed and split with
+// ArxivCategories.Split, sent only when arXiv is ticked), the run's latest counters that drive the PRISMA funnel, and
+// the ticked sources (keys from SourceCatalog; all ticked by default, those without an API key greyed out and skipped).
+// The text fields start empty: the form shows examples as placeholders, and "Try an example" fills them in. Honeypot is
+// the form's hidden field: a person leaves it empty, a bot that fills every field does not.
 public class UiStateContainer
 {
-    // Tracks the current multi-user isolated session ID across component navigation switches
     public Guid CurrentSessionId { get; set; } = Guid.Empty;
 
-    // Holds the UI dashboard variables across tab switches
-    // The text fields start empty: the form shows examples as placeholders, and "Try an example" fills them in.
     public string SearchQuery { get; set; } = "";
     public string InclusionCriteria { get; set; } = "";
     public string ExclusionCriteria { get; set; } = "";
     public string ReviewObjective { get; set; } = "";
-    // The research questions as typed, one per line.
     public string ResearchQuestions { get; set; } = "";
     public DateTime DateFrom { get; set; } = new DateTime(2020, 01, 01);
     public DateTime DateTo { get; set; } = DateTime.Today;
@@ -29,7 +31,6 @@ public class UiStateContainer
     public int ExcludedCount { get; set; } = 0;
     public int IncludedCount { get; set; } = 0;
     
-    // Latest counters of the run shown on the dashboard (drives the PRISMA funnel).
     public ReviewStats Stats { get; set; } = new();
     public List<RemovedRecord> RemovedBeforeScreening { get; set; } = new();
     public List<SearchStringYield> SearchStringYields { get; set; } = new();
@@ -40,13 +41,9 @@ public class UiStateContainer
 
     public bool IsSearching { get; set; } = false;
 
-    // The hidden field of the form (Honeypot): a person leaves it empty, a bot that fills every field does not.
     public string Honeypot { get; set; } = "";
 
-    // Source gateways ticked in the dashboard (keys from SourceCatalog). All are ticked by default;
-    // ones without an API key are shown greyed out and skipped.
     public HashSet<string> SelectedSources { get; set; } = new(SourceCatalog.AllKeys, StringComparer.OrdinalIgnoreCase);
 
-    // The arXiv categories as typed ("cs.SE, cs.AI"); split with ArxivCategories.Split and sent only when arXiv is ticked.
     public string ArxivCategoriesText { get; set; } = "";
 }

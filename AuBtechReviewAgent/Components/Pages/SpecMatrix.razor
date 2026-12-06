@@ -11,6 +11,14 @@
 @inject AuBtechReviewAgent.PrismaReviewEngine ReviewEngine
 @inject AuBtechReviewAgent.RunStore Runs
 
+@* The report page of a systematic review: the paper as A4 sheets on a desk (wwwroot/js/paged-preview.js draws the
+   pages in the overlay), its contents and its citation-check panel; state and loading are in SpecMatrix.razor.cs and
+   the SpecMatrix.*.cs parts. The gallery has the same pages, contents and check panel; only the run's own actions stay
+   on its page. Below 1500 px the panel is hidden, so the same Download card sits in the page, folded away (issue #969).
+   The venue line is on screen only: on paper the front page names the run, the protocol and the links instead, and a
+   venue's name would read as the paper's journal. The paper's check of itself (issue #532) is about the tool, not part of the paper: it sits under
+   the report, on screen only, and Article info gives its one line (issue #735). *@
+
 @if (!InGallery)
 {
     <SeoHead Title="Review output" Path="/spec-matrix" NoIndex="true" AiGeneratedBy="@articleInfo?.Models" Description="A PRISMA 2020 review report with every citation checked against the cited paper." />
@@ -38,7 +46,6 @@ else
     string api = $"/api/workspace/{State.CurrentSessionId}";
     <div class="mx-auto w-full max-w-[1600px] px-[clamp(16px,3vw,40px)] py-4 sm:py-8 print:max-w-none print:p-0">
 
-        @* The gallery has the same pages, contents and check panel; only the run's own actions stay on its page. *@
         @if (!InGallery) {
         <div class="mb-4 flex flex-wrap items-center justify-between gap-2 print:hidden">
             <a href="@runHref" class="ui-btn-ghost min-h-[44px] px-2"><span aria-hidden="true">←</span> Back to the run</a>
@@ -93,7 +100,6 @@ else
 
             <div class="min-w-0">
         <CitationAttentionBar Attention="AttentionList" Index="attentionIndex" OnStep="StepAttention" HideFromLarge="true" />
-        @* Below 1500 px the panel is hidden, so the same Download card sits here, folded away (issue #969). *@
         @if (!InGallery)
         {
             <details class="mb-4 min-[1500px]:hidden print:hidden" data-download-narrow>
@@ -101,7 +107,6 @@ else
                 <DownloadCard RunId="ReportRunId" HasProtocol="hasProtocol" OnPrint="PrintReport" Class="ui-card mt-2 p-5" TitleId="download-narrow-title" />
             </details>
         }
-        @* The report as A4 sheets on a desk (wwwroot/js/paged-preview.js draws the pages in the overlay). *@
         <div class="paper-desk p-3 sm:p-6 xl:p-8 print:p-0">
         <div class="paged-holder mx-auto w-full max-w-[880px] print:max-w-none">
         <div data-page-overlay aria-hidden="true"></div>
@@ -148,7 +153,6 @@ else
 
             <SpecMatrixAppendix Page="this" />
 
-            @* On paper the front page names the run, the protocol and the links instead; a venue's name would read as the paper's journal. *@
             <div class="mt-12 border-t border-line pt-4 text-center text-xs uppercase tracking-[0.14em] text-muted print:hidden">
                 OSSYM 2026 - 8th International Open Search Symposium
             </div>
@@ -157,8 +161,6 @@ else
         <div data-page-top aria-hidden="true"></div>
         </div>
         </div>
-        @* The paper's check of itself (issue #532) is about the tool, not part of the paper: it sits under the report, on
-           screen only, and Article info gives its one line (issue #735). *@
         @if (selfCheck != null && selfCheck.Checks.Count > 0)
         {
             <div class="mx-auto w-full max-w-[880px]"><SelfCheckTable Result="selfCheck" /></div>

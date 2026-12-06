@@ -4,14 +4,20 @@ using System.Linq;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>One line of a report's contents list: the id of the section on the page, its label and its level (1 or 2).</summary>
+// The sections of a review's report page (the systematic review's, and the grey literature review's paper), in the
+// order the page shows them, for its contents list (Components/Paper/ReportContents.razor), and the filters of its
+// citation-check panel. The page gives each section the id listed here, so the list and the page cannot drift apart.
+// An OutlineEntry is one line of the list: the section's id, its label and its level (1 or 2). A systematic report has
+// each theme under section 4, numbered 4.2 on; declarations are section 7 with a conclusion and 6 without (older runs).
+// A multivocal paper has each result under section 4, numbered 4.1 on ("RQ1: heading" for a written theme), then the
+// summary for practitioners as section 6 when it has one, the conclusion after it (issue #461) and the declarations.
+// The self-check table sits under the citation summary and the Done card links to it. The appendix table of the
+// diagram's boxes that cite a study (issue #738) is Table A.2, or A.4 when the run has extracted data, and a line under
+// the figure points to it. The panel's filters are all, flagged (partly or not supported) and abstract only (the
+// verdict "not enough text to check", or any check that saw only the abstract), each listed in reading order
+// (CitationView.FieldRank).
 public sealed record OutlineEntry(string Id, string Label, int Level);
 
-/// <summary>
-/// The sections of a review's report page (the systematic review's, and the grey literature review's paper), in the order the page shows them, for its contents list
-/// (<c>Components/Paper/ReportContents.razor</c>), and the filters of its citation-check panel. The page gives each
-/// section the id listed here, so the list and the page cannot drift apart.
-/// </summary>
 public static class ReportOutline
 {
     public const string AbstractId = "abstract";
@@ -24,30 +30,23 @@ public static class ReportOutline
     public const string DeclarationsId = "declarations";
     public const string ReferencesId = "references";
     public const string AppendixId = "appendix";
-    /// <summary>The self-check table under the citation summary (SelfCheckTable); the Done card links to it.</summary>
     public const string SelfCheckId = "self-check";
 
-    /// <summary>The appendix table of the diagram's cited boxes (issue #738); a line under the figure points to it.</summary>
     public const string CitedBoxesId = "cited-boxes";
 
-    /// <summary>The cited boxes' table name on the page: after A.1, or after A.2 and A.3 when the run has extracted data.</summary>
     public static string CitedBoxesTable(bool hasExtractions) => hasExtractions ? "Table A.4" : "Table A.2";
 
-    /// <summary>The indices of the diagram's boxes that cite a study, in order; empty for any other artifact.</summary>
     public static IReadOnlyList<int> CitedBoxes(ReviewArtifact? artifact) =>
         artifact is { Error: null, IsDiagram: true }
             ? Enumerable.Range(0, artifact.Nodes.Count).Where(k => CitationSupportChecker.ReferencesIn(artifact.Nodes[k].Label).Count > 0).ToList()
             : Array.Empty<int>();
 
-    /// <summary>The id of theme subsection <paramref name="index"/> (0-based), numbered 4.2, 4.3, … on the page.</summary>
     public static string ThemeId(int index) => $"s4-{index + 2}";
 
-    /// <summary>Declarations are section 7 when the report has a conclusion, and section 6 when it has none (older runs).</summary>
     public static int DeclarationsNumber(PrismaReport report) => HasConclusion(report) ? 7 : 6;
 
     public static bool HasConclusion(PrismaReport report) => !string.IsNullOrWhiteSpace(report.ConclusionItem);
 
-    /// <summary>The contents of a systematic review's report, with each theme of the synthesis under section 4.</summary>
     public static List<OutlineEntry> Systematic(PrismaReport report)
     {
         var list = new List<OutlineEntry>
@@ -71,27 +70,20 @@ public static class ReportOutline
         return list;
     }
 
-    /// <summary>The id of result subsection <paramref name="index"/> (0-based) of a multivocal paper, numbered 4.1, 4.2, … on the page.</summary>
     public static string ResultId(int index) => $"s4-{index + 1}";
 
-    /// <summary>The summary for practitioners is section 6 of a multivocal paper when it has one.</summary>
     public const string SummaryId = "s6";
 
-    /// <summary>The conclusion of a multivocal paper, after its summary for practitioners (issue #461).</summary>
     public const string MultivocalConclusionId = "s7";
 
-    /// <summary>The number of a multivocal paper's conclusion: 7 after a summary for practitioners, 6 without one.</summary>
     public static int ConclusionNumber(MultivocalPaperFile paper) => paper.SummaryItems.Count > 0 ? 7 : 6;
 
-    /// <summary>The number of a multivocal paper's declarations: after the discussion, the summary and the conclusion it has.</summary>
     public static int DeclarationsNumber(MultivocalPaperFile paper) =>
         ConclusionNumber(paper) + (string.IsNullOrWhiteSpace(paper.Conclusion) ? 0 : 1);
 
-    /// <summary>The heading of a multivocal result: "RQ1: heading" for a written theme, the heading alone otherwise.</summary>
     public static string ResultHeading(PaperResult result) =>
         result.Kind == "theme" && !string.IsNullOrWhiteSpace(result.Question) ? $"{result.Question}: {result.Heading}" : result.Heading;
 
-    /// <summary>The contents of a multivocal paper (the grey literature review's paper page), with each result under section 4.</summary>
     public static List<OutlineEntry> Multivocal(MultivocalPaperFile paper)
     {
         var list = new List<OutlineEntry>
@@ -115,13 +107,11 @@ public static class ReportOutline
         return list;
     }
 
-    // ── The citation-check panel's filters ──────────────────────────────────────────────────────
 
     public const string All = "all";
     public const string Flagged = "flagged";
     public const string AbstractOnly = "abstract";
 
-    /// <summary>The three filters, in the order the panel shows them, with their labels.</summary>
     public static readonly IReadOnlyList<(string Key, string Label)> Filters = new[]
     {
         (All, "All"),
@@ -129,8 +119,6 @@ public static class ReportOutline
         (AbstractOnly, "Abstract only"),
     };
 
-    /// <summary>Whether a citation belongs to a filter: flagged is partly or not supported; abstract only is the
-    /// verdict "not enough text to check" or any check that could see only the abstract.</summary>
     public static bool Matches(CitationSupportResult check, string filter) => filter switch
     {
         Flagged => check.Verdict is CitationSupportChecker.Partial or CitationSupportChecker.NotSupported,
@@ -139,12 +127,10 @@ public static class ReportOutline
         _ => true,
     };
 
-    /// <summary>The citations of a filter in reading order; <paramref name="rank"/> gives each field's place (<see cref="CitationView.FieldRank"/>).</summary>
     public static List<CitationSupportResult> InOrder(IEnumerable<CitationSupportResult> checks, string filter, Func<string, int> rank) => checks
         .Where(c => Matches(c, filter))
         .OrderBy(c => rank(c.Field)).ThenBy(c => c.SentenceIndex).ThenBy(c => c.Reference).ToList();
 
-    /// <summary>What the step button names: "Next flagged citation", "Next citation" or "Next abstract-only citation".</summary>
     public static string NextLabel(string filter) => filter switch
     {
         Flagged => "Next flagged citation",
