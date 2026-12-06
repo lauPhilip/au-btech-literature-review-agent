@@ -76,6 +76,20 @@ A sentence whose final verdict on any citation is "not supported" or "could not 
 
 A mark counts only with a key drawn at random at start-up and never written out (`CitationMarkers.Mark`), so a source or the model cannot forge one; a bare U+E000 or U+E001 in their text is dropped. The FsCheck properties of `PaperLatex.Escape` fail if text without marks gives a dagger. Two limits remain: "Check again" does not remove a dagger yet, and the multivocal review does not mark sentences yet.
 
+## Reference check
+
+The model never writes a reference: the list is built in code from the database records (rule 2). A record can still be wrong. A database can give a DOI to the wrong work, a duplicate merge can keep the wrong year, or a source can return junk. So, right after the enrichment, `CheckReferenceRealityAsync` (`Report/PrismaReviewEngine.ReferenceReality.cs`, `Report/ReferenceRealityCheck.cs`) compares each included study's finished reference with what a registry holds for it. No model takes part.
+
+| The reference has | It is looked up at |
+|---|---|
+| A Crossref DOI | Crossref (`works/{doi}`), then OpenAlex (`works/doi:{doi}`) when Crossref does not know it or does not answer |
+| An arXiv number, and no other DOI | The arXiv API, by its number |
+| Neither | Crossref by title (`query.bibliographic`), then OpenAlex (`search`); only a record whose title shares at least 90 % of its words counts |
+
+The check compares three fields. Titles match when they have the same words (`ReferenceAnswers.SameTitle`) or share at least 85 % of them. First authors match by family name, with accents and case ignored. The year matches any of the record's print, online and issue years, so an article online in 2023 and in print in 2024 matches both. The outcome is `confirmed`, `mismatch` (with each field, the reference's value and the record's), `not found`, or `not checked` when a service did not answer. Answers are saved like the enrichment's and under the same names, so a record the enrichment fetched is not asked for again.
+
+A mismatch never changes the reference. The note under its title in Table A.1, main.tex and the page names the differing fields and the record's values (`ReferenceRealityText.Note`), and so does a reference that was not found. The data collection item ends with a sentence in code (`ReferenceRealityText.Sentence`) that says how many references were confirmed, differed, were not found or could not be checked. Check 8 of the self-check reports them ([page 15](15-paper-and-latex.md)). Fake sources check nothing unless a test sets `ReferenceLookup`. The multivocal review does not run this check yet. Its grey sources have no registry record, so they would need another check.
+
 ## Checking one citation again
 
 A partly or not supported citation on Review Output has a "Check again" button. `RecheckCitationAsync` (`PrismaReviewEngine.Recheck.cs`) works on a finished run only. It rebuilds the paper from the ledger and reuses the run's PDF; for an abstract-only paper it tries the open-access sources again. It checks that one citation with eight excerpts and the second check. The new verdict replaces the old under `SupportChecks`, and `Rechecks` keeps the time, both verdicts, what each was checked against, the quote and the model. `SupportSummary`, the ledger's counts and the check sentence in `prisma-report.json` are updated, and the sentence counts re-checked citations. The metrics store line is not changed, as it measures the run. A re-check costs model calls on the server's key, so a run gets `MaxRechecksPerRun` (5), one at a time.

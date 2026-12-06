@@ -62,7 +62,7 @@ public class TestScopeTests
             .Select(m => m.Groups[1].Value)
             .ToHashSet();
 
-    private static readonly string[] Always = { "ModuleKitTests", "FileLengthTests", "InjectionAttackSetTests" };
+    private static readonly string[] Always = { "ModuleKitTests", "FileLengthTests", "CommentRuleTests", "InjectionAttackSetTests" };
 
     private static readonly string[] DocTests = { "DocPathsTests", "FileLengthTests", "WikiDocsTests", "WikiPagesTests", "LlmsTxtTests", "MetricsExportTests" };
 
@@ -81,11 +81,8 @@ public class TestScopeTests
     }
 
     [Theory]
-    [InlineData("AuBtechReviewAgent/Llm/LlmJson.cs")]
-    [InlineData("AuBtechReviewAgent/Pipeline/ReviewModule.cs")]
-    [InlineData("AuBtechReviewAgent/Verification/Grounding.cs")]
-    [InlineData("AuBtechReviewAgent/Synthesis/Anything.cs")]
-    [InlineData("AuBtechReviewAgent/Report/Anything.cs")]
+    [InlineData("AuBtechReviewAgent/Synthesis/Removed.cs")]
+    [InlineData("AuBtechReviewAgent/Report/Removed.cs")]
     [InlineData("AuBtechReviewAgent/Program.cs")]
     [InlineData("AuBtechReviewAgent/AuBtechReviewAgent.csproj")]
     [InlineData("AuBtechReviewAgent.Tests/AuBtechReviewAgent.Tests.csproj")]
@@ -99,18 +96,23 @@ public class TestScopeTests
         Assert.Equal("ALL", scope);
     }
 
-    [Fact]
-    public void ACodeFolderRunsItsTestFolderAndTheAlwaysSet()
+    [Theory]
+    [InlineData("AuBtechReviewAgent/Sources/SourceCatalog.cs", "Sources", "Web Search Verification")]
+    [InlineData("AuBtechReviewAgent/Llm/LlmJson.cs", "Llm Pipeline Report", "Web Api")]
+    [InlineData("AuBtechReviewAgent/Pipeline/ReviewModule.cs", "Pipeline Report", "Web Search")]
+    [InlineData("AuBtechReviewAgent/Verification/Grounding.cs", "Verification Pipeline Report Synthesis", "Web Search")]
+    [InlineData("AuBtechReviewAgent/Synthesis/ArtifactBuilder.cs", "Synthesis Pipeline Report", "Search Api")]
+    [InlineData("AuBtechReviewAgent/Report/AiMarking.cs", "Report Pipeline", "Web Search")]
+    public void ACodeFolderRunsItsTestFoldersAndTheAlwaysSetButNotTheOthers(string path, string folders, string untouched)
     {
-        string? scope = Scope("AuBtechReviewAgent/Sources/SourceCatalog.cs");
+        string? scope = Scope(path);
         if (scope == null) return;
         var picked = Classes(scope);
 
-        Assert.Superset(TestClassesIn("Sources"), picked);
+        Assert.All(folders.Split(' '), folder => Assert.Superset(TestClassesIn(folder), picked));
         Assert.Superset(TestClassesIn("Security"), picked);
         Assert.Superset(Always.ToHashSet(), picked);
-        Assert.DoesNotContain("SecondRepairPassTests", picked);
-        Assert.Empty(TestClassesIn("Web").Intersect(picked));
+        Assert.All(untouched.Split(' '), folder => Assert.Empty(TestClassesIn(folder).Intersect(picked)));
     }
 
     [Fact]
@@ -155,7 +157,12 @@ public class TestScopeTests
         string? workflow = Scope(".github/workflows/ci.yml");
         string? mixed = Scope(".github/workflows/ci.yml", "docs/wiki/a.md");
         string? kind = ScopeWith(new[] { "--kind" }, new[] { ".github/workflows/ci.yml", "docs/wiki/a.md" });
-        if (workflow == null || mixed == null || kind == null) return;
+        string? script = Scope("tools/test-scope.sh");
+        string? check = Scope("AuBtechReviewAgent.Tests/Support/CommentRuleTests.cs");
+        if (workflow == null || mixed == null || kind == null || script == null || check == null) return;
+
+        Assert.Contains("TestScopeTests", Classes(script));
+        Assert.Superset(Always.ToHashSet(), Classes(check));
 
         Assert.Equal("code", kind);
         Assert.Superset(Always.ToHashSet(), Classes(workflow));
@@ -200,8 +207,8 @@ public class TestScopeTests
             Run(repo, "git", "init", "-q", "-b", "main");
             Commit("start");
             Run(repo, "git", "checkout", "-q", "-b", "feature");
-            Directory.CreateDirectory(Path.Join(repo, "AuBtechReviewAgent", "Llm"));
-            File.WriteAllText(Path.Join(repo, "AuBtechReviewAgent", "Llm", "Shared.cs"), "class Shared { }\n");
+            Directory.CreateDirectory(Path.Join(repo, "AuBtechReviewAgent"));
+            File.WriteAllText(Path.Join(repo, "AuBtechReviewAgent", "Program.cs"), "class Shared { }\n");
             Commit("shared code");
             string afterShared = Run(repo, "git", "rev-parse", "HEAD");
             File.WriteAllText(Path.Join(repo, "README.md"), "more\n");

@@ -116,17 +116,7 @@ The multivocal review enriches its formal pool the same way (`MultivocalReferenc
 
 ### Reference check
 
-The model never writes a reference: the list is built in code from the database records (rule 2). A record can still be wrong. A database can give a DOI to the wrong work, a duplicate merge can keep the wrong year, or a source can return junk. So, right after the enrichment, `CheckReferenceRealityAsync` (`Report/PrismaReviewEngine.ReferenceReality.cs`, `Report/ReferenceRealityCheck.cs`) compares each included study's finished reference with what a registry holds for it. No model takes part.
-
-| The reference has | It is looked up at |
-|---|---|
-| A Crossref DOI | Crossref (`works/{doi}`), then OpenAlex (`works/doi:{doi}`) when Crossref does not know it or does not answer |
-| An arXiv number, and no other DOI | The arXiv API, by its number |
-| Neither | Crossref by title (`query.bibliographic`), then OpenAlex (`search`); only a record whose title shares at least 90 % of its words counts |
-
-The check compares three fields. Titles match when they have the same words (`ReferenceAnswers.SameTitle`) or share at least 85 % of them. First authors match by family name, with accents and case ignored. The year matches any of the record's print, online and issue years, so an article online in 2023 and in print in 2024 matches both. The outcome is `confirmed`, `mismatch` (with each field, the reference's value and the record's), `not found`, or `not checked` when a service did not answer. Answers are saved like the enrichment's and under the same names, so a record the enrichment fetched is not asked for again.
-
-A mismatch never changes the reference. The note under its title in Table A.1, main.tex and the page names the differing fields and the record's values (`ReferenceRealityText.Note`), and so does a reference that was not found. The data collection item ends with a sentence in code (`ReferenceRealityText.Sentence`) that says how many references were confirmed, differed, were not found or could not be checked. Check 8 of the self-check reports them ([page 15](15-paper-and-latex.md)). Fake sources check nothing unless a test sets `ReferenceLookup`. The multivocal review does not run this check yet. Its grey sources have no registry record, so they would need another check.
+Right after the enrichment, each finished reference is compared in code with its record at Crossref, OpenAlex or arXiv, and a reference that differs or is not found is marked for the reader, never changed. [Page 16](16-citation-checks.md#reference-check) describes the check and `reference-reality.json`.
 
 ### Retraction check
 
@@ -189,6 +179,20 @@ The original is kept when a revision drops a citation or cites outside the list 
 | `PrismaReviewEngine.AbstractCountsProblem` | An abstract giving both records identified and screened also gives every removal between them (duplicates, outside the years, over the cap, not screenable); one count alone is left alone |
 | `PrismaReviewEngine.AbstractUnplacedProblem` | An abstract naming the themes or the number of studies also gives how many sit in no theme, in digits or words |
 | `MultivocalFrontMatter.AbstractProblem` | Grey and academic counts stay apart: the facts give each count per pool (`MultivocalFrontMatter.Facts`); a number within two words of "grey" or "academic" that counts the other pool, or a quality-threshold sentence with both pools' total and no grey count, is sent back. A number it cannot tie to a pool (after "of" or "are") is left to the shared check. A grey-only review is not affected |
+
+**The systematic abstract follows PRISMA 2020 for Abstracts (#1030).** The abstract is the part most readers see, so its method and its counts are written in code, as rule 2 of AGENTS.md asks for the rest of the paper. `AbstractFrame` builds five parts from the same ledger values as the methods section. The objectives quote the protocol's objective and list the research questions, or point to the methods when the questions run past 45 words. The methods name the sources and the day of the search (or say the day was not recorded), the eligibility criteria (quoted, or pointed to when one runs past 30 words), the year range and the peer-review filter, the MMAT appraisal and the synthesis. The results open with the flow counts: records identified, every removal before screening, screened, included, themes and the studies placed in no theme, with zero in words. Funding gives the run's statement or "To be completed by the authors.", and registration says the review was not registered and whether its protocol was fingerprinted. The model writes only four parts: the background, the findings that follow the counts, the limitations of the evidence and the interpretation. All four are required, they are checked like the one-paragraph abstract, and the abstract rules above read the whole assembled abstract. The model's parts may use the words the code leaves of 300 (`AbstractFrame.WordLimit`, at least 100); a longer answer is sent back once as a soft check. The parts are printed in PRISMA order under their headings (Background, Objectives, Methods, Results, Limitations, Interpretation, Funding, Registration), as bold run-in headings in main.tex and as headed paragraphs on the paper page. The language edit gets only the model's four parts and is kept only when the headings come back unchanged. When the front matter fails, the first draft's one-paragraph abstract is used as before. The multivocal review passes no frame, so its prompt and abstract are unchanged.
+
+| Abstract part | Written by | PRISMA 2020 for Abstracts items |
+|---|---|---|
+| Title | the model, renamed in code for a pilot search | 1 |
+| Background | the model | none (context) |
+| Objectives | code, from the protocol | 2 |
+| Methods | code, from the ledger | 3 to 6 |
+| Results: the counts | code, from the flow counts | 7 |
+| Results: the findings | the model | 8 |
+| Limitations | the model | 9 |
+| Interpretation | the model | 10 |
+| Funding, Registration | code | 11, 12 |
 
 **The rationale.** Every sentence but the last ends with a citation and states the problem without a result figure; the last, uncited, says what is not yet known. One with no citation, or a number not in the facts, is sent back. After the language edit, `ReviewWriter.CitedSentencesOnly` keeps the cited sentences and the closing gap sentence if it passes the discussion's check (`UncitedAttribution`), and drops other uncited sentences, so the objectives carry the goal and questions, logging what went under "Rationale (cited sentences only)" in `stylistic-transformation-ledger.json` or the style log of `mlr-paper.json`. Its citations are then checked with the rest. The rationale may not open on one weak source as fact. Weak sources, with reasons in code (`EvidenceSource.Weak`), are non-empirical, textless, unextracted, or failing over half their MMAT criteria (`SystematicEvidence.WeakBecause`), or a 3rd-tier grey source (`MultivocalEvidence.Weak`). The prompt lists them under WEAK EVIDENCE, and `ReviewWriter.WeakOpeningProblem` sends back, at most twice, a first sentence that cites one alone without a word like argues or suggests, noting each send-back in the writing notes.
 

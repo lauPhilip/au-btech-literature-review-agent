@@ -20,11 +20,16 @@ namespace AuBtechReviewAgent;
 // after the references, with tables A.1, A.2, ..., and "Table A.1" in text written in code links to the table it names.
 // The last pass gives each \cite of "refN" the N-th reference's key (a number with no reference is printed as it is),
 // numbers a \label used twice so every one is unique, and prints the name of a \ref to a missing table or figure
-// instead of "??".
+// instead of "??". A structured abstract (AbstractChecklist.IsStructured, issue #1030) prints each part as a paragraph
+// with its heading in bold; any other abstract is one paragraph as before.
 public static partial class PaperLatex
 {
     private static readonly Regex CiteCommand = new(@"\\cite\{([^}]*)\}", RegexOptions.CultureInvariant);
     private static readonly Regex LabelCommand = new(@"\\label\{([^}]*)\}", RegexOptions.CultureInvariant);
+
+    public static string AbstractLatex(string abstractText) => AbstractChecklist.IsStructured(abstractText)
+        ? string.Join("\n\n", AbstractParts.Split(abstractText).Select(p => (p.Heading == null ? "" : @"\textbf{" + Escape(p.Heading) + ".} ") + Prose(p.Text)))
+        : Prose(abstractText);
 
     public static string Build(ReviewPaper paper)
     {
@@ -155,7 +160,7 @@ public static partial class PaperLatex
         sb.AppendLine(@"{\color{lightgray}\hrule}");
         sb.AppendLine();
         sb.AppendLine(@"\begin{abstract}");
-        sb.AppendLine(Prose(paper.Abstract));
+        sb.AppendLine(AbstractLatex(paper.Abstract));
         sb.AppendLine(@"\end{abstract}");
         if (paper.Keywords.Count > 0)
             sb.AppendLine(@"\noindent{\small\textbf{Keywords:} " + string.Join("; ", paper.Keywords.Select(Escape)) + @"\par}");

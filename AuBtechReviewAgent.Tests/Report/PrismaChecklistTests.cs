@@ -5,7 +5,8 @@ namespace AuBtechReviewAgent.Tests;
 
 /// <summary>
 /// The PRISMA 2020 checklist appendix (every item, where it is reported and an honest status) and the statement on what
-/// the tool does not assess (items 12 to 14), both written in code.
+/// the tool does not assess (items 12 to 14), both written in code, and the PRISMA 2020 for Abstracts checklist of a
+/// structured abstract (issue #1030).
 /// </summary>
 public class PrismaChecklistTests
 {
@@ -72,6 +73,9 @@ public class PrismaChecklistTests
         Assert.Equal(ChecklistStatus.Reported, Row(rows, "15").Status);
         Assert.Equal(ChecklistStatus.InPart, Row(rows, "13f").Status);
         Assert.Equal(ChecklistStatus.InPart, Row(rows, "2").Status);
+        var structured = Row(PrismaChecklist.Rows(Full() with { AbstractTable = "Table A.5" }), "2");
+        Assert.Equal(ChecklistStatus.Reported, structured.Status);
+        Assert.Equal("Abstract, Table A.5", structured.Where);
         Assert.Equal(ChecklistStatus.Authors, Row(rows, "24a").Status);
         Assert.Equal(ChecklistStatus.Authors, Row(rows, "26").Status);
         Assert.Equal(ChecklistStatus.Reported, Row(rows, "25").Status);
@@ -128,5 +132,31 @@ public class PrismaChecklistTests
 
         Assert.Contains("described under Certainty of the Evidence (item 13f)", text);
         Assert.DoesNotContain("No sensitivity analysis", text);
+    }
+
+    [Theory]
+    [InlineData(4, true, true, true)]
+    [InlineData(1, false, false, false)]
+    [InlineData(0, true, false, true)]
+    public void TheAbstractChecklistMapsTheTwelveItemsAndClaimsNothingTheRunDidNotDo(int studies, bool dated, bool appraised, bool funded)
+    {
+        var rows = AbstractChecklist.Rows(new AbstractChecklistFacts
+        {
+            Title = "Agent loops: a systematic review", SearchDated = dated, IncludedStudies = studies, Appraised = appraised, FundingDeclared = funded,
+        });
+
+        Assert.Equal(Enumerable.Range(1, 12).Select(i => i.ToString()), rows.Select(r => r.Item));
+        Assert.Equal("Methods (Abstract)", Row(rows, "3").Where);
+        Assert.Equal(dated ? ChecklistStatus.Reported : ChecklistStatus.InPart, Row(rows, "4").Status);
+        Assert.Equal(studies == 0 ? ChecklistStatus.NotApplicable : appraised ? ChecklistStatus.Reported : ChecklistStatus.NotDone, Row(rows, "5").Status);
+        Assert.Equal(studies == 0 ? ChecklistStatus.Reported : ChecklistStatus.InPart, Row(rows, "7").Status);
+        Assert.Equal(funded ? ChecklistStatus.Reported : ChecklistStatus.Authors, Row(rows, "11").Status);
+        Assert.Equal(ChecklistStatus.Authors, Row(rows, "12").Status);
+        Assert.All(rows.Where(r => r.Status is not ChecklistStatus.Reported), r => Assert.NotEqual("", r.Reason));
+        string tex = AbstractChecklist.Latex(rows, "tab:A.6", PaperLatex.Escape);
+        Assert.Contains(@"\caption{PRISMA 2020 for Abstracts checklist}\label{tab:A.6}", tex);
+        Assert.Equal(12, tex.Split(@"\\ \addlinespace").Length - 1);
+        Assert.True(AbstractChecklist.IsStructured("Objectives: A.\n\nMethods: B."));
+        Assert.False(AbstractChecklist.IsStructured("We reviewed 25 sources."));
     }
 }

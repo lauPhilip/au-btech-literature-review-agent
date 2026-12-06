@@ -41,7 +41,7 @@ namespace AuBtechReviewAgent;
 public sealed record ClosingSections(string EvidenceLimitations, string Implications, string FutureResearch, string Conclusion,
     IReadOnlyList<string>? Answers = null, IReadOnlyList<ReviewWriter.FuturePoint>? FuturePoints = null);
 
-public sealed record FrontMatter(string Title, string Abstract, string Rationale, string Objectives);
+public sealed record FrontMatter(string Title, string Abstract, string Rationale, string Objectives, string? ModelAbstract = null);
 
 public sealed record PractitionerSummary(string Lead, IReadOnlyList<string> Items)
 {
@@ -130,12 +130,16 @@ public static partial class ReviewWriter
     }
 
 
-    private sealed class FrontMatterAnswer { public string? Title { get; set; } public string? Abstract { get; set; } public string? Rationale { get; set; } public string? Objectives { get; set; } }
+    private sealed class FrontMatterAnswer
+    {
+        public string? Title { get; set; } public string? Abstract { get; set; } public string? Rationale { get; set; } public string? Objectives { get; set; }
+        public string? Background { get; set; } public string? Results { get; set; } public string? Limitations { get; set; } public string? Interpretation { get; set; }
+    }
 
     public static async Task<FrontMatter?> WriteFrontMatterAsync(IChatCompletionService chat, WritingProfile profile, string topic, string goal,
         string facts, IReadOnlyList<SynthesisSection> sections, string discussion, string referenceLines, int referenceCount, Action<string>? warn = null,
         Func<string, string?>? abstractRule = null, IReadOnlyList<string>? questions = null, IReadOnlyList<string>? answers = null, string? conclusion = null,
-        IReadOnlyDictionary<int, string>? weakSources = null, IReadOnlyList<AnswerCertainty>? certainty = null)
+        IReadOnlyDictionary<int, string>? weakSources = null, IReadOnlyList<AnswerCertainty>? certainty = null, AbstractFrame? frame = null)
     {
         string results = string.Join("\n\n", sections.Select(x => $"### {x.Heading}\n{x.Text}")) + $"\n\n### Discussion\n{discussion}";
         string readingBlock = (answers is { Count: > 0 } ? $"\n\nANSWERS TO THE RESEARCH QUESTIONS (written and checked before this step; the abstract's results and what they mean agree with them):\n{AnswerLines(answers, profile)}" : "")
@@ -163,12 +167,12 @@ public static partial class ReviewWriter
 
             REQUIREMENTS:
             1. "title": one line, at most 25 words, no full stop, naming the topic and the kind of review.
-            2. "abstract": one paragraph of 150 to 250 words: background, method, main results by theme, and what they mean. No citations. Use no number that is not in the facts or the results above. {{ZeroCountRule}} {{NumeralOpeningRule}}{{AbstractHedgeRule(certainty)}}
+            2. {{(frame == null ? "\"abstract\": one paragraph of 150 to 250 words: background, method, main results by theme, and what they mean." : StructuredAbstractRule(frame))}} No citations. Use no number that is not in the facts or the results above. {{ZeroCountRule}} {{NumeralOpeningRule}}{{AbstractHedgeRule(certainty)}}
             3. {{RationaleRule(profile)}} {{ProcessFactsRule(profile)}}{{WeakOpeningRule(weakSources, profile)}}
             4. {{objectivesRule}}
             {{ProseCleaner.PlainProseRule}}
             Respond ONLY with a valid minified JSON object:
-            {"title":"...","abstract":"...","rationale":"... [n] ..."{{objectivesField}}}
+            {"title":"...",{{(frame == null ? "\"abstract\":\"...\"" : StructuredAbstractFields)}},"rationale":"... [n] ..."{{objectivesField}}}
             """;
         string allowedNumbers = facts + "\n" + results + readingBlock;
         try
@@ -176,8 +180,10 @@ public static partial class ReviewWriter
             using (LlmStage.Begin("front-matter"))
             {
                 var answer = await LlmJson.GetAsync<FrontMatterAnswer>(chat, prompt, LlmJson.JsonMode(0.3), WithSoftGuards<FrontMatterAnswer>(
-                    a => Noted(FrontMatterProblem(a, allowedNumbers, referenceCount, codeObjectives == null, facts), "front-matter call", warn) ?? abstractRule?.Invoke(a.Abstract!),
+                    a => FramedPartsProblem(a, frame) ?? Noted(FrontMatterProblem(a, allowedNumbers, referenceCount, codeObjectives == null, facts), "front-matter call", warn)
+                        ?? abstractRule?.Invoke(frame?.Assemble(a.Abstract) ?? a.Abstract!),
                     "front-matter call", warn, 2,
+                    (a => AbstractLengthProblem(a.Abstract, frame), "an abstract over its word limit"),
                     (a => WeakOpeningProblem(a.Rationale, weakSources, profile), "a rationale that opens on one weak source"),
                     (a => RationaleListingProblem(a.Rationale, profile), "a rationale that lists the sources"),
                     (a => RationaleFindingProblem(a.Rationale, sections, $"{goal}\n{topic}\n{string.Join("\n", questions ?? Array.Empty<string>())}", profile), "a rationale that restates the results"),
@@ -189,11 +195,13 @@ public static partial class ReviewWriter
                     (a => NumeralOpeningProblem(a.Abstract, "the abstract"), "an abstract sentence that opens on a numeral"),
                     (a => CitedReadingBasisProblem(a.Rationale, "the rationale"), "a cited rationale sentence on what the review read")),
                     repairAttempts: 3);
+                string written = MethodsSectionWriter.StripMarkdownEmphasis(answer.Abstract!.Trim());
                 return new FrontMatter(
                     answer.Title!.Trim().TrimEnd('.'),
-                    MethodsSectionWriter.StripMarkdownEmphasis(answer.Abstract!.Trim()),
+                    frame?.Assemble(written) ?? written,
                     MethodsSectionWriter.StripMarkdownEmphasis(answer.Rationale!.Trim()),
-                    codeObjectives ?? MethodsSectionWriter.StripMarkdownEmphasis(answer.Objectives!.Trim()));
+                    codeObjectives ?? MethodsSectionWriter.StripMarkdownEmphasis(answer.Objectives!.Trim()),
+                    frame == null ? null : written);
             }
         }
         catch (Exception ex)

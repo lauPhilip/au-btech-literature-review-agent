@@ -13,5 +13,6 @@ Link any issue this closes, e.g. "Closes #12". Leave blank if there isn't one.
 **Checklist**
 - [ ] The project builds (`dotnet build` succeeds)
 - [ ] I kept the change focused on one thing
+- [ ] Extended existing tests where possible; new tests only where none fit
 - [ ] I did not commit any API keys or secrets
 - [ ] I updated the docs if the change needed it

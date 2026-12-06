@@ -12,6 +12,7 @@ namespace AuBtechReviewAgent;
 //
 // What the paper holds, as the checklist needs it (which optional parts are there, whether it is a pilot run, and the
 // names of its appendix tables), is filled in code from the run's report and ledger (PrismaReviewEngine.Archive.cs).
+// A structured abstract has its own table (AbstractChecklist, issue #1030), and item 2 points to it.
 // The appendix table escapes all text and links a named table or figure to its label ("Table A.4" to tab:A.4), so the
 // reader can follow the reference.
 public enum ChecklistStatus { Reported, InPart, NotDone, NotApplicable, Authors }
@@ -36,6 +37,7 @@ public sealed record PrismaChecklistFacts
     public bool HasReviewLimitations { get; init; }
     public bool HasImplications { get; init; }
     public bool HasFutureResearch { get; init; }
+    public string? AbstractTable { get; init; }
 }
 
 public static class PrismaChecklist
@@ -73,7 +75,8 @@ public static class PrismaChecklist
                 : f.IsPilot
                     ? new("1", "Title", "Line above the title", ChecklistStatus.InPart, "the line above the title names the report a pilot systematic search, not a systematic review, because the search was too small; the title names it so too")
                     : new("1", "Title", "Line above the title", ChecklistStatus.InPart, "the line above the title names the report a systematic review; the title itself does not"),
-            new("2", "Abstract", "Abstract", ChecklistStatus.InPart, "the abstract does not yet follow the PRISMA 2020 for Abstracts checklist"),
+            f.AbstractTable != null ? new("2", "Abstract", Tables("Abstract", f.AbstractTable), R)
+                                    : new("2", "Abstract", "Abstract", ChecklistStatus.InPart, "the abstract does not yet follow the PRISMA 2020 for Abstracts checklist"),
             new("3", "Rationale", "Rationale (Introduction)", R),
             new("4", "Objectives", f.HasResearchQuestions ? "Objectives (Introduction); Research Questions (Methodology)" : "Objectives (Introduction)", R),
             new("5", "Eligibility criteria", Method("Eligibility Criteria"), R),
