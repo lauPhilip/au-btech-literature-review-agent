@@ -17,7 +17,7 @@ public class MultivocalCallLogModelsTests
         {
             Sequence = 7, Stage = "screening", StartedUtc = "2026-11-24T10:00:00Z", DurationMs = 1200, ModelRequested = "small-model",
             ModelReported = "small-model-2611", Temperature = 0, ReasoningEffort = "low", Attempts = 2, Outcome = "ok",
-            PromptSha256 = "p", PromptChars = 10, ResponseSha256 = "r", ResponseChars = 20, Usage = "in=1 out=2",
+            PromptSha256 = "p", PromptChars = 10, ResponseSha256 = "r", ResponseChars = 20, Usage = "in=1 out=2", RetryForm = "edit",
         };
         // Every property is set above, so a field the copy forgets shows up here.
         foreach (var property in typeof(LlmCallRecord).GetProperties(BindingFlags.Public | BindingFlags.Instance))

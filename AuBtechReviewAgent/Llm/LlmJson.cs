@@ -14,7 +14,8 @@ namespace AuBtechReviewAgent;
 // validator in code; if it is malformed or fails the check, the model is asked once more with the exact problem
 // ("decision must be Included or Excluded"). This replaces ad-hoc regex rescue of half-broken JSON, which could silently
 // turn a garbled answer into "Excluded". A validator is told when it checks the answer to the last try (#942): a problem
-// it returns then fails the call, so a check that only asks for a better answer keeps this one.
+// it returns then fails the call, so a check that only asks for a better answer keeps this one. How the problem is sent
+// back, as the whole prompt again or as an edit of the rejected answer, is in LlmJson.Retry.cs (#1037).
 //
 // Before parsing, the first complete {...} object is taken out of the reply, without code fences or surrounding prose,
 // and made parseable without guessing. Real line breaks and tabs inside strings, which JSON does not allow, are written as
@@ -48,15 +49,23 @@ public static partial class LlmJson
         TryValidator<T> validate, int repairAttempts = 1) where T : class
     {
         string currentPrompt = prompt;
+        ChatHistory? editHistory = null;
+        string? form = null;
         string lastProblem = "";
+        bool asEdit = RetryAsEdit;
         for (int attempt = 0; attempt <= repairAttempts; attempt++)
         {
-            var response = await chat.GetChatMessageContentAsync(currentPrompt, settings);
+            ChatMessageContent response;
+            using (LlmRetryForm.Begin(form))
+                response = editHistory != null
+                    ? await chat.GetChatMessageContentAsync(editHistory, settings)
+                    : await chat.GetChatMessageContentAsync(currentPrompt, settings);
             string raw = response.ToString();
+            string extracted = ExtractObject(raw);
             T? value = null;
             try
             {
-                value = JsonSerializer.Deserialize<T>(ExtractObject(raw), Options);
+                value = JsonSerializer.Deserialize<T>(extracted, Options);
                 lastProblem = value == null ? "The answer was empty." : "";
             }
             catch (Exception ex) when (ex is JsonException or InvalidOperationException)
@@ -66,8 +75,9 @@ public static partial class LlmJson
             if (value != null) lastProblem = NullProblem(value) ?? Check(validate, value, attempt == repairAttempts);
             if (value != null && lastProblem.Length == 0) return value;
 
-            currentPrompt = prompt + "\n\nYOUR PREVIOUS ANSWER WAS REJECTED: " + lastProblem +
-                            "\nAnswer again with only the JSON object in the required structure.";
+            editHistory = asEdit && value != null ? EditHistory(prompt, extracted, lastProblem) : null;
+            currentPrompt = ResendPrompt(prompt, lastProblem);
+            form = editHistory != null ? EditForm : ResendForm;
         }
         throw new LlmOutputException(lastProblem);
     }

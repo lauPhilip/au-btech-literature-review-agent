@@ -67,6 +67,12 @@ When a sentence opens with a claim and a colon, and then cites two or more paper
 - A study the coding leaves out is coded once more with the research questions in view (#1011).
 - A study left out again is listed as included at screening but bearing on no question, and the synthesis overview says so.
 
+#### Send-backs
+
+> A rejected answer was written again from nothing. Each time took a minute or more and thousands of tokens.
+
+- A new setting, `Llm:RetryAsEdit`, sends a rejected answer back for the model to fix in place (#1037). It is off for now, so runs do not change.
+
 ### 🐛 Bug fixes
 
 - Fixed a bug where the paged report could end a sheet on the heading of the certainty table, with the table on the next sheet.
