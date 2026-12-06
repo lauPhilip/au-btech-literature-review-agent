@@ -6,13 +6,25 @@ using System.Text;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>The methods items about the included studies (9-11, 23c, 24), the included set and the notes on the MMAT table.</summary>
+// The methods items about the included studies, written from what the run actually produced, never by the model
+// (AGENTS.md rule 2): data collection, data items and study risk of bias (PRISMA 2020 items 9-11) from the extraction
+// and MMAT appraisal; the limitations of the review processes (item 23c: who screened, whether a person checked the
+// decisions, how many included studies were read from their abstracts only, the search limits and the sources that
+// could not be searched); and registration and protocol (item 24), whose list names the research questions when the run
+// has them (#121). The protocol hash fingerprints the query, criteria, search strings, sources, cap and filter,
+// replacing a hard-coded hash once printed on every report.
+//
+// The included set is described from the run's records only (years, sources, venue types), for the Review Output page
+// and main.tex. It says "most of them in" a year only when more than half of the dated papers share it, and names venue
+// types as noun phrases the abstract can take over ("1 article in a transactions journal"); run b0ead76c got both wrong
+// (#965). Section 3 points to the appendix tables (#139) so the results still lead to the study characteristics and
+// risk of bias (items 17 and 18): Table A.2 only when data was extracted, Table A.3 only when a study has an MMAT row.
+// Non-empirical studies have no MMAT row and are named in a note instead, and a study with only a title is said not to
+// have been appraised rather than called non-empirical (#148); a failed extraction stays in the table, because a reader
+// should see it. Lists of references end "[12] and [13]", never "and [12], [13]" (#131). Markdown emphasis the model
+// writes is stripped, keeping the words, so no literal asterisks reach the page or break the LaTeX.
 public static partial class MethodsSectionWriter
 {
-    /// <summary>
-    /// PRISMA items 9-11 (data collection, data items, study risk of bias): rendered from the extraction and
-    /// MMAT appraisal the run actually produced, instead of a fixed statement.
-    /// </summary>
     public static string DataAndAppraisal(IReadOnlyList<StudyExtraction> extractions, string? modelName = null)
     {
         if (extractions.Count == 0)
@@ -51,11 +63,6 @@ public static partial class MethodsSectionWriter
         return sb.ToString();
     }
 
-    /// <summary>
-    /// The limitations of the review processes (PRISMA 2020 item 23c), written from what the run did: who screened, whether
-    /// a person checked the decisions, how many included studies were read from their abstracts only, the search limits and
-    /// the sources that could not be searched. The model never writes this: it describes the method (AGENTS.md rule 2).
-    /// </summary>
     public static string ReviewProcessLimitations(ReviewState state, string screeningModel, string writingModel, string? secondScreeningModel = null)
     {
         var s = state.Stats;
@@ -87,10 +94,6 @@ public static partial class MethodsSectionWriter
         return sb.ToString();
     }
 
-    /// <summary>
-    /// One paragraph describing the included set (years, sources, venue types), built only from the run's
-    /// records. Used by the Review Output page and main.tex, replacing a fixed sentence that claimed trends.
-    /// </summary>
     public static string IncludedSet(IReadOnlyList<IncludedPaperMetricRow> records)
     {
         if (records.Count == 0) return "No papers were included, so there is no data to describe.";
@@ -112,18 +115,12 @@ public static partial class MethodsSectionWriter
         return $"{span} By the source that first returned them: {sources}. By venue type: {VenueTypes(journals, transactions, conferences, books, other)}.";
     }
 
-    // ", most of them in 2026" only when more than half of the dated papers share that year; run b0ead76c said it of
-    // one paper from 2024 and one from 2026 (issue #965).
     private static string MostIn(List<int> years)
     {
         var top = years.GroupBy(y => y).OrderByDescending(g => g.Count()).First();
         return top.Count() * 2 > years.Count ? $", most of them in {top.Key}" : "";
     }
 
-    /// <summary>
-    /// How many records of one venue type, as a noun phrase the abstract can take over: "1 article in a transactions
-    /// journal", not "1 transactions", which the model wrote as "one transactions article" in run b0ead76c (issue #965).
-    /// </summary>
     public static string VenueNoun(string? venueType, int n)
     {
         string Of(string one, string many) => $"{n} {(n == 1 ? one : many)}";
@@ -138,7 +135,6 @@ public static partial class MethodsSectionWriter
         };
     }
 
-    /// <summary>The venue-type counts, leaving out a group with no paper: one group alone, "A and B" for two, "A, B and C" for more.</summary>
     private static string VenueTypes(int journals, int transactions, int conferences, int books, int other)
     {
         var groups = new List<string>();
@@ -150,12 +146,6 @@ public static partial class MethodsSectionWriter
         return groups.Count <= 1 ? string.Concat(groups) : string.Join(", ", groups.Take(groups.Count - 1)) + " and " + groups[^1];
     }
 
-    /// <summary>
-    /// The sentences in section 3 that point to the tables in the appendix (issue #139), so the results still lead
-    /// the reader to the study characteristics and the risk of bias (PRISMA 2020 items 17 and 18). Table A.2 is
-    /// named only when data was extracted, and Table A.3 only when at least one study has a row in the MMAT table.
-    /// Empty when no study was included.
-    /// </summary>
     public static string AppendixPointer(int includedStudies, IReadOnlyCollection<StudyExtraction>? extractions)
     {
         if (includedStudies == 0) return "";
@@ -166,10 +156,6 @@ public static partial class MethodsSectionWriter
             : " Table A.2 gives the data extracted from each study.");
     }
 
-    /// <summary>
-    /// Removes Markdown emphasis the model sometimes writes (**bold**, *italic*), which would otherwise show
-    /// as literal asterisks on the page and break the LaTeX. The words are kept.
-    /// </summary>
     public static string StripMarkdownEmphasis(string? text)
     {
         if (string.IsNullOrEmpty(text)) return text ?? "";
@@ -179,10 +165,6 @@ public static partial class MethodsSectionWriter
         return t;
     }
 
-    /// <summary>
-    /// PRISMA item 24 (registration and protocol). The list of what the protocol holds names the research questions
-    /// when the run has them (issue #121).
-    /// </summary>
     public static string Protocol(string? protocolSha256, DateTime createdUtc, bool hasResearchQuestions = false)
     {
         if (string.IsNullOrWhiteSpace(protocolSha256))
@@ -191,11 +173,6 @@ public static partial class MethodsSectionWriter
         return $"The review was not registered. Its protocol (search query, objective, {questions}eligibility criteria, sources, limits and screening set-up) was written to protocol.md on {createdUtc:yyyy-MM-dd} (UTC) before any search was run, with SHA-256 fingerprint {protocolSha256[..16]}...; the extra search strings are appended to it as a dated amendment. The file is part of the run archive.";
     }
 
-    /// <summary>
-    /// Short fingerprint of everything that defines the run's protocol. Two runs with the same hash used
-    /// the same query, criteria, search strings, sources, cap and filter. Replaces a hard-coded
-    /// "Protocol Hash: cc584090" that was printed on every report regardless of the run.
-    /// </summary>
     public static string ComputeProtocolHash(
         string query, string objective, string inclusion, string exclusion,
         IEnumerable<string> perspectives, IEnumerable<string> selectedSourceKeys,
@@ -220,19 +197,9 @@ public static partial class MethodsSectionWriter
         _ => string.Join(", ", items.Take(items.Count - 1)) + ", and " + items[^1],
     };
 
-    /// <summary>
-    /// Whether a study gets a row in the MMAT table. Studies classified as non-empirical have no MMAT answers,
-    /// so they are left out of the table and named in <see cref="NotAppraisedNote"/> instead; studies whose
-    /// extraction failed stay in the table, because that failure is something a reader should see.
-    /// </summary>
     public static bool ShowInAppraisalTable(StudyExtraction e) =>
         e.Error != null || (e.AppraisalCategory != "not_empirical" && e.AppraisalCategory != StudyExtractor.NotAppraised);
 
-    /// <summary>
-    /// The note naming the studies left out of the MMAT table, e.g. "[1], [4]-[5] and [10] were classified
-    /// as non-empirical ...", with a second sentence for studies that had no text to appraise. Empty when every
-    /// study is in the table.
-    /// </summary>
     public static string NotAppraisedNote(IEnumerable<StudyExtraction> extractions, string rangeDash = "\u2013")
     {
         var left = extractions.Where(e => !ShowInAppraisalTable(e)).ToList();
@@ -241,7 +208,6 @@ public static partial class MethodsSectionWriter
         var sentences = new List<string>();
         if (nonEmpirical.Count > 0)
             sentences.Add($"{Studies(nonEmpirical, rangeDash)} {(nonEmpirical.Count == 1 ? "was" : "were")} classified as non-empirical (for example reviews or position papers), to which MMAT does not apply.");
-        // Issue #148: a study with only a title is not called non-empirical; it was not appraised at all.
         if (noText.Count > 0)
             sentences.Add(sentences.Count == 0
                 ? $"{Studies(noText, rangeDash)} {(noText.Count == 1 ? "was" : "were")} not appraised, because neither an abstract nor a full text was available."
@@ -249,7 +215,6 @@ public static partial class MethodsSectionWriter
         return sentences.Count == 0 ? "" : "Not shown: " + string.Join(" ", sentences);
     }
 
-    /// <summary>"9 studies ([1], [4], [5] and [13]-[16])".</summary>
     private static string Studies(List<int> refs, string rangeDash)
     {
         var parts = new List<string>();
@@ -258,7 +223,6 @@ public static partial class MethodsSectionWriter
             int start = refs[i];
             while (i + 1 < refs.Count && refs[i + 1] == refs[i] + 1) i++;
             int end = refs[i];
-            // Two neighbours are two items, so the list ends "[12] and [13]", never "and [12], [13]" (issue #131).
             if (end == start + 1) parts.AddRange(new[] { $"[{start}]", $"[{end}]" });
             else parts.Add(end == start ? $"[{start}]" : $"[{start}]{rangeDash}[{end}]");
         }

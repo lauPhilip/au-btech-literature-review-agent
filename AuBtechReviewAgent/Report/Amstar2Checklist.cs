@@ -5,19 +5,27 @@ using System.Linq;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>What AMSTAR 2 says of an item: yes, partial yes, no, or not applicable (no meta-analysis, no study included).</summary>
+// The AMSTAR 2 table (Shea et al., 2017) for a systematic review's main.tex, the review's honest appraisal of itself,
+// written in code from the run's ledger like PrismaChecklist. Each row gives the item, whether it is a critical domain,
+// where the paper reports it, and a status (Yes, Partial yes, No, or Not applicable when there is no meta-analysis or
+// no study included) with its reason. A status is Yes only when the ledger shows the thing was done as AMSTAR 2 asks;
+// where the tool does less (no second person, no registry, no grey literature) it is Partial yes or No, with the
+// reason. A reason that could have two causes names the true one: item 4 is No for too few databases, no search table,
+// or both. The tool gives no overall confidence rating: AMSTAR 2's authors advise against a score.
+//
+// AmstarFacts holds what the table needs to know of a run, filled in code from the ledger. Databases counts the
+// databases searched, not the look-ups of citation chaining; Appraised counts included studies with an MMAT appraisal
+// (a study that is not empirical has none); the table names ("Table A.2") are null when the paper has no such appendix
+// table.
 public enum AmstarStatus { Yes, PartialYes, No, NotApplicable }
 
-/// <summary>One row of the AMSTAR 2 table: the item, whether it is a critical domain, where the paper reports it and an honest status with its reason.</summary>
 public sealed record AmstarRow(string Item, string Question, bool Critical, string Where, AmstarStatus Status, string Reason);
 
-/// <summary>What the AMSTAR 2 table needs to know of a run: which of its facts are on file. Filled in code from the ledger.</summary>
 public sealed record AmstarFacts
 {
     public bool HasQuestions { get; init; }
     public bool HasCriteria { get; init; }
     public bool HasProtocol { get; init; }
-    /// <summary>Databases searched (not look-ups of citation chaining).</summary>
     public int Databases { get; init; }
     public bool ChainingDone { get; init; }
     public int ScreenedRecords { get; init; }
@@ -28,11 +36,9 @@ public sealed record AmstarFacts
     public int HumanOverrides { get; init; }
     public int Included { get; init; }
     public int Extracted { get; init; }
-    /// <summary>Included studies with an MMAT appraisal (a study that is not empirical has none).</summary>
     public int Appraised { get; init; }
     public bool HasCertainty { get; init; }
     public bool FundingDeclared { get; init; }
-    /// <summary>The names of the appendix tables ("Table A.2"), or null when the paper has none.</summary>
     public string? SearchTable { get; init; }
     public string? ExtractionTable { get; init; }
     public string? AppraisalTable { get; init; }
@@ -66,12 +72,6 @@ public sealed record AmstarFacts
     }
 }
 
-/// <summary>
-/// The AMSTAR 2 table (Shea et al., 2017) for a systematic review's main.tex, the review's honest appraisal of itself, written
-/// in code from the run's ledger like <see cref="PrismaChecklist"/>. A status is Yes only when the ledger shows the thing was
-/// done as AMSTAR 2 asks; where the tool does less (no second person, no registry, no grey literature) it is Partial yes or No,
-/// with the reason. The tool gives no overall confidence rating: AMSTAR 2's authors advise against a score.
-/// </summary>
 public static partial class Amstar2Checklist
 {
     public const string Amstar = "Shea, Reeves, Wells, Thuku, Hamel, Moran, Moher, Tugwell, Welch, Kristjansson & Henry (2017), AMSTAR 2: a critical appraisal tool for systematic reviews that include randomised or non-randomised studies of healthcare interventions, or both, BMJ 358, j4008, doi:10.1136/bmj.j4008";
@@ -149,7 +149,6 @@ public static partial class Amstar2Checklist
         };
     }
 
-    /// <summary>Why item 4 is No, naming the cause that is true: too few databases, no search table, or both.</summary>
     internal static string NoSearch(AmstarFacts f)
     {
         string few = f.Databases == 0 ? "no database was searched" : "only 1 database was searched";

@@ -4,11 +4,11 @@ using System.Text;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// The certainty of the evidence in main.tex, drawn in code from <see cref="CertaintyFile"/>: the table of every
-/// answer's rating with its concerns per domain and its reasons, and the phrase printed after each answer. Any kind
-/// of review that rates its answers can use it.
-/// </summary>
+// The certainty of the evidence in main.tex, drawn in code from CertaintyFile: the results in plain sentences, then the
+// table "Certainty of the Evidence for Each Answer" (label tab:certainty, numbered among the results' tables) with
+// every answer's rating, its concerns one domain a line ("Abstract only: serious") and its reasons (where it started,
+// each serious concern, and the sensitivity check), and the phrase printed after each answer. The Studies column marks
+// the reviews behind an answer as "secondary study:" (#988). Any kind of review that rates its answers can use it.
 public static class CertaintyLatex
 {
     private static string Short(string domain) => domain switch
@@ -26,10 +26,8 @@ public static class CertaintyLatex
         _ => concern,
     };
 
-    /// <summary>The concerns of one rating, one domain a line ("Abstract only: serious").</summary>
     public static IEnumerable<string> ConcernLines(CertaintyAssessment a) => a.Domains.Select(d => $"{Short(d.Domain)}: {Concern(d.Concern)}");
 
-    /// <summary>The reasons of one rating: where it started, each serious concern, and the sensitivity check.</summary>
     public static IEnumerable<string> ReasonLines(CertaintyAssessment a)
     {
         if (a.NotRated != null) { yield return a.NotRated; yield break; }
@@ -38,14 +36,9 @@ public static class CertaintyLatex
         yield return $"Sensitivity: {a.SensitivitySentence}";
     }
 
-    /// <summary>The mark in the Studies column for the reviews behind an answer ("secondary study:"), or null when there is none (issue #988).</summary>
     public static string? SecondaryLabel(CertaintyAssessment a) =>
         a.Secondary.Count == 0 ? null : a.Secondary.Count == 1 ? "secondary study:" : "secondary studies:";
 
-    /// <summary>
-    /// The results in plain sentences, then the table "Certainty of the Evidence for Each Answer" with its caption and
-    /// the label tab:certainty; LaTeX numbers it among the results' tables.
-    /// </summary>
     public static string Table(CertaintyFile file)
     {
         static string E(string s) => PaperLatex.Escape(s);

@@ -5,12 +5,16 @@ using System.Text.RegularExpressions;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>Venue strings that are not a plain journal or proceedings name.</summary>
+// Venue strings that are not a plain journal or proceedings name. Some arXiv journal references put a whole citation in
+// the venue field, with the authors, the work's own title, the proceedings, date, place and pages (#678). Such a venue
+// is recognised by holding the title, and the reference takes the proceedings or book named after its last "In ",
+// without the date, place and pages, plus the pages it gave; when nothing follows the title the venue is empty, so the
+// reference does not print the citation a second time. A venue that only repeats the title is a book that stands alone,
+// which Build handles. A venue naming a book series is replaced by a chapter's book, written as APA 7 (10.3) asks: "In
+// A. Awad & D. Al Ahmari (Eds.), *Book title* (pp. 161–182). Publisher.", with editors' initials before the surname,
+// the book title in sentence case, and "In" going straight to the title when there are no editors.
 public static partial class ApaCitationBuilder
 {
-    // "In Taiyu Zhang, ... 2024. Focus Agent: LLM-Powered Virtual Focus Group. In ACM International Conference on Intelligent
-    // Virtual Agents (IVA '24), September 16--19, 2024, GLASGOW, United Kingdom (pp. 1-10)": a whole citation in the venue
-    // field, as some arXiv journal references give it (issue #678).
     private static readonly Regex TrailingPages = new(@"\(\s*pp?\.?\s*(?<pages>\d+(?:\s*[-–]+\s*\d+)?)\s*\)\s*$", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
     private static readonly Regex DateAndPlace = new(
@@ -19,21 +23,12 @@ public static partial class ApaCitationBuilder
 
     private static readonly Regex InMarker = new(@"(?:^|[.\s])In\s+", RegexOptions.Compiled);
 
-    /// <summary>
-    /// True when a venue string holds the work's own title, so it is a whole citation and not the name of a journal or
-    /// proceedings. A venue that only repeats the title is a book that stands alone, which <see cref="Build"/> handles.
-    /// </summary>
     public static bool HoldsCitation(string venue, string title)
     {
         string v = Comparable(venue), t = Comparable(title);
         return t.Length >= 10 && v.Length > t.Length && v.Contains(t, StringComparison.Ordinal);
     }
 
-    /// <summary>
-    /// The proceedings or book named after the last "In " of a venue that holds a whole citation, without the date, place
-    /// and pages, and the pages it gave. The venue is empty when nothing follows the title, so the reference prints no
-    /// venue rather than the citation a second time.
-    /// </summary>
     public static (string Venue, string? Pages) VenueFromCitation(string venue, string title)
     {
         var marker = InMarker.Match(venue);
@@ -53,13 +48,8 @@ public static partial class ApaCitationBuilder
         return (rest, pages);
     }
 
-    /// <summary>True when a venue names a book series ("... book series"), which a chapter's book should replace.</summary>
     public static bool IsBookSeries(string? venue) => BookPattern.IsMatch(venue ?? "");
 
-    /// <summary>
-    /// APA 7 (10.3) for a chapter in an edited book: "In A. Awad &amp; D. Al Ahmari (Eds.), *Book title* (pp. 161–182).
-    /// Publisher." The book title is in sentence case like a work's title; without editors the "In" goes straight to it.
-    /// </summary>
     private static string ChapterPart(string book, ReferenceDetails d)
     {
         string pages = d.Pages != null ? $" ({(d.Pages.Contains('\u2013') ? "pp." : "p.")} {d.Pages})" : "";
@@ -68,7 +58,6 @@ public static partial class ApaCitationBuilder
         return part;
     }
 
-    // "A. Awad (Ed.), ", "A. Awad & D. Al Ahmari (Eds.), ", "A. Awad, B. Bo, & C. Cu (Eds.), ": initials before the surname.
     private static string EditorList(IReadOnlyList<string>? raw)
     {
         var names = (raw ?? Array.Empty<string>()).Select(FormatAuthor).Where(n => n.Length > 0 && n != EtAl)

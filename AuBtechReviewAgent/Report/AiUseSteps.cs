@@ -8,16 +8,17 @@ using System.Text.Json;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// The model's use step by step, for the statement on AI use (RAISE 8a and 8b, Flemyng et al. 2025): which model took each
-/// step, on which days, and how many calls. Written in code from the run's call log (llm-calls.json), never by the model.
-/// </summary>
+// The model's use step by step, for the statement on AI use (RAISE 8a and 8b, Flemyng et al. 2025): which model took
+// each step, on which days, and how many calls, with one sentence for each model and span of days. Written in code from
+// the run's call log (llm-calls.json), never by the model; a missing or unreadable log gives no steps and no sentences.
+// The call log names the stage of each call, and the stages are put in the order of the review's steps; a call of an
+// unknown stage counts under "other steps". The recorder writes the day as "2026-11-01 10:00:00.000 UTC". A model is
+// named as the call asked for it, with the exact name the service answered with when that differs. The RAISE table
+// calls the dates reported by how many steps have a day on file.
 public static class AiUseSteps
 {
-    /// <summary>One step of the review, the models that took it (as the service reported them) and the days of its first and last call.</summary>
     public sealed record Step(string Name, IReadOnlyList<string> Models, DateTime First, DateTime Last, int Calls);
 
-    // The recorder writes the day as "2026-11-01 10:00:00.000 UTC". The call log names the stage of each call; this puts the stages in the order of the review's steps.
     private static readonly (string Name, string[] Stages)[] Order =
     {
         ("search strings", new[] { "search-perspectives" }),
@@ -28,7 +29,6 @@ public static class AiUseSteps
         ("citation check", new[] { "citation" }),
     };
 
-    /// <summary>The steps that had calls, in the order of the review. A call of an unknown stage is counted under "other steps".</summary>
     public static IReadOnlyList<Step> From(IEnumerable<LlmCallRecord>? calls)
     {
         var groups = new Dictionary<string, List<LlmCallRecord>>();
@@ -50,10 +50,8 @@ public static class AiUseSteps
         return steps;
     }
 
-    /// <summary>How many steps have a day on file, which is what the RAISE table needs to call the dates reported.</summary>
     public static int DatedSteps(IReadOnlyList<Step> steps) => steps.Count(s => s.First != default);
 
-    /// <summary>The model as the call asked for it, with the exact name the service answered with when that differs.</summary>
     private static string ModelName(LlmCallRecord call)
     {
         string asked = call.ModelRequested?.Trim() ?? "";
@@ -61,7 +59,6 @@ public static class AiUseSteps
         return reported.Length == 0 || reported == asked ? asked : asked.Length == 0 ? reported : $"{asked} (answered as {reported})";
     }
 
-    /// <summary>The call log of a run folder, or none when it is missing or cannot be read.</summary>
     public static IReadOnlyList<LlmCallRecord> Load(string workspace)
     {
         string path = Path.Join(workspace, "llm-calls.json");
@@ -78,13 +75,11 @@ public static class AiUseSteps
         }
     }
 
-    /// <summary>The sentences on each step, with the model, the days and the number of calls. Empty when the run kept no call log.</summary>
     public static string StepSentences(IReadOnlyList<Step> steps)
     {
         if (steps.Count == 0) return "";
         var inv = CultureInfo.InvariantCulture;
         var sb = new StringBuilder("The call log of the run records which model took each step. ");
-        // One sentence for each model and span of days, listing the steps it took.
         foreach (var group in steps.GroupBy(st => (Models: string.Join(" and ", st.Models), st.First, st.Last)))
         {
             string models = group.Key.Models.Length == 0 ? "A model that was not named" : group.Key.Models;

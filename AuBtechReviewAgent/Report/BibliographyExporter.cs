@@ -7,11 +7,15 @@ using System.Text.RegularExpressions;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// Exports the included papers as BibTeX (references.bib) and RIS (references.ris) so they can be imported
-/// into Zotero, EndNote, Mendeley or a LaTeX project. Built from the same source metadata as the APA
-/// references, in reference-number order.
-/// </summary>
+// Exports the included papers as BibTeX (references.bib) and RIS (references.ris) so they can be imported into Zotero,
+// EndNote, Mendeley or a LaTeX project. Built from the same source metadata as the APA references, in reference-number
+// order, with keys of surname, year and first title word ("setiawan2026llmoxie"). Authors are written "Surname, Given"
+// ("Liu J." is already surname first), a group author is braced so BibTeX keeps it whole, and a list a source gave only
+// in part ends in BibTeX's own "and others" (#470). The title is double-braced so BibTeX keeps its capitals, which are
+// those of the reference list. A landing-page URL is given only when there is no DOI, and only http(s), since a source
+// can return any scheme. Every screened record is also exported as RIS, tagged "included", "excluded: reason" with the
+// exclusion group, or "not screened", so a library of the whole screening can be filtered by decision; included records
+// carry their reference number.
 public static class BibliographyExporter
 {
     public static string ToBibTeX(IEnumerable<IncludedPaperMetricRow> records)
@@ -30,9 +34,8 @@ public static class BibliographyExporter
             string key = UniqueKey(CitationKey(r), usedKeys);
 
             var fields = new List<(string, string)>();
-            // A list a source gave only in part ends in BibTeX's own "and others" (issue #470).
             if (r.Authors.Count > 0) fields.Add(("author", string.Join(" and ", r.Authors.Select(a => IsEtAl(a) ? "others" : BibAuthor(a)))));
-            fields.Add(("title", "{" + Bib(ApaCitationBuilder.TitleAsGiven(r.Title)) + "}")); // double braces keep capitalisation; capitals only as in the reference list
+            fields.Add(("title", "{" + Bib(ApaCitationBuilder.TitleAsGiven(r.Title)) + "}"));
             if (!string.IsNullOrWhiteSpace(r.VenueName))
                 fields.Add((type == "article" ? "journal" : type is "inproceedings" or "incollection" ? "booktitle" : "howpublished", Bib(r.VenueName)));
             else if (type == "misc" && r.Category == "Arxiv")
@@ -46,7 +49,6 @@ public static class BibliographyExporter
             if (d?.Editors is { Count: > 0 } editors && type == "incollection") fields.Add(("editor", string.Join(" and ", editors.Select(BibAuthor))));
             if (d?.Publisher != null && type is "inproceedings" or "incollection") fields.Add(("publisher", Bib(d.Publisher)));
             if (!string.IsNullOrWhiteSpace(r.Doi)) fields.Add(("doi", r.Doi!));
-            // The database's landing page adds nothing when the DOI is there; only http(s), since a source can return any scheme.
             else if (PrismaReviewEngine.IsWebAddress(r.Url)) fields.Add(("url", r.Url!));
             if (d?.ArxivId != null)
             {
@@ -104,11 +106,6 @@ public static class BibliographyExporter
         return sb.ToString();
     }
 
-    /// <summary>
-    /// Every screened record as RIS, tagged for a reference manager: "included", or "excluded: reason" with the
-    /// exclusion group, so a Zotero library of the whole screening can be filtered by decision. Included records
-    /// carry their reference number. Records that could not be screened are tagged "not screened".
-    /// </summary>
     public static string ToScreenedRis(IEnumerable<ScreeningLog> screening, IReadOnlyDictionary<string, int>? referenceNumbers = null)
     {
         var sb = new StringBuilder();
@@ -144,7 +141,6 @@ public static class BibliographyExporter
         return sb.ToString();
     }
 
-    /// <summary>surname + year + first title word, e.g. "setiawan2026llmoxie".</summary>
     public static string CitationKey(IncludedPaperMetricRow r)
     {
         string surname = r.Authors.Count > 0 ? Surname(r.Authors[0]) : "anon";
@@ -176,7 +172,6 @@ public static class BibliographyExporter
 
     private static bool IsEtAl(string author) => author.Trim().Equals(ApaCitationBuilder.EtAl, StringComparison.OrdinalIgnoreCase);
 
-    // BibTeX and RIS both prefer "Surname, Given"; a group author ("PSBC LLM Team") is braced so BibTeX keeps it whole.
     private static string BibAuthor(string author) =>
         ApaCitationBuilder.FormatAuthor(author) is var apa && apa.Contains(',') ? Bib(RisAuthor(author)) : "{" + Bib(author) + "}";
 
@@ -184,7 +179,6 @@ public static class BibliographyExporter
     {
         string a = Regex.Replace(author.Trim(), @"\s+", " ");
         if (a.Contains(',') || !a.Contains(' ')) return a;
-        // "Liu J." is already surname first: "Liu, J.", not "J., Liu".
         var parts = a.Split(' ');
         int initials = ApaCitationBuilder.TrailingInitials(parts);
         if (initials < parts.Length) return $"{string.Join(" ", parts[..initials])}, {string.Join(" ", parts[initials..])}";

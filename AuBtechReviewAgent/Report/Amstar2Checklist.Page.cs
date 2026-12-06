@@ -4,29 +4,22 @@ using System.Linq;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// The AMSTAR 2 table's text that main.tex and the report page share (issue #966), and its Where column as the report page
-/// names the parts: the page numbers and heads some parts differently from main.tex and does not show every appendix table.
-/// </summary>
+// The AMSTAR 2 table's text that main.tex and the report page share (#966): the sentence before the ROBIS domains and
+// the note under the table. Also the Where column as the report page names the parts, since the page numbers and heads
+// some parts differently from main.tex and does not show every appendix table. A part the page has under another name
+// or number gets that name, a file in the run archive stays as it is, and a part the page does not show (such as the
+// search strategy table) is marked "(in the downloadable paper)", so no pointer on the page leads to a part that is not
+// there or to another table of the same number. The appendix tables the page shows ("Table A.2", "Table A.3") are
+// passed in, null for one it has not.
 public static partial class Amstar2Checklist
 {
-    /// <summary>The sentence before the four ROBIS domains.</summary>
     public const string RobisIntro = "Each domain of ROBIS (Whiting et al., 2016) is answered in one sentence as this run stands; the tool does not rate its own concern.";
 
-    /// <summary>The note under the table.</summary>
     public const string Note = "An asterisk marks a critical domain of AMSTAR 2. The table is written in code from the run's ledger, and a status is Yes only when the ledger shows the thing was done as AMSTAR 2 asks. "
         + "The tool gives no overall confidence rating: AMSTAR 2's authors advise against a score, and the tool does not judge its own review. Items follow " + Amstar + ", and the domains follow " + Robis + ".";
 
-    /// <summary>What a part of the Where column that only the downloadable paper has is followed by on the report page.</summary>
     public const string OnlyInPaper = " (in the downloadable paper)";
 
-    /// <summary>
-    /// A row's Where column as the report page names the parts. A part the page has under another name or number gets that
-    /// name; a file in the run archive stays as it is; a part the page does not show, such as the search strategy table, is
-    /// marked <see cref="OnlyInPaper"/>, so no pointer on the page leads to a part that is not there or to another table of
-    /// the same number. <paramref name="extractionTable"/> and <paramref name="appraisalTable"/> are the appendix tables the
-    /// page shows ("Table A.2", "Table A.3"), null for one it has not.
-    /// </summary>
     public static string WhereOnPage(string where, string? extractionTable, string? appraisalTable)
     {
         var page = new Dictionary<string, string>(StringComparer.Ordinal)

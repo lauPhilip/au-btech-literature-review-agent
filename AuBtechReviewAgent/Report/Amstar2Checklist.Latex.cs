@@ -5,12 +5,13 @@ using System.Text;
 
 namespace AuBtechReviewAgent;
 
+// The AMSTAR 2 table in LaTeX, all text escaped, followed by the four ROBIS domains (Whiting et al., 2016), one
+// sentence each as the run stands, and the references. The tool does not rate its own concern in ROBIS: a rating is for
+// a reader to give. The critical weaknesses are named plainly for the limitations of the review, built from the table's
+// own rows, so the limitations never say more or less than the table does; they are empty when the table has no
+// weakness to name.
 public static partial class Amstar2Checklist
 {
-    /// <summary>
-    /// The critical weaknesses, named plainly for the limitations of the review. Built from the rows of the table, so the
-    /// limitations never say more or less than the table does. Empty when the table has no weakness to name.
-    /// </summary>
     public static string CriticalWeaknesses(IReadOnlyList<AmstarRow> rows)
     {
         AmstarRow R(string item) => rows.Single(r => r.Item == item);
@@ -29,14 +30,9 @@ public static partial class Amstar2Checklist
         return "Read against AMSTAR 2 (Shea et al., 2017), the review has critical weaknesses, which the table in the appendix gives item by item. " + string.Join(" ", parts);
     }
 
-    /// <summary>The critical weaknesses of a finished run, for the limitations of the review; the rows are the table's own.</summary>
     public static string Weaknesses(ReviewState state) =>
         CriticalWeaknesses(Rows(AmstarFacts.From(state, state.Stats.Included, !string.IsNullOrWhiteSpace(state.ProtocolSha256), false, false, null, null, null)));
 
-    /// <summary>
-    /// The four ROBIS domains (Whiting et al., 2016), one sentence each, as this run stands. The tool does not rate its own
-    /// concern: a rating is for a reader to give.
-    /// </summary>
     public static IReadOnlyList<(string Domain, string Sentence)> RobisDomains(AmstarFacts f)
     {
         string checkedBy = f.HumanReviewed > 0
@@ -57,7 +53,6 @@ public static partial class Amstar2Checklist
         };
     }
 
-    /// <summary>The AMSTAR 2 table in LaTeX with the label <paramref name="label"/>, all text escaped, then the four ROBIS domains and the references.</summary>
     public static string Latex(IReadOnlyList<AmstarRow> rows, AmstarFacts facts, string label, Func<string, string> escape)
     {
         var sb = new StringBuilder();
