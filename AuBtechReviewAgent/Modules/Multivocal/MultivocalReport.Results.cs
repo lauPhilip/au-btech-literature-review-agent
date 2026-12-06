@@ -8,7 +8,16 @@ using System.Threading.Tasks;
 
 namespace AuBtechReviewAgent;
 
-// The results per research question, how each guideline was followed, the limits and the source repository.
+// The results per research question, the table of how each guideline was followed, the limits and the source repository
+// of the report. A question answered by counting shows its counts, not themes, as the paper does (#462); a question
+// about frequency or existence is answered as the paper answers it (#249), with the same lead and the same tables,
+// counted in code, and the paper's reference numbers written as this report's source numbers ([S2]).
+//
+// A theme shows one finding per source, from the highest outlet tier and quality first, each value of the theme shown
+// once before a value is shown again. A value can sit in two themes; without this, a theme that also holds another
+// theme's value showed that theme's quotes and none of its own (seen in a live run). The G10 row gives the screening:
+// every source twice in an older run, else once and twice where the rule asks, with kappa on the audit sample. An
+// academic source shows its MMAT appraisal and its text basis in place of a tier and points (block I-6).
 public sealed partial class MultivocalReporter
 {
     private static IEnumerable<ReportSection> Results(MultivocalReportInput input, IReadOnlyDictionary<string, int> numbers)
@@ -21,7 +30,6 @@ public sealed partial class MultivocalReporter
         {
             var section = new ReportSection { Heading = $"{number}: {question.Text}", Level = 3 };
             bool inCode = MultivocalPaperParts.AnsweredInCode(question.Type);
-            // A question answered by counting shows its counts, not themes, as the paper does (#462).
             var themes = inCode ? new List<SynthesisTheme>() : s.Themes.Where(t => t.Question == number).ToList();
             if (inCode) section.Blocks.AddRange(CodeAnswerBlocks(input, number, question));
             else if (themes.Count == 0 && !s.NotCoded.Any(n => n.Question == number))
@@ -55,10 +63,6 @@ public sealed partial class MultivocalReporter
                 .With(ReportBlock.List(s.Unassigned.Select(u => $"{u.Finding}: {Sentence(u.Reason)}")));
     }
 
-    /// <summary>
-    /// A question about frequency or existence, answered as the paper answers it (#249): the same lead and the same
-    /// tables, counted in code, with the paper's reference numbers written as this report's source numbers ([S2]).
-    /// </summary>
     public static IEnumerable<ReportBlock> CodeAnswerBlocks(MultivocalReportInput input, string number, PlannedQuestion question)
     {
         yield return ReportBlock.Paragraph(MultivocalPaperParts.CodeAnswerLead(input, number, question));
@@ -75,11 +79,6 @@ public sealed partial class MultivocalReporter
             m => "[" + string.Join(", ", m.Groups[1].Value.Split(',').Select(n => "S" + n.Trim())) + "]",
             System.Text.RegularExpressions.RegexOptions.None, TimeSpan.FromSeconds(1));
 
-    /// <summary>
-    /// The findings a theme shows: one per source, from the highest outlet tier and quality first, each value of the theme
-    /// shown once before a value is shown again. A value can sit in two themes; without this, a theme that also holds
-    /// another theme's value showed that theme's quotes and none of its own (seen in a live run).
-    /// </summary>
     public static IReadOnlyList<SynthesisFinding> Representative(IEnumerable<SynthesisFinding> findings)
     {
         var ordered = findings.OrderBy(f => f.Tier).ThenByDescending(f => f.QualityPoints).ThenBy(f => f.Id, StringComparer.Ordinal).ToList();
@@ -101,7 +100,6 @@ public sealed partial class MultivocalReporter
         return chosen.OrderBy(f => f.Tier).ThenByDescending(f => f.QualityPoints).ThenBy(f => f.Id, StringComparer.Ordinal).ToList();
     }
 
-    /// <summary>The G10 row's screening: every source twice in an older run, else once and twice where the rule asks, κ on the audit sample.</summary>
     private static string ScreeningRow(MultivocalScreeningFile s)
     {
         var c = MultivocalSecondScreening.Count(s, null);
@@ -166,7 +164,6 @@ public sealed partial class MultivocalReporter
                 string kind = records.TryGetValue(s.Address, out var r) ? r.Kind : "";
                 var page = pages.GetValueOrDefault(s.Address);
                 string url = PrismaReviewEngine.IsWebAddress(s.Url) ? s.Url : "";
-                // An academic source: its MMAT appraisal and its text basis in place of a tier and points (block I-6).
                 var cells = kind == MultivocalSearcher.FormalKind
                     ? MultivocalFormalText.RepositoryCells(input.Quality.Sources.FirstOrDefault(q => q.Address == s.Address), page)
                     : (MultivocalGuidelines.GreyTypes.FirstOrDefault(t => t.Key == kind).Label ?? kind, Ordinal(MultivocalSynthesiser.TierOf(kind)),
