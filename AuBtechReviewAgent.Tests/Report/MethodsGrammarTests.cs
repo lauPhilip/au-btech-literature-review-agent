@@ -36,7 +36,8 @@ public class MethodsGrammarTests
                 ExclusionReasons.Sentence(l.State.Phases.Screening) ?? "",
                 CitationMarkers.MarkedSentence(s.UncertainDecisions),
                 ThematicSynthesis.CoverageSentence(s.FullTextRetrieved, s.Included, Array.Empty<UncodedStudy>()));
-            Assert.True(LedgerGen.CountWording(text) is { Count: 0 } ok, $"{string.Join("; ", LedgerGen.CountWording(text))} in: {text}");
+            var problems = LedgerGen.CountWording(text);
+            Assert.True(problems.Count == 0, $"{string.Join("; ", problems)} in: {text}");
         }, 500, l => l.ToString());
 
     [Fact]

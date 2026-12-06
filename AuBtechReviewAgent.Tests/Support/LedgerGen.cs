@@ -152,8 +152,7 @@ public static class LedgerGen
         {
             var clauses = Enumerable.Range(0, 1 + r.Next(4)).Select(_ =>
                 string.Join(" ", Enumerable.Range(0, 2 + r.Next(3)).Select(_ => Words[r.Next(Words.Length)])) + " " + Marker(r, references)).ToList();
-            string body = clauses[0];
-            for (int i = 1; i < clauses.Count; i++) body += Links[r.Next(Links.Length)] + clauses[i];
+            string body = clauses[0] + string.Concat(clauses.Skip(1).Select(c => Links[r.Next(Links.Length)] + c));
             return char.ToUpperInvariant(body[0]) + body[1..] + ".";
         });
         return new CitedText(seed, references, string.Join(" ", sentences));
