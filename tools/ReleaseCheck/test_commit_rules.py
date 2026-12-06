@@ -17,8 +17,8 @@ from commit_rules import CO_AUTHOR, Commit, faults, read_commits
 GOOD = f"(feat): Do a thing\n\nWhy it is done.\n\n{CO_AUTHOR}\nCo-Authored-By: Claude <noreply@anthropic.com>\n"
 
 
-def commit(message: str = GOOD, files: int = 1, parents: int = 1) -> Commit:
-    return Commit("abcdef1234", parents, message, tuple(f"f{i}.txt" for i in range(files)))
+def commit(message: str = GOOD, files: int = 1, parents: int = 1, renames: int = 0) -> Commit:
+    return Commit("abcdef1234", parents, message, tuple(f"f{i}.txt" for i in range(files)), renames)
 
 
 class CommitRuleTests(unittest.TestCase):
@@ -27,6 +27,7 @@ class CommitRuleTests(unittest.TestCase):
         for prefix in ("(feat): ", "(fix): ", "(add): ", "(docs): "):
             with self.subTest(prefix=prefix):
                 self.assertEqual([], faults([commit(GOOD.replace("(feat): ", prefix), files=3)]))
+        self.assertEqual([], faults([commit(files=8, renames=1)]), "a rename with its mentions may change more files (D1)")
 
     def test_each_broken_rule_is_one_fault(self):
         cases = {
