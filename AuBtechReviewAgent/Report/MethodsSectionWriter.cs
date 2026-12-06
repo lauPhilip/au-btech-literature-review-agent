@@ -269,10 +269,10 @@ public static partial class MethodsSectionWriter
         if (stats.UncertainDecisions > 0)
             sb.Append($"In total {stats.UncertainDecisions} decision{(stats.UncertainDecisions == 1 ? " was" : "s were")} flagged as uncertain (disagreement, low model confidence or suspected manipulation). ");
         if (stats.CacheHits > 0)
-            sb.Append($"{stats.CacheHits} screening decision{(stats.CacheHits == 1 ? "" : "s")} or search response{(stats.CacheHits == 1 ? " was" : "s were")} reused from an earlier identical run (same record, criteria, model and prompt version); reuse is marked per record in the ledger. ");
+            sb.Append($"From an earlier identical run (same record, criteria, model and prompt version), {stats.CacheHits} screening decision{(stats.CacheHits == 1 ? "" : "s")} or search response{(stats.CacheHits == 1 ? " was" : "s were")} reused; reuse is marked per record in the ledger. ");
         sb.Append("Full texts were retrieved only for included records and were not used for the screening decision. ");
         if (stats.ScreeningErrors > 0)
-            sb.Append($"{stats.ScreeningErrors} record{(stats.ScreeningErrors == 1 ? "" : "s")} could not be screened because the model call failed; {(stats.ScreeningErrors == 1 ? "it is" : "they are")} listed in the run ledger. ");
+            sb.Append($"The model call failed for {stats.ScreeningErrors} record{(stats.ScreeningErrors == 1 ? "" : "s")}, so {(stats.ScreeningErrors == 1 ? "it" : "they")} could not be screened; {(stats.ScreeningErrors == 1 ? "it is" : "they are")} listed in the run ledger. ");
 
         if (humanReviewRequested && stats.HumanReviewed > 0)
         {

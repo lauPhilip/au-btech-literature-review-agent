@@ -142,7 +142,7 @@ public class SafetyAndRecordsTests : IDisposable
         string text = MethodsSectionWriter.DataAndAppraisal(new[] { e1, e2 });
 
         Assert.Contains("(1 of 2 studies)", text);
-        Assert.Contains("1 study was appraised (1 of 5 answers were can't tell)", text);
+        Assert.Contains("Of the included studies, 1 was appraised (1 of 5 answers were can't tell)", text);
         Assert.Contains("1 was classified as non-empirical", text);
         Assert.Contains("MMAT", text);
     }

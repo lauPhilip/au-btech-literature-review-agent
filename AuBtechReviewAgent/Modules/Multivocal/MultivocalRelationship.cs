@@ -66,7 +66,7 @@ public static class MultivocalRelationship
     public static string Lead(MultivocalReportInput input, string number)
     {
         var p = Pair(input, number);
-        return NotAnswerableText(p) ?? $"This question asks whether two things are related, so it is answered by pairing, in code: for each source that states both a value of \"{p.X!.Name}\" and a value of \"{p.Y!.Name}\", the table counts the pair. {Sources(p.Both.Count)} of the {p.Extracted} extracted sources state both. A count says how often two values are reported together by the same source, not that one causes the other.";
+        return NotAnswerableText(p) ?? $"This question asks whether two things are related, so it is answered by pairing, in code: for each source that states both a value of \"{p.X!.Name}\" and a value of \"{p.Y!.Name}\", the table counts the pair. Of the {p.Extracted} extracted sources, {p.Both.Count} {(p.Both.Count == 1 ? "states" : "state")} both. A count says how often two values are reported together by the same source, not that one causes the other.";
     }
 
     /// <summary>The table of pairs, with the sources that state each; none when the question cannot be answered.</summary>
@@ -86,7 +86,7 @@ public static class MultivocalRelationship
         if (NotAnswerableText(p) is { } no) return no;
         var top = p.Pairs.Take(MultivocalPaperParts.TopValues).Select(x => $"\"{x.X}\" with \"{x.Y}\" ({Sources(x.References.Count)})").ToList();
         string list = top.Count == 1 ? top[0] : string.Join(", ", top.Take(top.Count - 1)) + " and " + top[^1];
-        return $"{Sources(p.Both.Count)} of the {p.Extracted} extracted sources state both \"{p.X!.Name}\" and \"{p.Y!.Name}\"; the pairs stated most often are {list}. Counted in code; a pair reported together does not show that one causes the other.";
+        return $"Of the {p.Extracted} extracted sources, {p.Both.Count} {(p.Both.Count == 1 ? "states" : "state")} both \"{p.X!.Name}\" and \"{p.Y!.Name}\"; the pairs stated most often are {list}. Counted in code; a pair reported together does not show that one causes the other.";
     }
 
     /// <summary>The line on the relationship questions for the facts of the front matter; empty without any.</summary>

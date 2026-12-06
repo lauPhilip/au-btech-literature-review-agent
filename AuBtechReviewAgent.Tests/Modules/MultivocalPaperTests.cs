@@ -253,4 +253,13 @@ public class MultivocalPaperTests
         Assert.True(withSummary.IndexOf(@"\section{Discussion}", StringComparison.Ordinal) < withSummary.IndexOf(@"\section{Summary for practitioners}", StringComparison.Ordinal));
         Assert.DoesNotContain("Summary for practitioners", PaperLatex.Build(new ReviewPaper { Title = "T" }));
     }
+
+    [Fact]
+    public void TheFlowBoxCountsOneSearchAndOneSourceInTheSingular()
+    {
+        var f = new MultivocalPaperParts.SourceFlow(1, 1, 0, 0, 1, 0, 1, 0, 0, 1, 0, 1, 1, 1);
+        string tikz = MultivocalPaperParts.FlowTikz(f);
+        Assert.Contains(@"Found: 1 source\\{\footnotesize from 1 search}", tikz);
+        Assert.Contains("from 2 searches", MultivocalPaperParts.FlowTikz(f with { Searches = 2 }));
+    }
 }

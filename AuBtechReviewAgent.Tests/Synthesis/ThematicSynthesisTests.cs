@@ -189,6 +189,8 @@ public class ThematicSynthesisTests
         Assert.Contains("1 of 2 codes were anchored", text);
         Assert.Contains("Cohen's kappa = 0.80", text);
         Assert.Contains("rewritten once", text);
+        Assert.Contains("the codes were grouped into 1 descriptive theme, and a study", text);
+        Assert.All(text.Split(". "), s => Assert.True(s.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length <= 40, s));
 
         string fallback = ThematicSynthesis.MethodsText(new ThematicCodebook { FallbackReason = "no study could be coded" }, null, false);
         Assert.Contains("synthesised narratively", fallback);

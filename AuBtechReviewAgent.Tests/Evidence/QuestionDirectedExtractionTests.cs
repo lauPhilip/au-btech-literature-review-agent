@@ -119,7 +119,7 @@ public class QuestionDirectedExtractionTests : IDisposable
         var directed = new StudyExtraction { ReferenceNumber = 1, FromCache = true, KeyFindings = { new EvidencedValue { Value = "v", Quote = "q", Question = "RQ1" } } };
         string after = MethodsSectionWriter.DataAndAppraisal(new[] { directed });
         Assert.Contains("each key finding names the research question it bears on", after);
-        Assert.Contains("1 extraction was reused from an earlier identical one", after);
+        Assert.Contains("For 1 study, the extraction was reused from an earlier identical one", after);
     }
 
     private static string GoldenPath([CallerFilePath] string here = "") => Path.Join(Path.GetDirectoryName(here)!, "Golden", "extraction-prompt-no-questions.txt");

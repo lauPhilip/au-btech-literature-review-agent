@@ -36,7 +36,7 @@ public class MultivocalFlaggedDecisionsTests
     {
         string text = MultivocalScreeningText.Flagged(Screening());
 
-        Assert.StartsWith("6 decisions were flagged for the reviewer: 2 because the two screenings disagreed, so the source was kept; " +
+        Assert.StartsWith("The screening flagged 6 decisions for the reviewer: 2 because the two screenings disagreed, so the source was kept; " +
             "1 because the source's text looked like instructions to the model; 2 because the model was unsure (low confidence, or no summary to judge by); " +
             "1 because the model call failed, so the source was not screened. ", text);
         Assert.Contains("The reviewer looked at 1 decision and changed 1; 5 of the flagged decisions were not looked at, 2 of them exclusions that stand as the model made them; ", text);
@@ -55,7 +55,7 @@ public class MultivocalFlaggedDecisionsTests
     public void WhenEveryFlaggedDecisionWasLookedAtNoneStandUnseen()
     {
         var s = new MultivocalScreeningFile { Sources = { new GreyScreening { Address = "d", Decision = "Excluded", Uncertain = true, Confidence = "low", Reviewed = true, ModelDecision = "Excluded" } } };
-        Assert.Contains("1 decision was flagged for the reviewer: 1 because the model was unsure", MultivocalScreeningText.Flagged(s));
+        Assert.Contains("The screening flagged 1 decision for the reviewer: 1 because the model was unsure", MultivocalScreeningText.Flagged(s));
         Assert.Contains("The reviewer looked at 1 decision and changed 0; every flagged decision was looked at; ", MultivocalScreeningText.Flagged(s));
     }
 
@@ -67,7 +67,8 @@ public class MultivocalFlaggedDecisionsTests
         input.Screening.Sources.AddRange(Screening().Sources);
 
         string method = MultivocalReporter.Write(input).ToMarkdown();
-        Assert.Contains("6 decisions were flagged for the reviewer", method);
+        Assert.Contains("The screening flagged 6 decisions for the reviewer", method);
+        Assert.DoesNotMatch(@"[.!?] \d", method);
         Assert.Contains("5 of the flagged decisions were not looked at, 2 of them exclusions", method);
 
         var m = MultivocalRunLog.BuildMetrics(input, new MultivocalPaperFile(), null, new List<LlmCallRecord>());
