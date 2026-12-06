@@ -5,20 +5,19 @@ using System.Threading.RateLimiting;
 
 namespace AuBtechReviewAgent;
 
-// The dry run (#842): the checks and the protocol of a start, without a run, a file or a model call. It shares Prepare and the
-// engine's ProtocolFor with a start, so what it shows is what a start would write.
+// The dry run (#842): the checks and the protocol of a start, without a run, a file or a model call. It shares Prepare
+// and the engine's ProtocolFor with a start, so what it shows is what a start would write. The key must be there, as for
+// a start, but it is not used: no run slot is taken, no start is counted and nothing is written. Errors in the body are
+// part of the answer, not a failure. Without errors the protocol is written as a start would write it; a flagged body
+// shows it with the flags it would record. A plan costs nothing, so PlansPerMinute per key and per address only keeps the
+// answer from being a way to hammer the server.
 public sealed partial class ReviewApi
 {
-    /// <summary>Plans a caller may ask for per minute, per key and per address. A plan costs nothing, so this only keeps the answer from being a way to hammer the server.</summary>
     public const int PlansPerMinute = 30;
 
     private readonly PartitionedRateLimiter<string> _plans = PartitionedRateLimiter.Create<string, string>(partition => RateLimitPartition.GetFixedWindowLimiter(
         partition, _ => new FixedWindowRateLimiterOptions { PermitLimit = PlansPerMinute, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
 
-    /// <summary>
-    /// What a start with this body would do. The key must be there, as for a start, but it is not used: the model is never asked,
-    /// no run slot is taken, no start is counted and nothing is written. Errors in the body are part of the answer, not a failure.
-    /// </summary>
     public ApiResult<ApiReviewPlan> Plan(StartReviewBody? body, ApiCallerKeys? keys, string clientAddress)
     {
         if (keys == null || keys.Mistral.Length == 0) return ApiProblems.MissingKey();
@@ -47,7 +46,6 @@ public sealed partial class ReviewApi
         var inputCheck = new ApiPlanInputCheck(flags.Count > 0 && !body.AcceptFlaggedInput, body.AcceptFlaggedInput, flags);
         bool canStart = problems.Count == 0 && !inputCheck.NeedsAcceptFlaggedInput;
 
-        // Without errors the protocol is written as a start would write it; a flagged body shows it with the flags it would record.
         string? protocol = problems.Count > 0 ? null
             : _engine.ProtocolFor(Guid.Empty, cleaned, searched, DateTime.UtcNow, check.Flags.Select(f => f.ToString()).ToList());
         var keyLines = new List<string> { "Mistral: your key" };
@@ -58,7 +56,6 @@ public sealed partial class ReviewApi
         return ApiResult<ApiReviewPlan>.Ok(new ApiReviewPlan(canStart, problems, inputCheck, search, databases, keyLines, protocol, note));
     }
 
-    /// <summary>One plan more for this key and this address, or false with how long to wait.</summary>
     private bool TryTakePlan(string mistralKey, string clientAddress, out TimeSpan wait)
     {
         wait = TimeSpan.Zero;
