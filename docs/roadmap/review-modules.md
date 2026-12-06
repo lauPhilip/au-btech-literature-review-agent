@@ -107,7 +107,7 @@ AuBtechReviewAgent/
   Components/                                       pages shared by all modules: landing, start, about, verify, layout
 ```
 
-The systematic files move into `Modules/Systematic/` gradually, one or two per pull request, when they are touched anyway. `Home.razor` and `SpecMatrix.razor` move last, and are split into a planning form, a run view and a report page on the way. Razor pages in `Modules/` get the folder as their namespace by default; an `_Imports.razor` in each module folder keeps the single `AuBtechReviewAgent` namespace rule.
+The systematic files move into `Modules/Systematic/` gradually, one or two per pull request, when they are touched anyway. The first step is done: the static members that other code used from the engine now live in small classes in `Pipeline/` (decision D3 on #1089). The stage names are in `RunStages`, the http(s) check in `WebAddress.IsHttp`, the log cleaner in `LogText.Sanitize` and the DOI normaliser in `Doi.Normalize`, so the multivocal module no longer needs the engine for them. `Home.razor` and `SpecMatrix.razor` move last, and are split into a planning form, a run view and a report page on the way. Razor pages in `Modules/` get the folder as their namespace by default; an `_Imports.razor` in each module folder keeps the single `AuBtechReviewAgent` namespace rule.
 
 ## 7. Order of work
 
