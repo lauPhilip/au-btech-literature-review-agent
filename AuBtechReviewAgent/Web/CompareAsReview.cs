@@ -1,6 +1,6 @@
 namespace AuBtechReviewAgent;
 
-/// <summary>TraceableAI and ASReview (issue #629): open-source screening with a published method, conceded as such.</summary>
+// TraceableAI and ASReview (issue #629): open-source screening with a published method, conceded as such.
 public static class CompareAsReview
 {
     public const string Path = Compare.BasePath + "/asreview";

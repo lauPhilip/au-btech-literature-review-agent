@@ -1,9 +1,7 @@
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// TraceableAI and CoPaper.AI (issue #629): a full-paper co-author, not a review tool. Its claim of a reproducible
-/// paper is about its code; the page maps that to the other half of trust, citations that can be checked.
-/// </summary>
+// TraceableAI and CoPaper.AI (issue #629): a full-paper co-author, not a review tool. Its claim of a reproducible
+// paper is about its code; the page maps that to the other half of trust, citations that can be checked.
 public static class CompareCoPaper
 {
     public const string Path = Compare.BasePath + "/copaper-ai";
