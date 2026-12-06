@@ -4,21 +4,19 @@ using System.Linq;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// How much memory the server process held when a run reached a step (issue #980). Two runs on the same topic died with
-/// the server during Evidence, and the app logs only to the console, so nothing on file said whether memory was the
-/// cause. The run keeps one reading per step in its ledger and in progress-step.json, and /health gives the current
-/// one, so the next stop leaves a trace. The figures are of the whole process, which serves every run at once.
-/// </summary>
-/// <param name="Step">The run's progress step when it was read (<see cref="RunProgress"/>).</param>
-/// <param name="WorkingSetMb">The process's working set: the physical memory it holds, which an application pool's private memory limit is close to.</param>
-/// <param name="GcHeapMb">The managed heap after the last garbage collection.</param>
-/// <param name="PeakWorkingSetMb">The largest working set the process has had since it started.</param>
+// How much memory the server process held when a run reached a step (issue #980). Two runs on the same topic died with
+// the server during Evidence, and the app logs only to the console, so nothing on file said whether memory was the
+// cause. The run keeps one reading per step in its ledger and in progress-step.json, and /health gives the current
+// one, so the next stop leaves a trace. The figures are of the whole process, which serves every run at once.
+//
+// Step is the run's progress step (RunProgress). WorkingSetMb is the physical memory the process holds, which an
+// application pool's private memory limit is close to; GcHeapMb is the managed heap after the last garbage collection;
+// PeakWorkingSetMb is the largest working set since the process started. A reading is cheap: no collection is forced.
+// Append returns a new list, so a ledger being saved never sees the list change.
 public sealed record MemoryReading(string Step, DateTime Utc, long WorkingSetMb, long GcHeapMb, long PeakWorkingSetMb)
 {
     private const long Megabyte = 1024 * 1024;
 
-    /// <summary>A reading of the process now, for <paramref name="step"/>. Cheap: no collection is forced.</summary>
     public static MemoryReading Now(string step, DateTime? utcNow = null)
     {
         long peak;
@@ -35,7 +33,6 @@ public sealed record MemoryReading(string Step, DateTime Utc, long WorkingSetMb,
             GC.GetGCMemoryInfo().HeapSizeBytes / Megabyte, peak / Megabyte);
     }
 
-    /// <summary>The readings with <paramref name="reading"/> added, as a new list, so a ledger being saved never sees the list change.</summary>
     public static List<MemoryReading> Append(IEnumerable<MemoryReading>? readings, MemoryReading reading) =>
         (readings ?? Enumerable.Empty<MemoryReading>()).Append(reading).ToList();
 }

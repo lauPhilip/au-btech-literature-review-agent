@@ -5,12 +5,16 @@ using System.Text.RegularExpressions;
 
 namespace AuBtechReviewAgent;
 
+// Small helpers of the engine: which databases can be queried with the server's keys plus the caller's own (the
+// dashboard greys out a source without a key), the gateway for a SourceCatalog key (or the test hook's fake; arXiv may be
+// limited to categories), and a gateway with the server's own keys for another module's search, such as the multivocal
+// review's formal pool. A caller's key always wins over the server's. Error messages go to logs and ledgers on one line,
+// so a crafted value cannot add fake lines (log forging), and with anything that looks like a key redacted. Titles are
+// normalised (lower case, no punctuation) and DOIs reduced to the bare "10.x/y" form for duplicate detection. A paper's
+// chart category and platform come from the prefix of its source id; SCHOLAR_ and RG_ ids are from runs made before
+// OpenAlex.
 public partial class PrismaReviewEngine
 {
-    /// <summary>
-    /// For each gateway in SourceCatalog: can it be queried with the server keys plus the user's own keys?
-    /// Used by the dashboard to grey out sources that have no key.
-    /// </summary>
     public IReadOnlyDictionary<string, bool> GetSourceAvailability(UserApiKeys? userKeys)
     {
         var keys = ResolveKeys(userKeys);
@@ -25,7 +29,6 @@ public partial class PrismaReviewEngine
             });
     }
 
-    /// <summary>The gateway for a SourceCatalog key, with the given keys (or the test hook's fake); arXiv is limited to <paramref name="arxivCategories"/>.</summary>
     private IAcademicSource CreateSource(string key, string elsevier, string? ieee, string? scholar, IReadOnlyList<string>? arxivCategories = null) =>
         SourceFactory?.Invoke(key) ?? key switch
         {
@@ -38,10 +41,6 @@ public partial class PrismaReviewEngine
             _ => throw new InvalidOperationException($"Unknown source key '{key}'.")
         };
 
-    /// <summary>
-    /// The gateway for a SourceCatalog key with the server's own keys, for another module's search (the multivocal
-    /// review's formal pool); null when the key is unknown or the database needs a key the server does not have.
-    /// </summary>
     public IAcademicSource? CreateServerSource(string key)
     {
         if (SourceCatalog.Find(key) is not { } option) return null;
@@ -56,20 +55,16 @@ public partial class PrismaReviewEngine
         !string.IsNullOrWhiteSpace(userKeys?.IeeeApiKey) ? userKeys.IeeeApiKey : _globalIeeeKey,
         !string.IsNullOrWhiteSpace(userKeys?.ScholarApiKey) ? userKeys.ScholarApiKey : _globalScholarKey);
 
-    /// <summary>An error message on one line with anything that looks like a key redacted, for logs and ledgers.</summary>
     public static string SanitizeLogMessage(string message)
     {
         if (string.IsNullOrEmpty(message)) return string.Empty;
-        // Line breaks are removed so a crafted value cannot add fake lines to the log (log forging).
         string oneLine = message.Replace("\r", " ").Replace("\n", " ");
         return Regex.Replace(oneLine, @"([a-zA-Z0-9]{24,64})", "[REDACTED_API_CREDENTIAL]");
     }
 
-    /// <summary>Lower-case title with punctuation and spacing removed, for duplicate detection.</summary>
     public static string NormalizeTitle(string? title) =>
         Regex.Replace(Regex.Replace((title ?? "").ToLowerInvariant(), @"[^\p{L}\p{N}]+", " "), @"\s+", " ").Trim();
 
-    /// <summary>Bare lower-case DOI ("10.x/y"), or null when there is no usable DOI.</summary>
     public static string? NormalizeDoi(string? doi)
     {
         if (string.IsNullOrWhiteSpace(doi)) return null;
@@ -77,7 +72,6 @@ public partial class PrismaReviewEngine
         return Regex.IsMatch(d, @"^10\.\d{4,9}/\S+$") ? d : null;
     }
 
-    /// <summary>Chart category and platform label for a paper, from the prefix of its source id.</summary>
     public static (string Category, string Platform) SourceOfPaper(string paperId) => paperId switch
     {
         _ when paperId.StartsWith("SCOPUS_ID:") => ("ScienceDirect", "Scopus API"),
@@ -85,8 +79,8 @@ public partial class PrismaReviewEngine
         _ when paperId.StartsWith("OPENALEX_") => ("OpenAlex", "OpenAlex API"),
         _ when paperId.StartsWith("S2_") => ("SemanticScholar", "Semantic Scholar API"),
         _ when paperId.StartsWith("CROSSREF_") => ("Crossref", "Crossref API"),
-        _ when paperId.StartsWith("SCHOLAR_") => ("Scholar", "Google Scholar API"),      // runs from before OpenAlex
-        _ when paperId.StartsWith("RG_") => ("ResearchGate", "ResearchGate API"),         // runs from before OpenAlex
+        _ when paperId.StartsWith("SCHOLAR_") => ("Scholar", "Google Scholar API"),
+        _ when paperId.StartsWith("RG_") => ("ResearchGate", "ResearchGate API"),
         _ => ("Arxiv", "arXiv API"),
     };
 

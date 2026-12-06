@@ -1,25 +1,23 @@
 using System;
 using System.IO;
 using System.Text.Json;
+using Microsoft.Extensions.Logging;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// The step a run is on, saved in its folder each time the step changes (issue #981). The ledger is saved only at a few
-/// points, so a run stopped by a server restart while writing was marked as stopped at Evidence, the step the ledger last
-/// held. This small file is written on its own, so saving it never serialises the ledger while the run is changing it,
-/// and the restart check reads it back into the ledger of the run it marks as interrupted.
-/// </summary>
+// The step a run is on, saved in its folder each time the step changes (issue #981). The ledger is saved only at a few
+// points, so a run stopped by a server restart while writing was marked as stopped at Evidence, the step the ledger last
+// held. This small file is written on its own, so saving it never serialises the ledger while the run is changing it,
+// and the restart check reads it back into the ledger of the run it marks as interrupted, only when the saved step is
+// further along the run's plan than the ledger's. With the step goes the server's memory when it began (issue #980), also
+// for a run that keeps no ReviewStats, such as a multivocal run, so a stop with the server leaves a trace. The file is a
+// help for a restart, never a reason to stop the run: a missing folder or a failed write is skipped.
 public static class RunStepFile
 {
     public const string FileName = "progress-step.json";
 
     private sealed record Saved(string Step, double Fraction, string Detail, DateTime SavedUtc, MemoryReading? Memory = null);
 
-    /// <summary>
-    /// Saves the step, how far it is, its detail and the server's memory when the step began (issue #980); a folder that
-    /// does not exist, or a write that fails, is skipped.
-    /// </summary>
     public static void Save(string folder, ReviewStats stats, MemoryReading? memory = null)
     {
         Saved saved;
@@ -27,11 +25,6 @@ public static class RunStepFile
         Write(folder, saved);
     }
 
-    /// <summary>
-    /// Saves the step of a run that keeps no <see cref="ReviewStats"/>, such as a multivocal run ("Extracting"), with
-    /// the server's memory when it began. The stage on the run's own files already says where it stopped; this file adds
-    /// the memory, so a stop with the server leaves a trace (issue #980).
-    /// </summary>
     public static void Save(string folder, string step, MemoryReading? memory) =>
         Write(folder, new Saved(step, 0, "", DateTime.UtcNow, memory));
 
@@ -46,14 +39,10 @@ public static class RunStepFile
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            // The step on file is a help for a restart, never a reason to stop the run.
+            AppLog.For(nameof(RunStepFile)).LogDebug("The step file was not saved: {Message}", PrismaReviewEngine.SanitizeLogMessage(ex.Message));
         }
     }
 
-    /// <summary>
-    /// Puts the saved step into <paramref name="stats"/> when it is further along the run's plan than the step the ledger
-    /// holds. True when it changed the stats.
-    /// </summary>
     public static bool ApplyTo(string folder, ReviewStats stats)
     {
         Saved? saved;
@@ -76,7 +65,6 @@ public static class RunStepFile
         return true;
     }
 
-    /// <summary>The memory reading saved with the step, or null when there is none or the file cannot be read (issue #980).</summary>
     public static MemoryReading? LastMemory(string folder)
     {
         try
@@ -90,7 +78,6 @@ public static class RunStepFile
         }
     }
 
-    /// <summary>The name of the step a stopped run was on, as the run page shows it ("Writing"), or null when no step of the plan had started.</summary>
     public static string? StepTitle(ReviewStats stats, string stage)
     {
         if (!RunProgress.Steps.ContainsKey(stats.ProgressStep ?? "")) return null;

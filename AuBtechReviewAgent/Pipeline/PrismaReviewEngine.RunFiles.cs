@@ -10,9 +10,19 @@ using Microsoft.Extensions.Logging;
 
 namespace AuBtechReviewAgent;
 
+// The run's files and its working data. RunContext holds what a run needs that is not part of the ledger: the full paper
+// records and their text, the token cancelled when the owner cancels, the ids, DOIs and normalised titles seen so far
+// for duplicate detection across all sources and citation chaining, the pairs of both screening prompts' results for
+// Cohen's kappa, and the search passes done (updated from parallel source tasks) and planned. A waiting run shows its
+// place in line, and a cancelled one leaves the line. The ledger is written through SafeFile, so a dashboard never reads
+// half a file. Runs cannot survive an app restart (IIS recycles the app pool on idle and on a schedule), so at startup
+// any ledger still in a working stage is marked "Interrupted" instead of spinning forever; the takeover of a run whose
+// instance stopped answering (#851) does the same. Neither can resume the run, since its model key was never stored.
+// The ledger may be behind, so the step saved on its own (#981) and the memory when it began (#980) are read back first.
+// Anyone with the run link can open a run, but only the browser that started it, with its edit key, can delete it, and
+// never while it is active. protocol.md is written before the search, and its fingerprint is recorded in the ledger.
 public partial class PrismaReviewEngine
 {
-    /// <summary>Per-run working data that is not part of the ledger (the full paper records and their text).</summary>
     private sealed class RunContext
     {
         public required Guid RunId { get; init; }
@@ -20,21 +30,17 @@ public partial class PrismaReviewEngine
         public required ReviewState State { get; init; }
         public required RecordingChatCompletionService Chat { get; init; }
         public required string Workspace { get; init; }
-        /// <summary>Cancelled when the run's owner cancels the run, through CancelRun.</summary>
         public CancellationToken Stop { get; init; }
         public List<IAcademicSource> Sources { get; } = new();
         public Dictionary<string, AcademicPaper> Papers { get; } = new(StringComparer.Ordinal);
         public Dictionary<string, List<DocumentChunk>> Chunks { get; } = new(StringComparer.Ordinal);
 
-        // Duplicate detection across all sources and citation chaining (source id, DOI, normalised title -> first id seen).
         public Dictionary<string, string> SeenIds { get; } = new(StringComparer.OrdinalIgnoreCase);
         public Dictionary<string, string> SeenDois { get; } = new(StringComparer.OrdinalIgnoreCase);
         public Dictionary<string, string> SeenTitles { get; } = new(StringComparer.OrdinalIgnoreCase);
 
-        // Screening results of both prompts, for Cohen's kappa.
         public List<(bool First, bool Second)> DualPairs { get; } = new();
 
-        // Search progress: passes finished (updated from parallel source tasks) and planned.
         public int SearchPassesDone;
         public int SearchPassesTotal;
     }
@@ -45,7 +51,6 @@ public partial class PrismaReviewEngine
         OnProgressUpdated?.Invoke(ctx.RunId, ctx.State.Stats);
     }
 
-    /// <summary>Waits for a run slot, showing the run's place in line while it waits; a cancelled run leaves the line.</summary>
     private async Task<IDisposable> AcquireSlotAsync(RunContext ctx)
     {
         var acquire = Coordinator.AcquireSlotAsync(ctx.RunId, ctx.Stop);
@@ -69,10 +74,6 @@ public partial class PrismaReviewEngine
         return await acquire;
     }
 
-    /// <summary>
-    /// Call once at startup. Runs cannot survive an app restart (IIS recycles the app pool on idle and on a
-    /// schedule), so any ledger still in a working stage is marked "Interrupted" instead of spinning forever.
-    /// </summary>
     public int MarkInterruptedRuns()
     {
         string store = WorkspaceRoot;
@@ -86,18 +87,11 @@ public partial class PrismaReviewEngine
         return marked;
     }
 
-    /// <summary>
-    /// Ends one run that is still in a working stage with the stage "Interrupted" and the given message, in its ledger and in run.json.
-    /// False when the run has no ledger, is finished already, or the files could not be written. The restart check and the takeover of a
-    /// run whose instance stopped answering (issue #851) both use it; neither can resume the run, because its model key was never stored.
-    /// </summary>
     public bool MarkInterrupted(Guid runId, string message)
     {
         var state = LoadState(runId);
         if (state == null || IsFinishedStage(state.Stats.ProcessingStage) || state.Stats.ProcessingStage == "Idle") return false;
-        // Issue #981: the ledger may be behind; the step saved on its own says where the run really was.
         RunStepFile.ApplyTo(GetWorkspaceFolderPath(runId), state.Stats);
-        // Issue #980: the memory when the last step began, which the ledger missed if it was saved before.
         if (RunStepFile.LastMemory(GetWorkspaceFolderPath(runId)) is { } memory && !state.MemoryReadings.Contains(memory))
             state.MemoryReadings = MemoryReading.Append(state.MemoryReadings, memory);
         string? step = state.Stats.ProcessingStage == StageQueued ? null : RunStepFile.StepTitle(state.Stats, state.Stats.ProcessingStage);
@@ -121,10 +115,8 @@ public partial class PrismaReviewEngine
         }
     }
 
-    /// <summary>The run's header (run.json): its module, card and stage; null when the run does not exist.</summary>
     public RunHeader? LoadHeader(Guid runId) => Store.LoadHeader(runId);
 
-    /// <summary>Reads a run's ledger from disk, or null if there is none (e.g. expired and deleted).</summary>
     public ReviewState? LoadState(Guid runId)
     {
         string path = GetStateFilePath(runId);
@@ -140,22 +132,16 @@ public partial class PrismaReviewEngine
         }
     }
 
-    // Written to a temporary file and moved into place, so a dashboard reading the ledger never sees half a file.
     private async Task SaveStateAsync(Guid sessionId, ReviewState state)
     {
         var options = new JsonSerializerOptions { WriteIndented = true };
         await SafeFile.WriteAllTextAsync(GetStateFilePath(sessionId), JsonSerializer.Serialize(state, options));
     }
 
-    /// <summary>
-    /// Deletes a finished run's folder (ledger, report, source PDFs). Anyone with the run link can open a
-    /// run, but only the browser that started it (with its edit key) can remove it. Refuses while the run is still active.
-    /// </summary>
     public bool DeleteRun(Guid runId, string? editKey = null) => Store.DeleteRun(runId, editKey);
 
     public string? ReadProtocol(Guid runId) => Store.ReadProtocol(runId);
 
-    /// <summary>Writes protocol.md before the search starts and records its fingerprint in the ledger.</summary>
     private async Task WriteProtocolAsync(RunContext ctx)
     {
         string text = ProtocolFor(ctx.RunId, ctx.Request, ctx.State.SelectedSources.Except(ctx.State.UnavailableSources).ToList(), DateTime.UtcNow, ctx.State.InputFlags);

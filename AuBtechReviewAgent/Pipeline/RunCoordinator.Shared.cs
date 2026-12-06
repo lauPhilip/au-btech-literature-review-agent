@@ -6,10 +6,20 @@ using Microsoft.Extensions.Logging;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// What an instance needs to share the line with others (issue #851): the shared queue and run index, this instance's name, and
-/// how clients are named there. The client's address becomes an HMAC (<see cref="ClientHmac"/>) before it leaves this process.
-/// </summary>
+// The line across instances (issue #851). SharedLine is what an instance needs to share it: the shared queue and run
+// index, this instance's name, and how clients are named there; a client's address becomes an HMAC before it leaves
+// this process. With a SharedLine the slots and the order live in the shared table, so two instances never run more than
+// Runs:MaxConcurrentRuns reviews together; this process still holds each of its own runs' tickets and request in memory
+// (the model key never leaves it), and claims a slot for one when the table says it is its turn. Without one, nothing
+// here runs. A waiting instance asks the table for a slot every Poll; tests turn the background pump off and step the
+// line with PumpOnce. An instance silent for longer than StaleAfter counts as dead, with its runs.
+//
+// A run is known locally before the table has it, so the heartbeat never takes it for a stray row. When the table does
+// not answer, no new run is taken in (readiness is false meanwhile), waiting runs keep waiting, and the local place in
+// line is shown. A slot claimed for a run withdrawn meanwhile is given back at once, and Grant, called with _gate held,
+// counts the slot here as the table does. A cancel for a run another instance holds is left in the shared index, and
+// that instance passes it on at its next beat (RunHeartbeat). Whether another instance holds a run is asked at most every
+// two seconds.
 public sealed class SharedLine(IRunQueue queue, IRunIndex index, string instanceId, Func<string, string> clientHmac,
     Func<DateTime>? utcNow = null, TimeSpan? poll = null, TimeSpan? staleAfter = null, bool backgroundPump = true)
 {
@@ -19,21 +29,13 @@ public sealed class SharedLine(IRunQueue queue, IRunIndex index, string instance
     public string ClientHmac(string client) => clientHmac(client);
     public DateTime Now() => (utcNow ?? (() => DateTime.UtcNow))();
 
-    /// <summary>How often a waiting instance asks the line for a free slot.</summary>
     public TimeSpan Poll { get; } = poll ?? TimeSpan.FromSeconds(1);
 
-    /// <summary>False in tests, which step the line by hand with <see cref="RunCoordinator.PumpOnce"/>.</summary>
     public bool BackgroundPump { get; } = backgroundPump;
 
-    /// <summary>How long an instance may stay silent before its runs count as dead.</summary>
     public TimeSpan StaleAfter { get; } = staleAfter ?? TimeSpan.FromSeconds(60);
 }
 
-/// <summary>
-/// The line across instances. With a <see cref="SharedLine"/> the slots and the order live in the shared table, so two instances
-/// never run more than Runs:MaxConcurrentRuns reviews together; this process still holds each of its own runs' tickets and request in
-/// memory (the model key never leaves it), and claims a slot for one when the table says it is its turn. Without one, nothing here runs.
-/// </summary>
 public partial class RunCoordinator
 {
     private SharedLine? _shared;
@@ -43,7 +45,6 @@ public partial class RunCoordinator
 
     public bool IsShared => _shared != null;
 
-    /// <summary>Turns on the shared line. Call once at start, before any run is admitted.</summary>
     public void UseSharedLine(SharedLine line) => _shared = line;
 
     private RunAdmission TryAdmitShared(Guid runId, string? client)
@@ -53,7 +54,7 @@ public partial class RunCoordinator
         lock (_gate)
         {
             if (_clients.ContainsKey(runId)) return RunAdmission.Ok;
-            _clients[runId] = key; // known here before the table has it, so the heartbeat never takes it for a stray row
+            _clients[runId] = key;
         }
         EnqueueResult result;
         try
@@ -65,7 +66,6 @@ public partial class RunCoordinator
         catch (Exception error) when (error is not OutOfMemoryException)
         {
             lock (_gate) _clients.Remove(runId);
-            // Without the shared line no run can be given a slot, so none is taken in; readiness is false meanwhile.
             AppLog.For<RunCoordinator>().LogError("The shared line did not answer ({Error}); a new run was refused.", SharedDatabase.Describe(error));
             return new RunAdmission(false, "The tool is busy. Try again in a minute.", Busy: true, RetryAfter: TimeSpan.FromMinutes(1));
         }
@@ -84,7 +84,6 @@ public partial class RunCoordinator
         return RunAdmission.Ok;
     }
 
-    /// <summary>A run that reached AcquireSlotAsync without being admitted still needs its row in the shared line.</summary>
     private void JoinShared(Guid runId, string client)
     {
         var shared = _shared!;
@@ -100,7 +99,6 @@ public partial class RunCoordinator
         EnsurePump();
     }
 
-    /// <summary>Takes the run's row out of the shared line and index. Safe to call twice, and never throws.</summary>
     private void ForgetShared(Guid runId)
     {
         if (_shared is not { } shared) return;
@@ -115,10 +113,6 @@ public partial class RunCoordinator
         }
     }
 
-    /// <summary>
-    /// Asks the shared line for slots for this instance's waiting runs and wakes the ones it gets. Returns how many were given.
-    /// The background loop calls this; a test calls it to step the line by hand.
-    /// </summary>
     public int PumpOnce()
     {
         if (_shared is not { } shared) return 0;
@@ -144,12 +138,11 @@ public partial class RunCoordinator
                 wanted = _tickets.TryGetValue(runId, out var ticket) && ticket.Node.List != null;
                 if (wanted) Grant(ticket!);
             }
-            if (!wanted) ForgetShared(runId); // withdrawn while the claim was on its way: give the slot back at once
+            if (!wanted) ForgetShared(runId);
             else given++;
         }
     }
 
-    // Called under _gate: the slot is counted here and in the table.
     private void Grant(Ticket ticket)
     {
         _queue.Remove(ticket.Node);
@@ -159,7 +152,6 @@ public partial class RunCoordinator
         ticket.Granted.TrySetResult();
     }
 
-    /// <summary>Whether this process knows the run: it is registered, held, or has a place in the line here.</summary>
     public bool HoldsLocally(Guid runId)
     {
         lock (_gate) return _active.ContainsKey(runId) || _held.ContainsKey(runId) || _tickets.ContainsKey(runId) || _clients.ContainsKey(runId);
@@ -194,17 +186,12 @@ public partial class RunCoordinator
         });
     }
 
-    /// <summary>The place in the shared line, or the local one when the table does not answer.</summary>
     private int SharedPosition(Guid runId, int local)
     {
         try { return _shared!.Queue.Position(runId); }
         catch (Exception error) when (error is not OutOfMemoryException) { return local; }
     }
 
-    /// <summary>
-    /// Leaves a cancel request for the instance that holds the run, which passes it on at its next beat (RunHeartbeat). True when another
-    /// instance holds the run and the request was left; false when none does, so the caller can say the run is not cancellable.
-    /// </summary>
     public bool RequestCancelElsewhere(Guid runId, string reason)
     {
         if (_shared is not { } shared || HoldsLocally(runId) || !ActiveElsewhere(runId)) return false;
@@ -216,7 +203,6 @@ public partial class RunCoordinator
         }
     }
 
-    /// <summary>True while another instance, with a heartbeat, holds this run. Asked at most every two seconds.</summary>
     private bool ActiveElsewhere(Guid runId)
     {
         if (_shared is not { } shared) return false;
