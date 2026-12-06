@@ -1,0 +1,15 @@
+# Stock openers that restate a section instead of ending it, and the "despite these challenges" formula. Source:
+# Wikipedia, "Signs of AI writing" (CC BY-SA), sections "Section summaries" and "Outline-like conclusions about challenges
+# and future prospects".
+# Vale joins the raw lines into one expression, so each alternative but the last ends with "|".
+extends: existence
+message: "'%s' is a stock phrase; end on the finding itself."
+level: suggestion
+ignorecase: true
+raw:
+  - '(?:'
+  - '\b(?:In\s+conclusion|In\s+summary|To\s+sum\s+up|To\s+summari[sz]e|All\s+in\s+all|Ultimately|Overall),|'
+  - '\bDespite\s+(?:these|its|their|the|such)\s+(?:\w+\s+)?challenges\b|'
+  - '\bfaces?\s+(?:several|many|numerous|significant)\s+challenges\b|'
+  - '\b(?:the\s+)?future\s+(?:looks|remains|is)\s+(?:bright|promising)\b'
+  - ')'

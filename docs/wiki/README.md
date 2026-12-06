@@ -12,18 +12,21 @@ The wiki describes the design as it is now. When you change how something works,
 | [1. System overview](01-system-overview.md) | The parts of the app, how a click becomes a run, and where state is kept |
 | [2. The review pipeline](02-review-pipeline.md) | Every step of a review, in order, from "Start review" to the finished report |
 | [3. Search and screening](03-search-and-screening.md) | How databases are searched, duplicates removed, and each record screened twice |
-| [4. Evidence and report](04-evidence-and-report.md) | Full texts, extraction and appraisal, writing the report, and checking its citations |
+| [4. Evidence and report](04-evidence-and-report.md) | Full texts, references, extraction and appraisal, and writing the report |
 | [5. Ledger, archive and data model](05-ledger-and-archive.md) | What is saved for each run, and how the archive and `main.tex` are built |
-| [6. Web app, operations and deployment](06-web-app-and-operations.md) | The pages, quotas, clean-up, security and how the site is deployed |
+| [6. The web app](06-web-app-and-operations.md) | The pages: planning and following a review, the report and its printout, the gallery, Metrics, and the shared design |
 | [7. Extending and testing](07-extending-and-testing.md) | How to add a source, prompt or step safely, and how the tests are organised |
 | [8. Setup and configuration](08-setup-and-configuration.md) | Keys, local models, Docker, every setting, and what the checks do and do not catch |
 | [9. The API and the MCP server](09-api-and-mcp.md) | How another tool starts a review with its own key and reads the result |
 | [10. Limits against overload and abuse](10-limits-and-abuse.md) | How many requests and actions one address may make, and how bots are stopped |
 | [11. Compliance](11-compliance.md) | How every report says it was written with AI, and where the privacy statement is |
-| [12. Thematic synthesis and the answers](12-thematic-synthesis.md) | How findings become themes, and how each research question gets a checked answer |
+| [12. Thematic synthesis: codes and themes](12-thematic-synthesis.md) | How findings become codes and themes, how each theme's subsection is written and checked, and the concept map |
 | [13. Accessibility](13-accessibility.md) | What the app does for WCAG 2.2 level AA, and how CI checks it |
 | [14. Pages for readers](14-reader-pages.md) | The guides, the definition, the comparisons and the gallery, all written in code |
 | [15. main.tex, LaTeX and the self-check](15-paper-and-latex.md) | How the LaTeX paper is built and compiled, and how a finished paper checks itself |
+| [16. Citation checks](16-citation-checks.md) | How every citation is checked against a verbatim quote, repaired or marked, and how a reviewer edits a sentence after the run |
+| [17. Operations and deployment](17-operations-and-deployment.md) | Start-up, health and logs, search engines, speed, quotas and the waiting line, settings and secrets, security, deploying and versions |
+| [18. The discussion, the answers and the closing sections](18-discussion-and-answers.md) | How each research question gets a checked answer, and how the discussion, conclusion, limitations and abstract are held to the evidence |
 
 ## The project in one paragraph
 

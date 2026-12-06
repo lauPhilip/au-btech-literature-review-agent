@@ -85,9 +85,10 @@ The [wiki](docs/wiki/README.md), also on the site at [/docs](https://au-btech-li
 |---|---|
 | The steps of a review | [The review pipeline](docs/wiki/02-review-pipeline.md) |
 | How studies are found and chosen | [Search and screening](docs/wiki/03-search-and-screening.md) |
-| How the report is written and its citations checked | [Evidence and report](docs/wiki/04-evidence-and-report.md) |
+| How the report is written and its citations checked | [Evidence and report](docs/wiki/04-evidence-and-report.md) and [Citation checks](docs/wiki/16-citation-checks.md) |
 | What is saved and downloadable | [The ledger and the archive](docs/wiki/05-ledger-and-archive.md) |
-| Running the site | [The web app and deployment](docs/wiki/06-web-app-and-operations.md) |
+| Using the site | [The web app](docs/wiki/06-web-app-and-operations.md) |
+| Running the site | [Operations and deployment](docs/wiki/17-operations-and-deployment.md) |
 | Changing the code safely | [Extending and testing](docs/wiki/07-extending-and-testing.md) |
 | Using it from another tool | [The API and the MCP server](docs/wiki/09-api-and-mcp.md) |
 

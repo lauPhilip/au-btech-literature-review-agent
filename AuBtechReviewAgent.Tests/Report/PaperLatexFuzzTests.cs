@@ -16,7 +16,7 @@ public class PaperLatexFuzzTests
 {
     private const int Cases = 3000;
 
-    private static void Safe(string input, string escaped, string what)
+    private static void Safe(string escaped, string what)
     {
         if (LatexSafety.Problem(escaped) is { } problem)
             throw new InvalidOperationException($"{what} {problem}.\nEscaped: {Fuzz.Escape(escaped)}");
@@ -28,12 +28,12 @@ public class PaperLatexFuzzTests
     [Fact]
     public void Escaped_text_from_a_source_or_the_model_runs_no_command() =>
         FsFuzz.Check(nameof(Escaped_text_from_a_source_or_the_model_runs_no_command), FsFuzz.PaperText,
-            s => Safe(s, PaperLatex.Escape(s), "The escaped text"), Cases);
+            s => Safe(PaperLatex.Escape(s), "The escaped text"), Cases);
 
     [Fact]
     public void Escaping_the_escaped_text_again_keeps_it_safe() =>
         FsFuzz.Check(nameof(Escaping_the_escaped_text_again_keeps_it_safe), FsFuzz.PaperText,
-            s => Safe(s, PaperLatex.Escape(PaperLatex.Escape(s)), "Escaped twice, the text"), Cases);
+            s => Safe(PaperLatex.Escape(PaperLatex.Escape(s)), "Escaped twice, the text"), Cases);
 
     private static readonly System.Text.RegularExpressions.Regex Address = new(@"https?://\S+", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
 

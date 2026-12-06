@@ -7,25 +7,22 @@ using System.Threading.Tasks;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// Semantic Scholar Academic Graph API (api.semanticscholar.org): free, strong coverage of computer science,
-/// with abstracts, DOIs and open-access PDF links. Works without a key (shared rate limit); a key is optional.
-/// </summary>
+// The Semantic Scholar Academic Graph API (api.semanticscholar.org) as a source: free, strong in computer science, with
+// abstracts, DOIs and open-access PDF links. It works without a key on a shared rate limit; a key is optional.
+// It rate-limits per key, and callers without one share a pool that often answers 429, so requests from every run in the
+// app go one at a time, 1 s apart with a key and 3 s without. An arXiv paper without a publisher DOI gets its arXiv
+// DataCite DOI, and an arXiv venue is left blank so the paper reads as a preprint.
 public class SemanticScholarSource : IAcademicSource
 {
     private const string Fields = "title,abstract,year,authors,venue,externalIds,openAccessPdf,url,publicationTypes,citationCount";
     private readonly string _apiKey;
     private readonly List<string> _raw = new();
 
-    // Semantic Scholar rate-limits per key, and all callers without a key share one pool that often answers
-    // 429. Requests from every run in this app therefore go one at a time, spaced out (1 s with a key, 3 s
-    // without), instead of several runs and search strings hitting it at once.
     private static readonly SemaphoreSlim Gate = new(1, 1);
     private static DateTime _lastRequestUtc = DateTime.MinValue;
 
     public SemanticScholarSource(string apiKey = "") => _apiKey = apiKey;
 
-    /// <summary>One request at a time across the whole app, at least <paramref name="spacing"/> apart.</summary>
     private static async Task<string> GetSpacedAsync(string url, Dictionary<string, string>? headers, TimeSpan spacing)
     {
         await Gate.WaitAsync();
@@ -77,7 +74,6 @@ public class SemanticScholarSource : IAcademicSource
                 doi = Str(ext, "DOI") is { Length: > 0 } d ? d : null;
                 arxiv = Str(ext, "ArXiv") is { Length: > 0 } x ? x : null;
             }
-            // arXiv papers without a publisher DOI still have the official arXiv DataCite DOI.
             if (doi == null && arxiv != null) doi = $"10.48550/arXiv.{arxiv}";
 
             string venue = Str(p, "venue");

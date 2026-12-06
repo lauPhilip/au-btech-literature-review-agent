@@ -9,6 +9,7 @@
          server. Workstation GC keeps one heap and collects sooner, which suits a small, shared host. -->
     <ServerGarbageCollection>false</ServerGarbageCollection>
     <Nullable>enable</Nullable>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
     <!-- The exact package versions are on file in packages.lock.json; CI and the Dockerfile restore in locked mode. -->
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
     <ImplicitUsings>enable</ImplicitUsings>

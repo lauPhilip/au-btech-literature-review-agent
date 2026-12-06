@@ -10,9 +10,17 @@ public class MethodsGrammarTests
     public void One_screening_error_is_singular()
     {
         string one = MethodsSectionWriter.SelectionProcess(false, new ReviewStats { ScreeningErrors = 1 });
-        Assert.Contains("1 record could not be screened because the model call failed; it is listed in the run ledger.", one);
+        Assert.Contains("The model call failed for 1 record, so it could not be screened; it is listed in the run ledger.", one);
         string two = MethodsSectionWriter.SelectionProcess(false, new ReviewStats { ScreeningErrors = 2 });
-        Assert.Contains("2 records could not be screened because the model call failed; they are listed in the run ledger.", two);
+        Assert.Contains("The model call failed for 2 records, so they could not be screened; they are listed in the run ledger.", two);
+    }
+
+    [Fact]
+    public void Reused_screening_decisions_do_not_open_a_sentence_on_a_numeral()
+    {
+        string text = MethodsSectionWriter.SelectionProcess(false, new ReviewStats { CacheHits = 3 });
+        Assert.Contains("From an earlier identical run (same record, criteria, model and prompt version), 3 screening decisions or search responses were reused;", text);
+        Assert.DoesNotMatch(@"(^|[.!?] )\d", text);
     }
 
     [Fact]

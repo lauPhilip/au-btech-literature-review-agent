@@ -8,6 +8,11 @@ using System.Web;
 
 namespace AuBtechReviewAgent;
 
+// IEEE Xplore as a source, with the user's own key; without a key the source is skipped.
+// The key is part of the request address, so any copy of it is removed from the saved raw answer (issue #469), as no key
+// may reach a run's files. A field of the wrong type counts as missing (issue #816) and gets the same stand-in.
+// publication_year is the reliable year; publication_date is free text ("12-15 Nov. 2025") and only a fallback.
+// No author is invented: an empty list renders as an author-less APA reference.
 public class IeeeXploreSource : IAcademicSource
 {
     private readonly string? _apiKey;
@@ -16,7 +21,6 @@ public class IeeeXploreSource : IAcademicSource
 
     public string SourceName => "IEEE Xplore API";
 
-    /// <summary>The answer of the last search, as received (issue #469), so the run can save it with its SHA-256.</summary>
     public IReadOnlyList<string> LastRawResponses => _raw;
 
     public IeeeXploreSource(string? apiKey)
@@ -48,7 +52,6 @@ public class IeeeXploreSource : IAcademicSource
             }
 
             string rawJson = await response.Content.ReadAsStringAsync();
-            // The key is part of the request's address; the answer should not repeat it, but no key may reach a run's files.
             _raw.Add(rawJson.Replace(_apiKey, "[key removed]", StringComparison.Ordinal));
             papers = Parse(rawJson);
         }
@@ -60,7 +63,6 @@ public class IeeeXploreSource : IAcademicSource
         return papers;
     }
 
-    /// <summary>The papers of one IEEE Xplore search answer.</summary>
     public static List<AcademicPaper> Parse(string rawJson)
     {
         var papers = new List<AcademicPaper>();
@@ -71,12 +73,10 @@ public class IeeeXploreSource : IAcademicSource
             foreach (var article in articlesElement.EnumerateArray())
             {
                 if (article.ValueKind != JsonValueKind.Object) continue;
-                // A field of the wrong type counts as missing (issue #816), so it gets the same stand-in as a missing one.
                 string articleId = article.TryGetProperty("article_number", out var idProp) ? $"IEEE_{Scalar(idProp)}" : $"IEEE_{Guid.NewGuid()}";
                 string title = Field(article, "title") ?? "Untitled Document";
                 string abstractText = Field(article, "abstract") ?? string.Empty;
                 string venue = Field(article, "publication_title") ?? "IEEE Publication";
-                // publication_year is the reliable field; publication_date is free text ("12-15 Nov. 2025").
                 string dateText = article.TryGetProperty("publication_year", out var yearProp) ? Scalar(yearProp) : Field(article, "publication_date") ?? "";
                 string? doi = Field(article, "doi");
                 string? htmlUrl = SourceJson.Web(Field(article, "html_url"));
@@ -93,9 +93,6 @@ public class IeeeXploreSource : IAcademicSource
                     }
                 }
 
-                // No invented fallback author: an empty list renders as an author-less APA reference.
-                // Argument order is (Id, Title, Abstract, PublishedDate, Authors, JournalSource) - the date
-                // and venue used to be swapped here, like the Scholar/ResearchGate bug fixed earlier.
                 papers.Add(new AcademicPaper(
                     articleId,
                     title,
@@ -111,10 +108,8 @@ public class IeeeXploreSource : IAcademicSource
         return papers;
     }
 
-    /// <summary>The string property, even when empty; null when it is missing, null or of another type.</summary>
     private static string? Field(JsonElement article, string name) =>
         article.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String ? SourceJson.Text(v) : null;
 
-    /// <summary>A string or a number as text, otherwise "".</summary>
     private static string Scalar(JsonElement value) => value.ValueKind == JsonValueKind.Number ? value.GetRawText() : SourceJson.Text(value);
 }

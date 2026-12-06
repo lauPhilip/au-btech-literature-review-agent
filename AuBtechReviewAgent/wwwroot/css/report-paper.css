@@ -45,6 +45,8 @@
        sheet sets 16 px at 1.55), section headings in the title's serif and navy with the Abstract label's rule, and
        controls in the app's sans. Paper has its own rules in journal-print.css. */
     .journal { font-family: var(--paper-serif); }
+    /* The serif's 0 is narrow for its letters, so 62ch, not the sans 58ch, gives about 66 letters a line (wiki page 13). */
+    .journal { --read-measure: 62ch; }
     .journal :is(button:not([id^="cite-"]), input, textarea, select, label, [data-citation-panel], .ui-chip) { font-family: "AU Passata Local", "AU Passata", Inter, "Segoe UI", system-ui, sans-serif; }
     .journal h2:not(.af-label) { font-family: var(--paper-serif); font-size: 1.375rem; font-weight: 400; line-height: 1.3; letter-spacing: 0; color: rgb(var(--navy)); padding-bottom: 0.4rem; border-bottom: 1px solid rgb(var(--border)); }
     .journal h3 { font-family: var(--paper-serif); font-size: 1.0625rem; font-weight: 700; line-height: 1.4; letter-spacing: 0; color: rgb(var(--navy)); }

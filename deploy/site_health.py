@@ -1,6 +1,6 @@
 """What the deploy asks the live site before and after it updates it, through GET /health.
 
-deploy.yml runs this in three places (see docs/wiki/06-web-app-and-operations.md, "Deployment"):
+deploy.yml runs this in three places (see docs/wiki/17-operations-and-deployment.md, "Deployment"):
 
     python3 deploy/site_health.py needs-deploy URL HEAD_SHA
         Asks the site which commit it runs and compares it with the commit to deploy. When every file that changed

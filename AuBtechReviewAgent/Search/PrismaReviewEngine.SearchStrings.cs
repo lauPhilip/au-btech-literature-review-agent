@@ -10,9 +10,15 @@ using Microsoft.SemanticKernel.Connectors.MistralAI;
 
 namespace AuBtechReviewAgent;
 
+// The search strings: the primary query followed by the reviewer's extra strings, without repeats and at most
+// ReviewInputGuard.MaxSearchStrings extra, or extra strings proposed by the model.
+// The model proposes three phrasings in a STORM-style, perspective-guided way (a terminology variant, a narrower
+// sub-topic, a methodology framing) so the search finds papers the primary phrase alone would miss. The form can ask for
+// them before a run (the caller limits how often). Rules: the reviewer's text is passed as data (PromptSafety), the answer
+// is JSON validated in code (LlmJson), and on any failure the primary query is used alone, so a flaky call never blocks
+// the run.
 public partial class PrismaReviewEngine
 {
-    /// <summary>The primary query followed by the reviewer's extra strings, without repeats, at most MaxSearchStrings in all.</summary>
     internal static List<string> WithPrimaryQuery(string query, IEnumerable<string> extra)
     {
         var all = new List<string> { query };
@@ -24,11 +30,6 @@ public partial class PrismaReviewEngine
         return all.Take(ReviewInputGuard.MaxSearchStrings + 1).ToList();
     }
 
-    /// <summary>
-    /// Proposes the extra search strings before a run, so the reviewer can see and edit them on the form. One small
-    /// model call with the key the run would use; the caller limits how often it is asked.
-    /// Returns only the extra strings (not the primary query).
-    /// </summary>
     public async Task<List<string>> PreviewSearchStringsAsync(string query, string objective, string inclusion, UserApiKeys? userKeys)
     {
         var (activeMistral, _, _, _) = ResolveKeys(userKeys);
@@ -44,12 +45,6 @@ public partial class PrismaReviewEngine
         public List<string>? Perspectives { get; set; }
     }
 
-    /// <summary>
-    /// STORM-style perspective-guided question asking, scaled down for search-query expansion: the model
-    /// proposes a few distinct phrasings (terminology variants, sub-topics, methodology framing) so the
-    /// retrieval pass can find papers the primary phrase alone would miss. Falls back to the primary query
-    /// alone on any failure, so a flaky model call never blocks the run.
-    /// </summary>
     private async Task<List<string>> GenerateSearchPerspectivesAsync(IChatCompletionService chatService, string initialQuery, string explicitObjective, string inclusionCriteria)
     {
         var perspectives = new List<string> { initialQuery };

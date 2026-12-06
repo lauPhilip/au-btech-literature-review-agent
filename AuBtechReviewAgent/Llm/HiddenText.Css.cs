@@ -6,19 +6,19 @@ using System.Text.RegularExpressions;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// The simple rules of a page's own style blocks (#535), so a class or an id that hides text is seen as well as an
-/// inline style. Only what can hide text is kept: display, visibility, size, opacity, position, clipping, colour and
-/// background. A selector is read when it is made of element names, classes and ids, joined by spaces (descendants);
-/// anything else (pseudo-classes, attributes, child and sibling combinators) is skipped, and so is every at-rule block
-/// (@media, @supports), since a rule there may not apply on a screen. External stylesheets are never fetched.
-/// </summary>
+// The simple rules of a page's own style blocks (#535), so a class or an id that hides text is seen as well as an inline
+// style. Only what can hide text is kept: display, visibility, size, opacity, position, clipping, colour and background.
+// A selector is read when it is made of element names, classes and ids, joined by spaces (descendants); anything else
+// (pseudo-classes, attributes, child and sibling combinators) is skipped, and so is every at-rule block (@media,
+// @supports) and every style block for print or another medium, since a rule there may not apply on a screen. External
+// stylesheets are never fetched. No more than MaxRules rules are read: a page's own style block is never that long unless
+// it inlines a framework. An element's style follows the cascade: matching rules by weight and place, then the inline
+// style, then the !important rules and the !important inline declarations.
 public sealed class PageStyleSheet
 {
     private const RegexOptions Options = RegexOptions.Singleline | RegexOptions.IgnoreCase | RegexOptions.CultureInvariant;
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(5);
 
-    /// <summary>More rules than this are not read: a page's own style block is never this long unless it inlines a framework.</summary>
     public const int MaxRules = 20_000;
 
     private static readonly Regex StyleBlock = new(@"<style\b([^>]*)>(.*?)</style\s*>", Options, Timeout);
@@ -26,20 +26,16 @@ public sealed class PageStyleSheet
     private static readonly string[] Relevant = { "display", "visibility", "font-size", "opacity", "transform", "left", "top", "right", "bottom",
         "text-indent", "margin-left", "margin-top", "clip", "overflow", "width", "height", "max-width", "max-height", "color", "background" };
 
-    /// <summary>One simple selector: an element name, an id and classes, each optional.</summary>
-    private sealed record Part(string? Element, string? Id, string[] Classes);
+    private sealed record SimpleSelector(string? Element, string? Id, string[] Classes);
 
-    /// <summary>A rule: its selector from the outermost part to the element itself, its weight and place, and its declarations.</summary>
-    private sealed record Rule(Part[] Parts, int Specificity, int Order, List<(string Name, string Value, bool Important)> Declarations);
+    private sealed record Rule(SimpleSelector[] Parts, int Specificity, int Order, List<(string Name, string Value, bool Important)> Declarations);
 
     private readonly Dictionary<string, List<Rule>> _byKey = new(StringComparer.Ordinal);
 
     public static readonly PageStyleSheet Empty = new();
 
-    /// <summary>How many rules were read.</summary>
     public int Count { get; private set; }
 
-    /// <summary>The rules of every style block in the page, except blocks for print or another medium than the screen.</summary>
     public static PageStyleSheet Of(string? html)
     {
         var sheet = new PageStyleSheet();
@@ -62,7 +58,6 @@ public sealed class PageStyleSheet
             if (c == '}') { start = i + 1; continue; }
             if (c == '@' && depth == 0)
             {
-                // Skip the whole at-rule: up to its ';' when it has no block, else to the end of its block.
                 int semicolon = css.IndexOf(';', i), brace = css.IndexOf('{', i);
                 if (brace < 0 || (semicolon >= 0 && semicolon < brace)) { i = semicolon < 0 ? css.Length : semicolon; start = i + 1; continue; }
                 int level = 0, j = brace;
@@ -89,7 +84,7 @@ public sealed class PageStyleSheet
         if (declarations.Count == 0) return;
         foreach (string selector in selectors.Split(','))
         {
-            var parts = new List<Part>();
+            var parts = new List<SimpleSelector>();
             foreach (string token in selector.Trim().Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries))
             {
                 var m = Compound.Match(token);
@@ -98,7 +93,7 @@ public sealed class PageStyleSheet
                 var classes = new List<string>();
                 foreach (Match piece in Regex.Matches(m.Groups[2].Value, @"[#.][\w-]+", RegexOptions.None, Timeout))
                     if (piece.Value[0] == '#') id = piece.Value[1..]; else classes.Add(piece.Value[1..]);
-                parts.Add(new Part(m.Groups[1].Success ? m.Groups[1].Value.ToLowerInvariant() : null, id, classes.ToArray()));
+                parts.Add(new SimpleSelector(m.Groups[1].Success ? m.Groups[1].Value.ToLowerInvariant() : null, id, classes.ToArray()));
             }
             if (parts.Count == 0) continue;
             int specificity = parts.Sum(p => (p.Id != null ? 10_000 : 0) + p.Classes.Length * 100 + (p.Element != null ? 1 : 0));
@@ -110,7 +105,6 @@ public sealed class PageStyleSheet
         }
     }
 
-    /// <summary>The declarations of a style attribute or a rule's block, in order, with their !important mark.</summary>
     public static List<(string Name, string Value, bool Important)> Declarations(string? style)
     {
         var list = new List<(string, string, bool)>();
@@ -125,10 +119,6 @@ public sealed class PageStyleSheet
         return list;
     }
 
-    /// <summary>
-    /// The style of an element after the cascade: matching rules by weight and place, then the inline style, then the
-    /// !important rules and the !important inline declarations. <paramref name="ancestors"/> runs from the outermost in.
-    /// </summary>
     public Dictionary<string, string> Cascade(HtmlElement element, IReadOnlyList<HtmlElement> ancestors)
     {
         var inline = Declarations(element.Style);
@@ -161,13 +151,12 @@ public sealed class PageStyleSheet
         return true;
     }
 
-    private static bool Fits(Part part, HtmlElement element) =>
+    private static bool Fits(SimpleSelector part, HtmlElement element) =>
         (part.Element == null || part.Element == element.Name)
         && (part.Id == null || part.Id == element.Id)
         && part.Classes.All(element.Classes.Contains);
 }
 
-/// <summary>An opening tag as the hidden-text check sees it, with its style after the cascade once worked out.</summary>
 public sealed record HtmlElement(string Name, string? Id, string[] Classes, string Style)
 {
     public Dictionary<string, string> Computed { get; set; } = new(StringComparer.Ordinal);

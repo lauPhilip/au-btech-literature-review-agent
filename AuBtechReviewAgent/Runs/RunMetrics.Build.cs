@@ -5,9 +5,10 @@ using System.Text.RegularExpressions;
 
 namespace AuBtechReviewAgent;
 
+// Builds the metrics of a completed systematic run in code from its ledger, report, citation audit and call log. Words
+// and sentences are counted in the written results and the discussion, without the diagram blocks (MERMAID, TIKZ).
 public partial class RunMetrics
 {
-    /// <summary>Builds the metrics of a completed run from its ledger, report, citation audit and call log.</summary>
     public static RunMetrics Build(Guid runId, ReviewState state, PrismaReport? report,
         IReadOnlyList<CitationSupportResult> checks, CitationSupportSummary? initial, int strippedMarkers,
         IReadOnlyList<LlmCallRecord> calls, IReadOnlyDictionary<string, string> settings)

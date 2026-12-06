@@ -15,7 +15,22 @@ using Microsoft.SemanticKernel.ChatCompletion;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>One call to the language model, as written to llm-calls.json.</summary>
+// The record of every model call of a run (llm-calls.json) and what the run was produced with (the run ledger), so it can
+// be described and repeated (AGENTS.md: every decision is on file). RecordingChatCompletionService wraps one run's chat
+// service. It retries rate limits (429), 408, 5xx and network timeouts (LlmRetryPolicy: the server's Retry-After when it
+// sends one, exponential backoff otherwise), so a busy moment does not break a run halfway, and records every call:
+// stage, model, temperature, reasoning effort, duration, token usage and SHA-256 hashes of the prompt and the response.
+// Prompts themselves are not stored (they hold whole paper excerpts), only their fingerprints. The model a call goes to
+// (StageRoutedChatService) is known before the call, so a failed call has it too. The temperature is read by name, so
+// this class does not depend on the connector's settings type.
+//
+// Once the run's owner cancels, no new call is made or recorded; the check sits between two model calls. The first 401
+// or 403 of a run stops every later call (#983), and a run whose calls all failed is known as such. LlmStage labels the
+// calls inside a using-block with a pipeline stage; LlmRecording makes the run's recorder current in its async flow, so
+// services that ask a factory for a chat service (the multivocal module's steps) record into the run's file. In the
+// settings record the second screening's model is left out of the fast model, and SecondScreenerModel is null, and then
+// left out of the ledger, unless it differs from the first screening's (#777). PromptSequenceSha256 hashes the sorted
+// prompt hashes: calls run several at once, so their order varies between otherwise identical runs; the set does not.
 public class LlmCallRecord
 {
     public int Sequence { get; set; }
@@ -25,7 +40,6 @@ public class LlmCallRecord
     public string ModelRequested { get; set; } = "";
     public string? ModelReported { get; set; }
     public double? Temperature { get; set; }
-    /// <summary>The reasoning_effort the call was sent with ("low"), or null when none was sent.</summary>
     public string? ReasoningEffort { get; set; }
     public int Attempts { get; set; }
     public string Outcome { get; set; } = "";
@@ -36,18 +50,12 @@ public class LlmCallRecord
     public string? Usage { get; set; }
 }
 
-/// <summary>What a run was produced with, so it can be described and repeated (stored in the run ledger).</summary>
 public class RunSettingsRecord
 {
     public string Model { get; set; } = "";
 
-    /// <summary>The second model that took some stages (Llm:FastModel), or null when one model made every call.</summary>
     public string? FastModel { get; set; }
 
-    /// <summary>
-    /// The model of the second screening when it was not the first screening's (Llm:SecondScreenerModel, #777); null
-    /// otherwise, and then left out of the ledger, so a run without it writes what it wrote before.
-    /// </summary>
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public string? SecondScreenerModel { get; set; }
     public string AppVersion { get; set; } = "";
@@ -56,14 +64,9 @@ public class RunSettingsRecord
     public int LlmRetries { get; set; }
     public int LlmFailures { get; set; }
 
-    /// <summary>Hash over the hashes of every prompt sent, in order. Two runs with the same value sent identical prompts.</summary>
     public string PromptSequenceSha256 { get; set; } = "";
 }
 
-/// <summary>
-/// Labels the model calls made inside a using-block with a pipeline stage ("screening", "outline", ...),
-/// so the call log can say which stage every call belonged to.
-/// </summary>
 public static class LlmStage
 {
     private static readonly AsyncLocal<string?> Current = new();
@@ -84,11 +87,6 @@ public static class LlmStage
     }
 }
 
-/// <summary>
-/// The recording chat service of the run that is running in this async flow, so services that ask a factory for a
-/// chat service (the multivocal module's steps) use the run's recorder and their calls land in its llm-calls.json.
-/// Outside a scope, <see cref="Current"/> is null and the factory makes a plain service.
-/// </summary>
 public static class LlmRecording
 {
     private static readonly AsyncLocal<RecordingChatCompletionService?> Ambient = new();
@@ -109,13 +107,6 @@ public static class LlmRecording
     }
 }
 
-/// <summary>
-/// Wraps the Mistral chat service for one run. It (1) retries rate-limit (429) and temporary server errors
-/// (<see cref="LlmRetryPolicy"/>: the server's Retry-After when it sends one, exponential backoff otherwise), so a
-/// busy moment does not break a run halfway, and (2) records every call:
-/// stage, model, temperature, duration, token usage and SHA-256 hashes of the prompt and the response.
-/// Prompts themselves are not stored (they contain whole paper excerpts), only their fingerprints.
-/// </summary>
 public class RecordingChatCompletionService : IChatCompletionService
 {
     private readonly IChatCompletionService _inner;
@@ -126,9 +117,6 @@ public class RecordingChatCompletionService : IChatCompletionService
     private readonly CancellationToken _stop;
     private volatile ModelKeyRefusedException? _refused;
 
-    /// <summary>Wraps one run's chat service, retrying temporary errors and recording every call.</summary>
-    /// <param name="stop">Cancelled when the run's owner cancels the run: from then on no new call is made or recorded.</param>
-    /// <param name="retry">When to try a failed call again; when given, <paramref name="maxAttempts"/> and <paramref name="backoff"/> are not used.</param>
     public RecordingChatCompletionService(IChatCompletionService inner, string model, int maxAttempts = 4, Func<int, TimeSpan>? backoff = null,
         CancellationToken stop = default, LlmRetryPolicy? retry = null)
     {
@@ -145,23 +133,20 @@ public class RecordingChatCompletionService : IChatCompletionService
         get { lock (_lock) return _calls.ToList(); }
     }
 
-    /// <summary>The first 401 or 403 of the run; from then on no call reaches the model (issue #983).</summary>
     public ModelKeyRefusedException? KeyRefused => _refused;
 
-    /// <summary>True when the run made model calls and every one of them failed.</summary>
     public bool AllCallsFailed { get { lock (_lock) return _calls.Count > 0 && _calls.All(c => c.Outcome != "ok"); } }
 
     public async Task<IReadOnlyList<ChatMessageContent>> GetChatMessageContentsAsync(
         ChatHistory chatHistory, PromptExecutionSettings? executionSettings = null, Kernel? kernel = null, CancellationToken cancellationToken = default)
     {
-        _stop.ThrowIfCancellationRequested(); // the safe point between two model calls
+        _stop.ThrowIfCancellationRequested();
         if (_refused is { } refused) throw new ModelKeyRefusedException(refused.Status, refused.ExpiredOn);
         string prompt = string.Join("\n", chatHistory.Select(m => m.Content));
         var record = new LlmCallRecord
         {
             Stage = LlmStage.Name,
             StartedUtc = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss.fff UTC"),
-            // With two models (StageRoutedChatService), the one this stage goes to; known before the call, so a failed call has it too.
             ModelRequested = (_inner as IStageModels)?.ModelFor(LlmStage.Name) ?? _model,
             Temperature = ReadTemperature(executionSettings),
             PromptSha256 = Sha256(prompt),
@@ -205,10 +190,8 @@ public class RecordingChatCompletionService : IChatCompletionService
 
     public RunSettingsRecord Summarize(string appVersion) => Summarize(Calls, _model, appVersion);
 
-    /// <summary>The settings record of a list of calls, for a run whose calls were recorded over more than one start.</summary>
     public static RunSettingsRecord Summarize(IReadOnlyList<LlmCallRecord> calls, string model, string appVersion)
     {
-        // The second screening is left out here: a model it alone used is the second screener's, not the fast model.
         string? fast = calls.Where(c => c.Stage != LlmOptions.SecondScreeningStage).Select(c => c.ModelRequested)
             .FirstOrDefault(m => !string.IsNullOrEmpty(m) && m != model);
         string firstScreener = calls.FirstOrDefault(c => c.Stage == "screening" && !string.IsNullOrEmpty(c.ModelRequested))?.ModelRequested ?? fast ?? model;
@@ -222,8 +205,6 @@ public class RecordingChatCompletionService : IChatCompletionService
             LlmCalls = calls.Count,
             LlmRetries = calls.Sum(c => Math.Max(0, c.Attempts - 1)),
             LlmFailures = calls.Count(c => c.Outcome != "ok"),
-            // Sorted: screening and extraction run several calls at once, so the call order varies between
-            // otherwise identical runs; the set of prompts does not.
             PromptSequenceSha256 = Sha256(string.Join("|", calls.Select(c => c.PromptSha256).OrderBy(h => h, StringComparer.Ordinal))),
         };
         foreach (var group in calls.Where(c => c.Temperature.HasValue).GroupBy(c => c.Stage))
@@ -231,7 +212,6 @@ public class RecordingChatCompletionService : IChatCompletionService
         return settings;
     }
 
-    /// <summary>429 (rate limit), 408, 5xx and network timeouts are worth retrying; everything else is not.</summary>
     public static bool IsTransient(Exception ex)
     {
         HttpStatusCode? status = ex switch
@@ -264,7 +244,6 @@ public class RecordingChatCompletionService : IChatCompletionService
     private static double? ReadTemperature(PromptExecutionSettings? settings)
     {
         if (settings == null) return null;
-        // MistralAIPromptExecutionSettings.Temperature; read by name so this class does not depend on the connector type.
         var prop = settings.GetType().GetProperty("Temperature");
         return prop?.GetValue(settings) switch
         {

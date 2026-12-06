@@ -6,12 +6,15 @@ using System.Threading.Tasks;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// OpenAlex (openalex.org): a free, open catalogue of about 250 million scholarly works with DOIs, abstracts,
-/// venues, open-access links and citation links. Replaces the Google Scholar / ResearchGate route, which went
-/// through SerpApi (paid scraping of sites whose terms do not allow it). An API key (OpenSources:OpenAlexApiKey) is
-/// sent as an Authorization header, so it never appears in a URL, a log line or the archived raw responses.
-/// </summary>
+// OpenAlex (openalex.org) as a source and as the citation index for chaining: a free, open catalogue of about 250 million
+// works with DOIs, abstracts, venues, open-access links and citation links. It replaced the Google Scholar and
+// ResearchGate route through SerpApi, which scraped sites whose terms do not allow it.
+// Rules: the API key (OpenSources:OpenAlexApiKey) travels in an Authorization header, so it never appears in a URL, a log
+// line or the archived raw answers. Chaining keeps its raw answers in a local list, as look-ups for several papers can run
+// at once. A seed's pool costs one request per direction: MaxPoolPerDirection respects OpenAlex's limits (per-page at most
+// 200, an OR filter at most 100 values). An odd entry or root is read as missing, so it does not cost a paper (#816).
+// Preprint servers (type "repository") and arXiv get a blank venue, which the citation builder reads as a preprint; the
+// DOI is stored bare like the other sources; abstracts arrive as an inverted index and are put back in word order.
 public class OpenAlexSource : IAcademicSource, ICitationGraph
 {
     private const string Api = "https://api.openalex.org";
@@ -25,7 +28,6 @@ public class OpenAlexSource : IAcademicSource, ICitationGraph
         _headers = AuthHeaders(apiKey);
     }
 
-    /// <summary>The request headers that carry the API key, or null without one. Public for unit tests.</summary>
     public static IDictionary<string, string>? AuthHeaders(string? apiKey) =>
         string.IsNullOrWhiteSpace(apiKey) ? null : new Dictionary<string, string> { ["Authorization"] = "Bearer " + apiKey.Trim() };
 
@@ -42,22 +44,10 @@ public class OpenAlexSource : IAcademicSource, ICitationGraph
         return ParseWorks(json);
     }
 
-    /// <summary>
-    /// Citation chaining (snowballing) for one paper: up to <paramref name="perDirection"/> works it cites
-    /// (backward) and that cite it (forward). The paper is looked up by DOI.
-    /// </summary>
     public Task<CitationNeighbours> GetCitationNeighboursAsync(string doi, int perDirection) => NeighboursAsync(doi, perDirection, perDirection);
 
-    /// <summary>
-    /// The most OpenAlex returns in one answer and the most ids one filter may list, so a seed's pool costs one request
-    /// per direction (OpenAlex: per-page at most 200, an OR filter at most 100 values).
-    /// </summary>
     public const int MaxPoolPerDirection = 100;
 
-    /// <summary>
-    /// A seed study's wider pool, each work with its citation count: up to <paramref name="poolPerDirection"/> of the works
-    /// it cites (in the order OpenAlex lists them) and of the works citing it, most cited first. The caller ranks them.
-    /// </summary>
     public Task<CitationNeighbours> GetCitationPoolAsync(string doi, int poolPerDirection)
     {
         int pool = Math.Clamp(poolPerDirection, 1, MaxPoolPerDirection);
@@ -66,7 +56,6 @@ public class OpenAlexSource : IAcademicSource, ICitationGraph
 
     private async Task<CitationNeighbours> NeighboursAsync(string doi, int backwardCount, int forwardCount)
     {
-        // Local list (not _raw): chaining calls for several papers can run at the same time.
         var raw = new List<string>();
         string workJson = await GetAsync($"{Api}/works/doi:{Uri.EscapeDataString(doi)}");
         raw.Add(workJson);
@@ -91,11 +80,6 @@ public class OpenAlexSource : IAcademicSource, ICitationGraph
         return new CitationNeighbours(backward, forward, raw);
     }
 
-    /// <summary>
-    /// The short id of one work and the first <paramref name="count"/> works it references. An entry that is not a string,
-    /// or a root that is not an object, is read as missing, so one odd entry does not cost the chaining of the paper (#816).
-    /// Public for unit tests.
-    /// </summary>
     public static (string Id, List<string> Referenced) ParseWork(string workJson, int count)
     {
         using var doc = JsonDocument.Parse(workJson);
@@ -106,7 +90,6 @@ public class OpenAlexSource : IAcademicSource, ICitationGraph
         return (ShortId(SourceJson.Str(root, "id")), referenced);
     }
 
-    /// <summary>Parses an OpenAlex /works list response. Public so it can be unit-tested with a stored response.</summary>
     public static List<AcademicPaper> ParseWorks(string json)
     {
         var papers = new List<AcademicPaper>();
@@ -134,12 +117,10 @@ public class OpenAlexSource : IAcademicSource, ICitationGraph
                 && loc.TryGetProperty("source", out var src) && src.ValueKind == JsonValueKind.Object)
             {
                 venue = Str(src, "display_name");
-                // OpenAlex marks preprint servers as "repository"; the citation builder treats a blank venue as a preprint.
                 if (Str(src, "type") == "repository" && !venue.Contains("arXiv", StringComparison.OrdinalIgnoreCase)) venue = "";
                 if (venue.Contains("arXiv", StringComparison.OrdinalIgnoreCase)) venue = "";
             }
 
-            // OpenAlex gives the DOI as a URL; keep the bare DOI like the other sources.
             string? doi = Str(w, "doi") is { Length: > 0 } d ? System.Text.RegularExpressions.Regex.Replace(d, @"^https?://(dx\.)?doi\.org/", "", System.Text.RegularExpressions.RegexOptions.IgnoreCase) : null;
             string? pdf = null;
             if (w.TryGetProperty("best_oa_location", out var oa) && oa.ValueKind == JsonValueKind.Object) pdf = SourceJson.Web(NullIfEmpty(Str(oa, "pdf_url")));
@@ -159,7 +140,6 @@ public class OpenAlexSource : IAcademicSource, ICitationGraph
         return papers;
     }
 
-    /// <summary>OpenAlex ships abstracts as an inverted index (word -> positions); put the words back in order.</summary>
     public static string RebuildAbstract(JsonElement work)
     {
         if (!work.TryGetProperty("abstract_inverted_index", out var inv) || inv.ValueKind != JsonValueKind.Object) return "";

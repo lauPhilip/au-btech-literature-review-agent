@@ -8,18 +8,26 @@ using Microsoft.SemanticKernel.ChatCompletion;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>A chat service that can say which model a stage's calls go to, so the call log records it.</summary>
+// Creates the chat service a review talks to. A systematic review gets the main model's client, routed by
+// StageRoutedChatService to a second client for the checks when Llm:FastModel is set, and to another for the second
+// screening when Llm:SecondScreenerModel names a model that has no client yet. The router sends each call to the client
+// of the model its stage (LlmStage.Name, set around every call) goes to (LlmOptions.ModelFor); the first client named for
+// a model is used, and the main client takes every stage whose model has no client. No prompt code has to know about it,
+// and IStageModels lets the call log record which model a stage used. Each model's calls pass a gate shared by every
+// run on the server (ModelCallLimiter), sized from its stage width and the runs that may run at once.
+//
+// Mistral is called on its chat completions API (the OpenAI format) directly, through one shared HttpClient so
+// connections are reused, rather than through the Semantic Kernel connector: the connector has no thinking chunk, so a
+// reasoning model's whole chunk list reached the JSON reader, which took the thinking chunk for the answer, and every
+// structured answer failed validation and was asked for twice. The global endpoint at list price is the default (Lau's
+// choice, 27 November 2026); the EU endpoint processes requests in the EU at 1.1 times the price and is chosen by setting
+// Llm:MistralBaseUrl. A setting that is not an https address falls back to the default, so a mistyped setting never sends
+// a key in clear text or to a relative path.
 public interface IStageModels
 {
     string ModelFor(string stage);
 }
 
-/// <summary>
-/// Sends each call to the client of the model its stage (<see cref="LlmStage.Name"/>, set around every call) goes to
-/// (<see cref="LlmOptions.ModelFor"/>): the fast model for <see cref="LlmOptions.FastStages"/>, the second screener's
-/// model for the second screening, and the main model for every stage whose model has no client of its own. No prompt
-/// code has to know about it.
-/// </summary>
 public sealed class StageRoutedChatService : IChatCompletionService, IStageModels
 {
     private readonly IChatCompletionService _main;
@@ -31,10 +39,6 @@ public sealed class StageRoutedChatService : IChatCompletionService, IStageModel
     {
     }
 
-    /// <summary>A router over the main client and the clients of the other models a stage can go to (<see cref="LlmOptions.ModelFor"/>).</summary>
-    /// <param name="main">The client of <see cref="LlmOptions.Model"/>, for every stage whose model has no client below.</param>
-    /// <param name="options">The settings that say which model each stage goes to.</param>
-    /// <param name="others">The clients of the other models, by model name; the first client named for a model is used.</param>
     public StageRoutedChatService(IChatCompletionService main, LlmOptions options, params (string Model, IChatCompletionService Client)[] others)
     {
         _main = main;
@@ -61,12 +65,6 @@ public sealed class StageRoutedChatService : IChatCompletionService, IStageModel
 
 public static class LlmFactory
 {
-    /// <summary>
-    /// The chat service of a systematic review: <see cref="Create"/> for the main model, routed to a second client for
-    /// the checks when <see cref="LlmOptions.FastModel"/> is set, and to another for the second screening when
-    /// <see cref="LlmOptions.SecondScreenerModel"/> names a model that has no client yet. Each model's calls pass a gate
-    /// shared by every run on the server (<see cref="ModelCallLimiter"/>), sized from its stage width and <paramref name="concurrentRuns"/>.
-    /// </summary>
     public static IChatCompletionService CreateForReview(LlmOptions options, string mistralApiKey, int concurrentRuns = 3)
     {
         var main = Limited(options, mistralApiKey, concurrentRuns);
@@ -86,35 +84,17 @@ public static class LlmFactory
         return new LimitedChatService(Create(options, mistralApiKey), gate);
     }
 
-    /// <summary>
-    /// The Mistral chat completions API, which follows the OpenAI format, at its global endpoint and list price. Lau
-    /// chose this default on 27 November 2026: the EU endpoint costs 1.1 times as much.
-    /// </summary>
     public const string MistralBaseUrl = "https://api.mistral.ai/v1";
 
-    /// <summary>
-    /// Mistral's EU regional endpoint: requests sent there are processed in the EU, at 1.1 times the list price. A server
-    /// chooses it by setting Llm:MistralBaseUrl to this address.
-    /// </summary>
     public const string MistralEuUrl = "https://api.eu.mistral.ai/v1";
 
-    /// <summary>
-    /// The Mistral address a run calls: <see cref="LlmOptions.MistralBaseUrl"/> when it is an https address, else the
-    /// default, so a mistyped setting never sends a key in clear text or to a relative path.
-    /// </summary>
     public static string MistralEndpoint(LlmOptions options) =>
         Uri.TryCreate(options.MistralBaseUrl?.Trim(), UriKind.Absolute, out var url) && url.Scheme == Uri.UriSchemeHttps
             ? url.ToString().TrimEnd('/')
             : MistralBaseUrl;
 
-    // One client for every run, so connections are reused instead of opened per run.
     private static readonly HttpClient MistralHttp = new() { Timeout = TimeSpan.FromMinutes(10) };
 
-    /// <summary>
-    /// Mistral is called on its chat completions API directly rather than through the Semantic Kernel connector.
-    /// The connector has no thinking chunk, so a reasoning model's whole chunk list reached the JSON reader, which
-    /// took the thinking chunk for the answer: every structured answer failed validation and was asked for twice.
-    /// </summary>
     public static IChatCompletionService Create(LlmOptions options, string mistralApiKey)
     {
         if (options.IsOpenAICompatible)

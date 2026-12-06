@@ -65,8 +65,9 @@ public class MultivocalRelationshipTests : IDisposable
         var table = Assert.Single(MultivocalPaperParts.CodeAnswerTables(input, "RQ3"));
         Assert.Equal(new[] { "Retrieval used", "Reported failure outcome", "Sources", "Cited" }, table.Headers);
         Assert.Equal(new[] { "No|Fewer failures|1|[1]", "Yes|Fewer failures|1|[2]" }, table.Rows.Select(r => string.Join("|", r)));
-        Assert.Contains("2 sources of the 3 extracted sources state both", MultivocalRelationship.Lead(input, "RQ3"));
+        Assert.Contains("Of the 3 extracted sources, 2 state both", MultivocalRelationship.Lead(input, "RQ3"));
         Assert.Contains("not that one causes the other", MultivocalRelationship.Lead(input, "RQ3"));
+        Assert.StartsWith("Of the 3 extracted sources, 2 state both \"Retrieval used\" and \"Reported failure outcome\";", MultivocalRelationship.Summary(input, "RQ3"));
         Assert.Contains("\"No\" with \"Fewer failures\" (1 source)", MultivocalPaperParts.CodeAnswerSummary(input, "RQ3"));
         Assert.Null(MultivocalRelationship.AbstractProblem("Retrieval generally reduces failures.", input));
     }

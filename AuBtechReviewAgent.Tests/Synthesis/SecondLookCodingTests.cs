@@ -79,6 +79,24 @@ public class SecondLookCodingTests
     }
 
     [Fact]
+    public async Task ASecondLookAnswerCountsAsACodingAnswer()
+    {
+        var reuse = new SynthesisReuse();
+        var chat = new FakeChatService().Returns(LeftOut).Returns(Coded);
+        await ThematicSynthesis.CodeStudiesAsync(chat, "Safe agents", Papers(), new[] { Extraction(1) }, 6, 1, questions: Questions, reuse: reuse);
+        Assert.Equal(2, reuse.CodingAnswers);
+        Assert.Equal(0, reuse.CodingAnswersReused);
+    }
+
+    [Theory]
+    [InlineData("Studies energy use, not safety.", "studies energy use, not safety")]
+    [InlineData("RQ2 comes closest, but it measures energy only.", "RQ2 comes closest, but it measures energy only")]
+    [InlineData("LLMs are not studied.", "LLMs are not studied")]
+    [InlineData("A", "A")]
+    public void AReasonReadsInsideASentence(string reason, string inSentence) =>
+        Assert.Equal(inSentence, new UncodedStudy(1, reason).ReasonInSentence());
+
+    [Fact]
     public void TheOverviewSaysAStudyLeftOutAgainWasIncludedAtScreening()
     {
         var book = new ThematicCodebook

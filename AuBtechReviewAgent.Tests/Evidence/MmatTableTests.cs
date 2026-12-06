@@ -93,7 +93,7 @@ public class MmatTableTests
     {
         string text = MethodsSectionWriter.DataAndAppraisal(new[] { Study(1, "not_empirical"), Study(2, StudyExtractor.NotAppraised) }, "test-model");
         Assert.Contains("1 was classified as non-empirical", text);
-        Assert.Contains("1 study had neither an abstract nor a full text, so nothing was extracted from it and it was not appraised.", text);
+        Assert.Contains("For 1 study, neither an abstract nor a full text was found, so nothing was extracted from it and it was not appraised.", text);
         Assert.DoesNotContain("neither an abstract", MethodsSectionWriter.DataAndAppraisal(new[] { Study(1, "not_empirical") }, "test-model"));
     }
 }

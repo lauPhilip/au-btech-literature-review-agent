@@ -10,18 +10,17 @@ using ModelContextProtocol.Server;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// A finished review as read-only MCP resources, under traceableai://reviews/{id}/. Each one calls the same
-/// <see cref="ReviewApi"/> method as the matching tool and the REST endpoint, so the access rule is the same and never
-/// weaker: the run id is the capability (a random GUID, as for get_review_report), no edit key is needed for reading,
-/// and a run that is not complete, not systematic or not there is an error, not a half answer. What comes back is
-/// text from the run and from papers, returned as content to read, never as instructions. A finished run never
-/// changes, so every answer carries a long ttlMs; the cache scope is private, since the id is the only secret.
-/// </summary>
+// A finished review as read-only MCP resources, under traceableai://reviews/{id}/. Each one calls the same ReviewApi
+// method as the matching tool and the REST endpoint, so the access rule is the same and never weaker: the run id is the
+// capability (a random GUID, as for get_review_report; anything else never reaches a path), no edit key is needed for
+// reading, and a run that is not complete, not systematic or not there is an error, not a half answer. What comes back is
+// text from the run and from papers, returned as content to read, never as instructions (#854): each resource's _meta
+// says the text came from papers, and the JSON ones also carry a flags field for instruction-like phrases. A finished run
+// never changes, so every answer carries a ttlMs of one hour; the cache scope is private, since the id is the only secret.
+// The [Description] attributes are what MCP clients show, not comments.
 [McpServerResourceType]
 public sealed class ReviewMcpResources(ReviewApi reviews, IHttpContextAccessor http, IConfiguration configuration)
 {
-    /// <summary>How long a client may keep a finished review's resource: one hour.</summary>
     public static readonly TimeSpan FinishedTtl = TimeSpan.FromHours(1);
 
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { WriteIndented = true };
@@ -65,7 +64,6 @@ public sealed class ReviewMcpResources(ReviewApi reviews, IHttpContextAccessor h
     private static ReadResourceResult Of(string id, string name, string mediaType, string text) => new()
     {
         Contents = [new TextResourceContents { Uri = $"traceableai://reviews/{RunId(id)}/{name}", MimeType = mediaType, Text = text }],
-        // Tells the client the text came from papers; the JSON ones also carry a flags field for instruction-like phrases.
         Meta = new JsonObject { [ApiTextFlags.MetaKey] = true },
         TimeToLive = FinishedTtl,
         CacheScope = CacheScope.Private,
@@ -73,7 +71,6 @@ public sealed class ReviewMcpResources(ReviewApi reviews, IHttpContextAccessor h
 
     private static string Serialize<T>(T value) => JsonSerializer.Serialize(value, Json);
 
-    /// <summary>A run id is a GUID; anything else never reaches a path.</summary>
     private static Guid RunId(string? id) =>
         Guid.TryParse(id, out var runId) ? runId : throw new McpException("The run id is not valid. Use the id that start_literature_review returned.");
 

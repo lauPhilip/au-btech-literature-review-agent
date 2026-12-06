@@ -9,16 +9,22 @@ using System.Threading.Tasks;
 
 namespace AuBtechReviewAgent;
 
+// Scopus and ScienceDirect through the Elsevier API, with the user's own key (BYOK).
+// One HttpClient serves the whole app, since a new one per run exhausts sockets under load; the key differs per user, so
+// it is sent per request in a header. The raw answer is kept for the run with its SHA-256 (issue #469), and any copy of
+// the key is removed from it, as no key may reach a run's files.
+// The STANDARD view gives only the first author (dc:creator, as "Liu J."), so such a list ends with
+// ApaCitationBuilder.EtAl; the COMPLETE view's author list is used whole when present (issue #470). Error rows are skipped.
+// The year cited: prism:coverDate is the issue date, which for an article in press can lie after the search; such an
+// article is cited by the year it went online, which an Elsevier DOI carries ("10.1016/j.ress.2026.113770"), or as
+// "in press" without one (issue #470).
 public class ElsevierSource : IAcademicSource
 {
-    // One shared HttpClient for the whole app (a new one per run exhausts sockets under load). The API key
-    // differs per user (BYOK), so it is sent per request instead of as a default header.
     private static readonly HttpClient _httpClient = CreateClient();
     private readonly string _apiKey;
     private readonly List<string> _raw = new();
     public string SourceName => "ScienceDirect API";
 
-    /// <summary>The answer of the last search, as received (issue #469), so the run can save it with its SHA-256.</summary>
     public IReadOnlyList<string> LastRawResponses => _raw;
 
     public ElsevierSource(string apiKey)
@@ -58,7 +64,6 @@ public class ElsevierSource : IAcademicSource
                 throw new HttpRequestException($"Elsevier Gateway Refused Request. Code {(int)response.StatusCode}. Details: {jsonResponse}");
             }
 
-            // The key travels in a header, so the answer should never hold it; it is removed all the same, as no key may reach a run's files.
             _raw.Add(string.IsNullOrEmpty(_apiKey) ? jsonResponse : jsonResponse.Replace(_apiKey, "[key removed]", StringComparison.Ordinal));
             return Parse(jsonResponse, DateTime.UtcNow);
         }
@@ -68,11 +73,6 @@ public class ElsevierSource : IAcademicSource
         }
     }
 
-    /// <summary>
-    /// The papers of one Scopus Search answer. The STANDARD view gives only the first author (<c>dc:creator</c>, as
-    /// "Liu J."), so such a list ends with <see cref="ApaCitationBuilder.EtAl"/>; the COMPLETE view's <c>author</c>
-    /// list is used whole when the answer has it (issue #470).
-    /// </summary>
     public static List<AcademicPaper> Parse(string json, DateTime today)
     {
         var papers = new List<AcademicPaper>();
@@ -84,13 +84,11 @@ public class ElsevierSource : IAcademicSource
             foreach (var entry in entries.EnumerateArray())
             {
                 if (entry.ValueKind != JsonValueKind.Object) continue;
-                // Ignore error placeholder rows if returned
                 if (entry.TryGetProperty("error", out _)) continue;
 
                 string id = Str(entry, "dc:identifier") is { Length: > 0 } idText ? idText : Guid.NewGuid().ToString();
                 string title = Str(entry, "dc:title") is { Length: > 0 } t ? t : "Untitled Document";
 
-                // Standard Scopus metadata fallbacks for summary tracking
                 string abstractText = "No abstract metadata available.";
                 if (entry.TryGetProperty("dc:description", out var descProp)) abstractText = descProp.ValueKind == JsonValueKind.String ? SourceJson.Text(descProp) : abstractText;
                 else if (entry.TryGetProperty("subtypeDescription", out var subProp)) abstractText = $"Document Classification: {SourceJson.Text(subProp)}";
@@ -112,11 +110,6 @@ public class ElsevierSource : IAcademicSource
         return papers;
     }
 
-    /// <summary>
-    /// The year to cite. <c>prism:coverDate</c> is the date of the issue, which for an article in press can lie in the
-    /// next year, after the day of the search. Such an article is cited by the year it went online, which an Elsevier
-    /// DOI carries ("10.1016/j.ress.2026.113770"); without one it is cited as in press, so with no year (issue #470).
-    /// </summary>
     public static string Year(string coverDate, string? doi, DateTime today)
     {
         bool dated = DateTime.TryParseExact(coverDate, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var cover);

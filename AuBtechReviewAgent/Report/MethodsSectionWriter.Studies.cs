@@ -29,21 +29,23 @@ public static partial class MethodsSectionWriter
             .Where(v => !v.Value.Equals("not reported", StringComparison.OrdinalIgnoreCase)).ToList();
 
         var sb = new StringBuilder();
-        sb.Append($"For each included study, a language model {ModelInBrackets(model, "temperature 0")} extracted the study type, method, sample, up to three key findings and the stated limitations ");
-        sb.Append($"from the full text where it could be retrieved ({fullText} of {extractions.Count} studies) and otherwise from the abstract. ");
+        sb.Append($"For each included study, a language model {ModelInBrackets(model, "temperature 0")} extracted the study type, method, sample, up to three key findings and the stated limitations. ");
+        sb.Append($"It read the full text where it could be retrieved ({fullText} of {extractions.Count} studies) and otherwise the abstract. ");
         if (extractions.Any(e => e.KeyFindings.Any(f => f.Question != null)))
             sb.Append($"The passages were chosen with the words of the research questions weighted above the generic ones, and each key finding names the research question it bears on (checked in code against the questions); up to {StudyExtractor.ExtraFindings} further findings were kept for a study only when they answered a question none of its first three answered. ");
         int reused = extractions.Count(e => e.FromCache == true);
         if (reused > 0)
-            sb.Append($"{reused} extraction{(reused == 1 ? " was" : "s were")} reused from an earlier identical one (same text, research questions, model and prompt version), marked in extraction.json. ");
+            sb.Append($"For {reused} stud{(reused == 1 ? "y" : "ies")}, the extraction was reused from an earlier identical one (same text, research questions, model and prompt version), marked in extraction.json. ");
         sb.Append("Every extracted value had to come with a verbatim quote, which was checked against the paper's text in code");
         sb.Append(values.Count > 0 ? $"; {values.Count(v => v.QuoteVerified)} of {values.Count} quotes were found. " : ". ");
-        sb.Append("Study quality was appraised with the Mixed Methods Appraisal Tool (MMAT, 2018): the model chose the study category and answered its five criteria with yes, no or can't tell, each backed by a quote; an answer whose quote could not be found in the text was changed to can't tell. ");
-        sb.Append($"{appraised.Count} stud{(appraised.Count == 1 ? "y was" : "ies were")} appraised ({cantTell} of {answers} answers were can't tell)");
+        sb.Append("Study quality was appraised with the Mixed Methods Appraisal Tool (MMAT, 2018): the model chose the study category and answered its five criteria with yes, no or can't tell, each backed by a quote. An answer whose quote could not be found in the text was changed to can't tell. ");
+        sb.Append(appraised.Count == 0
+            ? "None of the included studies was appraised"
+            : $"Of the included studies, {appraised.Count} {(appraised.Count == 1 ? "was" : "were")} appraised ({cantTell} of {answers} answers were can't tell)");
         sb.Append(notEmpirical > 0 ? $", and {notEmpirical} {(notEmpirical == 1 ? "was" : "were")} classified as non-empirical (for example position papers), to which MMAT does not apply. " : ". ");
         int noText = extractions.Count(e => e.AppraisalCategory == StudyExtractor.NotAppraised);
         if (noText > 0)
-            sb.Append($"{noText} stud{(noText == 1 ? "y had" : "ies had")} neither an abstract nor a full text, so nothing was extracted from {(noText == 1 ? "it and it was" : "them and they were")} not appraised. ");
+            sb.Append($"For {noText} stud{(noText == 1 ? "y" : "ies")}, neither an abstract nor a full text was found, so nothing was extracted from {(noText == 1 ? "it and it was" : "them and they were")} not appraised. ");
         if (failed > 0) sb.Append($"Extraction failed for {failed} stud{(failed == 1 ? "y" : "ies")}. ");
         sb.Append("MMAT is not used to compute an overall score. The appraisal was done by a language model without a second human appraiser, so it should be checked before use (see extraction.json).");
         return sb.ToString();

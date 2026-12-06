@@ -103,7 +103,7 @@ public static class SystematicSelfCheck
     {
         var reasons = new Dictionary<int, string>();
         foreach (var n in audit.NotCited.Concat(book?.NotCited ?? new()).Where(n => !string.IsNullOrWhiteSpace(n.Reason))) reasons.TryAdd(n.Reference, n.Reason);
-        foreach (var u in (book?.Uncoded ?? new()).Where(u => !string.IsNullOrWhiteSpace(u.Reason))) reasons.TryAdd(u.Reference, "placed in no theme: " + u.Reason);
+        foreach (var u in (book?.Uncoded ?? new()).Where(u => !string.IsNullOrWhiteSpace(u.Reason))) reasons.TryAdd(u.Reference, "placed in no theme: " + u.ReasonInSentence());
         return reasons;
     }
 

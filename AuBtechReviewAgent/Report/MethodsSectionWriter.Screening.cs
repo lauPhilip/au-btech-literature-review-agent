@@ -15,7 +15,7 @@ public static partial class MethodsSectionWriter
     /// <summary>The sentence on how each record was screened twice, ending with a space.</summary>
     public static string DualScreeningSentence(string model, string? secondModel) => TwoScreeningModels(model, secondModel)
         ? $"Each remaining record was screened twice, first by a language model {ModelInBrackets(model, "temperature 0")} and then by a second, different language model {ModelInBrackets(secondModel!, "temperature 0")}, with two independent prompts that work through the criteria in a different order, using its title, authors, date, venue and abstract as returned by the source. "
-        : $"Each remaining record was screened twice by a language model {ModelInBrackets(model, "temperature 0")} with two independent prompts that work through the criteria in a different order, using its title, authors, date, venue and abstract as returned by the source. ";
+        : $"Each remaining record was screened twice by a language model {ModelInBrackets(model, "temperature 0")} with two independent prompts that work through the criteria in a different order. Each screening used the record's title, authors, date, venue and abstract as returned by the source. ";
 
     /// <summary>What the agreement of the two screenings measures, ending with a space.</summary>
     public static string ScreenersSentence(string model, string? secondModel) => TwoScreeningModels(model, secondModel)
