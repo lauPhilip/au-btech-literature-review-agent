@@ -17,6 +17,24 @@ using Microsoft.SemanticKernel.Connectors.MistralAI;
 
 namespace AuBtechReviewAgent;
 
+// The systematic review engine (PRISMA 2020): its settings, its stages, and RunReviewAsync, which runs one review end to
+// end. The engine is a singleton shared by every connected user, so progress events carry the run id and each dashboard
+// reacts only to its own run. Its logger is a property, not a field, because the engine is created before Program.cs
+// sets AppLog.Factory. Without Report:SupportStatement the paper asks the authors for their funding; it never prints
+// configuration advice. ChatFactory and SourceFactory are test hooks for the model and the source gateways, and ModelId
+// is the default Mistral model, which Llm:Model overrides (kept for tools/ScreeningEval). The stage names are written to
+// ReviewStats.ProcessingStage and read by the dashboard.
+//
+// A run keeps these rules. Every log line written while it works carries its run id, so a bug report can be matched to
+// the server log. Every caller gets the same input checks (ReviewInputGuard): text is normalised, a field that is too
+// long stops the run before anything is spent, and an admitted run that fails them gives its place in line back. A
+// ticked source without a usable key is not queried and is recorded as unavailable, so the report never implies it was
+// searched. run.json is written first, since it names the module that owns the folder, and protocol.md before anything
+// is searched, so its time and fingerprint predate every result (PRISMA 2020 item 24). Model-heavy phases start only
+// with a slot from the RunCoordinator, so at most Runs:MaxConcurrentRuns reviews call the model at once; a run waiting
+// for the human screening review holds no slot. With Llm:FastModel set, screenings and citation checks go to it. A
+// retracted study is excluded before its full text is read. After the last safe point the run is finished, and a late
+// cancel changes nothing.
 public partial class PrismaReviewEngine
 {
     private readonly string _globalMistralKey;
@@ -26,30 +44,21 @@ public partial class PrismaReviewEngine
     private readonly string _supportStatement;
     private readonly RunsOptions _runsOptions;
 
-    /// <summary>Tracks live runs, the waiting line for run slots, and screening reviews in progress.</summary>
     public RunCoordinator Coordinator { get; }
     public RunsOptions RunsOptions => _runsOptions;
 
-    // The engine is a singleton shared by every connected user, so progress events carry the session id
-    // and each dashboard only reacts to its own run (previously every open dashboard showed the counts of
-    // whichever run fired last).
     public event Action<Guid, ReviewStats>? OnProgressUpdated;
 
-    // Without Report:SupportStatement the paper asks the authors for their funding; it never prints configuration advice.
     public const string DefaultSupportStatement = PaperDeclarations.ToComplete;
 
     private string GetWorkspaceFolderPath(Guid sessionId) => Store.FolderOf(sessionId);
 
-    /// <summary>The run folders: header, edit keys, notes and deleting, shared by every kind of review.</summary>
     public RunStore Store { get; }
 
-    /// <summary>Folder holding one sub-folder per run. Defaults to ./WorkspaceStore.</summary>
     public string WorkspaceRoot { get => Store.WorkspaceRoot; init => Store.WorkspaceRoot = value; }
 
-    /// <summary>Test hook: builds the chat service from an API key (default: Mistral via Semantic Kernel).</summary>
     public Func<string, IChatCompletionService>? ChatFactory { get; init; }
 
-    /// <summary>Test hook: builds a source gateway from a SourceCatalog key (default: the real API adapters).</summary>
     public Func<string, IAcademicSource>? SourceFactory { get; init; }
 
     private string GetStateFilePath(Guid sessionId) => 
@@ -58,28 +67,16 @@ public partial class PrismaReviewEngine
     private string GetReportFilePath(Guid sessionId) => 
         Path.Join(GetWorkspaceFolderPath(sessionId), "prisma-report.json");
 
-    /// <summary>Contact e-mail and optional keys for OpenAlex, Semantic Scholar, Crossref and Unpaywall.</summary>
     public OpenSourcesOptions OpenSources { get; init; } = new();
 
-    /// <summary>Which language model to use (Mistral or any OpenAI-compatible server such as Ollama).</summary>
     public LlmOptions Llm { get; init; } = new();
 
-    /// <summary>Store of per-run quality metrics (disabled unless Program.cs sets one).</summary>
     public RunMetricsStore MetricsStore { get; init; } = RunMetricsStore.Disabled;
 
-    /// <summary>Cache for search responses and screening decisions (disabled unless Program.cs sets one).</summary>
     public ReviewCache Cache { get; init; } = ReviewCache.Disabled;
 
-    // A property, not a field: the engine is created before Program.cs sets AppLog.Factory.
     private static ILogger _log => AppLog.For<PrismaReviewEngine>();
 
-    /// <summary>Creates the review engine with the server's API keys and run settings.</summary>
-    /// <param name="mistralApiKey">Mistral API key used for the language-model steps.</param>
-    /// <param name="elsevierApiKey">Optional Scopus / ScienceDirect key.</param>
-    /// <param name="ieeeApiKey">Optional IEEE Xplore key.</param>
-    /// <param name="scholarApiKey">Optional Semantic Scholar API key (the API also works without one).</param>
-    /// <param name="supportStatement">Funding and support text for the report; a neutral default is used when empty.</param>
-    /// <param name="runsOptions">Concurrency, retention and screening-review settings.</param>
     public PrismaReviewEngine(string mistralApiKey, string elsevierApiKey, string? ieeeApiKey = null, string? scholarApiKey = null, string? supportStatement = null, RunsOptions? runsOptions = null)
     {
         _runsOptions = runsOptions ?? new RunsOptions();
@@ -92,10 +89,8 @@ public partial class PrismaReviewEngine
         _supportStatement = string.IsNullOrWhiteSpace(supportStatement) ? DefaultSupportStatement : supportStatement.Trim();
     }
 
-    /// <summary>Default Mistral model (Llm:Model overrides it for a run; kept for tools/ScreeningEval).</summary>
     public const string ModelId = "mistral-large-latest";
 
-    // Stage names written to ReviewStats.ProcessingStage (and read by the dashboard).
     public const string StageQueued = "Queued";
     public const string StageScreening = "Screening";
     public const string StageAwaitingReview = "AwaitingScreeningReview";
@@ -107,34 +102,21 @@ public partial class PrismaReviewEngine
 
     public static bool IsFinishedStage(string? stage) => stage is StageComplete or StageFailed or StageInterrupted or StageCancelled;
 
-    /// <summary>True while the run is queued, running or waiting for a screening review in this process.</summary>
     public bool IsRunActive(Guid runId) => Coordinator.IsActive(runId);
 
-    /// <summary>Hands the reviewer's screening decisions to a run that is waiting for them (only with the run's edit key).</summary>
     public bool SubmitScreeningReview(Guid runId, IReadOnlyList<ScreeningOverride> decisions, string? editKey = null) =>
         CanEdit(runId, editKey) && Coordinator.SubmitScreeningReview(runId, decisions);
 
     public bool IsAwaitingScreeningReview(Guid runId) => Coordinator.IsAwaitingScreeningReview(runId);
 
-    /// <summary>
-    /// Runs one review end to end. Model-heavy phases only start when the RunCoordinator hands out a slot,
-    /// so at most Runs:MaxConcurrentRuns reviews call the model at the same time; the others show their
-    /// place in line. With request.HumanScreeningReview the run pauses after screening until the user has
-    /// confirmed or changed the decisions (without holding a slot while it waits).
-    /// </summary>
     public async Task RunReviewAsync(Guid sessionId, ReviewRequest request)
     {
-        // Every log line written while this run works (engine, sources, cache, model calls) carries its run ID,
-        // so a bug report with the ID from the dashboard can be matched to the server log.
         using var logScope = _log.BeginScope(new Dictionary<string, object> { ["RunId"] = sessionId });
 
-        // Every caller gets the same input checks (the dashboard runs them first to show the result): the
-        // text fields are normalised, too-long fields stop the run before anything is spent, and
-        // instruction-like phrases are recorded in the protocol and the ledger.
         var inputCheck = ReviewInputGuard.Check(request);
         if (!inputCheck.IsValid)
         {
-            Coordinator.Withdraw(sessionId); // an admitted run gives its place in line back
+            Coordinator.Withdraw(sessionId);
             throw new ArgumentException(string.Join(" ", inputCheck.Errors));
         }
         request = inputCheck.Request;
@@ -142,15 +124,12 @@ public partial class PrismaReviewEngine
         var stop = Coordinator.Register(sessionId);
         var (activeMistral, activeElsevier, activeIeee, activeScholar) = ResolveKeys(request.UserKeys);
 
-        // With Llm:FastModel set, the screenings and citation checks go to it (StageRoutedChatService).
         IChatCompletionService innerChat = ChatFactory != null ? ChatFactory(activeMistral) : LlmFactory.CreateForReview(Llm, activeMistral, _runsOptions.MaxConcurrentRuns);
         var chat = new RecordingChatCompletionService(innerChat, Llm.Model, stop: stop);
 
         int yearFrom = request.YearFrom, yearTo = request.YearTo;
         if (yearFrom > 0 && yearTo > 0 && yearFrom > yearTo) (yearFrom, yearTo) = (yearTo, yearFrom);
 
-        // A ticked source without a usable key is not queried, and is recorded as unavailable so the report
-        // says so instead of implying it was searched.
         var selectedKeys = SelectedSourceKeys(request);
         var availability = GetSourceAvailability(request.UserKeys);
 
@@ -198,11 +177,8 @@ public partial class PrismaReviewEngine
         var header = new RunHeader(sessionId, ReviewModules.ForCard(ctx.State.Method).Key, ctx.State.Method, ctx.State.Stats.RunStartedUtc ?? DateTime.UtcNow, StageQueued);
         try
         {
-            // run.json comes first: it names the module that owns this folder.
             await RunHeader.WriteAsync(ctx.Workspace, header);
 
-            // The protocol is written before anything is searched, so its timestamp and fingerprint predate
-            // every result (PRISMA 2020 item 24).
             await WriteProtocolAsync(ctx);
 
             ctx.State.Stats.ProcessingStage = StageQueued;
@@ -230,14 +206,12 @@ public partial class PrismaReviewEngine
                 stop.ThrowIfCancellationRequested();
                 ctx.State.Stats.ProcessingStage = StageSynthesizing;
                 await PublishAsync(ctx);
-                // A retracted study is excluded before its full text is read (Report/PrismaReviewEngine.Retractions.cs).
                 await CheckRetractionsAsync(ctx);
                 await RetrieveFullTextsAsync(ctx);
                 Checkpoint(ctx);
                 await SynthesizeAsync(ctx);
                 CheckSomeModelCallWorked(ctx);
             }
-            // The last safe point: after it the run is finished, and a late cancel changes nothing.
             Coordinator.Close(sessionId);
             stop.ThrowIfCancellationRequested();
 
