@@ -14,7 +14,7 @@ namespace AuBtechReviewAgent;
 
 // Runs the searches of a planned multivocal run and keeps its ledger (multivocal-ledger.json): the grey literature
 // searches (MLR block D), every chosen search that is built, with every grey search string, and, for a plan with
-// academic databases, the formal pool (block I-2, MultivocalSearch.Formal.cs), both under the plan's stopping rule. One
+// academic databases, the formal pool (block I-2, MultivocalSearcher.Formal.cs), both under the plan's stopping rule. One
 // search asks for at most 100 hits, as the APIs return one page of at most 100. Each raw answer is saved as received in
 // SourceResponses/ with its SHA-256; grey sources are de-duplicated by an address with no scheme, no "www.", no
 // trailing slash and no fragment. The run goes from "Planned" through "Searching" to "Searched" and needs the run's

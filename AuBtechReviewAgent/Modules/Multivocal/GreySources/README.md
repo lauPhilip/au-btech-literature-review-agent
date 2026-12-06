@@ -1,6 +1,6 @@
 # Modules/Multivocal/GreySources
 
-The free grey literature searches of the multivocal review. Each search is a class behind `IGreySource` (in `GreySource.cs`), and `GreySourceCatalog.cs` says which of the plan's searches are built. `MultivocalSearch.cs` in the folder above runs them for a planned run and saves every raw answer with its SHA-256.
+The free grey literature searches of the multivocal review. Each search is a class behind `IGreySource` (in `GreySource.cs`), and `GreySourceCatalog.cs` says which of the plan's searches are built. `MultivocalSearcher.cs` in the folder above runs them for a planned run and saves every raw answer with its SHA-256.
 
 | File | What it searches or does |
 |---|---|
