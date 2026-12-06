@@ -6,12 +6,12 @@ using Microsoft.Net.Http.Headers;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// GET /api/workspace/{id}/deposit: the deposit archive of a run, for Zenodo or OSF (<see cref="DepositArchive"/>). It is
-/// made from the owner's archive, kept or written to a file as the archive download does (<see cref="RunArchiveCache"/>),
-/// and written to a temporary file in the run folder that is deleted when the download ends; the .tmp name keeps it out of the
-/// archive, the folder's stamp and the clean-up's age of the run. Like the archive, it answers 304 for an unchanged run.
-/// </summary>
+// GET /api/workspace/{id}/deposit: the deposit archive of a run, for Zenodo or OSF (DepositArchive). It is made from the
+// owner's archive, kept or written to a file as the archive download does (RunArchiveCache), and written to a temporary
+// file in the run folder that is deleted when the download ends; the .tmp name keeps it out of the archive, the folder's
+// stamp and the clean-up's age of the run. Like the archive, it answers 304 for an unchanged run, before it builds
+// anything. A multivocal run has no systematic review state, so when the engine writes no archive the multivocal writer
+// makes it.
 public static class DepositDownload
 {
     public static void MapDepositDownload(this WebApplication app, PrismaReviewEngine engine, MultivocalWriter writer)
@@ -22,7 +22,7 @@ public static class DepositDownload
             string folder = runs.FolderOf(sessionId);
             var stamp = RunFolderStamp.Of(folder);
             if (stamp == null) return Results.NotFound();
-            if (WorkspaceDownloads.IsNotModified(http.Request, stamp)) // answered 304 by Serve before it builds anything
+            if (WorkspaceDownloads.IsNotModified(http.Request, stamp))
                 return WorkspaceDownloads.Serve(runs, http, sessionId, () => null, "application/zip", null);
 
             var header = runs.LoadHeader(sessionId);
@@ -31,7 +31,7 @@ public static class DepositDownload
             {
                 multivocal = false;
                 if (engine.WriteWorkspaceArchive(sessionId, output)) return true;
-                multivocal = writer.WriteArchive(sessionId, output); // a multivocal run has no systematic review state
+                multivocal = writer.WriteArchive(sessionId, output);
                 return multivocal;
             });
             if (owner == null) return Results.NotFound();
