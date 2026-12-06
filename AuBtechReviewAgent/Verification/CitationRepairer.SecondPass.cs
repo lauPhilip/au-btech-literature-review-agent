@@ -7,13 +7,17 @@ using Microsoft.SemanticKernel.ChatCompletion;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// A citation the second repair pass removed, as written to citation-audit.json: the sentence as it was, the
-/// verdict, quote and reason the citation had, and whether the whole sentence went with it.
-/// </summary>
+// The second repair pass (issue #135), run after the first when citations are still flagged. A citation that is still
+// partly supported, or has a positive verdict whose quote was not found, is rewritten once more by the first pass's repair
+// and checked again. Then every citation that is still not supported is removed in code, without a model call: only the
+// reference goes when another citation in the sentence, not itself unsupported, backs it and the marker can go (CanDrop);
+// the sentence goes when nothing else backs the claim; when the marker reads as a noun, the sentence is left and the log
+// says why. Every change is logged with Pass = 2. Every removed citation is written to citation-audit.json
+// (RemovedCitations) with the sentence as it was, the verdict, quote and reason it had, and whether the whole sentence went
+// with it. The kept citations of a changed sentence keep their verdicts under its new text and position, as the first
+// pass merges them, and every sentence index is recomputed.
 public sealed record RemovedCitation(string Field, string Sentence, int Reference, string Verdict, string? Quote, string Reason, bool SentenceDeleted);
 
-/// <summary>What the second repair pass changed: the texts, the merged verdicts, its log entries and the removed citations.</summary>
 public sealed record SecondPassResult(
     List<(string Field, string Text)> Fields,
     List<CitationSupportResult> Results,
@@ -22,18 +26,8 @@ public sealed record SecondPassResult(
 
 public static partial class CitationRepairer
 {
-    /// <summary>
-    /// What the second pass sends to the model: a citation that is still partly supported, or a positive verdict
-    /// whose quote was not found. A citation that is still not supported is removed in code instead.
-    /// </summary>
     public static bool NeedsRewrite(CitationSupportResult r) => NeedsRepair(r) && r.Verdict != CitationSupportChecker.NotSupported;
 
-    /// <summary>
-    /// The second repair pass, run after the first when citations are still flagged (issue #135). Partly supported
-    /// citations are rewritten once more by <see cref="RepairAsync"/> and checked again. Then every citation that is
-    /// still not supported is removed in code, without a model call: the reference goes when another citation backs
-    /// the sentence, and the sentence goes when nothing else does. Every change is logged with Pass = 2.
-    /// </summary>
     public static async Task<SecondPassResult> SecondPassAsync(
         IChatCompletionService chat, List<(string Field, string Text)> fields, List<CitationSupportResult> results,
         IReadOnlyList<ReferencedPaper> papers, IReadOnlyDictionary<int, IReadOnlyList<string>> findings, int referenceCount,
@@ -52,13 +46,6 @@ public static partial class CitationRepairer
         return removal with { Repairs = repairs };
     }
 
-    /// <summary>
-    /// Removes every citation that is still not supported, in code. When another citation in the sentence is not
-    /// itself not supported and the marker can go (<see cref="CanDrop"/>), only the reference is removed; when
-    /// nothing else backs the claim, the sentence is deleted; when the marker reads as a noun, the sentence is left
-    /// and the log says why. The kept citations of a changed sentence keep their verdicts under its new text, and
-    /// every sentence index is recomputed.
-    /// </summary>
     public static SecondPassResult RemoveUnsupported(List<(string Field, string Text)> fields, List<CitationSupportResult> results)
     {
         var repairs = new List<CitationRepair>();
@@ -103,7 +90,6 @@ public static partial class CitationRepairer
         var newFields = fields.Select(f => (f.Field, texts[f.Field])).ToList();
         if (removed.Count == 0) return new SecondPassResult(newFields, results, repairs, removed);
 
-        // Rebuilt as RepairAsync merges: a kept citation keeps its verdict, under the new sentence text and position.
         var gone = removed.Select(r => (r.Field, r.Sentence, r.Reference)).ToHashSet();
         var previous = results.Where(r => !gone.Contains((r.Field, r.Sentence, r.Reference)))
             .GroupBy(r => (r.Field, r.Sentence, r.Reference)).ToDictionary(g => g.Key, g => g.First());
@@ -123,7 +109,6 @@ public static partial class CitationRepairer
         return new SecondPassResult(newFields, ordered, repairs, removed);
     }
 
-    /// <summary>Puts the replacement in place of the first occurrence of the sentence; an empty one deletes it.</summary>
     private static bool Replace(Dictionary<string, string> texts, string field, string sentence, string replacement)
     {
         if (!texts.TryGetValue(field, out var current)) return false;
