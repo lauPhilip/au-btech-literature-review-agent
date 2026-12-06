@@ -5,19 +5,21 @@ using System.Text;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// The protocol of a multivocal review (G1): the planning answers in the order of the paper's Fig. 7, written in code
-/// (never by the model) before anything is searched. Its SHA-256 is recorded with the plan, so any later change to
-/// the protocol can be seen. What the review deliberately does not do (decisions 1, 3 and 5 in
-/// docs/roadmap/mlr-todo.md) is stated here too, so a reader does not have to guess.
-/// </summary>
+// The protocol of a multivocal review (G1): the planning answers in the order of the paper's Fig. 7, written in code
+// (never by the model) before anything is searched. Its SHA-256 is recorded with the plan, so any later change to the
+// protocol can be seen. What the review deliberately does not do (decisions 1, 3 and 5 in docs/roadmap/mlr-todo.md) is
+// stated here too, so a reader does not have to guess.
+//
+// It states the seed step (how many of the most-cited included academic sources are built out after screening, and how
+// many references and citing works are kept per seed) and the screening models: a second model is named only when it
+// differs from the first (#792). The effort-bounded label already says "the top hits of each search string", so the
+// number is said once; saturation takes each string's hits up to the same number, and the protocol states it as the
+// ledger records it (#486). Each formal search string is marked when the model proposed it and the reviewer accepted
+// it, and the model's proposals the reviewer did not use are listed, so a reader can see what the reviewer approved.
+// For each kind of grey literature the plan names, it lists the chosen searches that can find it, or warns that none
+// can (#249: a live run named five kinds and searched only GitHub); the planning form shares this check.
 public static class MultivocalProtocol
 {
-    /// <summary>The protocol of a planned run, written before anything is searched.</summary>
-    /// <param name="seedStudies">How many of the most-cited included academic sources are built out after screening (0: none).</param>
-    /// <param name="seedPerDirection">How many references and citing works are kept per seed.</param>
-    /// <param name="screeningModel">The model of the first screening; only used with <paramref name="secondScreenerModel"/>.</param>
-    /// <param name="secondScreenerModel">The model of the second screenings (#792); empty, or the first's: both screenings are one model.</param>
     public static string Write(MultivocalPlan plan, Guid runId, DateTime createdUtc, int seedStudies = 0, int seedPerDirection = 0,
         string screeningModel = "", string secondScreenerModel = "")
     {
@@ -101,8 +103,6 @@ public static class MultivocalProtocol
         if (plan.UsesFormalPool)
             WriteFormalStrings(sb, plan);
         var rule = MultivocalGuidelines.StoppingRules.First(r => r.Key == plan.StoppingRule);
-        // The effort-bounded label already says "the top hits of each search string"; with the number it is said once.
-        // Saturation takes each string's hits up to the same number, so the protocol states it as the ledger records it (#486).
         sb.AppendLine(plan.StoppingRule switch
         {
             "effort" => $"Stopping rule (G8): Effort bounded: the top {plan.TopHits} hits of each search string.",
@@ -149,10 +149,6 @@ public static class MultivocalProtocol
         return sb.ToString();
     }
 
-    /// <summary>
-    /// The formal search strings, each marked when the language model proposed it and the reviewer accepted it, and the
-    /// model's proposals the reviewer did not use, so a reader can see what the reviewer approved.
-    /// </summary>
     private static void WriteFormalStrings(StringBuilder sb, MultivocalPlan plan)
     {
         sb.AppendLine(plan.FormalSearchStrings.Count > 0 ? "Search strings for formal literature, separate from those for grey literature:" : "Search string for formal literature, the topic:");
@@ -176,10 +172,6 @@ public static class MultivocalProtocol
         _ => "not set",
     };
 
-    /// <summary>
-    /// For each kind of grey literature the plan names, the chosen searches that can find it, or a warning that none
-    /// can (#249: a live run named five kinds and searched only GitHub). Shared by the planning form and the protocol.
-    /// </summary>
     private static string ScreeningModels(string model, string second) => MethodsSectionWriter.TwoScreeningModels(model, second)
         ? $"The first screening is made by {model.Trim()} and the second by {second.Trim()}, both at temperature 0. " + MethodsSectionWriter.ScreenersSentence(model, second)
         : "Both screenings are the same model at temperature 0, so kappa measures how stable its decisions are, not agreement between two people. ";

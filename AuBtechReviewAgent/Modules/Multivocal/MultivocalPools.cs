@@ -3,21 +3,18 @@ using System.Linq;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// The counts of one pool of a multivocal review, from the search to the extraction, counted in code from the run's
-/// files (block I-6): the run view shows the grey and the formal pool side by side with them, and the flow diagram
-/// draws one arm for each.
-/// </summary>
-/// <param name="Identified">Records the searches returned: the grey sources found (already one per address), or every academic record.</param>
-/// <param name="DuplicatesRemoved">Academic records removed as duplicates by id, DOI or title, before screening.</param>
-/// <param name="NoAddressRemoved">Academic records removed before screening because they had no web address to cite.</param>
-/// <param name="DuplicatesAtScreening">Sources screened once under another address with the same title.</param>
-/// <param name="NotScreened">Sources whose screening failed.</param>
-/// <param name="Kept">Grey sources that passed the quality threshold, or academic sources appraised with MMAT.</param>
-/// <param name="BelowThreshold">Grey sources below the quality threshold (none for the formal pool).</param>
-/// <param name="AbstractOnly">Of the extracted academic sources, those that rest on their abstract alone (decision 8).</param>
-/// <param name="ViaSeeds">Of the academic records identified, those found by building out from the most-cited included sources.</param>
-/// <param name="Second">The pool's second screenings: how many, why, the audit sample and its κ; null before screening.</param>
+// The counts of one pool of a multivocal review, from the search to the extraction, counted in code from the run's
+// files (block I-6): the run view shows the grey and the formal pool side by side with them, and the flow diagram draws
+// one arm for each. A step not run yet counts 0.
+//
+// Identified is what the searches returned: the grey sources found (already one per address), or every academic record,
+// of which ViaSeeds were found by building out from the most-cited included sources. Academic records are removed
+// before screening as duplicates by id, DOI or title, or because they have no web address to cite.
+// DuplicatesAtScreening are sources screened once under another address with the same title, and NotScreened those
+// whose screening failed. Kept are grey sources that passed the quality threshold, or academic sources appraised with
+// MMAT; only grey sources can fall below the threshold. AbstractOnly are the extracted academic sources that rest on
+// their abstract alone (decision 8). Second holds the pool's second screenings (how many, why, the audit sample and its
+// kappa), null before screening.
 public sealed record PoolCounts(
     int Identified, int DuplicatesRemoved, int NoAddressRemoved, int DuplicatesAtScreening, int NotScreened,
     int Included, int Excluded, int ToLookAt, double? Kappa,
@@ -29,7 +26,6 @@ public sealed record PoolCounts(
 
 public static class MultivocalPools
 {
-    /// <summary>The counts of the grey pool (<paramref name="formal"/> false) or the formal pool; a step not run yet counts 0.</summary>
     public static PoolCounts For(bool formal, MultivocalLedger ledger, MultivocalScreeningFile? screening, MultivocalQualityFile? quality,
         MultivocalExtractionFile? extraction)
     {
