@@ -6,7 +6,9 @@ using System.Linq;
 namespace AuBtechReviewAgent;
 
 // The evidence behind the report, from the run's files only: the extraction per study and the checked citations.
-// Nothing is written or asked of the model. Text from the papers is returned as data, never as an instruction.
+// Nothing is written or asked of the model. No run, or another module's run, is a 404; a run that is not Complete is a
+// 409. A quote is returned only when it was verified. Text from the papers is returned as data, never as an
+// instruction, and its instruction-like phrases are flagged by where they sit.
 public sealed partial class ReviewApi
 {
     public ApiResult<ApiReviewEvidence> Evidence(Guid runId)
@@ -37,7 +39,6 @@ public sealed partial class ReviewApi
         return ApiResult<ApiReviewCitations>.Ok(new ApiReviewCitations(runId, CitationsOf(folder, ReportEditLog.Load(folder), ReferencesOf(state))));
     }
 
-    /// <summary>The run's state and folder, or the problem: 404 for no run or another module's, 409 before Complete.</summary>
     private ApiResult<(ReviewState State, string Folder)> Finished(Guid runId)
     {
         var header = _engine.LoadHeader(runId);
@@ -49,7 +50,6 @@ public sealed partial class ReviewApi
         return ApiResult<(ReviewState, string)>.Ok((state, _engine.Store.FolderOf(runId)));
     }
 
-    /// <summary>The instruction-like phrases in one study's title, values and quotes, by where they sit.</summary>
     private static IReadOnlyList<ApiTextFlag> FlagsOf(StudyExtraction e)
     {
         var parts = new List<(string Where, string? Text)> { ("title", e.Title) };

@@ -2,10 +2,11 @@ using System;
 
 namespace AuBtechReviewAgent;
 
-// Where a review stands: read from the live counters while it runs here, otherwise from its ledger.
+// Where a review stands: read from the live counters while it runs here, otherwise from its ledger. Between the start
+// and the first save of the ledger the run has only its folder, so it is queued. The step is named as the run view
+// names it: "Queued", one of the seven, or "Done". The verdicts and the downloads come once the run is Complete.
 public sealed partial class ReviewApi
 {
-    /// <summary>The stage, the step of seven, the counts and, once done, the verdicts and the downloads.</summary>
     public ApiResult<ReviewStatus> Status(Guid runId, string baseUrl)
     {
         var header = _engine.LoadHeader(runId);
@@ -13,7 +14,6 @@ public sealed partial class ReviewApi
         if (header.Module != ReviewMethod.SystematicKey) return ApiProblems.NotSystematic();
 
         var state = _engine.LoadState(runId);
-        // Between the start and the first save of the ledger the run has only its folder: it is queued.
         var stats = _engine.LiveStats(runId) ?? state?.Stats ?? new ReviewStats { ProcessingStage = PrismaReviewEngine.StageQueued };
         ReviewStatus status;
         lock (stats)
@@ -43,7 +43,6 @@ public sealed partial class ReviewApi
         return ApiResult<ReviewStatus>.Ok(status);
     }
 
-    /// <summary>The name of the step, as the run view shows it: "Queued", one of the seven, or "Done".</summary>
     private static string StepName(int current, string stage)
     {
         if (current < 0) return "Queued";

@@ -3,13 +3,13 @@ using System.Linq;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>One file of a finished review: its kind, name and type, its address, and its text when it is text.</summary>
+// The files of a finished review, the same ones the download endpoints serve, for the MCP server's get_review_file: the
+// BibTeX, the RIS, main.tex or the archive (FileKinds). A file comes with its kind, name, type and address, and with its
+// text when it is text. main.tex is built in code as the archive holds it, without building the archive.
 public sealed record ApiReviewFile(Guid Id, string Kind, string FileName, string MediaType, string Address, string? Content);
 
-// The files of a finished review, the same ones the download endpoints serve, for the MCP server's get_review_file.
 public sealed partial class ReviewApi
 {
-    /// <summary>The kinds of file a caller may ask for.</summary>
     public static readonly string[] FileKinds = { "bibtex", "ris", "main.tex", "archive" };
 
     public ApiResult<ApiReviewFile> FileOf(Guid runId, string? kind, string baseUrl)
@@ -37,6 +37,5 @@ public sealed partial class ReviewApi
     private static ApiReviewFile? Text(Guid runId, string kind, string name, string mediaType, string address, string? content) =>
         content == null ? null : new ApiReviewFile(runId, kind, name, mediaType, address, content);
 
-    /// <summary>A systematic review's main.tex, built in code as its archive holds it, without building the archive.</summary>
     private string? MainTexOf(Guid runId) => _engine.MainTexFromDisk(runId);
 }

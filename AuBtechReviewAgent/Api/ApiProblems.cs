@@ -3,7 +3,9 @@ using System.Collections.Generic;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>Every problem the API can answer with, in plain English (sent as RFC 9457 problem details).</summary>
+// Every problem the API can answer with, in plain English, sent as RFC 9457 problem details. Busy is 503 when the line is
+// full, and 429 when this address already has its share of runs running and waiting. Plain is the answer for an error
+// that has no body of its own, such as a wrong method or an unknown address. Titles and details are part of the answers.
 public static class ApiProblems
 {
     public static ApiProblem MissingKey() => new(401, "Your own Mistral key is missing",
@@ -26,7 +28,6 @@ public static class ApiProblems
         $"This key or this address has started as many reviews as it may this hour. Try again {RunQuotaService.ResetText(wait)}.",
         new Dictionary<string, object?> { ["retryAfterSeconds"] = (int)Math.Ceiling(wait.TotalSeconds) });
 
-    /// <summary>The line is full (503), or this address has its share of runs running and waiting (429).</summary>
     public static ApiProblem Busy(RunAdmission refusal) => refusal.Busy
         ? new(503, "The tool is busy", refusal.Refusal ?? "Too many reviews are waiting. Try again later.",
             new Dictionary<string, object?> { ["retryAfterSeconds"] = (int)Math.Ceiling((refusal.RetryAfter ?? TimeSpan.FromMinutes(15)).TotalSeconds) })
@@ -65,7 +66,6 @@ public static class ApiProblems
     public static ApiProblem NotJson() => new(415, "The call must be JSON",
         "Send the call as JSON, with the header Content-Type: application/json.");
 
-    /// <summary>The answer for an error that has no body of its own, such as a wrong method or an unknown address.</summary>
     public static ApiProblem Plain(int status) => new(status, Microsoft.AspNetCore.WebUtilities.ReasonPhrases.GetReasonPhrase(status) is { Length: > 0 } phrase ? phrase : "The request failed",
         status switch
         {

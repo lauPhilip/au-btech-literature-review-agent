@@ -5,16 +5,13 @@ using SpecMatrix = AuBtechReviewAgent.Components.Pages.SpecMatrix;
 
 namespace AuBtechReviewAgent;
 
-// One sentence of the report and the citations behind it, for the MCP tool explain_sentence.
+// One sentence of the report and the citations behind it, for the MCP tool explain_sentence. The sentence is matched as
+// the report shows it: markers cleaned, whitespace collapsed, case ignored. A longer text that holds the sentence, or a
+// part of it of at least 15 characters, also matches. A sentence of the report is far shorter than MaxSentenceLength.
 public sealed partial class ReviewApi
 {
-    /// <summary>The longest sentence explain_sentence accepts; a sentence of the report is far shorter.</summary>
     public const int MaxSentenceLength = 2000;
 
-    /// <summary>
-    /// The citations of one sentence of the report. The sentence is matched as the report shows it (markers cleaned,
-    /// whitespace and case ignored); a longer text that holds the sentence, or a part of it, also matches.
-    /// </summary>
     public ApiResult<ApiSentenceEvidence> ExplainSentence(Guid runId, string? sentence)
     {
         string wanted = Plain(sentence);
@@ -32,6 +29,5 @@ public sealed partial class ReviewApi
         return ApiResult<ApiSentenceEvidence>.Ok(new ApiSentenceEvidence(runId, found[0].Sentence, found));
     }
 
-    /// <summary>The sentence as the report shows it: markers cleaned, whitespace collapsed, case ignored.</summary>
     private static string Plain(string? text) => Regex.Replace(SpecMatrix.ScrubAnchors(text ?? ""), @"\s+", " ").Trim().ToLowerInvariant();
 }

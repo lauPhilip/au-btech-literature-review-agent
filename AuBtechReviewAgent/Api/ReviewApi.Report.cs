@@ -7,8 +7,11 @@ using SpecMatrix = AuBtechReviewAgent.Components.Pages.SpecMatrix;
 
 namespace AuBtechReviewAgent;
 
-// The finished report as data: the same files the Review output page reads, put in the page's order. Nothing is
-// written or asked of the model here; text is cleaned of its markers exactly as the page cleans it (ScrubAnchors).
+// The finished report as data: the same files the Review output page reads, put in the page's order, with the reviewer's
+// checked edits applied as the page shows them. Nothing is written or asked of the model here; text is cleaned of its
+// markers exactly as the page cleans it (ScrubAnchors). The conclusion has the certainty sentence as the page prints it
+// (issue #987). The included studies and the appendix are tables on the page, so their text is empty here: their data
+// is in references and prisma. A reference or a citation links only to a DOI or a web address.
 public sealed partial class ReviewApi
 {
     private static readonly JsonSerializerOptions ReadOptions = new() { PropertyNameCaseInsensitive = true };
@@ -25,7 +28,6 @@ public sealed partial class ReviewApi
         string folder = _engine.Store.FolderOf(runId);
         var report = Read<PrismaReport>(Path.Join(folder, "prisma-report.json"));
         if (report == null) return ApiProblems.NotReady(stage);
-        // The reviewer's checked edits, as the page shows them.
         var edits = ReportEditLog.Load(folder);
         report = ReportEdits.Apply(report, edits);
 
@@ -42,12 +44,10 @@ public sealed partial class ReviewApi
             state.ProtocolSha256, state.CompletedUtc, report.FutureResearchPoints, FlagsOf(report, sections)));
     }
 
-    /// <summary>The instruction-like phrases in the title, the abstract and every section, by where they sit.</summary>
     private static IReadOnlyList<ApiTextFlag> FlagsOf(PrismaReport report, IEnumerable<ApiReportSection> sections) => ApiTextFlags.Of(
         new[] { ("title", (string?)SpecMatrix.ScrubAnchors(report.TitleItem)), ("abstract", SpecMatrix.ScrubAnchors(report.AbstractItem)) }
             .Concat(sections.Select(s => ($"sections.{s.Id}", (string?)s.Text))).ToArray());
 
-    /// <summary>Every checked citation as the report lists it, with the reviewer's checked edits applied; the source link only for a web address.</summary>
     private static List<ApiReportCitation> CitationsOf(string folder, ReportEditLog edits, IReadOnlyList<ApiReportReference> references)
     {
         var links = references.GroupBy(r => r.Number).ToDictionary(g => g.Key, g => g.First().Link);
@@ -62,7 +62,6 @@ public sealed partial class ReviewApi
             .ToList();
     }
 
-    /// <summary>The text of one section, from the fields the page shows in it, in the page's order.</summary>
     private static string SectionText(string id, PrismaReport r, ReviewState state, IReadOnlyList<ApiReportReference> references)
     {
         for (int k = 0; k < r.SynthesisSections.Count; k++)
@@ -81,12 +80,11 @@ public sealed partial class ReviewApi
             ReportOutline.ResultsId => Join(r.SynthesisResultsItem, r.CoverageSummary),
             ReportOutline.DiscussionId => Join(r.DiscussionItem, r.EvidenceLimitationsItem, r.ReviewLimitationsItem,
                 r.ImplicationsItem, r.FutureResearchItem),
-            ReportOutline.ConclusionId => Join(new[] { r.ConclusionAnswersQuestions // issue #987: the certainty sentence, as the page prints it
+            ReportOutline.ConclusionId => Join(new[] { r.ConclusionAnswersQuestions
                     ? EvidenceCertainty.AfterConclusion(r.ConclusionItem, SystematicCertainty.Assess(r, state.ThematicSynthesis, state.Extractions)) : r.ConclusionItem }
                 .Concat(r.ResearchAnswers.Select(a => $"RQ{a.Number}. {a.Question}\n{a.Answer}")).ToArray()),
             ReportOutline.DeclarationsId => Join(PaperDeclarations.Funding(SpecMatrix.ScrubAnchors(r.SupportItem ?? "")), r.AvailabilityItem, r.ProtocolItem),
             ReportOutline.ReferencesId => string.Join("\n", references.Select(x => $"[{x.Number}] {x.Citation}")),
-            // The included studies and the appendix are tables on the page: their data is in references and prisma.
             _ => "",
         };
     }
@@ -94,7 +92,6 @@ public sealed partial class ReviewApi
     private static string Join(params string?[] parts) => string.Join("\n\n",
         parts.Select(p => SpecMatrix.ScrubAnchors(p ?? "")).Where(p => p.Length > 0));
 
-    /// <summary>The included studies in reference order, as the page numbers them, with a link only to a web address.</summary>
     private static List<ApiReportReference> ReferencesOf(ReviewState state) => state.SynthesizedRecords
         .OrderBy(r => r.ReferenceNumber)
         .Select((r, i) =>
