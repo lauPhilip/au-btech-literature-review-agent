@@ -2,12 +2,15 @@
 @implements IDisposable
 
 @* New review while a run is going, waiting or stopped (redesign step 7). The main column, at most 760 px, has the
-   eyebrow with the step, the objective as the title, the live line of what happens now (LiveActivityLine), the overall bar and the seven steps (ReviewSteps), each done,
-   running or waiting, with one line. The side column says the page can be closed and what is on record so far, with
-   the way into the live log. The page adds its own parts through Notice (under the bar), Main (under the steps) and
-   Side (under the side cards). The numbers come from ReviewStats, set by the engine through RunProgress; this
-   component only shows them. On a phone only the active step keeps its line and the side cards are hidden, so the
-   screen fits 390 × 844; while the live line shows, the active step's line and the line's counts are left out there too. *@
+   eyebrow with the step, the objective as the title, the live line of what happens now (LiveActivityLine), the
+   overall bar and the seven steps (ReviewSteps), each done, running or waiting, with one line. While the run waits,
+   the place in line comes with a rough wait. The side column says the page can be closed and what is on record so
+   far, with the way into the live log. The page adds its own parts through Notice (under the bar), Main (under the
+   steps), Side (under the side cards) and the browser notification. The numbers come from ReviewStats, set by the
+   engine through RunProgress; this component only shows them, and ticks once a second while the run is going so the
+   elapsed time moves between engine updates. On a phone only the active step keeps its line and the side cards are
+   hidden, so the screen fits 390 × 844; while the live line shows, it already says what the active step's line says,
+   so that line and the live line's counts are left out there too. *@
 
 @{
     int percent = AuBtechReviewAgent.RunProgress.Percent(Stats);
@@ -17,7 +20,6 @@
     bool waitingForYou = Stage == AuBtechReviewAgent.PrismaReviewEngine.StageAwaitingReview;
     int current = AuBtechReviewAgent.ReviewSteps.Current(Stats, Stage);
     string barColor = failed ? "bg-not-supported-chart" : "bg-heading";
-    // On a phone the live line under the title says what the active step's line says, so that line is left out to fit 390 × 844.
     bool liveShown = Running && !failed;
 }
 
@@ -125,30 +127,22 @@
     [Parameter] public bool Running { get; set; }
     [Parameter] public int QueuePosition { get; set; }
 
-    /// <summary>The place in line with a rough wait ("You are 4th in line, about 25 minutes."), while the run waits.</summary>
     [Parameter] public string? QueueText { get; set; }
     [Parameter] public DateTime? CompletedUtc { get; set; }
 
-    /// <summary>The run's objective, shown as the title (the query when the run has no objective).</summary>
     [Parameter] public string? Objective { get; set; }
 
-    /// <summary>How many databases the run asked; the Search step names the number.</summary>
     [Parameter] public int SourceCount { get; set; }
 
-    /// <summary>Whether the page shows the live log, and what the button that shows it calls.</summary>
     [Parameter] public bool LogShown { get; set; }
     [Parameter] public EventCallback OnShowLog { get; set; }
 
-    /// <summary>Shown under the bar: the reason a run stopped.</summary>
     [Parameter] public RenderFragment? Notice { get; set; }
 
-    /// <summary>Shown under the steps: the human screening check, the live log, the PRISMA funnel.</summary>
     [Parameter] public RenderFragment? Main { get; set; }
 
-    /// <summary>Shown in the "You can close this page" card: the browser notification.</summary>
     [Parameter] public RenderFragment? Notify { get; set; }
 
-    /// <summary>Shown under the side cards: the run's link, its settings and the way to a new review.</summary>
     [Parameter] public RenderFragment? Side { get; set; }
 
     private System.Threading.Timer? _timer;
@@ -157,7 +151,6 @@
 
     protected override void OnParametersSet()
     {
-        // Tick once a second while the run is going, so the elapsed time moves between engine updates.
         if (Running && _timer == null)
             _timer = new System.Threading.Timer(_ => InvokeAsync(StateHasChanged), null, 1000, 1000);
         else if (!Running && _timer != null)

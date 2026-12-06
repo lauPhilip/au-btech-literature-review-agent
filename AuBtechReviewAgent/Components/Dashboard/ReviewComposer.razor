@@ -1,10 +1,16 @@
 @* The Ask state of New review (redesign step 6): one card that reads like a search box, with the objective, the
-   query, the optional research questions and one primary button at the end of the reading path. The fields write
-   straight into UiStateContainer, the same state the old three-step form used, and every change is passed up
-   through OnChanged so the page re-checks what is missing and saves the draft. The page supplies the notices
-   (example filled in, input check, instruction-like text, why it cannot start yet) as fragments, because they
-   depend on the criteria too. Under 640 px the eyebrow, help texts and free-tier badge are hidden so the screen
-   fits 390 × 844. The seven steps a review takes show once the run starts (RunProgressPanel), not here (issue #732). *@
+   query, the optional research questions and one primary button at the end of the reading path; on a phone the
+   button takes the full width and its text stays one line, leaving out the limit that the field's help line names.
+   The fields write straight into UiStateContainer, the same state the old three-step form used, and every change is
+   passed up through OnChanged so the page re-checks what is missing and saves the draft. The page supplies the
+   notices (example filled in, input check, instruction-like text, why it cannot start yet) as fragments, because
+   they depend on the criteria too. The questions field shows once asked for, when it has text, or when the check
+   rejected it; its limit leaves room for each question's numbering ("RQ1: "), and the guard checks each question's
+   own length. Class names are written out in full so the Tailwind build finds them. Under 640 px the eyebrow, help
+   texts and free-tier badge are hidden so the screen fits 390 × 844. The decision to trust the tool with a question
+   is made here, so the privacy page and the pages that answer it are one click away (issues #642 and #729); the
+   numbers stay there, and the model card is in the footer. The seven steps a review takes show once the run starts
+   (RunProgressPanel), not here (issue #732). *@
 
 <div class="mx-auto w-full max-w-[760px] min-w-0">
     <p class="font-display text-xs font-semibold uppercase tracking-[0.14em] text-muted max-sm:hidden">
@@ -48,8 +54,6 @@
         }
         else
         {
-            @* One line of text in the button, so the flex gap of ui-btn does not split it into columns. On a phone the
-               limit is left out to keep the line short; the field's own help line names it. *@
             <button type="button" @onclick="ShowQuestions" class="ui-btn-ghost -ml-3 min-h-[44px] justify-start px-3 text-left">
                 <span><span aria-hidden="true">+ </span>Add research questions <span class="font-normal text-muted max-sm:hidden">(optional, up to @AuBtechReviewAgent.ReviewInputGuard.MaxResearchQuestions)</span></span>
             </button>
@@ -57,12 +61,10 @@
 
         @Problems
 
-        @* One primary action at the end of the reading path; on a phone it takes the full width. *@
         <div class="flex flex-col-reverse gap-2 border-t border-line pt-3 sm:flex-row sm:items-center sm:gap-3 sm:pt-4">
             <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
                 <button type="button" @onclick="OnLoadExample" class="ui-btn-ghost min-h-[44px] px-3 max-sm:-ml-3">Try an example</button>
                 @{
-                    // Full class names (not built from a colour variable) so the Tailwind build can find them.
                     var (chipBox, chipDot) = Quota.Tier switch
                     {
                         AuBtechReviewAgent.QuotaTier.Developer => ("bg-abstract-only-fill border-abstract-only-border text-abstract-only", "bg-abstract-only-chart"),
@@ -80,9 +82,6 @@
             <button type="button" @onclick="OnStart" disabled="@Busy" class="ui-btn-primary min-h-[52px] px-7 text-base max-sm:w-full">Start review</button>
         </div>
 
-        @* The decision to trust the tool with a question is made here, so the pages that answer it are one click away
-           (issues #642 and #729). One line: the sentence says what the privacy page says, and the numbers stay there.
-           The model card is in the footer. *@
         <p data-trust-line class="text-xs leading-snug text-muted">
             <span class="max-sm:hidden">Your question goes to a language model and scholarly databases and is deleted with your run. No accounts. </span><a href="/about" class="text-heading underline underline-offset-2">About</a> ·
             <a href="/privacy" class="text-heading underline underline-offset-2">Privacy</a>
@@ -93,17 +92,11 @@
 @code {
     [Inject] private UiStateContainer State { get; set; } = default!;
 
-    /// <summary>The kind of review being composed; its name and standard make up the eyebrow.</summary>
     [Parameter, EditorRequired] public AuBtechReviewAgent.ReviewMethod Method { get; set; } = default!;
-    /// <summary>The run quota of this browser, shown as the free-tier badge.</summary>
     [Parameter] public AuBtechReviewAgent.QuotaStatus Quota { get; set; } = new(AuBtechReviewAgent.QuotaTier.Free, true, 0, 0, "");
-    /// <summary>The result of the last start attempt, for aria-invalid and to show the research questions it rejected.</summary>
     [Parameter] public AuBtechReviewAgent.InputCheck? InputCheck { get; set; }
-    /// <summary>True while a run is being started; the button is then disabled.</summary>
     [Parameter] public bool Busy { get; set; }
-    /// <summary>Shown at the top of the card, such as the note that an example was filled in.</summary>
     [Parameter] public RenderFragment? Notice { get; set; }
-    /// <summary>Shown just above the button: input-check errors, the instruction warning and why it cannot start yet.</summary>
     [Parameter] public RenderFragment? Problems { get; set; }
     [Parameter] public EventCallback OnChanged { get; set; }
     [Parameter] public EventCallback OnStart { get; set; }
@@ -112,12 +105,10 @@
 
     private static readonly string ResearchQuestionsHelp =
         $"Up to {AuBtechReviewAgent.ReviewInputGuard.MaxResearchQuestions}, one per line. The protocol lists them, and the conclusion answers each one.";
-    // Room for every question plus its numbering ("RQ1: "); the guard checks each question's own length.
     public const int ResearchQuestionsMaxLength = AuBtechReviewAgent.ReviewInputGuard.MaxResearchQuestions * (AuBtechReviewAgent.ReviewInputGuard.MaxResearchQuestion + 10);
 
     private bool questionsOpened;
 
-    /// <summary>The questions field shows once asked for, when it has text (an example or a draft), or when the check rejected it.</summary>
     private bool QuestionsShown => questionsOpened || !string.IsNullOrWhiteSpace(State.ResearchQuestions)
         || FieldHelp.Invalid(InputCheck, "Research question") != null;
 
