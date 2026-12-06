@@ -37,7 +37,7 @@ Put a new file in the folder of the stage it belongs to, or in `Modules/<Name>/`
 
 ## Naming
 
-A file is named after the main type it declares, and a part of a split class is named `<Type>.<Part>.cs` and sits beside `<Type>.cs`. The table gives the pattern for each kind of file. It holds for new files; existing files are renamed only where the gain is clear (issue #1089).
+A file is named after the main type it declares, and a part of a split class is named `<Type>.<Part>.cs` and sits beside `<Type>.cs`. The table gives the pattern for each kind of file. It holds for new files; existing files are renamed only where the gain is clear (issue #1089). A class split into many parts gets a folder of its own named after it, with every part inside, as in `Synthesis/ReviewWriter/`.
 
 | Kind of file | Name pattern | Example |
 |---|---|---|
