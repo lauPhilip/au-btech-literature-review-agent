@@ -1,5 +1,11 @@
 @using System.Text.RegularExpressions
-@* Sections 1 and 2 of the report page: the introduction, and the methods with the PRISMA flow figure (Figure 2.1). The page passes itself as Page; its state stays there. *@
+@* Sections 1 and 2 of the report page: the introduction, and the methods with the PRISMA flow figure (Figure 2.1).
+   The page passes itself as Page; its state stays there. Figure 2.1 is drawn from the run's own counts
+   (PrismaFlowCounts, the same numbers as the diagram in main.tex): every identified record ends in exactly one box,
+   and the screening kappa sits under it. The methods end as main.tex does: the synthesis methods, the SWiM items named
+   after them from the same facts (SwimFacts.ForReport), the citation check, which is a method and so is written here
+   and not in the interpretation (issue #679), and last what was not assessed (MethodsSectionWriter.NotAssessed), which
+   the SWiM items point to (issue #966). Section numbers follow the sections that are written. *@
 
 <section id="@AuBtechReviewAgent.ReportOutline.IntroductionId" data-report-section class="scroll-mt-20 space-y-5">
     <h2 class="font-display text-xl font-semibold tracking-tight text-heading">1. Introduction</h2>
@@ -66,7 +72,6 @@
     </div>
 }
 
-@* The SWiM items as main.tex names them after the synthesis methods, from the same facts (SwimFacts.ForReport). *@
 @if (SwimText is { } swim)
 {
     <div class="space-y-2">
@@ -75,7 +80,6 @@
     </div>
 }
 
-@* The citation check is a method, so it is written here and not in the interpretation (issue #679). *@
 @if (!string.IsNullOrWhiteSpace(Page.report.CitationCheckSummary))
 {
     <div class="space-y-2">
@@ -84,7 +88,6 @@
     </div>
 }
 
-@* The last of the methods, as in main.tex, from the same text (MethodsSectionWriter.NotAssessed); the SWiM items point to it (issue #966). *@
 <div class="space-y-2" id="not-assessed" data-not-assessed>
     <h3 class="font-display text-base font-semibold text-heading">2.@NotAssessedNumber @AuBtechReviewAgent.MethodsSectionWriter.NotAssessedHeading</h3>
     <p class="text-ink">@AuBtechReviewAgent.MethodsSectionWriter.NotAssessed(Page.certainty != null)</p>
@@ -93,7 +96,6 @@
 </section>
 
 @code {
-    /// <summary>The section number after the sections that are written: synthesis methods, the SWiM items and the citation check.</summary>
     private int NotAssessedNumber => 6 + (string.IsNullOrWhiteSpace(Page.report.SynthesisMethodsItem) ? 0 : 1) + (SwimText == null ? 0 : 1)
         + (string.IsNullOrWhiteSpace(Page.report.CitationCheckSummary) ? 0 : 1);
 
@@ -101,10 +103,6 @@
 
     [Parameter, EditorRequired] public SpecMatrix Page { get; set; } = default!;
 
-    /// <summary>
-    /// Figure 2.1: the PRISMA 2020 flow of records, from the run's own counts (PrismaFlowCounts, the same numbers as
-    /// the diagram in main.tex). Every identified record ends in exactly one box. The screening kappa sits under it.
-    /// </summary>
     private RenderFragment FlowFigure(AuBtechReviewAgent.PrismaFlowCounts c) => __builder =>
     {
         int removed = c.DuplicatesRemoved + c.OutsideDateRange + c.CappedBeyondMax + c.ScreeningErrors;
