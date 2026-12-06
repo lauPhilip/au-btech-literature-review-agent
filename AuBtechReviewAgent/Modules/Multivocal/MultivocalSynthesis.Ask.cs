@@ -10,11 +10,25 @@ using Microsoft.SemanticKernel.ChatCompletion;
 
 namespace AuBtechReviewAgent;
 
-// The three questions put to the model for each research question (the themes, the placement of the value groups,
-// the tensions in a theme) and the answers they must give, each checked in code.
+// The three questions put to the model for each research question and the answers they must give, each checked in code.
+// Step 1 names and describes the themes of a question from its value groups (the findings with the same attribute and
+// value, grouped in code); one to six themes, each named once. Step 2 places one batch of value groups in the themes:
+// every group of the batch once, in named themes only, or in none with a reason. Step 3 names the tensions in one
+// theme, between values of different sources, from sample quotes. How many sources say something ("the majority of
+// sources", "most practitioners", "12 sources") is counted in code, never by the model, so no description may count
+// sources.
+//
+// With formal findings (block I-5) each value says which pools its sources are in (", 1 academic, 2 grey"), so a
+// disagreement between the state of the art and the state of the practice can be named; a grey literature review's
+// prompt is unchanged. Each tension names two values and says how they disagree in one short sentence, since it goes
+// into the report. A tension that names a value outside the theme, or whose two values come from the same single
+// source, is left out with a note. The tension rests on the two findings the model names when each is one of the
+// example quotes it was shown for its value (ValueGroup.Samples) and the two come from different sources; the pool
+// label is decided from them. Without such a pair the tension stays between the values, with no citation and no pool
+// label, since code may not pick two findings that do not disagree and call it a tension between the art and the
+// practice (issue #463). The model sees the values by id; the reader sees their names.
 public sealed partial class MultivocalSynthesiser
 {
-    /// <summary>Step 1: the themes of a question, named and described, from its value groups.</summary>
     public static async Task<ModelThemeList> AskThemesAsync(IChatCompletionService chat, string topic, string question, string questionText, IReadOnlyList<ValueGroup> groups)
     {
         string list = string.Join("\n", groups.Select(g => $"{g.Attribute}: {g.Value} ({g.Sources} source{(g.Sources == 1 ? "" : "s")})"));
@@ -37,7 +51,6 @@ public sealed partial class MultivocalSynthesiser
         return await LlmJson.GetAsync<ModelThemeList>(chat, prompt, LlmJson.JsonMode(0.2), ModelThemeList.Problem, repairAttempts: 2);
     }
 
-    /// <summary>Step 2: one batch of value groups placed in the themes; every group in a theme or none, with a reason.</summary>
     public static async Task<ModelPlacement> AskPlacementAsync(IChatCompletionService chat, string question, string questionText, ModelThemeList themes, IReadOnlyList<ValueGroup> batch)
     {
         string themeList = string.Join("\n", themes.Themes.Select(t => $"- {t.Name.Trim()}: {t.Description.Trim()}"));
@@ -64,12 +77,9 @@ public sealed partial class MultivocalSynthesiser
         return await LlmJson.GetAsync<ModelPlacement>(chat, prompt, LlmJson.JsonMode(0.0), a => ModelPlacement.Problem(a, ids, names), repairAttempts: 2);
     }
 
-    /// <summary>Step 3: the tensions in one theme, between values of different sources, from sample quotes.</summary>
     public static async Task<ModelTensions> AskTensionsAsync(IChatCompletionService chat, string question, string questionText, string theme,
         IReadOnlyList<ValueGroup> groups, IReadOnlyList<SynthesisFinding> findings)
     {
-        // With formal findings (block I-5) each value says which pools its sources are in, so a disagreement between
-        // the state of the art and the state of the practice can be named; a grey literature review's prompt is unchanged.
         bool pools = findings.Any(f => f.Literature == "formal");
         string list = string.Join("\n", groups.Select(g => $"{g.Id} {g.Attribute}: {g.Value} ({g.Sources} source{(g.Sources == 1 ? "" : "s")}{(pools ? PoolsOf(g, findings) : "")}); for example {string.Join(" / ", g.Samples)}"));
         string poolNote = pools
@@ -94,20 +104,12 @@ public sealed partial class MultivocalSynthesiser
         return await LlmJson.GetAsync<ModelTensions>(chat, prompt, LlmJson.JsonMode(0.2), ModelTensions.Problem);
     }
 
-    /// <summary>", 1 academic, 2 grey": how many of a value's sources are in each pool.</summary>
     private static string PoolsOf(ValueGroup group, IReadOnlyList<SynthesisFinding> findings)
     {
         var sources = findings.Where(f => group.Findings.Contains(f.Id)).GroupBy(f => f.Address).Select(g => g.First().Literature).ToList();
         return $", {sources.Count(l => l == "formal")} academic, {sources.Count(l => l == "grey")} grey";
     }
 
-    /// <summary>
-    /// The model's tensions as pairs of findings from different sources, one from each value; a tension that names a
-    /// value outside the theme, or whose two values come from the same single source, is left out with a note. The two
-    /// findings are the ones the model names when both are example quotes of their values and come from two sources
-    /// (<see cref="NamedPair"/>); the pool label is decided from them. Without such a pair the tension is kept between the
-    /// values, with no findings and no pool label.
-    /// </summary>
     public static List<SynthesisTension> TensionsFor(ModelTensions answer, IReadOnlyList<ValueGroup> groups, IReadOnlyList<SynthesisFinding> findings, out List<string> notes)
     {
         notes = new List<string>();
@@ -129,9 +131,6 @@ public sealed partial class MultivocalSynthesiser
             }
             var named = NamedPair(t, a, b, byFinding);
             if (named == null && (!string.IsNullOrWhiteSpace(t.FindingA) || !string.IsNullOrWhiteSpace(t.FindingB))) unchecked_++;
-            // Without a checked pair the tension stays between the values: no citation and no pool label, since code may not
-            // pick two findings that do not disagree and call it a tension between the art and the practice (issue #463).
-            // The model sees the values by id; the reader sees their names.
             string description = ValueId.Replace(t.Description.Trim(), m => byId.TryGetValue(m.Value, out var g) ? $"\"{g.Value}\"" : "another value");
             tensions.Add(new SynthesisTension
             {
@@ -149,10 +148,6 @@ public sealed partial class MultivocalSynthesiser
         return tensions;
     }
 
-    /// <summary>
-    /// The two findings the model names for a tension, when each is one of the example quotes it was shown for its value
-    /// (<see cref="ValueGroup.Samples"/>) and the two come from different sources; null otherwise.
-    /// </summary>
     public static (SynthesisFinding A, SynthesisFinding B)? NamedPair(ModelTension tension, ValueGroup a, ValueGroup b, IReadOnlyDictionary<string, SynthesisFinding> byFinding)
     {
         string fa = tension.FindingA?.Trim() ?? "", fb = tension.FindingB?.Trim() ?? "";
@@ -162,7 +157,6 @@ public sealed partial class MultivocalSynthesiser
     }
 }
 
-/// <summary>The findings of one question with the same attribute and value, grouped in code.</summary>
 public sealed class ValueGroup
 {
     public string Id { get; set; } = "";
@@ -179,7 +173,6 @@ public sealed class ModelThemeList
 {
     public List<ModelThemeName> Themes { get; set; } = new();
 
-    /// <summary>Null when there are one to six themes, each named once.</summary>
     public static string? Problem(ModelThemeList a)
     {
         if (a.Themes.Count is 0 or > MultivocalSynthesiser.MaxThemesPerQuestion) return $"give one to {MultivocalSynthesiser.MaxThemesPerQuestion} themes.";
@@ -190,7 +183,6 @@ public sealed class ModelThemeList
         return counting != null ? $"the theme \"{counting.Name.Trim()}\" says how many sources support it; describe only what it covers, the sources are counted in code." : null;
     }
 
-    /// <summary>How many sources say something ("the majority of sources", "most practitioners", "12 sources"): counted in code, never by the model.</summary>
     internal static readonly Regex Counts = new(
         @"\b(majority|minority|consensus)\b|\b(most|many|few|several|all|some|\d+)\s+(of\s+the\s+)?(sources|studies|authors|practitioners|papers|posts|repositories|articles)\b",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
@@ -202,12 +194,10 @@ public sealed class ModelThemeName
     public string Description { get; set; } = "";
 }
 
-/// <summary>The model's placement of one batch of value groups.</summary>
 public sealed class ModelPlacement
 {
     public List<ModelPlaced> Placements { get; set; } = new();
 
-    /// <summary>Null when every group of the batch is placed once, in named themes only, or in none with a reason.</summary>
     public static string? Problem(ModelPlacement a, IReadOnlySet<string> groups, IReadOnlySet<string> themes)
     {
         var unknown = a.Placements.Select(p => p.Group.Trim()).FirstOrDefault(g => !groups.Contains(g));
@@ -232,15 +222,10 @@ public sealed class ModelTensions
 {
     public List<ModelTension> Tensions { get; set; } = new();
 
-    /// <summary>The longest description of a tension, in characters: it is one sentence in the report.</summary>
     public const int MaxDescriptionChars = 300;
 
     private static readonly Regex SentenceBreak = new(@"[.!?]\s+(?=[A-Z])", RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
 
-    /// <summary>
-    /// Null when every tension names two values and says how they disagree in one short sentence that counts no sources
-    /// (the description goes into the report; sources are counted in code, as for the themes).
-    /// </summary>
     public static string? Problem(ModelTensions a)
     {
         foreach (var t in a.Tensions)
@@ -260,7 +245,6 @@ public sealed class ModelTension
 {
     public string GroupA { get; set; } = "";
     public string GroupB { get; set; } = "";
-    /// <summary>The id of an example quote of value A that disagrees with <see cref="FindingB"/>; empty when none does.</summary>
     public string? FindingA { get; set; }
     public string? FindingB { get; set; }
     public string Description { get; set; } = "";

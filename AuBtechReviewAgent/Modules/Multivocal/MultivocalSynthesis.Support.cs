@@ -10,21 +10,22 @@ using Microsoft.SemanticKernel.ChatCompletion;
 
 namespace AuBtechReviewAgent;
 
-// The support check: whether each extracted value says what its quote says, before it becomes a finding.
+// The support check: whether each extracted value says what its quote says, before it becomes a finding. Each value is
+// checked against its own quote, one call per source and several sources at the same time: "supported",
+// "partially_supported" or "not_supported". Values judged not supported are returned apart, with the reason; when a
+// source's answer fails the check, its values are kept and counted as unchecked. Values of an open attribute (a tool's
+// name, say) are names the source mentions, so only that the quote names them is checked. The findings keep their own
+// order (by source, then by id), whatever order the calls finished in. The same values with the same quotes of the same
+// source get the verdicts they got before: the cache key is the whole prompt with its version, which is raised whenever
+// the prompt changes, so a changed value, quote, title or prompt asks again, and a cached answer is checked like a new
+// one.
 public sealed partial class MultivocalSynthesiser
 {
     private sealed class SupportAnswer { public List<SupportVerdict>? Verdicts { get; set; } }
     private sealed class SupportVerdict { public string Finding { get; set; } = ""; public string Verdict { get; set; } = ""; public string? Reason { get; set; } }
 
-    /// <summary>How many sources' values are checked at the same time.</summary>
     public const int SupportParallelism = 4;
 
-    /// <summary>
-    /// Checks every extracted value against its own quote, one call per source: "supported", "partially_supported" or
-    /// "not_supported". Values judged not supported are returned apart, with the reason; when a source's answer fails
-    /// the check, its values are kept and counted as unchecked. Values of an open attribute (a tool's name, say) are
-    /// names the source mentions, so only that the quote names them is checked.
-    /// </summary>
     public static async Task<(List<SynthesisFinding> Supported, List<UnsupportedValue> Unsupported, int Unchecked)> CheckSupportAsync(
         IChatCompletionService chat, IReadOnlyList<SynthesisFinding> findings, IReadOnlySet<string> openAttributes, ReviewCache? cache = null, string model = "")
     {
@@ -51,12 +52,10 @@ public sealed partial class MultivocalSynthesiser
                 else supported.Add(f);
             }
         }
-        // Keep the findings in their own order (by source, then by id), whatever order the calls finished in.
         var order = findings.Select((f, i) => (f.Id, i)).ToDictionary(x => x.Id, x => x.i);
         return (supported.OrderBy(f => order[f.Id]).ToList(), unsupported.OrderBy(u => order[u.Finding]).ToList(), unchecked_);
     }
 
-    /// <summary>Part of the cache key of the support check: raise it whenever its prompt changes.</summary>
     public const string SupportPromptVersion = "grey-support-v1";
 
     private static async Task<Dictionary<string, SupportVerdict>?> AskSupportAsync(IChatCompletionService chat, List<SynthesisFinding> findings, IReadOnlySet<string> openAttributes,
@@ -80,8 +79,6 @@ public sealed partial class MultivocalSynthesiser
             {"verdicts":[{"finding":"F1.1","verdict":"supported","reason":""}]}
             """;
         var ids = findings.Select(f => f.Id).ToHashSet();
-        // The same values with the same quotes of the same source get the verdicts they got before: the key is the whole
-        // prompt, so a changed value, quote, title or prompt asks again. A cached answer is checked like a new one.
         string key = ReviewCache.Key(SupportPromptVersion, model, prompt);
         string? Problem(SupportAnswer a)
         {
