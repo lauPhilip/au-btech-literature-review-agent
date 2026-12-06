@@ -1,7 +1,8 @@
 @* The landing page's example: one sentence of a real report (run 195564c6, a review of chatbots for smoking
    cessation, 20 November 2026) with three of its citations checked one after the other. Each first shows
    "Checking citation N against the paper…" for 1.1 s and then its verdict for 3.1 s, 12.6 s in all. The quotes,
-   verdicts and reasons are copied from that run's citation-audit.json; the quotes are word for word.
+   verdicts and reasons are copied from that run's citation-audit.json; the quotes are word for word. Each
+   citation's classes are written out in full, so Tailwind finds them.
 
    The loop is CSS animation (.tai-loop in Styles/tailwind.input.css), so the page needs no Blazor events and
    stays static. The button pauses and plays it (wwwroot/js/citation-loop.js); for visitors whose system asks
@@ -82,7 +83,6 @@
 </figure>
 
 @code {
-    /// <summary>One checked citation of the example, with its classes written out in full so Tailwind finds them.</summary>
     public sealed record Citation(
         int Number, string Slot, string Verdict, string Source, string Quote, string Reason, string Note,
         string Box, string Chip, string Rule, string Icon);
@@ -91,7 +91,6 @@
     private const string Dash = "M4 9h12v2H4z";
     private const string Cross = "M6.3 5.3a1 1 0 011.4 0L10 7.6l2.3-2.3a1 1 0 111.4 1.4L11.4 9l2.3 2.3a1 1 0 01-1.4 1.4L10 10.4l-2.3 2.3a1 1 0 01-1.4-1.4L8.6 9 6.3 6.7a1 1 0 010-1.4z";
 
-    /// <summary>The three citations, in the order the loop shows them; from run 195564c6's citation-audit.json.</summary>
     public static readonly IReadOnlyList<Citation> Citations = new[]
     {
         new Citation(5, "tai-loop-1", "Supported", "Bricker et al., 2024 · abstract",
