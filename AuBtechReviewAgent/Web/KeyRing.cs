@@ -14,14 +14,18 @@ using System.Xml.Linq;
 
 namespace AuBtechReviewAgent;
 
-/// <summary>Where the shared key ring is kept. Holds keys only: no visitor data, no model keys.</summary>
+// The key ring that signs the anti-forgery tokens and protects the circuit state, chosen by configuration (issue #851):
+// nothing set, the framework's own per-machine keys as before; DataProtection:KeyDirectory, files in a shared folder;
+// ConnectionStrings:Runs, the MySQL table data_protection_keys, read through IKeyRingStore so every instance reads the
+// same keys. The folder wins when both are set. The store holds keys only: no visitor data, no model keys. Without
+// DataProtection:CertificatePath the keys are stored unencrypted, so the folder or the database must be private to the
+// app.
 public interface IKeyRingStore
 {
     IReadOnlyList<(string Id, string Xml)> GetAll();
     void Add(string id, string xml);
 }
 
-/// <summary>The data protection key ring on top of an <see cref="IKeyRingStore"/>, so every instance reads the same keys.</summary>
 public sealed class KeyRingXmlRepository(IKeyRingStore store) : IXmlRepository
 {
     public IReadOnlyCollection<XElement> GetAllElements() => store.GetAll().Select(row => XElement.Parse(row.Xml)).ToList();
@@ -30,12 +34,6 @@ public sealed class KeyRingXmlRepository(IKeyRingStore store) : IXmlRepository
         store.Add(string.IsNullOrWhiteSpace(friendlyName) ? Guid.NewGuid().ToString("N") : friendlyName, element.ToString(SaveOptions.DisableFormatting));
 }
 
-/// <summary>
-/// The key ring that signs the anti-forgery tokens and protects the circuit state, chosen by configuration (issue #851):
-/// nothing set, the framework's own per-machine keys as before; DataProtection:KeyDirectory, files in a shared folder;
-/// ConnectionStrings:Runs, the MySQL table data_protection_keys. The folder wins when both are set. Without DataProtection:CertificatePath
-/// the keys are stored unencrypted, so the folder or the database must be private to the app.
-/// </summary>
 public static class KeyRing
 {
     public const string ApplicationName = "TraceableAI";

@@ -1,16 +1,13 @@
 namespace AuBtechReviewAgent;
 
-/// <summary>
-/// The guide "How to verify AI citations" (issue #631): what to check by hand in any AI-written text, why it is slow,
-/// and how automation can do each check. It is written to be useful without this tool, like a methods handbook: no
-/// claims of being best and no comparison with other tools. The page ends with the same checks on one gallery review,
-/// drawn in code from that review's stored figures (Components/Pages/GuidePage.razor).
-/// </summary>
+// The guide "How to verify AI citations" (issue #631): what to check by hand in any AI-written text, why it is slow,
+// and how automation can do each check. It is written to be useful without this tool, like a methods handbook: no
+// claims of being best and no comparison with other tools. The page ends with the same checks on one gallery review,
+// drawn in code from that review's stored figures into the section ExampleId (Components/Pages/GuidePage.razor).
 public static class GuideVerifyCitations
 {
     public const string Path = "/guides/verify-ai-citations";
 
-    /// <summary>The id of the section the page fills in with one gallery review.</summary>
     public const string ExampleId = "example";
 
     public static readonly Guides.Page Page = new(
