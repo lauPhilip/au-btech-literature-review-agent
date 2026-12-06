@@ -1,7 +1,14 @@
-@* The page title and what search engines and link previews read: description, canonical address, robots,
-   Open Graph and Twitter cards, and optionally the structured data of the landing page (SiteSeo). *@
 @inject IConfiguration Configuration
 @inject NavigationManager Nav
+
+@* The page title and what search engines and link previews read: description, canonical address, robots,
+   Open Graph and Twitter cards, and optionally the structured data of the landing page (SiteSeo). The title gets
+   " · TraceableAI" unless it already starts with the name. A run's own pages and error pages are kept out of search
+   results. A page that shows a report passes its models, and is marked as AI-generated (AiGeneratedMeta); a page
+   that is one piece of writing, such as a gallery report (issue #542), passes its date, so link previews show it as
+   an article (og:type) with that date, and Modified when it changed later. The breadcrumb name is the title when
+   not set. The JSON-LD blocks are data, not scripts: the
+   Content-Security-Policy does not apply to them and nothing runs. *@
 
 <PageTitle>@FullTitle</PageTitle>
 
@@ -38,7 +45,6 @@
     <meta name="twitter:title" content="@FullTitle" />
     <meta name="twitter:description" content="@Description" />
     <meta name="twitter:image" content="@Image" />
-    @* Data blocks, not scripts: the Content-Security-Policy does not apply to them and nothing runs. *@
     @if (StructuredData)
     {
         @JsonLdBlock(AuBtechReviewAgent.SiteSeo.JsonLd(BaseUrl))
@@ -58,33 +64,20 @@
 </HeadContent>
 
 @code {
-    /// <summary>The page's own title; " · TraceableAI" is added unless it already starts with the name.</summary>
     [Parameter, EditorRequired] public string Title { get; set; } = "";
 
     [Parameter] public string Description { get; set; } = AuBtechReviewAgent.SiteSeo.DefaultDescription;
 
-    /// <summary>The page's path for the canonical link, e.g. "/metrics".</summary>
     [Parameter] public string Path { get; set; } = "/";
 
-    /// <summary>Keep the page out of search results (a run's own pages, error pages).</summary>
     [Parameter] public bool NoIndex { get; set; }
 
-    /// <summary>Add the schema.org description of the app (landing page only).</summary>
     [Parameter] public bool StructuredData { get; set; }
 
-    /// <summary>More schema.org data for this page, built from the site's address (e.g. SiteSeo.DatasetJsonLd).</summary>
     [Parameter] public Func<string, string>? ExtraJsonLd { get; set; }
 
-    /// <summary>
-    /// Set on a page that shows a report: marks the page as AI-generated, in meta tags and schema.org data, naming these
-    /// models (empty when none is recorded). Null on every other page.
-    /// </summary>
     [Parameter] public IReadOnlyList<string>? AiGeneratedBy { get; set; }
 
-    /// <summary>
-    /// Set on a page that is one piece of writing, such as a gallery report (issue #542): link previews then show it as
-    /// an article (og:type) with this date, and <see cref="Modified"/> when it changed later. Null on every other page.
-    /// </summary>
     [Parameter] public DateTime? Published { get; set; }
 
     [Parameter] public DateTime? Modified { get; set; }
@@ -92,7 +85,6 @@
     private static string IsoDate(DateTime utc) =>
         DateTime.SpecifyKind(utc, DateTimeKind.Utc).ToString("yyyy-MM-ddTHH:mm:ssZ", System.Globalization.CultureInfo.InvariantCulture);
 
-    /// <summary>The page's name in the breadcrumb trail; the title when not set.</summary>
     [Parameter] public string? BreadcrumbName { get; set; }
 
     private static MarkupString JsonLdBlock(string json) => new($"<script type=\"application/ld+json\">{json}</script>");
