@@ -75,17 +75,38 @@ public class CitationSupportCheckerTests
         Assert.Equal(CitationSupportChecker.NotSupported, r.Verdict);
     }
 
-    [Fact]
-    public async Task PaperWithoutAnyTextIsUnverifiableWithoutCallingTheModel()
+    [Theory]
+    [InlineData("")]
+    [InlineData("Document Classification: Article")]
+    [InlineData("No abstract metadata available.")]
+    public async Task PaperWithoutAnyTextIsUnverifiableWithoutCallingTheModel(string abstractText)
     {
         var chat = new FakeChatService(); // no scripted answers: any call would throw
-        var papers = new[] { Paper(1, "") };
+        var papers = new[] { Paper(1, abstractText) };
         var cited = CitationSupportChecker.ExtractCitedSentences("Claim [1].", "synthesis");
 
         var r = Assert.Single(await CitationSupportChecker.CheckAsync(chat, cited, papers));
 
         Assert.Equal(CitationSupportChecker.Unverifiable, r.Verdict);
         Assert.Empty(chat.Prompts);
+    }
+
+    [Theory]
+    [InlineData("Document Classification: Article")]
+    [InlineData("No abstract metadata available.")]
+    public async Task AQuoteThatIsAPlaceholderNeverSupportsASentence(string placeholder)
+    {
+        var chat = new FakeChatService().Returns(
+            $$"""{"results":[{"sentence":1,"verdict":"supported","excerpt":"E2","quote":"{{placeholder}}","reason":"confirms the paper is an article"}]}""");
+        var papers = new[] { Paper(1, "An abstract about agents.") };
+        var findings = new Dictionary<int, IReadOnlyList<string>> { [1] = new[] { placeholder } };
+        var cited = CitationSupportChecker.ExtractCitedSentences("Agents are competitive [1].", "synthesis");
+
+        var r = Assert.Single(await CitationSupportChecker.CheckAsync(chat, cited, papers, verifiedFindings: findings));
+
+        Assert.Equal(CitationSupportChecker.Unverifiable, r.Verdict);
+        Assert.False(r.QuoteVerified);
+        Assert.DoesNotContain(placeholder, chat.Prompts[0]);
     }
 
     [Fact]
