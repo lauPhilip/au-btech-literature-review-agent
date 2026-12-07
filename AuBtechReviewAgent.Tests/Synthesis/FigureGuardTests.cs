@@ -175,8 +175,9 @@ public class FigureGuardTests
 
         Assert.Equal(3, model.Prompts.Count);
         Assert.DoesNotContain("RESULT FIGURES OTHER THEMES ALREADY GIVE", model.Prompts[0]);
-        Assert.Contains("RESULT FIGURES OTHER THEMES ALREADY GIVE (a figure from the results belongs in one theme; do not give these again, refer to that theme by its name instead):\n- Safety tests: 75", model.Prompts[1]);
+        Assert.Contains("RESULT FIGURES OTHER THEMES ALREADY GIVE (a figure from the results belongs in one theme; do not give these again: state the finding without the figure, and never point to that theme in its place):\n- Safety tests: 75", model.Prompts[1]);
         Assert.Contains("the subsection gives a result figure another theme already gives: 75 (given under \"Safety tests\")", model.Prompts[2]);
+        Assert.Contains("leave it out here and state the finding without it. Never point to that theme in its place", model.Prompts[2]);
         Assert.Equal(new[] { "Agents passed 75 % of the safety tests [1].", clean }, sections.Select(x => x.Text));
         Assert.Null(coverage[0].WritingNotes);
         Assert.StartsWith("The subsection was sent back for a result figure another theme already gives (1 of 2)", Assert.Single(coverage[1].WritingNotes!));
