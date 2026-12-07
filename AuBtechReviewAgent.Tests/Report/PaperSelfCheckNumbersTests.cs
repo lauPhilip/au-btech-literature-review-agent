@@ -17,7 +17,8 @@ public static class SelfCheckPaper
     };
 
     public static PaperCheckInput Input(string abstractText = "", string conclusion = "", string discussion = "", string? answer1 = null,
-        string future = "", string implications = "", string theme1 = "Agents cut defects by 41% [1]. A second study agrees [2].", string limitations = "")
+        string future = "", string implications = "", string theme1 = "Agents cut defects by 41% [1]. A second study agrees [2].", string limitations = "",
+        bool answersInConclusion = false)
     {
         var parts = new List<PaperPart>
         {
@@ -38,6 +39,7 @@ public static class SelfCheckPaper
             Themes = new() { new("Defect reduction", new[] { 1, 2 }), new("Governance", new[] { 3, 4 }) },
             Questions = new() { new("RQ1", "Do agents reduce defects?", answer1 ?? "Agents reduce defects [1].") },
             Included = new() { 1, 2, 3, 4 },
+            AnswersInConclusion = answersInConclusion,
         };
     }
 
