@@ -21,7 +21,7 @@ namespace AuBtechReviewAgent;
 // concern. A domain records its concern ("no serious concern", "serious concern" or "not assessed"), why, and the
 // sources it names. The printed phrase reads like "(low certainty: 3 studies, two read from the abstract only)". The
 // words of the certainty text come from the review's profile; the systematic review's are the defaults.
-public sealed record CertaintySource(int Reference, bool Empirical, bool AbstractOnly, bool FailsAppraisal, IReadOnlyCollection<string>? Questions, bool Secondary = false);
+public sealed record CertaintySource(int Reference, bool Empirical, bool AbstractOnly, bool FailsAppraisal, IReadOnlyCollection<string>? Questions, bool Secondary = false, bool DesignRead = true);
 
 public sealed record CertaintyTheme(string Id, string Name, IReadOnlyList<int> Sources);
 
