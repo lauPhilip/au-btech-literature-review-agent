@@ -258,7 +258,7 @@ public class TestScopeTests
             Run(decoy, "git", "init", "-q", "-b", "main");
             File.WriteAllText(Path.Join(decoy, "kept.txt"), "decoy\n");
             Run(decoy, "git", "-c", "user.name=t", "-c", "user.email=t@example.org", "add", "-A");
-            Run(decoy, "git", "-c", "user.name=t", "-c", "user.email=t@example.org", "-c", "commit.gpgsign=false", "commit", "-q", "-m", "decoy");
+            Run(decoy, "git", "-c", "user.name=t", "-c", "user.email=t@example.org", "-c", "commit.gpgsign=false", "-c", "maintenance.auto=false", "-c", "gc.auto=0", "commit", "-q", "-m", "decoy");
             string untouched = Fingerprint(decoy);
 
             Environment.SetEnvironmentVariable("GIT_DIR", Path.Join(decoy, ".git"));
