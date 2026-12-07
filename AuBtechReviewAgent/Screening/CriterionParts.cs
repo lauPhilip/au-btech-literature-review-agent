@@ -14,6 +14,10 @@ namespace AuBtechReviewAgent;
 // orchestration loop") need only one of them shown (#670). The rule is kept simple on purpose, with no Boolean parsing: a
 // part that starts with "or" or "and/or" is an alternative to the one before, two parts that are the two sides of one
 // "X or Y" (or "X and/or Y") phrase of the criterion are alternatives, and "and" never makes an alternative.
+// A part about the record's form rather than its content, such as "are full papers in English", can never be shown
+// by a title or abstract, so in benchmark run 90122856 it excluded 34 records the screener had included (#1111). The
+// screener may mark such a part "form"; code accepts that only for a short part that names a form property (FormWords)
+// and notes it on the part, and a content part marked "form" becomes unclear and still needs its quote.
 public sealed class CriterionCheck
 {
     public string Part { get; set; } = "";
@@ -24,7 +28,9 @@ public sealed class CriterionCheck
 
 public static partial class CriterionParts
 {
-    public const string Yes = "yes", No = "no", Unclear = "unclear";
+    public const string Yes = "yes", No = "no", Unclear = "unclear", Form = "form";
+
+    public const int MaxFormPartWords = 8;
 
     public const string Procedure = """
         CRITERION PARTS:
@@ -50,12 +56,12 @@ public static partial class CriterionParts
         foreach (var part in parts)
         {
             if (string.IsNullOrWhiteSpace(part.Part)) return "every entry of criteriaParts needs a part.";
-            if (!LlmJson.OneOf(part.Met, Yes, No, Unclear)) return "met must be \"yes\", \"no\" or \"unclear\".";
+            if (!LlmJson.OneOf(part.Met, Yes, No, Unclear, Form)) return "met must be \"yes\", \"no\", \"unclear\" or \"form\".";
             if (criterion.Length > 0 && !criterion.Contains(Canonical(part.Part), StringComparison.Ordinal))
                 return $"The part \"{part.Part.Trim()}\" is not in the inclusion thresholds. Copy each part word for word from them.";
         }
         if (answer.IsIncluded && Requirements(parts, inclusionCriteria).Any(g =>
-                g.Any(p => LlmJson.OneOf(p.Met?.Trim(), No)) && !g.Any(p => LlmJson.OneOf(p.Met?.Trim(), Yes))))
+                g.Any(p => LlmJson.OneOf(p.Met?.Trim(), No)) && !g.Any(p => LlmJson.OneOf(p.Met?.Trim(), Yes, Form))))
             return "A record that does not meet a part of the inclusion thresholds cannot be Included.";
         return null;
     }
@@ -76,6 +82,15 @@ public static partial class CriterionParts
                     ? "Marked unclear in code: no quote from the record was given."
                     : "Marked unclear in code: the quote was not found in the title or abstract.";
             }
+            else if (part.Met == Form)
+            {
+                bool accepted = IsFormPart(part.Part);
+                if (!accepted) part.Met = Unclear;
+                part.Quote = null;
+                part.Note = accepted
+                    ? "Accepted in code as a part about the record's form, which a title and abstract cannot show; it was not checked."
+                    : "Marked unclear in code: this part is about the record's content, not its form, so it needs a quote.";
+            }
         }
         var groups = Requirements(parts, inclusionCriteria);
         foreach (var group in groups.Where(g => g.Count > 1))
@@ -85,7 +100,7 @@ public static partial class CriterionParts
                 string note = $"Checked as an alternative to {others}; one alternative is enough.";
                 part.Note = part.Note == null ? note : $"{part.Note} {note}";
             }
-        var unmet = groups.Where(g => !g.Any(p => p.Met == Yes)).ToList();
+        var unmet = groups.Where(g => !g.Any(p => p.Met is Yes or Form)).ToList();
         if (!answer.IsIncluded || unmet.Count == 0) return answer;
 
         bool notMet = unmet.Any(g => g.All(p => p.Met == No));
@@ -94,6 +109,12 @@ public static partial class CriterionParts
         answer.ExclusionReason = notMet ? ExclusionReasons.InclusionNotMet : ExclusionReasons.TooLittleInformation;
         answer.Reasoning = $"(Excluded in code: the record does not show this part of the inclusion criterion with a quote from its title or abstract: {names}. The screener had decided Included.) {answer.Reasoning}";
         return answer;
+    }
+
+    public static bool IsFormPart(string? part)
+    {
+        string text = $" {Canonical(part)} ";
+        return text.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length <= MaxFormPartWords && FormWords().IsMatch(text);
     }
 
     public static List<List<CriterionCheck>> Requirements(IReadOnlyList<CriterionCheck> parts, string? inclusionCriteria)
@@ -118,6 +139,9 @@ public static partial class CriterionParts
     private static bool Sides(string a, string b, string criterion) =>
         a.Length > 0 && a != b && new[] { " or ", " and or " }.Any(joint =>
             criterion.Contains($" {a}{joint}{b} ", StringComparison.Ordinal) || criterion.Contains($" {b}{joint}{a} ", StringComparison.Ordinal));
+
+    [GeneratedRegex(@" (english|language|languages|full papers?|full texts?|full length|peer reviewed|peer review|journals?|conferences?|proceedings|publication types?|preprints?|book chapters?|written in) ")]
+    private static partial Regex FormWords();
 
     [GeneratedRegex(@"^\s*(and\s*/\s*or|or)\b", RegexOptions.IgnoreCase)]
     private static partial Regex LeadingOr();

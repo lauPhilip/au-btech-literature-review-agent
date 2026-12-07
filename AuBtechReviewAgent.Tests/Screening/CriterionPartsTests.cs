@@ -5,7 +5,8 @@ namespace AuBtechReviewAgent.Tests;
 
 /// <summary>
 /// Screening against each part of the inclusion criterion (issue #564), with the records and the criterion of real
-/// run 289a0d3e, where a design paper was let in because its abstract "suggests" an evaluation.
+/// run 289a0d3e, where a design paper was let in because its abstract "suggests" an evaluation. A part about the
+/// record's form needs no quote (issue #1111, benchmark run 90122856); a content part marked "form" still does.
 /// </summary>
 public class CriterionPartsTests : IDisposable
 {
@@ -90,7 +91,29 @@ public class CriterionPartsTests : IDisposable
         Assert.Equal("A record that does not meet a part of the inclusion thresholds cannot be Included.",
             CriterionParts.Problem(With("Included", "with some form of evaluation", "no"), Inclusion));
         Assert.Contains("is not in the inclusion thresholds", CriterionParts.Problem(With("Included", "a proposed framework", "yes"), Inclusion));
-        Assert.Equal("met must be \"yes\", \"no\" or \"unclear\".", CriterionParts.Problem(With("Included", "with some form of evaluation", "maybe"), Inclusion));
+        Assert.Equal("met must be \"yes\", \"no\", \"unclear\" or \"form\".", CriterionParts.Problem(With("Included", "with some form of evaluation", "maybe"), Inclusion));
+        Assert.Null(CriterionParts.Problem(With("Included", "with some form of evaluation", "form"), Inclusion));
+    }
+
+    [Theory]
+    [InlineData("are full papers in English", "Included", "form", "Accepted in code as a part about the record's form")]
+    [InlineData("are peer-reviewed journal articles", "Included", "form", "Accepted in code as a part about the record's form")]
+    [InlineData("report experimental results", "Excluded", "unclear", "Marked unclear in code: this part is about the record's content")]
+    [InlineData("are full papers in English that report experimental results on a benchmark", "Excluded", "unclear", "Marked unclear in code: this part is about the record's content")]
+    public async Task AFormPartNeedsNoQuoteButAContentPartStillDoes(string part, string decision, string met, string note)
+    {
+        string inclusion = $"Studies that describe or evaluate an agent framework or orchestration loop; and {part}.";
+        string answerJson = $$"""
+            {"decision":"Included","reasoning":"r","briefSummary":"s","confidence":"high",
+             "criteriaParts":[{"part":"describe or evaluate an agent framework or orchestration loop","met":"yes","quote":"based multi-agent system framework for complex event processing"},
+                              {"part":"{{part}}","met":"form"}]}
+            """;
+        var answer = await PrismaReviewEngine.ScreenPaperAsync(new FakeChatService().RespondsWith(_ => answerJson), EvaluatedPaper, inclusion, Exclusion);
+
+        Assert.Equal(decision, answer.Decision);
+        Assert.Equal(met, answer.CriteriaParts![1].Met);
+        Assert.StartsWith(note, answer.CriteriaParts[1].Note);
+        Assert.Null(answer.CriteriaParts[1].Quote);
     }
 
     [Fact]
