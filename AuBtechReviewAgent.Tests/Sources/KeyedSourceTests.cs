@@ -1,4 +1,6 @@
+using System.Net;
 using System.Reflection;
+using System.Text.RegularExpressions;
 using AuBtechReviewAgent;
 using Xunit;
 
@@ -7,7 +9,8 @@ namespace AuBtechReviewAgent.Tests;
 /// <summary>
 /// The two databases that need a key, Scopus (ElsevierSource) and IEEE Xplore, tested on stored answers in the documented
 /// formats: their raw answers are kept like every other database's (issue #469), and Scopus's first author, author list
-/// and year are read as a reference needs them (issue #470).
+/// and year are read as a reference needs them (issue #470). A Scopus search is sorted by relevance (issue #1121), leaves
+/// out the words Scopus reads as operators (issue #1122) and asks for at most 25 records a request (issue #1123).
 /// </summary>
 public class KeyedSourceTests
 {
@@ -66,6 +69,74 @@ public class KeyedSourceTests
         var paper = new AcademicPaper("SCOPUS_ID:3", "In press", "", $"Published: {ElsevierSource.Year("2027-01-01", null, SearchDay)}", new() { "Ab C." }, "Journal");
 
         Assert.Contains("(n.d.)", ApaCitationBuilder.Build(paper).Citation);
+    }
+
+    [Theory]
+    [InlineData("agent loops", "agent%20AND%20loops")]
+    [InlineData("large language models and knowledge graphs", "large%20AND%20language%20AND%20models%20AND%20knowledge%20AND%20graphs")]
+    [InlineData("faults OR failures And diagnosis not Medical", "faults%20AND%20failures%20AND%20diagnosis%20AND%20Medical")]
+    [InlineData("android notation", "android%20AND%20notation")]
+    public void AScopusSearchLeavesOutOperatorWordsAndIsSortedByRelevance(string query, string sent) =>
+        Assert.Equal($"https://api.elsevier.com/content/search/scopus?query=ALL({sent})&count=10&view=STANDARD&sort=relevancy",
+            new ElsevierSource("test-key").QueryUrl(query, 10));
+
+    private class ScopusPages(int available, int failFrom = int.MaxValue) : HttpMessageHandler
+    {
+        public List<string> Asked { get; } = new();
+        public List<string?> Keys { get; } = new();
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
+        {
+            await Task.Yield();
+            string address = request.RequestUri!.Query;
+            int count = int.Parse(Regex.Match(address, @"[?&]count=(\d+)").Groups[1].Value);
+            var offset = Regex.Match(address, @"[?&]start=(\d+)");
+            int start = offset.Success ? int.Parse(offset.Groups[1].Value) : 0;
+            Asked.Add($"{count}/{start}");
+            Keys.Add(request.Headers.TryGetValues("X-ELS-APIKey", out var key) ? key.Single() : null);
+            if (count > ElsevierSource.PageSize || start >= failFrom)
+                return new HttpResponseMessage(HttpStatusCode.BadRequest) { Content = new StringContent("Exceeds the maximum number allowed for the service level") };
+            var rows = Enumerable.Range(start, Math.Max(0, Math.Min(count, available - start)))
+                .Select(i => $$"""{"dc:identifier":"SCOPUS_ID:{{i}}","dc:title":"Paper {{i}}","prism:coverDate":"2024-05-01"}""").ToList();
+            if (rows.Count == 0) rows.Add("""{"@_fa":"true","error":"Result set was empty"}""");
+            return new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent("{\"search-results\":{\"link\":\"?apiKey=test-key\",\"entry\":[" + string.Join(",", rows) + "]}}"),
+            };
+        }
+    }
+
+    [Theory]
+    [InlineData(10, 100, "10/0", 10)]
+    [InlineData(50, 100, "25/0 25/25", 50)]
+    [InlineData(31, 100, "25/0 6/25", 31)]
+    [InlineData(50, 30, "25/0 25/25", 30)]
+    [InlineData(50, 25, "25/0 25/25", 25)]
+    [InlineData(50, 7, "25/0", 7)]
+    public async Task ScopusIsAskedForAtMost25RecordsARequestAndTheRestPageByPage(int wanted, int available, string asked, int found)
+    {
+        var pages = new ScopusPages(available);
+        var source = new ElsevierSource("test-key", client: new HttpClient(pages));
+
+        var papers = await source.FetchPapersAsync("agent loops", wanted);
+
+        Assert.Equal(asked, string.Join(" ", pages.Asked));
+        Assert.Equal(Enumerable.Range(0, found).Select(i => $"SCOPUS_ID:{i}"), papers.Select(p => p.Id));
+        Assert.All(pages.Keys, key => Assert.Equal("test-key", key));
+        Assert.Equal(pages.Asked.Count, source.LastRawResponses.Count);
+        Assert.All(source.LastRawResponses, raw => Assert.Contains("[key removed]", raw));
+        Assert.All(source.LastRawResponses, raw => Assert.DoesNotContain("test-key", raw));
+    }
+
+    [Fact]
+    public async Task AScopusPageThatIsRefusedFailsTheWholeSearchAndKeepsNoAnswer()
+    {
+        var source = new ElsevierSource("test-key", client: new HttpClient(new ScopusPages(100, failFrom: 25)));
+
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() => source.FetchPapersAsync("agent loops", 50));
+
+        Assert.Contains("Code 400", error.Message);
+        Assert.Empty(source.LastRawResponses);
     }
 
     [Fact]

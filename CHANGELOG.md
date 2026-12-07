@@ -143,6 +143,9 @@ When a sentence opens with a claim and a colon, and then cites two or more paper
 
 ### 🐛 Bug fixes
 
+- Fixed a bug where Scopus sent only records from the year after the review's last year, so none reached screening. Its answer is now sorted by relevance (#1121).
+- Fixed a bug where Scopus refused a search string that held the word "and", "or" or "not". These words are now left out, and the note under the search table says so (#1122).
+- Fixed a bug where Scopus refused a search for more than 25 records. It is now asked for 25 at a time, page by page (#1123).
 - Fixed a bug where the range check let a citation range such as [2–60] through in a list of ten references (#1016).
 - Fixed a bug where the methods said "Of 1 records screened, 1 were included".
 - Fixed a bug where the paged report could end a sheet on the heading of the certainty table, with the table on the next sheet.
