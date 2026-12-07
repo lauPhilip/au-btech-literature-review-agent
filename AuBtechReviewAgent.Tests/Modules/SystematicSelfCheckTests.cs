@@ -93,5 +93,10 @@ public class SystematicSelfCheckTests
         Assert.Equal("Agents slip.\n\nAgents cut defects.", input.Parts.Single(p => p.Kind == PaperPartKind.Abstract).Text);
         Assert.Contains("2026-12-06", input.Parts.Single(p => p.Kind == PaperPartKind.CodeWritten && p.Field == "abstractItem").Text);
         Assert.Equal(CheckOutcome.Pass, PaperSelfCheck.Run(input).Checks.Single(c => c.Id == "numbers").Outcome);
+        Assert.False(input.AnswersInConclusion);
+
+        // Issue #1201: when the conclusion stands in for the answers, the answers check reads it.
+        report.ConclusionAnswersQuestions = true;
+        Assert.True(SystematicSelfCheck.Input(report, state, new SystematicSelfCheck.Audit(null, null, 0, Array.Empty<UncodedStudy>())).AnswersInConclusion);
     }
 }

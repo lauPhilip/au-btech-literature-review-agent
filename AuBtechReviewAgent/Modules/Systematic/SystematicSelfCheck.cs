@@ -72,6 +72,7 @@ public static class SystematicSelfCheck
             FactsText = SystematicEvidence.BaseFacts(state.Extractions ?? new List<StudyExtraction>()),
             Themes = report.SynthesisSections.Select(x => themesById.TryGetValue(x.ThemeId, out var t)
                 ? new PaperTheme(x.Heading, t.Studies, t.SingleStudyReason) : new PaperTheme(x.Heading, ThematicSynthesis.CitedIn(x.Text).ToList())).ToList(),
+            AnswersInConclusion = report.ConclusionAnswersQuestions,
             Questions = questions.Select((q, i) => new PaperQuestion($"RQ{i + 1}", q, report.ResearchAnswers.FirstOrDefault(a => a.Number == i + 1)?.Answer ?? "",
                 certainty?.Answers.FirstOrDefault(a => a.Number == i + 1)?.Overall)).ToList(),
             References = records.Select(r => new PaperReference(r.Number, r.Record.ApaCitation, r.Record.Year, r.Record.VenueName, r.Record.Doi, r.Record.Title,
