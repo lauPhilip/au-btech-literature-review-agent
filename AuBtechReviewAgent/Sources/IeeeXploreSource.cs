@@ -12,7 +12,8 @@ namespace AuBtechReviewAgent;
 // The key is part of the request address, so any copy of it is removed from the saved raw answer (issue #469), as no key
 // may reach a run's files. A field of the wrong type counts as missing (issue #816) and gets the same stand-in.
 // publication_year is the reliable year; publication_date is free text ("12-15 Nov. 2025") and only a fallback.
-// No author is invented: an empty list renders as an author-less APA reference.
+// No author is invented: an empty list renders as an author-less APA reference. The run's years go in start_year and
+// end_year (issue #1114).
 public class IeeeXploreSource : IAcademicSource
 {
     private readonly string? _apiKey;
@@ -23,10 +24,19 @@ public class IeeeXploreSource : IAcademicSource
 
     public IReadOnlyList<string> LastRawResponses => _raw;
 
-    public IeeeXploreSource(string? apiKey)
+    public SearchYears Years { get; }
+
+    public IeeeXploreSource(string? apiKey, SearchYears years = default)
     {
         _apiKey = string.IsNullOrWhiteSpace(apiKey) ? null : apiKey.Trim();
+        Years = years;
     }
+
+    public string SearchScope => Years.Scope;
+
+    public string QueryUrl(string query, int maxResults) =>
+        $"https://ieeexploreapi.ieee.org/api/v1/search/articles?apikey={_apiKey}&querytext={HttpUtility.UrlEncode(query)}&max_records={maxResults}&format=json"
+        + (Years.Active ? $"&start_year={Years.From}&end_year={Years.To}" : "");
 
     public async Task<List<AcademicPaper>> FetchPapersAsync(string query, int maxResults = 5)
     {
@@ -41,8 +51,7 @@ public class IeeeXploreSource : IAcademicSource
 
         try
         {
-            string encodedQuery = HttpUtility.UrlEncode(query);
-            string requestUrl = $"https://ieeexploreapi.ieee.org/api/v1/search/articles?apikey={_apiKey}&querytext={encodedQuery}&max_records={maxResults}&format=json";
+            string requestUrl = QueryUrl(query, maxResults);
 
             var response = await _httpClient.GetAsync(requestUrl);
             if (!response.IsSuccessStatusCode)

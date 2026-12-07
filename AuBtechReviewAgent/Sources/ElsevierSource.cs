@@ -17,7 +17,8 @@ namespace AuBtechReviewAgent;
 // ApaCitationBuilder.EtAl; the COMPLETE view's author list is used whole when present (issue #470). Error rows are skipped.
 // The year cited: prism:coverDate is the issue date, which for an article in press can lie after the search; such an
 // article is cited by the year it went online, which an Elsevier DOI carries ("10.1016/j.ress.2026.113770"), or as
-// "in press" without one (issue #470).
+// "in press" without one (issue #470). The run's years go in the date parameter, which reads the issue date, so the last
+// year asked for is one later than the run's and the year check after the search decides (issue #1114).
 public class ElsevierSource : IAcademicSource
 {
     private static readonly HttpClient _httpClient = CreateClient();
@@ -27,9 +28,22 @@ public class ElsevierSource : IAcademicSource
 
     public IReadOnlyList<string> LastRawResponses => _raw;
 
-    public ElsevierSource(string apiKey)
+    public SearchYears Years { get; }
+
+    public ElsevierSource(string apiKey, SearchYears years = default)
     {
         _apiKey = apiKey;
+        Years = years;
+    }
+
+    public string SearchScope => Years.Scope;
+
+    public string QueryUrl(string query, int maxResults)
+    {
+        string[] terms = query.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+        string encodedQuery = Uri.EscapeDataString(string.Join(" AND ", terms));
+        return $"https://api.elsevier.com/content/search/scopus?query=ALL({encodedQuery})&count={maxResults}&view=STANDARD"
+            + (Years.Active ? $"&date={Years.From}-{Years.To + 1}" : "");
     }
 
     private static HttpClient CreateClient()
@@ -43,11 +57,7 @@ public class ElsevierSource : IAcademicSource
     public async Task<List<AcademicPaper>> FetchPapersAsync(string query, int maxResults = 5)
     {
         _raw.Clear();
-        string[] terms = query.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
-        string structuredQuery = string.Join(" AND ", terms);
-        string encodedQuery = Uri.EscapeDataString(structuredQuery);
-
-        string url = $"https://api.elsevier.com/content/search/scopus?query=ALL({encodedQuery})&count={maxResults}&view=STANDARD";
+        string url = QueryUrl(query, maxResults);
         AppLog.For<ElsevierSource>().LogDebug("Querying Scopus: {Query}", query);
 
         try
