@@ -42,7 +42,7 @@ class Comparison:
         self.matched_records = set()
         for record in run.records:
             for outcome, ref in zip(self.outcomes, refs):
-                found = match.match(record.title, record.doi, ref)
+                found = match.match(record.title, record.doi, ref, record.year, record.authors)
                 if found is None:
                     continue
                 if record.included:

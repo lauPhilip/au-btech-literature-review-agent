@@ -12,6 +12,11 @@ LOMBARDI = ("Lombardi GV, Berni R. Renewable energy in agriculture: farmers will
 CHI = ("M. Chi, W. Pang, A generalized neural solver based on LLM-guided heuristic evoluation framework for "
        "solving diverse variants of vehicle routing problems, Expert Syst. Appl. 296 (2026) 128876")
 
+KHAYAT = ("Khayat M, et al. Advanced techniques for alert management in security information and event management "
+          "systems with ensembled deep learning, hybrid optimization, and multi-feature extraction. IEEE Open J "
+          "Commun Soc 2025;6:7349\u201368.")
+SIEM = "Security Information and Event Management (SIEM)"
+
 
 class NormaliseTests(unittest.TestCase):
     def test_case_punctuation_and_diacritics(self):
@@ -57,6 +62,22 @@ class MatchTests(unittest.TestCase):
         for title in ("Reinforcement learning", "Nature", "Electric farm tractor"):
             with self.subTest(title=title):
                 self.assertIsNone(match.match(title, None, match.Reference(LOMBARDI + " " + FAWZI)))
+
+    def test_generic_title_inside_a_longer_one_needs_the_year_or_first_author(self):
+        ref = match.Reference(KHAYAT)
+        self.assertIsNone(match.match(SIEM, None, ref))
+        self.assertIsNone(match.match(SIEM, None, ref, 2024, ["Anna Svensson"]))
+        self.assertEqual(match.match(SIEM, None, ref, 2025)[0], "fuzzy")
+        self.assertEqual(match.match(SIEM, None, ref, 2024, ["Mohammad Khayat"])[0], "fuzzy")
+        generic = "Security information and event management systems"
+        self.assertEqual(match.extra_words(match.words(generic), ref), 10)
+        self.assertIsNone(match.match(generic, None, ref))
+        self.assertEqual(match.match(generic, None, ref, 2025), ("title", 1.0))
+
+    def test_title_that_covers_most_of_the_reference_title_matches(self):
+        title = "Advanced techniques for alert management in security information and event management systems"
+        self.assertEqual(match.extra_words(match.words(title), match.Reference(KHAYAT)), 4)
+        self.assertEqual(match.match(title, None, match.Reference(KHAYAT)), ("title", 1.0))
 
     def test_different_study_does_not_match(self):
         title = "Discovering state-of-the-art reinforcement learning algorithms"

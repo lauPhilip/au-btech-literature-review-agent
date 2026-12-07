@@ -4,6 +4,13 @@ The review side has only the reference entry as printed, with the title somewher
 title (and sometimes a DOI) for each record. A run record matches a reference when its DOI is in the reference,
 when its normalised title occurs in the normalised reference, or, failing both, when a stretch of the reference
 is at least FUZZY_THRESHOLD similar to the title. Titles that are too short to be told apart never match.
+
+A title found inside the reference counts only when it is most of the reference's title, or the record's year or
+first author's surname is also in the reference (issue #1125: the book chapter "Security Information and Event
+Management (SIEM)" sits inside the title of Khayat et al. and is another work). The reference's title is not marked,
+so the words around the found title up to a full stop, comma, semicolon or bracket stand for the rest of it: at most
+MAX_EXTRA_WORDS of them, or half as many as the title has words, may be there. The same holds for the stretch a
+match by similarity found, since a short title is also similar to part of a longer one.
 """
 import difflib
 import functools
@@ -16,6 +23,8 @@ MIN_TITLE_CHARS = 25
 MIN_TITLE_WORDS = 4
 # Share of the title's words that must be in the reference before the slower similarity is measured.
 PREFILTER = 0.7
+MAX_EXTRA_WORDS = 3
+_BREAKS = re.compile(r"\.\s|[,;()\[\]]")
 
 _LETTERS = str.maketrans({"ø": "o", "Ø": "o", "ł": "l", "Ł": "l", "ß": "ss", "æ": "ae", "Æ": "ae",
                           "œ": "oe", "Œ": "oe", "đ": "d", "Đ": "d", "ı": "i", "&": " and "})
@@ -79,9 +88,17 @@ class Reference:
 
     def __init__(self, reference):
         self.text = reference
-        self.words = words(reference)
-        self.spaced = " " + " ".join(self.words) + " "
+        self.words, self.breaks = [], []
+        for piece in _BREAKS.split(reference or ""):
+            piece_words = words(piece)
+            self.breaks += [True] + [False] * (len(piece_words) - 1) if piece_words else []
+            self.words += piece_words
         self.compact = "".join(self.words)
+        self.starts = []
+        at = 0
+        for w in self.words:
+            self.starts.append(at)
+            at += len(w)
         self.word_set = set(self.words)
         self.doi_text = _doi(reference)
 
@@ -103,14 +120,65 @@ def doi_in(doi, ref):
     return False
 
 
+def _word_at(ref, char):
+    return max(i for i, start in enumerate(ref.starts) if start <= char)
+
+
+def _extra(ref, first, last):
+    """The words beside a stretch of the reference, up to a full stop, comma, semicolon or bracket on each side."""
+    before = first
+    while before > 0 and not ref.breaks[before]:
+        before -= 1
+    after = last + 1
+    while after < len(ref.words) and not ref.breaks[after]:
+        after += 1
+    return (first - before) + (after - last - 1)
+
+
+def _contained(title_words, ref):
+    """Each stretch (first word, last word) of the reference that holds the title, letter for letter."""
+    title = "".join(title_words)
+    at = ref.compact.find(title) if title else -1
+    while at >= 0:
+        yield _word_at(ref, at), _word_at(ref, at + len(title) - 1)
+        at = ref.compact.find(title, at + 1)
+
+
+def extra_words(title_words, ref):
+    """The fewest words beside the title in its stretch of the reference, or None when it is not in it."""
+    return min((_extra(ref, f, l) for f, l in _contained(title_words, ref)), default=None)
+
+
+def _surname(author):
+    name = author.split(",")[0] if "," in author else (author.split() or [""])[-1]
+    return words(name)
+
+
+def agrees(year, authors, ref, first):
+    """Whether the record's year is in the reference, or its first author's surname comes before the title there."""
+    if year and str(year) in ref.word_set:
+        return True
+    surname = _surname(authors[0]) if authors else []
+    return bool(surname) and all(w in ref.words[:first] for w in surname)
+
+
+def covers(title_words, extra):
+    """Whether a title is most of its stretch: at most MAX_EXTRA_WORDS beside it, or half its own length."""
+    return extra <= max(MAX_EXTRA_WORDS, len(title_words) // 2)
+
+
 def similarity(title_words, ref):
     """The best similarity between the title and any stretch of the reference of about the same length."""
+    return _closest(title_words, ref)[0]
+
+
+def _closest(title_words, ref):
     if not title_words:
-        return 0.0
+        return 0.0, 0, 0
     if sum(1 for w in set(title_words) if w in ref.word_set) / len(set(title_words)) < PREFILTER:
-        return 0.0
+        return 0.0, 0, 0
     title = " ".join(title_words)
-    n, best = len(title_words), 0.0
+    n, best, where = len(title_words), 0.0, (0, 0)
     # The title is the second sequence, whose index SequenceMatcher builds once and keeps across windows.
     matcher = difflib.SequenceMatcher(None, autojunk=False)
     matcher.set_seq2(title)
@@ -123,18 +191,27 @@ def similarity(title_words, ref):
             floor = max(best, FUZZY_THRESHOLD)
             if matcher.real_quick_ratio() < floor or matcher.quick_ratio() < floor:
                 continue
-            best = max(best, matcher.ratio())
-    return best if best >= FUZZY_THRESHOLD else 0.0
+            ratio = matcher.ratio()
+            if ratio > best:
+                best, where = ratio, (start, min(start + size, len(ref.words)) - 1)
+    return (best, *where) if best >= FUZZY_THRESHOLD else (0.0, 0, 0)
 
 
-def match(title, doi, ref):
+def match(title, doi, ref, year=0, authors=None):
     """How a run record matches a reference: ("doi" | "title" | "fuzzy", score), or None."""
     if doi and doi_in(doi, ref):
         return ("doi", 1.0)
     if not long_enough(title):
         return None
     title_words = words(title)
-    if " " + " ".join(title_words) + " " in ref.spaced or "".join(title_words) in ref.compact:
-        return ("title", 1.0)
-    score = similarity(title_words, ref)
-    return ("fuzzy", score) if score >= FUZZY_THRESHOLD else None
+    stretches = list(_contained(title_words, ref))
+    if stretches:
+        found, stretches = ("title", 1.0), [(_extra(ref, f, l), f) for f, l in stretches]
+    else:
+        score, first, last = _closest(title_words, ref)
+        if score < FUZZY_THRESHOLD:
+            return None
+        found, stretches = ("fuzzy", score), [(_extra(ref, first, last), first)]
+    if any(covers(title_words, extra) or agrees(year, authors, ref, first) for extra, first in stretches):
+        return found
+    return None
