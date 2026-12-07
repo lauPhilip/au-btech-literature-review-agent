@@ -63,7 +63,7 @@ Every finished systematic run checks its own paper once the report files are wri
 | # | Check | Fault when | Note when |
 |---|---|---|---|
 | 1 | Numbers in the abstract and conclusion | a number is neither a run count nor in the results, or a count names the wrong thing ("34 included" when 34 were screened) | |
-| 2 | Every research question answered | an answer is missing, or cites nothing and does not say why | the evidence cannot answer a question and the answer says so |
+| 2 | Every research question answered | an answer is missing, or cites nothing and does not say why; or the answers are not printed and the conclusion that stands in for them leaves a question out (`UnansweredQuestions`, two or more questions, issue #1201) | the evidence cannot answer a question and the answer says so |
 | 3 | Discussion and closing parts present | the discussion, limitations, implications, future research or conclusion is empty and the paper does not say so; the conclusion is missing, even when the paper says why. A Conclusion section that holds only the notice that the closing parts could not be written counts as missing, as does a discussion that holds only its own such notice | a part other than the conclusion is missing and the paper says so, or a part has under 15 words |
 | 4 | At most 3 references per sentence | a written sentence cites more than three (lists written in code are left out); the summary gives the share of cited sentences that cite one or two | |
 | 5 | Result figures not repeated | a result figure is given in more than one theme, in more than one place after the results, or in the future research or conclusion. The concept map, whether a diagram, a table or a list, counts as a place after the results | |
