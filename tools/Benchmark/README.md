@@ -8,6 +8,17 @@ python3 -I tools/Benchmark/compare.py --review docs/benchmark/<file>.json --arch
 
 The archive is the zip from `/api/workspace/<id>/archive`, which the run page offers as a download. Without `--out` the report goes to standard output. The tool uses the Python standard library only and makes no model calls.
 
+## Running the four benchmark reviews in one go
+
+`run_benchmarks.py` starts the four runs of `docs/benchmark/run-inputs.json` (the start bodies that `run-inputs.md` explains) through the API, waits until each has finished, downloads each archive and compares it as above (issues #1135, #1137).
+
+```bash
+TRACEABLEAI_DEV_TOKEN=... python3 -I tools/Benchmark/run_benchmarks.py [--only tasarsu,kozak] [--out benchmark-out]
+python3 -I tools/Benchmark/run_benchmarks.py --collect tasarsu=<run id> kozak=<run id>
+```
+
+It needs the developer token, the server's `Quota:AdminToken`, in the environment variable `TRACEABLEAI_DEV_TOKEN`; nothing else is read for it. The token goes in the `X-Dev-Token` header, so the runs use the server's own keys and no key is sent ([wiki page 9](../../docs/wiki/09-api-and-mcp.md#starting-a-review-and-following-it)). The site must be https, so the token never travels in clear text, and the script never prints it. With `--collect` it starts nothing and needs no token: it waits for runs already started, from the form or an earlier call, and compares them. Each archive and its report land in the output folder, and a table of the runs (stage, included, review studies also included, recall and precision) ends the output. The exit code is 0 when every run completed, 1 when one did not, and 2 when nothing could start.
+
 ## What it reads
 
 The archive of a systematic run holds the run's ledger, transparent-process.json. The tool reads four parts of it. `RemovedBeforeScreening` lists the records dropped before screening, with the reason: a duplicate, outside the year range, or over the cap per source. `Phases.Screening` lists every screened record with its decision, its group of exclusion reasons and the screener's reasoning. `SelectedSources`, `YearFrom` and `YearTo` say what the run searched. A record found by the search is in one of the first two lists, so a study in neither was never found. The run's id comes from manifest.json.
@@ -36,4 +47,4 @@ Recall is the share of the review's studies that the run included. Precision is 
 python3 -m unittest discover -s tools/Benchmark -v
 ```
 
-The tests build a small fake archive in the shape a run writes. CI runs them in the release check job.
+The tests build a small fake archive in the shape a run writes, and `test_run_benchmarks.py` answers the script from a fake site on this machine, so no test reaches the network. CI runs them in the release check job.
