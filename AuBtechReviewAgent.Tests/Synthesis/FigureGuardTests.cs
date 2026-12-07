@@ -6,6 +6,8 @@ namespace AuBtechReviewAgent.Tests;
 /// <summary>
 /// Issue #452: a result figure appears in its theme, the abstract and one place after the results; the future research
 /// and the conclusion use none. The guard sends an answer back at most twice, then keeps it, and both are on file.
+/// Issue #1128: the writing steps are told which figures are already placed, and a theme that gives a figure an earlier
+/// theme gave is sent back, pinned by a fake run with one figure offered to two themes.
 /// </summary>
 public class FigureGuardTests
 {
@@ -91,6 +93,7 @@ public class FigureGuardTests
             notes.Add, new[] { "What do testing agents find?" }, null);
 
         Assert.Contains("A figure from the results (a number, percentage or effect size) is given in at most one answer", model.Prompts[0]);
+        Assert.Contains("RESULT FIGURES THE THEMES GIVE (each may be given once more after the results: in one answer or in the discussion, never in both and never in two answers):\n- Testing: 34, 40, 90", model.Prompts[0]);
         Assert.Equal(3, model.Prompts.Count);
         Assert.Contains("the discussion uses 34, a result figure answer 1 already gives", model.Prompts[1]);
         Assert.Equal(repeating, result.Text);
@@ -138,11 +141,44 @@ public class FigureGuardTests
         var notes = new List<string>();
 
         var closing = await ReviewWriter.WriteClosingAsync(model, WritingProfile.Systematic, "agent testing", "Map agent testing", "Included: 2.", Sections,
-            "Agents add coverage [2].", Evidence(), 2, notes.Add);
+            "Agents add coverage [2], and in 2026 agents found 34 % more rare scenarios [1].", Evidence(), 2, notes.Add);
 
         Assert.Contains(ReviewWriter.FigureRule, model.Prompts[0]);
+        Assert.Contains("RESULT FIGURES ALREADY GIVEN AFTER THE RESULTS (give none of them again):\n- the discussion: 34\n", model.Prompts[0]);
         Assert.Contains("the conclusion uses 90, a result figure", model.Prompts[1]);
         Assert.Equal("Testing agents are worth adopting, with care.", closing!.Conclusion);
         Assert.StartsWith("The closing call was sent back for a repeated result figure (1 of 2): the conclusion uses 90", Assert.Single(notes));
+    }
+
+    private static string Theme(string text) => System.Text.Json.JsonSerializer.Serialize(new { heading = "x", text, leftOut = Array.Empty<int>() });
+
+    [Fact]
+    public async Task AFigureOneThemeGivesIsSentBackFromTheNextAndTheDecisionIsOnFile()
+    {
+        var evidence = new ReviewEvidence
+        {
+            Sources = Enumerable.Range(1, 2).Select(r => new EvidenceSource { Reference = r, ReferenceLine = $"Author {r} (2025). Study {r}." }).ToList(),
+            Themes = new[]
+            {
+                new EvidenceTheme { Id = "T1", Name = "Safety tests", Description = "How agents are tested.", Sources = new[] { 1 } },
+                new EvidenceTheme { Id = "T2", Name = "Audits", Description = "How agent actions are audited.", Sources = new[] { 2 } },
+            },
+            BaseFacts = "2 studies.",
+        };
+        const string clean = "Audits logged every tool call the agents made [2].";
+        var model = new FakeChatService()
+            .Returns(Theme("Agents passed 75 % of the safety tests [1]."))
+            .Returns(Theme("Audits caught 75 % of the unsafe tool calls [2]."))
+            .Returns(Theme(clean));
+
+        var (sections, coverage) = await ReviewWriter.WriteThemesAsync(model, WritingProfile.Systematic, "Map agent safety", evidence, 2, parallelism: 1);
+
+        Assert.Equal(3, model.Prompts.Count);
+        Assert.DoesNotContain("RESULT FIGURES OTHER THEMES ALREADY GIVE", model.Prompts[0]);
+        Assert.Contains("RESULT FIGURES OTHER THEMES ALREADY GIVE (a figure from the results belongs in one theme; do not give these again, refer to that theme by its name instead):\n- Safety tests: 75", model.Prompts[1]);
+        Assert.Contains("the subsection gives a result figure another theme already gives: 75 (given under \"Safety tests\")", model.Prompts[2]);
+        Assert.Equal(new[] { "Agents passed 75 % of the safety tests [1].", clean }, sections.Select(x => x.Text));
+        Assert.Null(coverage[0].WritingNotes);
+        Assert.StartsWith("The subsection was sent back for a result figure another theme already gives (1 of 2)", Assert.Single(coverage[1].WritingNotes!));
     }
 }
