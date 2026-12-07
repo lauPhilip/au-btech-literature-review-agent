@@ -158,7 +158,7 @@ public partial class PrismaReviewEngine
         foreach (var key in selectedKeys)
         {
             if (!availability.TryGetValue(key, out bool ok) || !ok) { ctx.State.UnavailableSources.Add(key); continue; }
-            ctx.Sources.Add(CreateSource(key, activeElsevier, activeIeee, activeScholar, ctx.State.ArxivCategories));
+            ctx.Sources.Add(CreateSource(key, activeElsevier, activeIeee, activeScholar, ctx.State.ArxivCategories, new SearchYears(yearFrom, yearTo)));
         }
 
         Directory.CreateDirectory(ctx.Workspace);

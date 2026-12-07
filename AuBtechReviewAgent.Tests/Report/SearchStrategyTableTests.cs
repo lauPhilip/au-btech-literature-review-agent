@@ -42,6 +42,18 @@ public class SearchStrategyTableTests
         Assert.Contains("Reused marks an answer taken from an earlier identical search", note);
         Assert.Contains("references of and citations to 1 included record by DOI in OpenAlex (4 records returned)", note);
         Assert.Contains("SourceResponses/", note);
+
+        var sent = Logs();
+        sent[0].YearsSent = sent[1].YearsSent = true;
+        string some = SearchStrategyTable.Note(sent, 10, 2, 2020, 2026);
+        Assert.Contains("The publication years 2020-2026 were sent as a filter to arXiv API, and not to Crossref.", some);
+        Assert.Contains("Records outside 2020-2026 that still came back were removed after retrieval", some);
+        Assert.DoesNotContain("No filter was sent", some);
+
+        sent[2].YearsSent = true;
+        sent[2].SourceName = "ScienceDirect API";
+        string all = SearchStrategyTable.Note(sent, 10, 2, 2020, 2026);
+        Assert.Contains("were sent as a filter to every database searched. Scopus was asked for one year more", all);
     }
 
     [Fact]

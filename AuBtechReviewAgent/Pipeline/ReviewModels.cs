@@ -122,6 +122,7 @@ public class PlatformSearchLog
     public string? RawResponseFile { get; set; }
     public string? RawResponseSha256 { get; set; }
     public bool FromCache { get; set; }
+    public bool YearsSent { get; set; }
 }
 
 public record ReviewRequest(

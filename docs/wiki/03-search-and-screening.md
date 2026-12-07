@@ -37,6 +37,19 @@ The reviewer can see and edit the strings first. "Preview search strings" on the
 
 The strings run in rounds (`SearchAndScreenAsync`, `FetchPassAsync`). Each round sends one string to every database that has not filled its cap (`MaxResultsPerSource`), all at once. Each is asked for its share of what it still needs: the cap less what it has kept, divided by the strings left, rounded up, at least 1 (`SearchLimits.Round`). A short round, for example one whose records fall outside the years, is made up later. A round's answers are admitted in source order before the next round, so a database stops taking strings once candidates fill its cap. Duplicates and records outside the years do not use up the cap.
 
+A run with a year range gives it to every database as a filter (`SearchYears`, issue #1114), so an answer holds few records the year check would remove. The table shows each database's filter. The check in `Admit` still runs on every record, and its count stays in the flow diagram. A search log entry has `YearsSent` set when its database got the years, and the note under the search strategy table says which databases did. The years are part of the search cache's key (`SearchScope`).
+
+| Database | Year filter in the request |
+|---|---|
+| arXiv | `submittedDate:[from0101 TO to1231]`, joined to the string with AND; this is the day of the first version |
+| OpenAlex | `filter=publication_year:from-to` |
+| Semantic Scholar | `year=from-to` |
+| Crossref | `from-pub-date:from,until-pub-date:to` in `filter` |
+| IEEE Xplore | `start_year=from&end_year=to` |
+| Scopus | `date=from-(to+1)`: Scopus filters on the issue date, which for an article in press can be a year later than the year it is cited by |
+
+Citation chaining and the multivocal review's formal search send no year filter.
+
 After the last string, each database still below its cap gets one top-up pass (`SearchLimits.TopUp`): its strings again in order, each with a larger limit, until the cap is full. `IAcademicSource` has no offset, so the limit is the earlier one plus what is still needed. A string a database refused is not asked again. Records it already returned for the same string are kept out before `Admit`, so they are not counted as identified, written to the ledger again or reported as duplicates. Each top-up search is its own row of the search log, counting only new records, so the log still adds up to the records identified.
 
 Every response is looked up in the `ReviewCache` first. The key is the source, the string, the cap and the source's search scope, under the version `"search-v1"`; answers are kept for `Cache:SearchResponseHours` (24). A response that is used is saved as received in `SourceResponses/`, with its SHA-256 in the `PlatformSearchLog`. A database that fails is logged as "Faulted" with a sanitised message, and the run goes on without it. Search logs and candidates are written to the ledger by source, then by string.

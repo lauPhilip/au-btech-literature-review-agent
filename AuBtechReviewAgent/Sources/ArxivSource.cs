@@ -17,7 +17,8 @@ namespace AuBtechReviewAgent;
 // request in the app goes through one gate, spaced out, with the shared wait-and-retry of OpenSourceHttp. The reference
 // enrichment uses the same gate (GetAsync). The constructor's client, spacing and backoff are test hooks.
 // With subject categories (issue #774) the string is put in brackets so the category clause limits all of it, and
-// SearchScope makes the search cache tell such a search apart from one without them.
+// SearchScope makes the search cache tell such a search apart from one without them. The run's years limit the search
+// by submittedDate, the day of the first version (issue #1114).
 // Rules: the Atom answer is read with document type declarations refused, so no entity can pull in a file or address
 // (issue #816); a malformed entry is skipped but network errors propagate, so the search log shows the source as failed.
 // Every arXiv paper has the DataCite DOI 10.48550/arXiv.<id> without the version suffix; when the authors gave the
@@ -37,11 +38,14 @@ public class ArxivSource : IAcademicSource
 
     public IReadOnlyList<string> Categories { get; }
 
-    public string SearchScope => Categories.Count == 0 ? "" : ArxivCategories.QueryClause(Categories);
+    public SearchYears Years { get; }
+
+    public string SearchScope => string.Join(" ", new[] { Categories.Count == 0 ? "" : ArxivCategories.QueryClause(Categories), Years.Scope }.Where(s => s.Length > 0));
 
     public ArxivSource(HttpClient? client = null, TimeSpan? spacing = null, Func<int, TimeSpan>? backoff = null,
-        IEnumerable<string>? categories = null)
+        IEnumerable<string>? categories = null, SearchYears years = default)
     {
+        Years = years;
         _client = client;
         _spacing = spacing ?? TimeSpan.FromSeconds(3);
         _backoff = backoff;
@@ -54,6 +58,8 @@ public class ArxivSource : IAcademicSource
         string search = Categories.Count == 0
             ? $"all:{encodedQuery}"
             : $"%28all:{encodedQuery}%29+AND+%28{ArxivCategories.QueryClause(Categories)}%29";
+        if (Years.Active)
+            search = $"%28{search}%29+AND+submittedDate:%5B{Years.From}01010000+TO+{Years.To}12312359%5D";
         return $"https://export.arxiv.org/api/query?search_query={search}&max_results={maxResults}";
     }
 

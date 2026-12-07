@@ -121,6 +121,16 @@ When a sentence opens with a claim and a colon, and then cites two or more paper
 
 - Property tests now run the flow diagram, the screening methods, the codebook and the citation checks on many random ledgers (#1016). They check that the flow balances, that each study sits in a theme or is listed with a reason, and that every citation points at a reference.
 
+### 🔍 Search and sources
+
+#### Publication years
+
+> In two test runs, about four in ten records a database sent back were older than the years the review asked for. They were found, counted and thrown away.
+
+- **Year range**: checked only after the search ⇒ sent to every database with the search, then checked again (#1114)
+- arXiv, OpenAlex, Semantic Scholar, Crossref, IEEE Xplore and Scopus each get the years in their own filter. Scopus is asked for one year more, as it filters on the issue date.
+- The note under the search strategy table now names the databases that got the years.
+
 ### 🌐 Site
 
 #### Run timeline

@@ -4,7 +4,9 @@ namespace AuBtechReviewAgent;
 // LastRawResponses holds the answers of the last search exactly as the source sent them; the run saves them in
 // SourceResponses/ because search results change over time, and this is the only way to show later what a search returned
 // on the day. SearchScope is a limit the source adds to every query on its own (arXiv's categories, issue #774); it is
-// part of the search cache's key, so an answer under another limit is never reused.
+// part of the search cache's key, so an answer under another limit is never reused. Years is the publication years the
+// source sends to its database with every search (issue #1114); a source that sends none leaves it empty, and the search
+// log then says the years were checked only after the search.
 // ICitationGraph lists a paper's references and the papers citing it (OpenAlex). GetCitationPoolAsync gives a wider pool
 // with citation counts for a seed study, so the caller can rank them in code; a graph without one gives its neighbours.
 public interface IAcademicSource
@@ -15,6 +17,8 @@ public interface IAcademicSource
     IReadOnlyList<string> LastRawResponses => Array.Empty<string>();
 
     string SearchScope => "";
+
+    SearchYears Years => default;
 }
 
 public record CitationNeighbours(List<AcademicPaper> Backward, List<AcademicPaper> Forward, IReadOnlyList<string> RawResponses);

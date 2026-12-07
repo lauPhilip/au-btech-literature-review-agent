@@ -10,7 +10,8 @@ namespace AuBtechReviewAgent;
 // log: every search string as it was sent to each database, the day, the records the database returned and whether the
 // search worked. The note under the table says how each database's API receives the string (written from the request
 // each class in Sources/ builds; a new source without an entry receives the string as it is), which limits applied (the
-// per-source cap, the year range, the peer-reviewed filter and the arXiv categories, #774, which ArxivSource.QueryUrl
+// per-source cap, the year range, which a search log marks as sent to the database or not, #1114, the peer-reviewed
+// filter and the arXiv categories, #774, which ArxivSource.QueryUrl
 // writes into the query as (all:string) AND (cat:a OR cat:b)), and where the answers are saved. Citation chaining is
 // summarised in the note, since its look-ups are by DOI rather than by search string. No database searched means no
 // table.
@@ -64,9 +65,7 @@ public static class SearchStrategyTable
         {
             parts.Add(string.Create(inv, $"Each search asked a source for the records it still needed to reach {maxResultsPerSource}, shared over the strings left. A source still short after the last string was searched again, string by string, with larger limits, and a record a source had already returned for a string was not counted again. A source was not searched once it had returned {maxResultsPerSource} distinct records that went on to screening. "));
         }
-        parts.Add(yearFrom > 0 && yearTo > 0
-            ? string.Create(inv, $"No filter was sent to the databases; records published outside {yearFrom}-{yearTo} were removed after retrieval. ")
-            : "No date, language or document-type filter was sent to the databases. ");
+        parts.Add(YearNote(searches, yearFrom, yearTo));
         if (peerReviewOnly) parts.Add("Records classified as not peer reviewed were removed before screening. ");
         if (searches.Any(l => l.FromCache)) parts.Add("Reused marks an answer taken from an earlier identical search. ");
         var chaining = logs.Where(IsChaining).ToList();
@@ -75,6 +74,18 @@ public static class SearchStrategyTable
         if (searches.Any(l => !string.IsNullOrEmpty(l.RawResponseFile)))
             parts.Add("The raw answer of every search is in SourceResponses/ in the run archive, with its SHA-256 fingerprint in the run ledger.");
         return string.Concat(parts).Trim();
+    }
+
+    private static string YearNote(IReadOnlyList<PlatformSearchLog> searches, int yearFrom, int yearTo)
+    {
+        if (yearFrom <= 0 || yearTo <= 0) return "No date, language or document-type filter was sent to the databases. ";
+        var asked = searches.Where(l => l.YearsSent).Select(l => l.SourceName).Distinct().ToList();
+        var notAsked = searches.Where(l => !l.YearsSent).Select(l => l.SourceName).Distinct().Except(asked).ToList();
+        string range = string.Create(CultureInfo.InvariantCulture, $"{yearFrom}-{yearTo}");
+        if (asked.Count == 0) return $"No filter was sent to the databases; records published outside {range} were removed after retrieval. ";
+        string sent = notAsked.Count == 0 ? "every database searched" : string.Join(", ", asked) + ", and not to " + string.Join(", ", notAsked);
+        string scopus = asked.Contains("ScienceDirect API") ? " Scopus was asked for one year more, as it filters on the issue date." : "";
+        return $"The publication years {range} were sent as a filter to {sent}.{scopus} Records outside {range} that still came back were removed after retrieval. ";
     }
 
     private static string Day(string timestamp) =>
