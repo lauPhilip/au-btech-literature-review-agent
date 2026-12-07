@@ -27,7 +27,9 @@ namespace AuBtechReviewAgent;
 // certainty table rates it (SystematicCertainty), so the abstract and conclusion claim no more than it allows (#676).
 // An abstract that gives both the records identified and screened must give every removal between them too, as the flow
 // diagram counts them (#118), and one that speaks of the themes or the number of included studies must say how many are
-// in no theme (#447). The abstract is written to PRISMA 2020 for Abstracts (#1030): code writes its objectives,
+// in no theme (#447). The excluded count holds the records the peer-reviewed-only filter took out, as the methods
+// text counts them, so screened equals included plus excluded in the facts too (#1105). The abstract is written to
+// PRISMA 2020 for Abstracts (#1030): code writes its objectives,
 // methods, counts, funding and registration (AbstractFrame) from the same ledger values as the methods section, the
 // model the rest. The language edit sees only the model's four parts and is kept only when it gives back the same
 // headings; when the front matter fails, the draft's one-paragraph abstract is used and edited as before. The title is
@@ -206,7 +208,7 @@ public partial class PrismaReviewEngine
         var s = state.Stats;
         var lines = new List<string>
         {
-            $"Records identified: {s.TotalIdentified}; {(s.DuplicatesRemoved > 0 ? $"duplicates removed: {s.DuplicatesRemoved}" : "no duplicates were found")}{OtherRemovals(state)}; records screened: {s.Screened}; included: {s.Included}; excluded: {(s.Excluded > 0 ? s.Excluded : "none")}.",
+            RecordCountsFact(state),
             $"Included set: {includedFacts}",
             $"Screening: {screeningFacts}",
             s.FullTextRetrieved > 0 ? $"Full text was read for {s.FullTextRetrieved} of the {s.Included} included studies; the others were read from their abstracts."
@@ -218,6 +220,15 @@ public partial class PrismaReviewEngine
         if (RemovalsBeforeScreening(s).Any(r => r.Label != "duplicates"))
             lines.Add("Wherever both the records identified and the records screened are given, every removal between them is given too, as listed above.");
         return string.Join("\n", lines);
+    }
+
+    public static string RecordCountsFact(ReviewState state)
+    {
+        var s = state.Stats;
+        int excluded = s.Excluded + s.FailedPeerReviewCheck;
+        string filter = s.FailedPeerReviewCheck > 0 ? $" ({s.FailedPeerReviewCheck} of them by the peer-reviewed-only filter)" : "";
+        return $"Records identified: {s.TotalIdentified}; {(s.DuplicatesRemoved > 0 ? $"duplicates removed: {s.DuplicatesRemoved}" : "no duplicates were found")}{OtherRemovals(state)}; " +
+               $"records screened: {s.Screened}; included: {s.Included}; excluded: {(excluded > 0 ? $"{excluded}{filter}" : "none")}.";
     }
 
     private static string EvidenceBaseFacts(ReviewEvidence? evidence) =>
