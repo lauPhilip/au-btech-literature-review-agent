@@ -20,7 +20,10 @@ namespace AuBtechReviewAgent;
 // Counts written in words go up to 999,999, with hyphenated or spaced tens and "and" after a hundred; a number word
 // joined by a hyphen to a word before it is part of that word (#800), and since "One study found" is ordinary prose, a
 // count in words is at least two. The records per source in the appendix table are added up against the counts the flow
-// diagram prints; both are written in code from the ledger, so a difference is a fault, not a note.
+// diagram prints; both are written in code from the ledger, so a difference is a fault, not a note. The questions rated
+// at each level of certainty are counts too, named by the level ("moderate certainty for three questions"), so a right
+// one passes and a wrong one is a fault (#1124); the level counts only beside the word "certainty", so "low-quality"
+// names no such count.
 //
 // Check 5: a result figure appears in one theme, in the abstract and in one place after the results (one answer, the
 // discussion, one closing part or the concept map), and never in a second theme, the directions for future research or
@@ -104,7 +107,8 @@ public static partial class PaperSelfCheck
                 "and a count should name the right thing: the number of studies included is not the number screened. Names with a number in them, years and citation markers are left out. " +
                 "The records per source in the appendix must add up to the counts of the flow diagram.",
         };
-        var known = new HashSet<string>(input.Facts.Select(f => f.Value.ToString()));
+        var facts = input.Facts.Concat(CertaintyFacts(input.Questions)).ToList();
+        var known = new HashSet<string>(facts.Select(f => f.Value.ToString()));
         known.UnionWith(ReviewWriter.NumbersIn(input.FactsText));
         known.UnionWith(ReviewWriter.NumbersIn(Plain(string.Join("\n", input.Of(PaperPartKind.Theme, PaperPartKind.Overview).Select(p => p.Text)))));
         known.Add(input.Questions.Count.ToString());
@@ -120,10 +124,10 @@ public static partial class PaperSelfCheck
                         continue;
                     }
                     if (figure || Partitive.IsMatch(sentence[..index])) continue;
-                    var named = NamedFacts(sentence, index, length, input.Facts);
+                    var named = NamedFacts(sentence, index, length, facts);
                     if (named.Count == 0 || named.Any(f => f.Value.ToString() == value)) continue;
-                    if (NamedBefore(sentence, index, input.Facts).Any(f => f.Value.ToString() == value)) continue;
-                    var actual = input.Facts.Where(f => f.Value.ToString() == value).Select(f => f.Label).ToList();
+                    if (NamedBefore(sentence, index, facts).Any(f => f.Value.ToString() == value)) continue;
+                    var actual = facts.Where(f => f.Value.ToString() == value).Select(f => f.Label).ToList();
                     check.Evidence.Add(new(part.Name, part.Field, Short(sentence),
                         $"{value} is given as {named[0].Label}, but the run counts {named[0].Value} {named[0].Label}" +
                         (actual.Count > 0 ? $"; {value} is the number of {string.Join(" or ", actual)}." : ".")));
@@ -137,6 +141,11 @@ public static partial class PaperSelfCheck
             : "The records per source do not add up to the flow diagram.";
         return check;
     }
+
+    private static IEnumerable<PaperFact> CertaintyFacts(IReadOnlyList<PaperQuestion> questions) =>
+        new (string Level, string Words)[] { ("high", "high"), ("moderate", "moderate"), ("low", @"(?<!very\s)low"), ("very low", @"very\s+low") }
+            .Select(l => (l.Level, l.Words, Count: questions.Count(q => q.Certainty == l.Level))).Where(l => l.Count > 0)
+            .Select(l => new PaperFact($"questions of {l.Level} certainty", l.Count, l.Words + @"[\s-]+certainty"));
 
     private static bool SourceCountsAgainstFlow(PaperCheck check, PaperCheckInput input)
     {
