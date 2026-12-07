@@ -58,6 +58,7 @@ When a sentence opens with a claim and a colon, and then cites two or more paper
 - The model writes only the background, the findings, the limitations of the evidence and the interpretation, with the same checks as before.
 - A new appendix table maps the twelve items of PRISMA 2020 for Abstracts to the abstract, and PRISMA item 2 now reads Reported.
 - The facts the abstract is written from now count the records the peer-reviewed-only filter excluded, so screened equals included plus excluded there too (#1105).
+- The findings no longer say the record counts again. The prompt says code gives them, and findings that repeat them are sent back once (#1115).
 
 #### Citation check
 
@@ -72,6 +73,7 @@ When a sentence opens with a claim and a colon, and then cites two or more paper
 
 - On the last try, a sentence without a citation that still reads as a finding is dropped, and the rest is kept (#1008).
 - A part that still fails is left out on its own, and the paper says so in its place. Only a failed conclusion or answer still costs all four.
+- An answer to a research question that cites more than three papers in one sentence is sent back until the last try. If it still does, it is not kept, and the next step writes the answers (#1127).
 
 #### Figures and sources
 
