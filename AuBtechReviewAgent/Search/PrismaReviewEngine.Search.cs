@@ -148,46 +148,6 @@ public partial class PrismaReviewEngine
         await ScreenCandidatesAsync(ctx, candidates, OriginDatabase);
     }
 
-    private bool Admit(RunContext ctx, AcademicPaper candidate, string sourceName, string queryUsed, int yearFrom, int yearTo, bool capReached)
-    {
-        var stats = ctx.State.Stats;
-        int candidateYear = ApaCitationBuilder.ExtractYear(candidate.PublishedDate);
-        RemovedRecord Removed(string reason, string? duplicateOf = null) => new(
-            candidate.Id, candidate.Title ?? "", sourceName, queryUsed, candidateYear, reason, duplicateOf, Doi.Normalize(candidate.Doi));
-
-        string normalizedTitle = NormalizeTitle(candidate.Title);
-        string? doi = Doi.Normalize(candidate.Doi);
-        string? firstSeen =
-            ctx.SeenIds.TryGetValue(candidate.Id, out var byId) ? byId
-            : doi != null && ctx.SeenDois.TryGetValue(doi, out var byDoi) ? byDoi
-            : normalizedTitle.Length > 0 && ctx.SeenTitles.TryGetValue(normalizedTitle, out var byTitle) ? byTitle
-            : null;
-        if (firstSeen != null)
-        {
-            stats.DuplicatesRemoved++;
-            ctx.State.RemovedBeforeScreening.Add(Removed(RemovedRecord.Duplicate, firstSeen));
-            return false;
-        }
-        ctx.SeenIds[candidate.Id] = candidate.Id;
-        if (doi != null) ctx.SeenDois[doi] = candidate.Id;
-        if (normalizedTitle.Length > 0) ctx.SeenTitles[normalizedTitle] = candidate.Id;
-
-        if (yearFrom > 0 && yearTo > 0 && candidateYear > 0 && (candidateYear < yearFrom || candidateYear > yearTo))
-        {
-            stats.OutsideDateRange++;
-            ctx.State.RemovedBeforeScreening.Add(Removed(RemovedRecord.OutsideYearRange));
-            return false;
-        }
-
-        if (capReached)
-        {
-            stats.CappedBeyondMaxResults++;
-            ctx.State.RemovedBeforeScreening.Add(Removed(RemovedRecord.OverCap));
-            return false;
-        }
-        return true;
-    }
-
     private async Task<SearchPass> FetchPassAsync(RunContext ctx, IAcademicSource source, int sourceIndex, string query, int p, int perPerspectiveCap)
     {
         var log = new PlatformSearchLog
