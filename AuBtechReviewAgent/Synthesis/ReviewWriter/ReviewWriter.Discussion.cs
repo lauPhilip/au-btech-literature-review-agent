@@ -27,7 +27,9 @@ namespace AuBtechReviewAgent;
 // over it is sent back on every try but the last, and answers still over it after the split are not kept, so the closing
 // call writes them (issue #1127, ReviewWriter.AnswerLoad.cs). The answers' certainty, a cause from surveys and stock
 // phrases are sent back once each, and text that still breaks them is kept with a note (issue #847). The call gets one
-// try more than the soft budget, so a hard problem after both soft send-backs still gets a repair (issue #723).
+// try more than the soft budget, so a hard problem after both soft send-backs still gets a repair (issue #723). The
+// prompt lists the result figures the themes give, theme by theme (PlacedFigures, issue #1128), so the call knows which
+// figures have one place left after the results; the list is left out when the themes give none.
 //
 // Each part of the discussion comes once (issue #248): in a live run the last two paragraphs both described the
 // limitations. Several limitations paragraphs (a paragraph whose first sentence speaks of limitations) become one, in
@@ -67,6 +69,8 @@ public static partial class ReviewWriter
         string strengthRule = asked.Count == 0 ? "" : ClaimStrengthRule(evidence.AnswerCertainty, "the text");
         string designRule = DesignClaimRule(evidence.DesignsKnown, profile) is { Length: > 0 } onDesign ? " " + onDesign : "";
         string reviewsRule = asked.Count == 0 ? "" : AnswerReviewsRule(evidence, profile) + OneSourceRule(evidence, profile);
+        string placedBlock = PlacedFigures.Of(evidence.BaseFacts, sections.Select(x => (x.Heading, x.Text)))
+            .Block("RESULT FIGURES THE THEMES GIVE (each may be given once more after the results: in one answer or in the discussion, never in both and never in two answers)");
         bool answersSent = false;
         string? AnswersOnce(IReadOnlyList<string>? given)
         {
@@ -91,7 +95,7 @@ public static partial class ReviewWriter
             {{evidence.BaseFacts}}{{LeftOutBlock(evidence, profile)}}{{certaintyBlock}}
 
             RESULTS BY THEME:
-            {{synthesis}}
+            {{synthesis}}{{placedBlock}}
 
             REQUIREMENTS:
             1. Write about {{paragraphs}} paragraphs, separated by a blank line: {{profile.DiscussionParts}} {{EachPartOnceRule}}

@@ -13,6 +13,7 @@
 // On the last try uncited findings are dropped in code, and a part that still fails costs only that part (#1008). With no
 // acceptable answer the paper goes without these sections rather than with unchecked ones. The prompt is built in
 // ReviewWriter.ClosingPrompt.cs, the hard checks are in ReviewWriter.ClosingChecks.cs, the salvage in ReviewWriter.ClosingSalvage.cs.
+// The prompt lists the result figures the answers and the discussion already gave (PlacedFigures, issue #1128).
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -41,7 +42,10 @@ public static partial class ReviewWriter
         bool InCode((string Id, string Text) q) => given != null || unanswered?.Contains(q.Id) == true;
         var questions = all.Where(q => !InCode(q)).ToList();
         string checkedText = given == null ? results : results + "\n\n### Answers to the research questions\n" + AnswerLines(given, profile);
-        string prompt = ClosingPrompt(profile, topic, goal, facts, results, evidence, all, questions, given, certainty);
+        string ownFacts = facts + "\n" + evidence.BaseFacts;
+        string placed = PlacedFigures.Of(ownFacts, (given ?? Array.Empty<string>()).Select((t, i) => ($"answer {i + 1}", t ?? "")).Append(("the discussion", discussion ?? "")))
+            .Block("RESULT FIGURES ALREADY GIVEN AFTER THE RESULTS (give none of them again)", within: ResultFigures(string.Join("\n\n", sections.Select(x => x.Text)), ownFacts));
+        string prompt = ClosingPrompt(profile, topic, goal, facts, results + placed, evidence, all, questions, given, certainty);
         var strongVerb = SendBackOnce(t => StrongVerbProblem(t, LowestLevel(certainty), "the conclusion"));
         var thinPoints = FuturePointsOnce(profile);
         IReadOnlyList<string>? Printed(ClosingAnswer a) => prose ? null : questions.Count > 0 ? a.Answers : given;
@@ -61,7 +65,6 @@ public static partial class ReviewWriter
             orphanSent = true;
             return $"the sentence \"{first.Dropped.Trim()}\" only says what this review read, so code leaves it out, and the next sentence, \"{first.Next.Trim()}\", then points back to nothing. Leave out what the review read, and open the next sentence with its subject named in full.";
         }
-        string ownFacts = facts + "\n" + evidence.BaseFacts;
         string? Hard(ClosingAnswer a) => ClosingProblem(a.Limitations, a.Implications, a.FutureResearch, a.Conclusion, checkedText + "\n" + ownFacts, referenceCount,
             a.Answers, questions.Count, ownFacts: ownFacts, results: checkedText, evidence: evidence, profile: profile, givenAnswers: given, checkLoad: false, checkRepeat: false);
         string? Checked(ClosingAnswer a) { DropReadingBasisFrom(ComposeFuture(a), dropped, orphans); return Hard(a); }
