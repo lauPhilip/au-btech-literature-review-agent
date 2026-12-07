@@ -18,7 +18,15 @@ namespace AuBtechReviewAgent;
 // finding again (RetoldSources) or repeats a run of RepeatedRunWords of its words, markers left out. The empty-report
 // check is widened to a sentence that only says who reported what, before the marker ("reported by [5]", "described in
 // one study [3]"), and so uses its markers as nouns (issue #946); a sentence with a figure, or a clause that says what
-// was found, still passes. The checks are public for unit tests.
+// was found, still passes.
+//
+// A pointer to another theme ("... is reported under limitations of existing diagnostic approaches [9].") is allowed only
+// when that theme reports the finding, read in code as the theme holding one of the sentence's studies, and only when it
+// names its finding rather than opening on "Its" or "Their" (issues #1149 and #1190). In the benchmark runs of 7 December
+// 2026 a third of the pointers named a theme without the study, and some named no theme at all. A theme name is matched
+// on its words (first five letters), so a shortened name ("under AI integration") still finds its theme; a phrase after
+// "under" that matches no theme ("under laboratory conditions") is no pointer, but one after "in the theme" or "in the
+// section" is. The checks are public for unit tests.
 public static partial class ReviewWriter
 {
     public static string SayItOnceRule(WritingProfile profile) =>
@@ -75,6 +83,51 @@ public static partial class ReviewWriter
         foreach (var sentence in CitationSupportChecker.SplitSentences(text ?? ""))
             if (EmptyReportedProblem(ByWhom.Replace(sentence, " "), part) != null)
                 return $"{part}: \"{sentence.Trim()}\" says only that something is reported or described, or who reported it. Say what each source found or what it means, with the finding and its figures, or leave the sentence out.";
+        return null;
+    }
+
+    private static readonly Regex PointerPhrase = new(
+        @"\b(?:is|are|was|were)\s+(?:also\s+|further\s+)?(?:reported|described|detailed|discussed|covered|addressed|examined|treated|given|set\s+out)\s+" +
+        @"(?:under|in\s+the\s+(?<explicit>theme|section|subsection)s?\s+(?:on|of|about)?)\s*(?:the\s+theme\s+(?:on\s+|of\s+)?)?(?<name>[^\[.;:,()]+)",
+        RegexOptions.IgnoreCase | RegexOptions.Compiled, TimeSpan.FromSeconds(1));
+
+    private static readonly Regex VagueOpening = new(@"^\s*(?<word>its|their|this|these|that|those|it|they)\b", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+    private static readonly HashSet<string> NameFillers = new(StringComparer.OrdinalIgnoreCase) { "and", "of", "the", "for", "in", "on", "with", "to", "a", "an" };
+
+    private static HashSet<string> NameStems(string name) =>
+        Regex.Matches(name.ToLowerInvariant(), @"[\p{L}\d]+").Select(m => m.Value).Where(w => !NameFillers.Contains(w))
+            .Select(w => w.Length > 5 ? w[..5] : w).ToHashSet();
+
+    private static bool NamesTheme(string named, string theme)
+    {
+        var said = NameStems(named);
+        var full = NameStems(theme);
+        int shared = said.Count(full.Contains);
+        return said.Count > 0 && shared >= Math.Min(2, full.Count) && (shared * 5 >= said.Count * 3 || shared * 5 >= full.Count * 3);
+    }
+
+    public static string? PointerProblem(string? text, string part, IReadOnlyList<(string Name, IReadOnlyCollection<int> Sources)> otherThemes)
+    {
+        foreach (var sentence in CitationSupportChecker.SplitSentences(text ?? "").Select(s => s.Trim()))
+        {
+            var pointer = PointerPhrase.Match(sentence);
+            if (!pointer.Success) continue;
+            string named = pointer.Groups["name"].Value.Trim();
+            var target = otherThemes.Where(t => NamesTheme(named, t.Name)).OrderByDescending(t => NameStems(named).Count(NameStems(t.Name).Contains)).FirstOrDefault();
+            if (target.Name == null)
+            {
+                if (pointer.Groups["explicit"].Success)
+                    return $"{part}: \"{sentence}\" points to \"{named}\", which is not one of the other themes ({string.Join("; ", otherThemes.Select(t => ThemeNameInText(t.Name)))}). State the finding here, or leave the sentence out.";
+                continue;
+            }
+            if (VagueOpening.Match(sentence) is { Success: true } vague)
+                return $"{part}: \"{sentence}\" points to {ThemeNameInText(target.Name)} but opens on \"{vague.Groups["word"].Value}\", so a reader cannot tell which finding it means. Name the finding, or leave the pointer out.";
+            var refs = CitationSupportChecker.ReferencesIn(sentence);
+            if (!refs.Any(target.Sources.Contains))
+                return $"{part}: \"{sentence}\" points to {ThemeNameInText(target.Name)}, which does not report {(refs.Count == 0 ? "this finding" : string.Join(", ", refs.Select(r => $"[{r}]")))}. " +
+                       "Point to a theme only for a finding it reports. Otherwise state the finding here, without a figure another theme already gives, or leave the sentence out.";
+        }
         return null;
     }
 }

@@ -66,6 +66,29 @@ public class ThemeCallChecksTests
     [InlineData("Coverage gains reported by [3] depend on the size of the codebase.")]
     public void ASentenceThatSaysWhatWasFoundPasses(string sentence) =>
         Assert.Null(ReviewWriter.EmptyReportedByProblem(sentence, "the subsection"));
+    private static readonly List<(string Name, IReadOnlyCollection<int> Sources)> OtherThemes = new()
+    {
+        ("Limitations of Existing Diagnostic Approaches", new[] { 4, 7 }),
+        ("AI Integration in Clinical Workflows", new[] { 9 }),
+    };
+
+    // Issues #1149 and #1190: the pointer sentences of the Razaq, Tasarsu and El-Attar runs of 7 December 2026, and the forms
+    // that stay allowed. True means the subsection is sent back.
+    [Theory]
+    [InlineData("The accuracy metrics are reported under limitations of existing diagnostic approaches [2].", true)]
+    [InlineData("Its scheduling layer is reported under AI integration [9].", true)]
+    [InlineData("Task scheduling and reward design are reported in the theme on problem domains and application areas [5].", true)]
+    [InlineData("The diagnostic error rates are reported under limitations of existing diagnostic approaches.", true)]
+    [InlineData("The scheduling layer of the clinical agent is reported under AI integration [9].", false)]
+    [InlineData("The false-alarm rate of rule-based diagnosis is reported under limitations of existing diagnostic approaches [2, 7].", false)]
+    [InlineData("Diagnostic accuracy was reported under laboratory conditions only [2].", false)]
+    public void APointerMustNameAThemeThatReportsItsFinding(string sentence, bool sentBack)
+    {
+        string? problem = ReviewWriter.PointerProblem("Rule-based diagnosis misses rare faults [2]. " + sentence, "the subsection", OtherThemes);
+        Assert.Equal(sentBack, problem != null);
+        if (sentBack) Assert.Contains(sentence, problem);
+    }
+
     internal const string HighRates = "The evaluation evidence contrasts high consensus accuracy in controlled settings [2] with high unsafe behavior rates in real-tool settings [5].";
 
     /// <summary>
