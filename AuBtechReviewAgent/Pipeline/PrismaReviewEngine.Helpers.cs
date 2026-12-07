@@ -8,7 +8,8 @@ namespace AuBtechReviewAgent;
 // Small helpers of the engine: which databases can be queried with the server's keys plus the caller's own (the
 // dashboard greys out a source without a key), the gateway for a SourceCatalog key (or the test hook's fake; arXiv may be
 // limited to categories), and a gateway with the server's own keys for another module's search, such as the multivocal
-// review's formal pool. A caller's key always wins over the server's. Titles are normalised (lower case, no punctuation)
+// review's formal pool. A caller's key always wins over the server's. A run's sources are given its publication years,
+// so each database is asked for those years only (issue #1114); another module's search gets none. Titles are normalised (lower case, no punctuation)
 // for duplicate detection. A paper's chart category and platform come from the prefix of its source id; SCHOLAR_ and
 // RG_ ids are from runs made before OpenAlex.
 public partial class PrismaReviewEngine
@@ -27,15 +28,18 @@ public partial class PrismaReviewEngine
             });
     }
 
-    private IAcademicSource CreateSource(string key, string elsevier, string? ieee, string? scholar, IReadOnlyList<string>? arxivCategories = null) =>
-        SourceFactory?.Invoke(key) ?? key switch
+    private IAcademicSource CreateSource(string key, string elsevier, string? ieee, string? scholar, IReadOnlyList<string>? arxivCategories = null, SearchYears years = default) =>
+        SourceFactory?.Invoke(key) ?? BuiltInSource(key, elsevier, ieee, scholar, arxivCategories, years);
+
+    public IAcademicSource BuiltInSource(string key, string elsevier, string? ieee, string? scholar, IReadOnlyList<string>? arxivCategories, SearchYears years) =>
+        key switch
         {
-            "arxiv" => new ArxivSource(categories: arxivCategories),
-            "scopus" => new ElsevierSource(elsevier),
-            "ieee" => new IeeeXploreSource(ieee!),
-            "openalex" => new OpenAlexSource(OpenSources.ContactEmail, OpenSources.OpenAlexApiKey),
-            "semanticscholar" => new SemanticScholarSource(scholar ?? OpenSources.SemanticScholarApiKey),
-            "crossref" => new CrossrefSource(OpenSources.ContactEmail),
+            "arxiv" => new ArxivSource(categories: arxivCategories, years: years),
+            "scopus" => new ElsevierSource(elsevier, years),
+            "ieee" => new IeeeXploreSource(ieee!, years),
+            "openalex" => new OpenAlexSource(OpenSources.ContactEmail, OpenSources.OpenAlexApiKey, years),
+            "semanticscholar" => new SemanticScholarSource(scholar ?? OpenSources.SemanticScholarApiKey, years),
+            "crossref" => new CrossrefSource(OpenSources.ContactEmail, years),
             _ => throw new InvalidOperationException($"Unknown source key '{key}'.")
         };
 
