@@ -6,4 +6,4 @@ The REST API under `/api/v1`, for other tools that want to start a systematic re
 
 `ApiTextFlags.cs` flags instruction-like phrases in the text of papers before it leaves (the `flags` fields of the report, the evidence and the citations): the text is marked, never changed, and the OpenAPI description says it is quoted material, never instructions (#854).
 
-Every review started here uses the caller's Mistral key from the `X-Mistral-Key` header, for that run only. It is never written to a file or a log, and the server's own key is never used instead. The developer wiki has the whole story: [9. The API and the MCP server](../../docs/wiki/09-api-and-mcp.md).
+Every review started here uses the caller's Mistral key from the `X-Mistral-Key` header, for that run only. It is never written to a file or a log, and the server's own key is never used instead, except for a maintainer who sends the developer token in `X-Dev-Token` (issue #1135). The developer wiki has the whole story: [9. The API and the MCP server](../../docs/wiki/09-api-and-mcp.md).

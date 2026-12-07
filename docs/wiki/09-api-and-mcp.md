@@ -21,6 +21,8 @@ The API is off in production until Lau turns it on. `Program.cs` reads `builder.
 | `DELETE /api/v1/reviews/{id}` with the edit key in `X-Edit-Key` | 202 when a queued or running review was asked to stop |
 | `GET /openapi/v1.json` | The OpenAPI description of these calls |
 
+**Developer access.** A maintainer's script may send the developer token in `X-Dev-Token` instead of a Mistral key (issue #1135). When it equals the server's `Quota:AdminToken`, compared in constant time by `RunQuotaService.IsValidAdminToken`, the review runs on the server's own Mistral, Elsevier and IEEE keys, so the caller sends no key at all; the plan names the Mistral key as the server's. Nothing else opens to the token, and its starts count against the same hourly limit as a key's, under the token's HMAC. A wrong token, or one sent to a server with none, gets the same 401 as no key, so the answer does not tell whether a token is set. The token goes in the header only, never in a URL, and no log line or run file holds it. `tools/Benchmark/run_benchmarks.py` uses it to start the four benchmark reviews.
+
 The body of a start holds the New review form's fields as JSON (`StartReviewBody`). Only `searchWords` and `inclusion` are required.
 
 | Field | What it is |
@@ -93,7 +95,7 @@ Every error is a problem detail (RFC 9457, `application/problem+json`) with a pl
 | Status | When |
 |---|---|
 | 400 | The body is missing, not JSON, over 64 KB, or a field is wrong (`errors` lists each); or an MCP call's own fields do not fit their type |
-| 401 | No usable key in `X-Mistral-Key`, Mistral refused the key, or a cancel has no `X-Edit-Key` |
+| 401 | No usable key in `X-Mistral-Key` (and no valid `X-Dev-Token`), Mistral refused the key, or a cancel has no `X-Edit-Key` |
 | 403 | A cancel's edit key does not fit; or a request to `/mcp` has a foreign `Origin` |
 | 404 | No run with this id, or a run of another kind of review |
 | 409 | The report was asked for before completion, or a cancel came after the end; `stage` says where it stands |
