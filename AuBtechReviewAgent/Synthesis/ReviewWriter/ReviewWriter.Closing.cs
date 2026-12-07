@@ -13,7 +13,9 @@
 // On the last try uncited findings are dropped in code, and a part that still fails costs only that part (#1008). With no
 // acceptable answer the paper goes without these sections rather than with unchecked ones. The prompt is built in
 // ReviewWriter.ClosingPrompt.cs, the hard checks are in ReviewWriter.ClosingChecks.cs, the salvage in ReviewWriter.ClosingSalvage.cs.
-// The prompt lists the result figures the answers and the discussion already gave (PlacedFigures, issue #1128).
+// The prompt lists the result figures the answers and the discussion already gave (PlacedFigures, issue #1128), and
+// says to leave a figure out of a sentence rather than the sentence out, since run 71a8ec8c's conclusion dropped the
+// answers to two of its three questions with their figures (issue #1201).
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -44,7 +46,7 @@ public static partial class ReviewWriter
         string checkedText = given == null ? results : results + "\n\n### Answers to the research questions\n" + AnswerLines(given, profile);
         string ownFacts = facts + "\n" + evidence.BaseFacts;
         string placed = PlacedFigures.Of(ownFacts, (given ?? Array.Empty<string>()).Select((t, i) => ($"answer {i + 1}", t ?? "")).Append(("the discussion", discussion ?? "")))
-            .Block("RESULT FIGURES ALREADY GIVEN AFTER THE RESULTS (give none of them again)", within: ResultFigures(string.Join("\n\n", sections.Select(x => x.Text)), ownFacts));
+            .Block("RESULT FIGURES ALREADY GIVEN AFTER THE RESULTS (give none of them again: leave the figure out of the sentence and keep the sentence, so every research question keeps its answer)", within: ResultFigures(string.Join("\n\n", sections.Select(x => x.Text)), ownFacts));
         string prompt = ClosingPrompt(profile, topic, goal, facts, results + placed, evidence, all, questions, given, certainty);
         var strongVerb = SendBackOnce(t => StrongVerbProblem(t, LowestLevel(certainty), "the conclusion"));
         var thinPoints = FuturePointsOnce(profile);

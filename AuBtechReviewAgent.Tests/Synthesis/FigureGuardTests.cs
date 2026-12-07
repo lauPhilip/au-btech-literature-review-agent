@@ -144,7 +144,7 @@ public class FigureGuardTests
             "Agents add coverage [2], and in 2026 agents found 34 % more rare scenarios [1].", Evidence(), 2, notes.Add);
 
         Assert.Contains(ReviewWriter.FigureRule, model.Prompts[0]);
-        Assert.Contains("RESULT FIGURES ALREADY GIVEN AFTER THE RESULTS (give none of them again):\n- the discussion: 34\n", model.Prompts[0]);
+        Assert.Contains("RESULT FIGURES ALREADY GIVEN AFTER THE RESULTS (give none of them again: leave the figure out of the sentence and keep the sentence, so every research question keeps its answer):\n- the discussion: 34\n", model.Prompts[0]);
         Assert.Contains("the conclusion uses 90, a result figure", model.Prompts[1]);
         Assert.Equal("Testing agents are worth adopting, with care.", closing!.Conclusion);
         Assert.StartsWith("The closing call was sent back for a repeated result figure (1 of 2): the conclusion uses 90", Assert.Single(notes));
