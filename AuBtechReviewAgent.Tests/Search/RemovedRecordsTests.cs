@@ -38,8 +38,8 @@ public class RemovedRecordsTests : IDisposable
         });
         var openAlex = new ListSource("OpenAlex", new()
         {
-            Paper("OPENALEX_Wx", "Agent Loops for Safety.", 2025),               // same title, other source
-            Paper("OPENALEX_Wy", "Completely different title", 2025, "https://doi.org/10.1000/ABC", "The real abstract of the loops paper."), // same DOI
+            Paper("OPENALEX_Wx", "Agent Loops for Safety.", 2025, abstractText: ""), // same title, no abstract: not a better copy
+            Paper("OPENALEX_Wy", "Completely different title", 2012, "https://doi.org/10.1000/ABC", "The real abstract of the loops paper."), // same DOI, outside the years: not a better copy, but its abstract fills
             Paper("OPENALEX_Wz", "Agent memory", 2025),
             Paper("OPENALEX_Ww", "Agent planning", 2025),
             Paper("OPENALEX_Wv", "Agent tools", 2025),                         // third candidate: over the cap of 2
@@ -100,6 +100,41 @@ public class RemovedRecordsTests : IDisposable
 
         Assert.All(filled, f => Assert.Equal("", f.Paper.Abstract));
         Assert.Empty(ledger);
+    }
+
+    [Theory]
+    [InlineData(2026, "Document Classification: Article", 2025, "A real abstract.", "OA1", "Outside year range", null)]
+    [InlineData(2025, "", 2025, "A real abstract.", "OA1", "Duplicate", "OA1")]
+    [InlineData(2025, "Document Classification: Article", 2025, "A real abstract.", "OA1", "Duplicate", "OA1")]
+    [InlineData(2025, "No abstract metadata available.", 2025, "A real abstract.", "OA1", "Duplicate", "OA1")]
+    [InlineData(2025, "A real abstract.", 2024, "Another real abstract.", "OA1", "Duplicate", "OA1")]
+    [InlineData(2024, "A real abstract.", 2025, "Another real abstract.", "SC1", "Duplicate", "SC1")]
+    public async Task TheCopyWithARealAbstractAndTheEarliestYearIsKeptAndANoteOfTheOthersIsOnFile(
+        int scopusYear, string scopusAbstract, int openAlexYear, string openAlexAbstract, string keptId, string scopusOrOtherReason, string? pointsTo)
+    {
+        const string title = "Fault diagnosis with language model agents";
+        var scopus = new ListSource("Scopus / ScienceDirect", new() { new("SC1", title, scopusAbstract, $"Published: {scopusYear}", new() { "Jane Doe" }, "IJPR") });
+        var openAlex = new ListSource("OpenAlex", new() { new("OA1", title, openAlexAbstract, $"Published: {openAlexYear}", new() { "Jane Doe" }, "IJPR") });
+        var engine = new PrismaReviewEngine("test-key", "", null, null, null, new RunsOptions())
+        {
+            WorkspaceRoot = _root,
+            ChatFactory = _ => new FakeChatService().RespondsWith(prompt =>
+                prompt.Contains("Evaluate the following academic paper") ? """{"decision":"Included","reasoning":"ok","briefSummary":"s"}""" : "{}"),
+            SourceFactory = key => key == "arxiv" ? scopus : openAlex,
+            FullTextFetcher = (_, _) => Task.FromResult(new FullTextResult(Array.Empty<DocumentChunk>(), "none (test)", null)),
+        };
+        var runId = Guid.NewGuid();
+
+        await engine.RunReviewAsync(runId, new ReviewRequest("agents", "o", "i", "e", 5, SelectedSources: new[] { "arxiv", "openalex" },
+            DualScreening: false, YearFrom: 2020, YearTo: 2025, SearchStrings: Array.Empty<string>()));
+
+        var state = engine.LoadState(runId)!;
+        Assert.Equal(keptId, Assert.Single(state.Phases.Screening).PaperId);
+        var lost = Assert.Single(state.RemovedBeforeScreening);
+        Assert.Equal(keptId == "OA1" ? "SC1" : "OA1", lost.PaperId);
+        Assert.Equal(scopusOrOtherReason, lost.Reason);
+        Assert.Equal(pointsTo, lost.DuplicateOf);
+        Assert.True(PrismaFlowCounts.From(state).IsConsistent);
     }
 
     [Theory]

@@ -22,10 +22,13 @@ public class SearchTopUpTests : IDisposable
         private readonly Func<string, int, bool> _outside = outside ?? ((_, i) => i % 3 == 0);
         public List<(string Query, int MaxResults)> Calls { get; } = new();
         public HashSet<string> Returned { get; } = new();
+        private string _last = "";
         public string SourceName => name;
+        public IReadOnlyList<string> LastRawResponses => new[] { _last };
         public Task<List<AcademicPaper>> FetchPapersAsync(string query, int maxResults = 5)
         {
             lock (Calls) Calls.Add((query, maxResults));
+            _last = $"{{\"string\":\"{query}\",\"limit\":{maxResults}}}";
             var papers = Enumerable.Range(0, Math.Min(available, maxResults)).Select(i =>
                 new AcademicPaper($"{name}|{query}|{i}", $"{name} study of {query} number {i}", "An abstract about agent frameworks.",
                     $"Published: {(_outside(query, i) ? 2010 : 2024)}", new() { "Jane Doe" }, "Journal")).ToList();
@@ -89,6 +92,13 @@ public class SearchTopUpTests : IDisposable
         // Each pass is in the search log, the top-up passes after the first four.
         Assert.Equal(s2.Calls.Count, state.SearchLogs.Count);
         Assert.Equal(state.Stats.TotalIdentified, state.SearchLogs.Sum(l => l.PapersFound));
+
+        var files = state.SearchLogs.Select(l => l.RawResponseFile!).ToList();
+        Assert.Equal(files.Count, files.Distinct().Count());
+        Assert.Contains(state.SearchLogs, l => l.RawResponseFile!.Contains("-round2", StringComparison.Ordinal));
+        string folder = Path.Join(_root, runId.ToString("N"));
+        Assert.Equal(files.Count, Directory.GetFiles(Path.Join(folder, PrismaReviewEngine.RawResponsesFolder)).Length);
+        Assert.All(state.SearchLogs, l => Assert.Equal(RunManifest.Sha256(File.ReadAllBytes(Path.Join(folder, l.RawResponseFile!))), l.RawResponseSha256));
     }
 
     [Fact]

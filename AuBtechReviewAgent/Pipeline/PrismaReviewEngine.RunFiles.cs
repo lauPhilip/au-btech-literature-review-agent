@@ -40,6 +40,8 @@ public partial class PrismaReviewEngine
         public Dictionary<string, string> SeenTitles { get; } = new(StringComparer.OrdinalIgnoreCase);
         public AbstractCopies AbstractCopies { get; } = new();
 
+        public Dictionary<string, Slot> Slots { get; } = new(StringComparer.OrdinalIgnoreCase);
+
         public List<(bool First, bool Second)> DualPairs { get; } = new();
 
         public int SearchPassesDone;

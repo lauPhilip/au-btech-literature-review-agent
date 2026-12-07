@@ -24,7 +24,8 @@ namespace AuBtechReviewAgent;
 // CitationGraphFactory is a test hook for the citation index (default: OpenAlex).
 // Rules: every identified record lands in exactly one bucket (duplicate, outside the years, over the cap, or candidate),
 // so the PRISMA 2020 flow diagram adds up, and every removal goes to the ledger with its reason; a record with no year is
-// kept. Every raw answer used is saved in SourceResponses/ with its SHA-256. The search cache key gains the source's scope
+// kept. Every raw answer used is saved in SourceResponses/ with its SHA-256, under a name of its own: the source, the string, the round
+// (from the second search of a string on, "-round2") and the page, so no answer overwrites another (issue #1176). The search cache key gains the source's scope
 // only when there is one; a cached entry without its raw answer predates #469 and is searched again. Before screening,
 // a record with no abstract (a Scopus record, #1170) gets the abstract of another source's copy with the same DOI, and
 // the ledger names that source (AbstractCopies).
@@ -86,7 +87,8 @@ public partial class PrismaReviewEngine
         {
             string query = searchPerspectives[p];
             var limits = open.ToDictionary(s => s, limitOf);
-            var answers = await Task.WhenAll(open.Select(s => FetchPassAsync(ctx, ctx.Sources[s], s, query, p, limits[s])));
+            var round = open.ToDictionary(s => s, s => 1 + passesBySource[s].Count(x => x.StringIndex == p));
+            var answers = await Task.WhenAll(open.Select(s => FetchPassAsync(ctx, ctx.Sources[s], s, query, p, limits[s], round[s])));
             for (int i = 0; i < open.Count; i++)
             {
                 int s = open[i];
@@ -104,7 +106,7 @@ public partial class PrismaReviewEngine
                 foreach (var candidate in fresh)
                 {
                     ctx.AbstractCopies.Remember(candidate, ctx.Sources[s].SourceName);
-                    if (!Admit(ctx, candidate, ctx.Sources[s].SourceName, query, yearFrom, yearTo, capReached: kept[s] >= maxResults)) continue;
+                    if (!Admit(ctx, candidate, ctx.Sources[s].SourceName, query, yearFrom, yearTo, capReached: kept[s] >= maxResults, allowSwap: true)) continue;
                     kept[s]++;
                     candidatesBySource[s].Add((candidate, ctx.Sources[s].SourceName));
                 }
@@ -135,7 +137,7 @@ public partial class PrismaReviewEngine
             reviewState.SearchLogs.Add(pass.Log);
             if (pass.Log.FromCache) reviewState.Stats.CacheHits++;
         }
-        var candidates = candidatesBySource.SelectMany(c => c).ToList();
+        var candidates = candidatesBySource.SelectMany(c => c).Select(c => KeptCopy(ctx, c)).ToList();
         reviewState.SearchStringYields = SearchSaturation.Compute(searchPerspectives,
             fetches.SelectMany(f => f.GroupBy(pass => pass.StringIndex))
                 .Select<IGrouping<int, SearchPass>, (int, IReadOnlyList<AcademicPaper>)>(g => (g.Key, g.SelectMany(pass => pass.Papers).ToList())));
@@ -148,47 +150,7 @@ public partial class PrismaReviewEngine
         await ScreenCandidatesAsync(ctx, candidates, OriginDatabase);
     }
 
-    private bool Admit(RunContext ctx, AcademicPaper candidate, string sourceName, string queryUsed, int yearFrom, int yearTo, bool capReached)
-    {
-        var stats = ctx.State.Stats;
-        int candidateYear = ApaCitationBuilder.ExtractYear(candidate.PublishedDate);
-        RemovedRecord Removed(string reason, string? duplicateOf = null) => new(
-            candidate.Id, candidate.Title ?? "", sourceName, queryUsed, candidateYear, reason, duplicateOf, Doi.Normalize(candidate.Doi));
-
-        string normalizedTitle = NormalizeTitle(candidate.Title);
-        string? doi = Doi.Normalize(candidate.Doi);
-        string? firstSeen =
-            ctx.SeenIds.TryGetValue(candidate.Id, out var byId) ? byId
-            : doi != null && ctx.SeenDois.TryGetValue(doi, out var byDoi) ? byDoi
-            : normalizedTitle.Length > 0 && ctx.SeenTitles.TryGetValue(normalizedTitle, out var byTitle) ? byTitle
-            : null;
-        if (firstSeen != null)
-        {
-            stats.DuplicatesRemoved++;
-            ctx.State.RemovedBeforeScreening.Add(Removed(RemovedRecord.Duplicate, firstSeen));
-            return false;
-        }
-        ctx.SeenIds[candidate.Id] = candidate.Id;
-        if (doi != null) ctx.SeenDois[doi] = candidate.Id;
-        if (normalizedTitle.Length > 0) ctx.SeenTitles[normalizedTitle] = candidate.Id;
-
-        if (yearFrom > 0 && yearTo > 0 && candidateYear > 0 && (candidateYear < yearFrom || candidateYear > yearTo))
-        {
-            stats.OutsideDateRange++;
-            ctx.State.RemovedBeforeScreening.Add(Removed(RemovedRecord.OutsideYearRange));
-            return false;
-        }
-
-        if (capReached)
-        {
-            stats.CappedBeyondMaxResults++;
-            ctx.State.RemovedBeforeScreening.Add(Removed(RemovedRecord.OverCap));
-            return false;
-        }
-        return true;
-    }
-
-    private async Task<SearchPass> FetchPassAsync(RunContext ctx, IAcademicSource source, int sourceIndex, string query, int p, int perPerspectiveCap)
+    private async Task<SearchPass> FetchPassAsync(RunContext ctx, IAcademicSource source, int sourceIndex, string query, int p, int perPerspectiveCap, int round)
     {
         var log = new PlatformSearchLog
         {
@@ -231,7 +193,7 @@ public partial class PrismaReviewEngine
             _log.LogWarning("Run {RunId}: {Source} failed on \"{Query}\": {Message}", ctx.RunId, source.SourceName, query, log.ErrorMessage);
         }
 
-        SaveRawResponses(ctx, log, raw, $"{sourceIndex + 1:00}-{Slug(source.SourceName)}-q{p + 1}");
+        SaveRawResponses(ctx, log, raw, $"{sourceIndex + 1:00}-{Slug(source.SourceName)}-q{p + 1}{(round > 1 ? $"-round{round}" : "")}");
         int searched = Interlocked.Increment(ref ctx.SearchPassesDone);
         ReportProgress(ctx.RunId, ctx.State, RunProgress.Search, 0.05 + 0.95 * searched / ctx.SearchPassesTotal, Of(searched, ctx.SearchPassesTotal, "searches"), subject);
         return new SearchPass(log, papers, p);
