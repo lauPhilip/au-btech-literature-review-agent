@@ -49,6 +49,7 @@ When a sentence opens with a claim and a colon, and then cites two or more paper
 - The objectives, methods (sources and search day, criteria, MMAT, synthesis), the record and study counts, funding and registration are written in code.
 - The model writes only the background, the findings, the limitations of the evidence and the interpretation, with the same checks as before.
 - A new appendix table maps the twelve items of PRISMA 2020 for Abstracts to the abstract, and PRISMA item 2 now reads Reported.
+- The facts the abstract is written from now count the records the peer-reviewed-only filter excluded, so screened equals included plus excluded there too (#1105).
 
 #### Citation check
 
