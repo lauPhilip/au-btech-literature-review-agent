@@ -6,7 +6,8 @@ namespace AuBtechReviewAgent;
 
 // The certainty of the evidence behind each answer to a research question, rated in code with no model call. The rule
 // is inspired by GRADE-CERQual and GRADE but is an automated approximation, not a formal assessment made by people: it
-// starts at a level set by how many sources are empirical, then lowers it one level for each serious concern
+// starts at a level set by how many of the sources whose design was read are empirical (a source with no text is named
+// and left out of that count, issue #1198), then lowers it one level for each serious concern
 // (methodological limitations, reading from the abstract only, coherence, adequacy of data, relevance), to very low at
 // most. A domain is a serious concern when more than the rule's share of the sources is affected. Every concern names
 // its reason and its sources, and each count gets its own words (run b0ead76c wrote "All one study are empirical.",
@@ -54,17 +55,25 @@ public static partial class EvidenceCertainty
         var studies = behind.Select(Of).ToList();
         int n = studies.Count;
 
-        var notEmpirical = studies.Where(s => !s.Empirical).Select(s => s.Reference).ToList();
-        int empirical = n - notEmpirical.Count;
-        var start = notEmpirical.Count == 0 ? CertaintyLevel.High
-            : empirical >= rule.ModerateStartShare * n ? CertaintyLevel.Moderate : CertaintyLevel.Low;
+        var read = studies.Where(s => s.DesignRead).ToList();
+        var unread = studies.Where(s => !s.DesignRead).Select(s => s.Reference).ToList();
+        int m = read.Count;
+        string readWord = unread.Count > 0 ? " read" : "";
+        var notEmpirical = read.Where(s => !s.Empirical).Select(s => s.Reference).ToList();
+        int empirical = m - notEmpirical.Count;
+        var start = m == 0 ? CertaintyLevel.Low : notEmpirical.Count == 0 ? CertaintyLevel.High
+            : empirical >= rule.ModerateStartShare * m ? CertaintyLevel.Moderate : CertaintyLevel.Low;
         string kinds = notEmpirical.Count == 1 ? "a position paper, system description or review" : "position papers, system descriptions or reviews";
-        string startReason = notEmpirical.Count == 0
-            ? n == 1 ? $"The one {words.Source} is empirical." : n == 2 ? $"Both {words.Sources} are empirical." : $"All {Count(n, words)} are empirical."
+        string startReason = m == 0
+            ? $"No {words.Source} behind the answer had a text its design could be read from, so the rating starts at low."
+            : notEmpirical.Count == 0
+            ? m == 1 ? $"The one {words.Source}{readWord} is empirical." : m == 2 ? $"Both {words.Sources}{readWord} are empirical." : $"All {Count(m, words)}{readWord} are empirical."
             : empirical == 0
-                ? n == 1 ? $"The one {words.Source}, {Refs(notEmpirical)}, is not empirical ({kinds})."
-                : $"{(n == 2 ? $"Neither {words.Source} is" : $"None of the {Count(n, words)} is")} empirical; {Refs(notEmpirical)} are {kinds}."
-            : $"{Cap(Number(empirical))} of the {Count(n, words)} {(empirical == 1 ? "is" : "are")} empirical; {Refs(notEmpirical)} {(notEmpirical.Count == 1 ? "is" : "are")} not (position papers, system descriptions or reviews).";
+                ? m == 1 ? $"The one {words.Source}{readWord}, {Refs(notEmpirical)}, is not empirical ({kinds})."
+                : $"{(m == 2 ? $"Neither {words.Source} is" : $"None of the {Count(m, words)} is")} empirical; {Refs(notEmpirical)} are {kinds}."
+            : $"{Cap(Number(empirical))} of the {Count(m, words)}{readWord} {(empirical == 1 ? "is" : "are")} empirical; {Refs(notEmpirical)} {(notEmpirical.Count == 1 ? "is" : "are")} not (position papers, system descriptions or reviews).";
+        if (unread.Count > 0 && m > 0)
+            startReason += $" {Cap(Count(unread.Count, words))} had no text to read a design from ({Refs(unread)}) and {(unread.Count == 1 ? "is" : "are")} left out of this count.";
 
         var domains = new List<CertaintyDomain>
         {

@@ -10,8 +10,8 @@ namespace AuBtechReviewAgent.Tests;
 /// </summary>
 public class EvidenceCertaintyTests
 {
-    private static CertaintySource S(int r, bool empirical = true, bool abstractOnly = false, bool fails = false, string[]? questions = null) =>
-        new(r, empirical, abstractOnly, fails, questions);
+    private static CertaintySource S(int r, bool empirical = true, bool abstractOnly = false, bool fails = false, string[]? questions = null, bool designRead = true) =>
+        new(r, empirical, abstractOnly, fails, questions, DesignRead: designRead);
 
     private static CertaintyQuestion Q(string answer, int[] cited, CertaintyTheme[]? themes = null, string? notRated = null, int[]? contested = null) =>
         new(1, "RQ1", "How do agent loops recover?", answer, cited, themes ?? Array.Empty<CertaintyTheme>(), notRated, contested);
@@ -263,10 +263,13 @@ public class EvidenceCertaintyTests
     [InlineData(2, 2, "Neither study is empirical; [1], [2] are position papers, system descriptions or reviews.")]
     [InlineData(3, 3, "None of the three studies is empirical; [1], [2], [3] are position papers, system descriptions or reviews.")]
     [InlineData(3, 1, "Two of the three studies are empirical; [1] is not (position papers, system descriptions or reviews).")]
-    public void TheStartReasonFitsEveryCount(int studies, int notEmpirical, string expected)
+    [InlineData(3, 0, "Both studies read are empirical. One study had no text to read a design from ([3]) and is left out of this count.", 1)]
+    [InlineData(4, 1, "Two of the three studies read are empirical; [1] is not (position papers, system descriptions or reviews). One study had no text to read a design from ([4]) and is left out of this count.", 1)]
+    [InlineData(3, 0, "No study behind the answer had a text its design could be read from, so the rating starts at low.", 3)]
+    public void TheStartReasonFitsEveryCount(int studies, int notEmpirical, string expected, int unread = 0)
     {
         var refs = Enumerable.Range(1, studies).ToArray();
-        var sources = refs.Select(r => S(r, empirical: r > notEmpirical)).ToArray();
+        var sources = refs.Select(r => S(r, empirical: r > notEmpirical && r <= studies - unread, designRead: r <= studies - unread)).ToArray();
 
         Assert.Equal(expected, RateN(1, refs, sources).StartReason);
     }

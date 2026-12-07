@@ -15,7 +15,8 @@ namespace AuBtechReviewAgent;
 // Coherence rests on the studies whose place in a question's themes the two independent codings disagree on, read from
 // the second coding's lines ("Study 3, T1 (Name): first coding only", ThematicSynthesis.CompareCodings); without a
 // usable second coding coherence is reported as not assessed. A secondary study is marked as such, since the table
-// marks it (#988).
+// marks it (#988). A study with no text (not appraised) is marked as one whose design was not read, so the start of the
+// rating leaves it out instead of counting it as not empirical (#1198).
 public static class SystematicCertainty
 {
     public static CertaintyFile? Assess(PrismaReport report, ThematicCodebook? book, IReadOnlyList<StudyExtraction>? extractions, CertaintyRule? rule = null)
@@ -69,7 +70,7 @@ public static class SystematicCertainty
             var tags = book?.Codes.Where(c => c.Reference == e.ReferenceNumber && c.Questions != null).ToList();
             IReadOnlyCollection<string>? questions = tags is { Count: > 0 } ? tags.SelectMany(c => c.Questions!).Distinct(StringComparer.OrdinalIgnoreCase).ToList() : null;
             return new CertaintySource(e.ReferenceNumber, empirical, e.EvidenceBasis is "abstract only" or StudyExtractor.NoText, fails, questions,
-                Secondary: SecondaryStudy.KindOf(e) != null);
+                Secondary: SecondaryStudy.KindOf(e) != null, DesignRead: e.AppraisalCategory != StudyExtractor.NotAppraised && e.EvidenceBasis != StudyExtractor.NoText);
         }).ToList();
     }
 }

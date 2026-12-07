@@ -20,7 +20,9 @@ namespace AuBtechReviewAgent;
 // model answers per sentence with a verdict and a verbatim quote, read as LlmJson reads JSON, and the quote is looked up
 // in its excerpt in code, each excerpt made canonical once: a positive verdict must be backed by a quote that is really
 // there, or it becomes unverifiable. Absence from an abstract is not evidence against a claim (insufficient evidence);
-// absence from the most relevant full-text passages is treated as not supported. References are checked a few at a time
+// absence from the most relevant full-text passages is treated as not supported. A placeholder (the document type, "No
+// abstract metadata available") is not text from the paper: it is no excerpt, and a quote that is one never supports a
+// sentence, so the citation could not be judged (issue #1197). References are checked a few at a time
 // and the results sorted afterwards, so the order of the answers does not matter.
 //
 // The second, independent check looks at what the first did not find fully supported. It does not see the first verdict
@@ -123,7 +125,7 @@ public static partial class CitationSupportChecker
             var excerpts = new List<(string Label, string Text)>();
             if (!string.IsNullOrWhiteSpace(paper.Abstract)) excerpts.Add(("E1 (abstract)", paper.Abstract.Trim()));
             if (verifiedFindings != null && verifiedFindings.TryGetValue(group.Key, out var findingQuotes))
-                foreach (var q in findingQuotes.Where(q => !string.IsNullOrWhiteSpace(q)).Distinct())
+                foreach (var q in findingQuotes.Where(q => !string.IsNullOrWhiteSpace(q) && !PlaceholderAbstract.IsPlaceholder(q)).Distinct())
                     excerpts.Add(($"E{excerpts.Count + 1} (verified extraction quote)", q.Trim()));
             var terms = TextRelevance.Terms(string.Join(" ", sentences.Select(s => AttributedClause(s.Sentence, group.Key))));
             foreach (var chunk in GroundingContextBuilder.SelectChunks(paper.Chunks, terms, excerptsPerReference))
@@ -212,7 +214,13 @@ public static partial class CitationSupportChecker
                         r.EvidenceLocation = at < 0 ? null : excerpts[at].Label;
                         r.QuoteVerified = at >= 0 && QuoteOccursIn(v.Quote, canonical[at]);
 
-                        if (r.Verdict is Supported or Partial && !r.QuoteVerified)
+                        if (r.Verdict is Supported or Partial && PlaceholderAbstract.IsPlaceholder(v.Quote))
+                        {
+                            r.Verdict = Unverifiable;
+                            r.QuoteVerified = false;
+                            r.Reason = "The quote is record metadata (a document type or a no-abstract line), not text from the paper, so this citation could not be judged.";
+                        }
+                        else if (r.Verdict is Supported or Partial && !r.QuoteVerified)
                         {
                             r.Verdict = Unverifiable;
                             r.Reason = $"Model said '{v.Verdict}' but its quote could not be found in {v.Excerpt ?? "the excerpts"}. {v.Reason}".Trim();

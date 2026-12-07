@@ -30,6 +30,8 @@ The check judges only the **part of the sentence attributed to the paper**. Othe
 | Not in excerpts | Not mentioned at all. For a full-text paper this becomes not supported. For an abstract-only paper it becomes **insufficient evidence**, since a silent abstract is no evidence against a claim; it has its own colour and counts as neither support nor error |
 | Unverifiable | The verdict's quote was not found in the paper |
 
+A placeholder is not text from the paper. The document type of a Scopus record ("Document Classification: Article") and "No abstract metadata available" (`PlaceholderAbstract`) are dropped from the abstract and from the verified quotes before the excerpts are built, and a verdict whose quote is one of them is Unverifiable, so a citation of a study with no real text is "could not be judged" (issue #1197).
+
 References are checked a few at a time (`Llm:FastParallelism` with a fast model, else `Llm:QualityParallelism`), and results are sorted afterwards, so order never depends on which call answered first. Each section is a field (`synthesisResultsItem`, `synthesis-1`, `synthesis-2`, ..., `discussionItem`), and the Review Output page splits sentences as the checker does, so a clicked `[n]` in sentence *i* finds that sentence's verdict. A theme subsection citing a study not coded under that theme is flagged (`ThemeNote`) and counted in `ReviewStats.CitationsOutsideTheme`, but not removed, since a study can fairly be compared across themes.
 
 ## How a quote is matched

@@ -11,9 +11,12 @@ namespace AuBtechReviewAgent;
 // with a query. Every included paper gets its abstract plus an equal share of its most relevant full-text chunks, kept
 // in page order and labelled with the paper's reference number. The old version took the first 40 chunks across all
 // papers, so one long PDF could fill the whole budget and the other papers were represented by nothing at all (their
-// abstract fallback only kicked in when a paper had no chunks).
+// abstract fallback only kicked in when a paper had no chunks). An abstract that is only a placeholder (the document
+// type, "No abstract metadata available") is no abstract, so it is dropped here for every step that reads the paper.
 public record ReferencedPaper(int ReferenceNumber, string PaperId, string Title, string Abstract, IReadOnlyList<DocumentChunk> Chunks)
 {
+    public string Abstract { get; init; } = PlaceholderAbstract.Clean(Abstract);
+
     public bool HasFullText => Chunks.Count > 0;
 }
 
