@@ -37,7 +37,8 @@ public static partial class CriterionParts
         Split the inclusion thresholds into their separate requirements, for example "describe or evaluate an agent framework" and "with some form of evaluation". Copy each part word for word from the inclusion thresholds. For each part, say whether this record shows it:
         - "yes" only with a quote, copied word for word from the title or abstract, that shows the part;
         - "no" when the record shows that it does not meet the part;
-        - "unclear" when the record does not say.
+        - "unclear" when the record does not say;
+        - "form" only for a part about the record's form, not its content: its language, whether it is a full paper, its publication type or peer review. A title and abstract cannot show these, so no quote is needed.
         A proposal, a design or a plan is not an evaluation, and a record that only "suggests" a part does not show it. Decide Included only when every part is "yes".
         """;
 
@@ -46,7 +47,7 @@ public static partial class CriterionParts
         """;
 
     public const string AnswerField = """
-        Add to that JSON object the field "criteriaParts": [{"part":"words copied from the inclusion thresholds","met":"yes, no or unclear","quote":"words copied from the title or abstract, only when yes"}].
+        Add to that JSON object the field "criteriaParts": [{"part":"words copied from the inclusion thresholds","met":"yes, no, unclear or form","quote":"words copied from the title or abstract, only when yes"}].
         """;
 
     public static string? Problem(ScreeningAnswer answer, string inclusionCriteria)

@@ -33,14 +33,15 @@ CRITERION PARTS:
 Split the inclusion thresholds into their separate requirements, for example "describe or evaluate an agent framework" and "with some form of evaluation". Copy each part word for word from the inclusion thresholds. For each part, say whether this record shows it:
 - "yes" only with a quote, copied word for word from the title or abstract, that shows the part;
 - "no" when the record shows that it does not meet the part;
-- "unclear" when the record does not say.
+- "unclear" when the record does not say;
+- "form" only for a part about the record's form, not its content: its language, whether it is a full paper, its publication type or peer review. A title and abstract cannot show these, so no quote is needed.
 A proposal, a design or a plan is not an evaluation, and a record that only "suggests" a part does not show it. Decide Included only when every part is "yes".
 Alternatives joined by "or" are one requirement, for example "an agent framework or orchestration loop": either alternative is enough. Keep them in one part, or give each alternative as its own part right after the other. An alternative may be "no" or "unclear" when another alternative of the same requirement is "yes"; that requirement is then shown.
 (The reference string is built separately from the source metadata - do not write one.)
 
 Respond ONLY with a valid minified JSON object matching this structure exactly:
 {"decision":"Included or Excluded","reasoning":"Why it meets inclusion or hits exclusion parameters.","briefSummary":"The 1-2 sentence executive summary.","confidence":"high, medium or low","exclusionReason":"only when Excluded: off-topic, inclusion-not-met, exclusion-matched or too-little-information"}
-Add to that JSON object the field "criteriaParts": [{"part":"words copied from the inclusion thresholds","met":"yes, no or unclear","quote":"words copied from the title or abstract, only when yes"}].
+Add to that JSON object the field "criteriaParts": [{"part":"words copied from the inclusion thresholds","met":"yes, no, unclear or form","quote":"words copied from the title or abstract, only when yes"}].
 Add to that JSON object the fields "recordSubject": "what the record itself is about, in a few words" and "onSubject": "yes, no or unclear".
 
 === Systematic review, first screener, without an abstract ===
@@ -80,14 +81,15 @@ CRITERION PARTS:
 Split the inclusion thresholds into their separate requirements, for example "describe or evaluate an agent framework" and "with some form of evaluation". Copy each part word for word from the inclusion thresholds. For each part, say whether this record shows it:
 - "yes" only with a quote, copied word for word from the title or abstract, that shows the part;
 - "no" when the record shows that it does not meet the part;
-- "unclear" when the record does not say.
+- "unclear" when the record does not say;
+- "form" only for a part about the record's form, not its content: its language, whether it is a full paper, its publication type or peer review. A title and abstract cannot show these, so no quote is needed.
 A proposal, a design or a plan is not an evaluation, and a record that only "suggests" a part does not show it. Decide Included only when every part is "yes".
 Alternatives joined by "or" are one requirement, for example "an agent framework or orchestration loop": either alternative is enough. Keep them in one part, or give each alternative as its own part right after the other. An alternative may be "no" or "unclear" when another alternative of the same requirement is "yes"; that requirement is then shown.
 (The reference string is built separately from the source metadata - do not write one.)
 
 Respond ONLY with a valid minified JSON object matching this structure exactly:
 {"decision":"Included or Excluded","reasoning":"Why it meets inclusion or hits exclusion parameters.","briefSummary":"The 1-2 sentence executive summary.","confidence":"high, medium or low","exclusionReason":"only when Excluded: off-topic, inclusion-not-met, exclusion-matched or too-little-information"}
-Add to that JSON object the field "criteriaParts": [{"part":"words copied from the inclusion thresholds","met":"yes, no or unclear","quote":"words copied from the title or abstract, only when yes"}].
+Add to that JSON object the field "criteriaParts": [{"part":"words copied from the inclusion thresholds","met":"yes, no, unclear or form","quote":"words copied from the title or abstract, only when yes"}].
 Add to that JSON object the fields "recordSubject": "what the record itself is about, in a few words" and "onSubject": "yes, no or unclear".
 
 === Systematic review, second screener, with an abstract ===
@@ -125,14 +127,15 @@ CRITERION PARTS:
 Split the inclusion thresholds into their separate requirements, for example "describe or evaluate an agent framework" and "with some form of evaluation". Copy each part word for word from the inclusion thresholds. For each part, say whether this record shows it:
 - "yes" only with a quote, copied word for word from the title or abstract, that shows the part;
 - "no" when the record shows that it does not meet the part;
-- "unclear" when the record does not say.
+- "unclear" when the record does not say;
+- "form" only for a part about the record's form, not its content: its language, whether it is a full paper, its publication type or peer review. A title and abstract cannot show these, so no quote is needed.
 A proposal, a design or a plan is not an evaluation, and a record that only "suggests" a part does not show it. Decide Included only when every part is "yes".
 Alternatives joined by "or" are one requirement, for example "an agent framework or orchestration loop": either alternative is enough. Keep them in one part, or give each alternative as its own part right after the other. An alternative may be "no" or "unclear" when another alternative of the same requirement is "yes"; that requirement is then shown.
 (The reference string is built separately from the source metadata - do not write one.)
 
 Respond ONLY with a valid minified JSON object matching this structure exactly:
 {"decision":"Included or Excluded","reasoning":"Why it meets inclusion or hits exclusion parameters.","briefSummary":"The 1-2 sentence executive summary.","confidence":"high, medium or low","exclusionReason":"only when Excluded: off-topic, inclusion-not-met, exclusion-matched or too-little-information"}
-Add to that JSON object the field "criteriaParts": [{"part":"words copied from the inclusion thresholds","met":"yes, no or unclear","quote":"words copied from the title or abstract, only when yes"}].
+Add to that JSON object the field "criteriaParts": [{"part":"words copied from the inclusion thresholds","met":"yes, no, unclear or form","quote":"words copied from the title or abstract, only when yes"}].
 Add to that JSON object the fields "recordSubject": "what the record itself is about, in a few words" and "onSubject": "yes, no or unclear".
 
 === Systematic review, second screener, without an abstract ===
@@ -172,12 +175,13 @@ CRITERION PARTS:
 Split the inclusion thresholds into their separate requirements, for example "describe or evaluate an agent framework" and "with some form of evaluation". Copy each part word for word from the inclusion thresholds. For each part, say whether this record shows it:
 - "yes" only with a quote, copied word for word from the title or abstract, that shows the part;
 - "no" when the record shows that it does not meet the part;
-- "unclear" when the record does not say.
+- "unclear" when the record does not say;
+- "form" only for a part about the record's form, not its content: its language, whether it is a full paper, its publication type or peer review. A title and abstract cannot show these, so no quote is needed.
 A proposal, a design or a plan is not an evaluation, and a record that only "suggests" a part does not show it. Decide Included only when every part is "yes".
 Alternatives joined by "or" are one requirement, for example "an agent framework or orchestration loop": either alternative is enough. Keep them in one part, or give each alternative as its own part right after the other. An alternative may be "no" or "unclear" when another alternative of the same requirement is "yes"; that requirement is then shown.
 (The reference string is built separately from the source metadata - do not write one.)
 
 Respond ONLY with a valid minified JSON object matching this structure exactly:
 {"decision":"Included or Excluded","reasoning":"Why it meets inclusion or hits exclusion parameters.","briefSummary":"The 1-2 sentence executive summary.","confidence":"high, medium or low","exclusionReason":"only when Excluded: off-topic, inclusion-not-met, exclusion-matched or too-little-information"}
-Add to that JSON object the field "criteriaParts": [{"part":"words copied from the inclusion thresholds","met":"yes, no or unclear","quote":"words copied from the title or abstract, only when yes"}].
+Add to that JSON object the field "criteriaParts": [{"part":"words copied from the inclusion thresholds","met":"yes, no, unclear or form","quote":"words copied from the title or abstract, only when yes"}].
 Add to that JSON object the fields "recordSubject": "what the record itself is about, in a few words" and "onSubject": "yes, no or unclear".
