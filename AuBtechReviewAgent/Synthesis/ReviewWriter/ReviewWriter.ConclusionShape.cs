@@ -16,13 +16,17 @@ namespace AuBtechReviewAgent;
 // "evaluation" and "evaluated" meet, and words a conclusion uses to say how sure and how general its answer is are no
 // claim of their own. A sentence may not end on a bare passive with no agent or complement ("these mechanisms are
 // suggested"), and, with research questions, may not name a certainty level, which code writes as its own sentence
-// after the conclusion (issue #987). The checks are soft: the closing is sent back for them, then kept with a note on
-// file.
+// after the conclusion (issue #987). With research questions, the conclusion stands in for the printed answers, so it
+// answers every question: with two or more questions, at least one of each question's own words (first five letters,
+// leaving out those every question shares and the words of a conclusion) appears in it (issue #1201: run 71a8ec8c's
+// conclusion answered RQ1 and left out RQ2 and RQ3). A single question is answered by the conclusion as a whole, often
+// in other words, so it is not checked. The self-check uses the same reading (UnansweredQuestions). The checks are
+// soft: the closing is sent back for them, then kept with a note on file.
 public static partial class ReviewWriter
 {
     public static string ConclusionProseRule(bool questions) =>
         $"\"conclusion\": one or two paragraphs of flowing prose, at most {MaxConclusionWords} words, that answer the review objective" +
-        (questions ? " by answering the research questions in turn, in their order," : "") +
+        (questions ? " by answering the research questions in turn, in their order, every one of them," : "") +
         " and state only what the results and the discussion found. " +
         (questions ? "Never repeat a research question, never label an answer with its id (such as \"RQ1\"), and write" : "Write") + " no heading, list or bold text. " +
         (questions ? "Do not say how certain the evidence is or hedge an answer with its rating: code adds the certainty of the answers after the conclusion, as its own sentence. "
@@ -100,6 +104,26 @@ public static partial class ReviewWriter
             if (words.Count >= NewWordsInConclusion)
                 return $"the conclusion sentence \"{sentence.Trim()}\" uses words that no part before it uses ({string.Join(", ", words)}), so it says something the results and the discussion do not. State only what they found, in their terms; a limitation or a direction has its own part.";
         }
+        if (UnansweredQuestions(text, questions) is [var missed, ..])
+            return $"the conclusion does not answer research question {missed + 1} (\"{questions![missed].Trim()}\"): none of its own terms appears. {prose} " +
+                   "Where a figure is already given elsewhere, state the answer without the figure rather than leave the answer out.";
         return ConclusionWordingProblem(text, questions is { Count: > 0 });
+    }
+
+    private static readonly HashSet<string> QuestionWords = new(StringComparer.Ordinal) { "repor", "descr", "ident", "discu", "liter" };
+
+    public static List<int> UnansweredQuestions(string? conclusion, IReadOnlyList<string>? questions)
+    {
+        var missed = new List<int>();
+        if (questions is not { Count: > 1 } || string.IsNullOrWhiteSpace(conclusion)) return missed;
+        var stems = questions.Select(q => ContentStems(q).Where(s => !ConclusionWords.Contains(s) && !QuestionWords.Contains(s)).ToHashSet()).ToList();
+        var shared = questions.Count > 1 ? stems.Skip(1).Aggregate(new HashSet<string>(stems[0]), (all, next) => { all.IntersectWith(next); return all; }) : new HashSet<string>();
+        var said = ContentStems(conclusion);
+        for (int i = 0; i < stems.Count; i++)
+        {
+            var own = stems[i].Where(s => !shared.Contains(s)).ToList();
+            if (own.Count > 0 && !own.Any(said.Contains)) missed.Add(i);
+        }
+        return missed;
     }
 }
