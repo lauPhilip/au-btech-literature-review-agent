@@ -8,9 +8,12 @@ namespace AuBtechReviewAgent;
 // Boolean operators, brackets, commas and semicolons, and loses its quotes, wildcards and field tags. A phrase is kept
 // when it has one to five words and is not only stop words; a phrase from a search string is kept only when it has at
 // most three words, because a longer one is a whole sentence of search terms ("LLM agent development frameworks"), not
-// a keyword. A phrase is dropped when it repeats one already kept, word for word or inside it (ignoring case and a
-// plural "s"). At most Max are kept; a run with few themes and one search string has fewer than Min, and the front page
-// shows what there is rather than inventing more. A word keeps its capitals when it is an acronym or a name with a
+// a keyword. A topic phrase or theme name of more than five words gives its key noun phrase instead (#1116): the words
+// before its first qualifying word ("for", "via", "in", "with" and the like) or colon, and when those are still more
+// than five words, each part of them between "and" and "or" ("LLM-KG Integration for Enhanced Fault Diagnosis" gives
+// "LLM-KG integration"). A search-string phrase is not shortened. A phrase is dropped when it repeats one already kept,
+// word for word or inside it (ignoring case and a plural "s"). At most Max are kept; a run with few themes and one
+// search string has fewer than Min, and the front page shows what there is rather than inventing more. A word keeps its capitals when it is an acronym or a name with a
 // digit (AI, LLMs, GPT-4, RTW-A); a capital at the start of each part of a hyphenated title-case word ("Agent-Level")
 // is not an acronym (#746).
 public static class ArticleKeywords
@@ -31,6 +34,14 @@ public static class ArticleKeywords
         "a", "an", "and", "the", "of", "for", "in", "on", "to", "with", "by", "or", "not", "at", "from", "as", "is", "are", "how", "what", "which",
     };
 
+    private static readonly HashSet<string> Qualifiers = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "for", "via", "in", "with", "through", "using", "on", "to", "by", "from", "across", "within", "into", "under", "toward",
+        "towards", "at", "among", "between", "against", "during", "beyond",
+    };
+
+    private static readonly HashSet<string> Joins = new(StringComparer.OrdinalIgnoreCase) { "and", "or", "&" };
+
     public static IReadOnlyList<string> From(string? topic, IEnumerable<string>? searchStrings, IEnumerable<string>? themes)
     {
         var kept = new List<string>();
@@ -46,12 +57,12 @@ public static class ArticleKeywords
             keys.Add(key);
         }
 
-        foreach (var phrase in Phrases(topic)) Offer(phrase, MaxWords);
+        foreach (var phrase in Phrases(topic).SelectMany(KeyPhrases)) Offer(phrase, MaxWords);
         var themeList = (themes ?? Array.Empty<string>()).Where(t => !string.IsNullOrWhiteSpace(t)).ToList();
         var stringPhrases = (searchStrings ?? Array.Empty<string>()).SelectMany(Phrases).ToList();
         for (int i = 0; i < Math.Max(themeList.Count, stringPhrases.Count) && kept.Count < Max; i++)
         {
-            if (i < themeList.Count) Offer(themeList[i], MaxWords);
+            if (i < themeList.Count) foreach (var phrase in KeyPhrases(themeList[i])) Offer(phrase, MaxWords);
             if (i < stringPhrases.Count) Offer(stringPhrases[i], MaxSearchWords);
         }
         return kept;
@@ -65,6 +76,34 @@ public static class ArticleKeywords
         {
             string phrase = Space.Replace(Junk.Replace(part, " "), " ").Trim();
             if (phrase.Length > 0) yield return phrase;
+        }
+    }
+
+    public static IEnumerable<string> KeyPhrases(string phrase)
+    {
+        var words = Space.Split(Junk.Replace(phrase, " ").Trim()).Where(w => w.Length > 0).ToList();
+        if (words.Count <= MaxWords)
+        {
+            yield return phrase;
+            yield break;
+        }
+        int cut = Enumerable.Range(1, words.Count - 1).FirstOrDefault(i => Qualifiers.Contains(words[i]) || words[i - 1].EndsWith(':'));
+        var head = words.Take(cut > 0 ? cut : words.Count).Select(w => w.TrimEnd(':')).Where(w => w.Length > 0).ToList();
+        if (head.Count <= MaxWords)
+        {
+            yield return string.Join(' ', head);
+            yield break;
+        }
+        var part = new List<string>();
+        foreach (var word in head.Append("and"))
+        {
+            if (!Joins.Contains(word))
+            {
+                part.Add(word);
+                continue;
+            }
+            if (part.Count > 0) yield return string.Join(' ', part);
+            part.Clear();
         }
     }
 

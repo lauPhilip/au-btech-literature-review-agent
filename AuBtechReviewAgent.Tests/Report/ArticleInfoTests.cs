@@ -9,18 +9,42 @@ namespace AuBtechReviewAgent.Tests;
 /// </summary>
 public class ArticleInfoTests
 {
-    [Fact]
-    public void KeywordsTakeTheTopicThenThemesAndSearchPhrasesInTurn()
+    public static TheoryData<string, string[], string[], string[]> TopicsThemesAndStrings => new()
     {
-        var keywords = ArticleKeywords.From("agentic AI software frameworks",
-            new[] { "agentic AI software frameworks", "autonomous agent orchestration platforms", "fault-tolerant multi-agent architectures" },
-            new[] { "Defect Reduction and Compliance", "Scenario Handling and Evaluation" });
-
-        Assert.Equal(new[]
         {
-            "agentic AI software frameworks", "defect reduction and compliance", "scenario handling and evaluation",
-            "fault-tolerant multi-agent architectures",
-        }, keywords);
+            "agentic AI software frameworks",
+            new[] { "agentic AI software frameworks", "autonomous agent orchestration platforms", "fault-tolerant multi-agent architectures" },
+            new[] { "Defect Reduction and Compliance", "Scenario Handling and Evaluation" },
+            new[] { "agentic AI software frameworks", "defect reduction and compliance", "scenario handling and evaluation", "fault-tolerant multi-agent architectures" }
+        },
+        {
+            "large language models and knowledge graphs for fault diagnosis in industry",
+            new[] { "large language models and knowledge graphs for fault diagnosis in industry" },
+            new[] { "LLM-KG Integration for Enhanced Fault Diagnosis", "Multi-Source Data Integration via KGs and LLMs", "Model Architectures and Performance Optimization" },
+            new[] { "large language models", "knowledge graphs", "LLM-KG integration", "multi-source data integration", "model architectures and performance optimization" }
+        },
+        {
+            "AI-based automated algorithm discovery with reinforcement learning, large language models or evolutionary search",
+            new[] { "AI-based automated algorithm discovery with reinforcement learning, large language models or evolutionary search" },
+            new[] { "AI Algorithm Discovery Pipeline" },
+            new[] { "AI-based automated algorithm discovery", "large language models", "evolutionary search", "AI algorithm discovery pipeline" }
+        },
+        {
+            "memory for LLM agents",
+            Array.Empty<string>(),
+            new[] { "Agent Memory: Retrieval, Summaries and Long Conversations", "Tool Use and Planning and Memory Safety in Agents" },
+            new[] { "memory for LLM agents", "agent memory", "tool use", "planning", "memory safety" }
+        },
+    };
+
+    [Theory]
+    [MemberData(nameof(TopicsThemesAndStrings))]
+    public void KeywordsTakeTheTopicThenThemesAndSearchPhrasesInTurn(string topic, string[] searchStrings, string[] themes, string[] expected)
+    {
+        var keywords = ArticleKeywords.From(topic, searchStrings, themes);
+
+        Assert.Equal(expected, keywords);
+        Assert.InRange(keywords.Count, ArticleKeywords.Min, ArticleKeywords.Max);
     }
 
     [Fact]
