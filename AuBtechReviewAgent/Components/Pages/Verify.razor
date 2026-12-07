@@ -58,7 +58,7 @@
                             }
                             else
                             {
-                                <span aria-hidden="true">✕</span><span>This archive was changed after the run</span>
+                                <span aria-hidden="true">✕</span><span>@(r.NoRawAnswerDiffers ? "This archive was changed after the run" : "A raw source answer does not match the fingerprint in the ledger")</span>
                             }
                         </p>
                         @if (r.HasManifest)
@@ -96,6 +96,17 @@
                         {
                             <p class="mt-2 text-xs text-muted">And @(listedFiles.Count - MaxShown) more, each listed in the archive's manifest.json.</p>
                         }
+                    }
+                    @if (r.RawAnswersChanged is { Count: > 0 } rawChanged)
+                    {
+                        <h2 class="mt-6 font-display text-base font-semibold text-not-supported">Raw answers that do not match the ledger (@rawChanged.Count)</h2>
+                        <p class="mt-1 text-xs text-muted">The run's ledger recorded another fingerprint for each of these source answers than the file now has.</p>
+                        <ul class="mt-2 space-y-1 font-mono text-xs text-ink">
+                            @foreach (var file in rawChanged.Take(MaxShown))
+                            {
+                                <li class="break-all">@file</li>
+                            }
+                        </ul>
                     }
                     @if (r.NotListed.Count > 0)
                     {

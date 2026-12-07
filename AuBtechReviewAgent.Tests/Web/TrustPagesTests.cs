@@ -82,12 +82,14 @@ public class TrustPagesTests
         Assert.Contains("A human reviewer checked 12 screening decisions and changed 2 of them.", text);
     }
 
-    private static byte[] Archive(Action<Dictionary<string, byte[]>>? tamper = null, bool editManifest = false)
+    private static byte[] Archive(Action<Dictionary<string, byte[]>>? tamper = null, bool editManifest = false, bool overwritten = false)
     {
         var files = new List<(string Path, byte[] Content)>
         {
             ("protocol.md", Encoding.UTF8.GetBytes("# Review protocol")),
             ("ledger/screening.json", Encoding.UTF8.GetBytes("[]")),
+            ("SourceResponses/01-arxiv-q1.json", Encoding.UTF8.GetBytes("{\"round\":2}")),
+            (RunManifest.LedgerFile, Encoding.UTF8.GetBytes($"{{\"SearchLogs\":[{{\"RawResponseFile\":\"SourceResponses/01-arxiv-q1.json\",\"RawResponseSha256\":\"{RunManifest.Sha256(Encoding.UTF8.GetBytes(overwritten ? "{\"round\":1}" : "{\"round\":2}"))}\"}}]}}")),
         };
         string manifest = RunManifest.Build(Guid.Parse("3f2b6c1e-8a44-4d0b-9c1a-5e7f0a1b2c3d"), null, files);
         if (editManifest) manifest = manifest.Replace("\"HashAlgorithm\": \"SHA-256\"", "\"HashAlgorithm\": \"SHA-1\"");
@@ -112,10 +114,10 @@ public class TrustPagesTests
 
         Assert.True(check.Unchanged);
         Assert.True(check.ManifestIntact == true);
-        Assert.Equal(2, check.FilesListed);
+        Assert.Equal(4, check.FilesListed);
         Assert.Equal("3f2b6c1e-8a44-4d0b-9c1a-5e7f0a1b2c3d", check.RunId);
         // Issue #245: every listed file is reported, not only the ones that failed.
-        Assert.Equal(2, check.Files!.Count);
+        Assert.Equal(4, check.Files!.Count);
         Assert.All(check.Files, f => Assert.Equal("Matches", f.Status));
     }
 
@@ -136,6 +138,17 @@ public class TrustPagesTests
         Assert.Equal("Changed", check.Files!.Single(f => f.Path == "protocol.md").Status);
         Assert.Equal("Missing", check.Files!.Single(f => f.Path == "ledger/screening.json").Status);
         Assert.DoesNotContain(check.Files!, f => f.Path == "extra.txt"); // not in the manifest, so listed apart
+    }
+
+    [Fact]
+    public void ARawAnswerThatDoesNotMatchTheLedgerIsReportedEvenWhenTheManifestMatches()
+    {
+        var check = RunManifest.CheckArchive(new MemoryStream(Archive(overwritten: true)));
+
+        Assert.False(check.Unchanged);
+        Assert.Equal(new[] { "SourceResponses/01-arxiv-q1.json" }, check.RawAnswersChanged);
+        Assert.Empty(check.Changed);
+        Assert.True(check.ManifestIntact == true);
     }
 
     [Fact]

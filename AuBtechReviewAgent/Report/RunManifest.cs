@@ -18,7 +18,8 @@ namespace AuBtechReviewAgent;
 // keeping only manifest.json; changed, missing and added files are listed separately, and every listed file is shown in
 // the manifest's order so a reader sees the whole archive (#245). The unpacked files and bytes are counted as they
 // come, since the sizes in a zip's own directory can be forged, so a zip bomb stops at the limits rather than in
-// memory.
+// memory. A raw source answer whose file no longer has the fingerprint the ledger recorded for it (transparent-process.json,
+// SearchLogs) is listed apart, even when the manifest matches the file (issue #1176).
 //
 // The same file holds protocol.md: the review plan written before the search starts (query, objective, criteria,
 // sources, limits, screening setup, models, citation chaining). PRISMA 2020 asks where a protocol can be accessed; this
@@ -85,9 +86,34 @@ public static class RunManifest
     public record ArchiveCheck(
         bool HasManifest, bool? ManifestIntact, int FilesListed, IReadOnlyList<string> Changed, IReadOnlyList<string> Missing,
         IReadOnlyList<string> NotListed, string? RunId, string? CreatedUtc, string? AppVersion, string? Model, string? ProtocolHash,
-        IReadOnlyList<ArchiveFileStatus>? Files = null)
+        IReadOnlyList<ArchiveFileStatus>? Files = null, IReadOnlyList<string>? RawAnswersChanged = null)
     {
-        public bool Unchanged => HasManifest && ManifestIntact != false && Changed.Count == 0 && Missing.Count == 0 && NotListed.Count == 0;
+        public bool Unchanged => HasManifest && ManifestIntact != false && Changed.Count == 0 && Missing.Count == 0 && NotListed.Count == 0 && NoRawAnswerDiffers;
+        public bool NoRawAnswerDiffers => RawAnswersChanged is not { Count: > 0 };
+    }
+
+    public const string LedgerFile = "transparent-process.json";
+
+    public static IReadOnlyList<string> RawAnswersThatDiffer(byte[]? ledgerJson, IReadOnlyDictionary<string, string> archiveHashes)
+    {
+        var differing = new List<string>();
+        if (ledgerJson == null) return differing;
+        try
+        {
+            using var doc = JsonDocument.Parse(ledgerJson);
+            if (!doc.RootElement.TryGetProperty("SearchLogs", out var logs) || logs.ValueKind != JsonValueKind.Array) return differing;
+            foreach (var log in logs.EnumerateArray())
+            {
+                string[] names = Split(log, "RawResponseFile"), hashes = Split(log, "RawResponseSha256");
+                for (int i = 0; i < Math.Min(names.Length, hashes.Length); i++)
+                    if (archiveHashes.TryGetValue(names[i], out var actual) && !string.Equals(actual, hashes[i], StringComparison.OrdinalIgnoreCase)) differing.Add(names[i]);
+            }
+        }
+        catch (JsonException) { }
+        return differing.Distinct(StringComparer.Ordinal).ToList();
+
+        static string[] Split(JsonElement log, string name) => log.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String
+            ? v.GetString()!.Split("; ", StringSplitOptions.RemoveEmptyEntries) : Array.Empty<string>();
     }
 
     public const int MaxArchiveEntries = 5000;
@@ -98,14 +124,14 @@ public static class RunManifest
         using var archive = new System.IO.Compression.ZipArchive(zip, System.IO.Compression.ZipArchiveMode.Read, leaveOpen: true);
         if (archive.Entries.Count > MaxArchiveEntries) throw new InvalidDataException($"The archive has more than {MaxArchiveEntries} files.");
         var files = new Dictionary<string, string>(StringComparer.Ordinal);
-        byte[]? manifestBytes = null;
+        byte[]? manifestBytes = null, ledgerBytes = null;
         long total = 0;
         var buffer = new byte[81920];
         foreach (var entry in archive.Entries.Where(e => !e.FullName.EndsWith('/')))
         {
             using var source = entry.Open();
             using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
-            using var copy = entry.FullName == "manifest.json" ? new MemoryStream() : null;
+            using var copy = entry.FullName is "manifest.json" or LedgerFile ? new MemoryStream() : null;
             int read;
             while ((read = source.Read(buffer, 0, buffer.Length)) > 0)
             {
@@ -115,7 +141,8 @@ public static class RunManifest
                 copy?.Write(buffer, 0, read);
             }
             files[entry.FullName] = Convert.ToHexString(hash.GetHashAndReset()).ToLowerInvariant();
-            if (copy != null) manifestBytes = copy.ToArray();
+            if (copy != null && entry.FullName == LedgerFile) ledgerBytes = copy.ToArray();
+            else if (copy != null) manifestBytes = copy.ToArray();
         }
         var none = Array.Empty<string>();
         if (manifestBytes == null)
@@ -137,7 +164,7 @@ public static class RunManifest
         var statuses = listed.Select(f => new ArchiveFileStatus(f.Path,
             !files.TryGetValue(f.Path, out var sha) ? "Missing" : sha == f.Sha ? "Matches" : "Changed")).ToList();
         return new ArchiveCheck(true, ManifestIsIntact(manifest), listed.Count, changed, missing, notListed,
-            Str("RunId"), Str("CreatedUtc"), Str("AppVersion"), Str("Model"), Str("ProtocolHash"), statuses);
+            Str("RunId"), Str("CreatedUtc"), Str("AppVersion"), Str("Model"), Str("ProtocolHash"), statuses, RawAnswersThatDiffer(ledgerBytes, files));
     }
 }
 
