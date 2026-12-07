@@ -38,8 +38,8 @@ public class RemovedRecordsTests : IDisposable
         });
         var openAlex = new ListSource("OpenAlex", new()
         {
-            Paper("OPENALEX_Wx", "Agent Loops for Safety.", 2025),               // same title, other source
-            Paper("OPENALEX_Wy", "Completely different title", 2025, "https://doi.org/10.1000/ABC", "The real abstract of the loops paper."), // same DOI
+            Paper("OPENALEX_Wx", "Agent Loops for Safety.", 2025, abstractText: ""), // same title, no abstract: not a better copy
+            Paper("OPENALEX_Wy", "Completely different title", 2012, "https://doi.org/10.1000/ABC", "The real abstract of the loops paper."), // same DOI, outside the years: not a better copy, but its abstract fills
             Paper("OPENALEX_Wz", "Agent memory", 2025),
             Paper("OPENALEX_Ww", "Agent planning", 2025),
             Paper("OPENALEX_Wv", "Agent tools", 2025),                         // third candidate: over the cap of 2
