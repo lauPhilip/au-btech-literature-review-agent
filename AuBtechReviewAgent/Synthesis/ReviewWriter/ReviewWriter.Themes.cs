@@ -29,7 +29,9 @@ namespace AuBtechReviewAgent;
 // cause stated from surveys (issue #847) and a review's finding reported as its own (issue #988) are sent back once and
 // then kept with a note. A source left out of the theme is on file with its reason, and no fill pass puts it back
 // (issue #675). The heading is always the theme's name from the codebook, set in code, so the subsection, the overview
-// and the evidence map name a theme the same way (issue #165).
+// and the evidence map name a theme the same way (issue #165). The themes start in theme order and share the list of
+// result figures already placed (PlacedFigures, issue #1128): a theme is told the figures the themes before it gave and
+// is sent back, on the soft path, when it gives one again; it places its own once it is accepted.
 public static partial class ReviewWriter
 {
     private sealed class OutlineAnswer { public List<OutlineTheme>? Themes { get; set; } }
@@ -98,17 +100,22 @@ public static partial class ReviewWriter
     {
         using var throttle = new SemaphoreSlim(Math.Max(1, parallelism));
         int done = 0;
-        var work = evidence.Themes.Select((theme, index) => Task.Run(async () =>
+        var placed = PlacedFigures.ForThemes(evidence);
+        var work = new List<Task<(SynthesisSection? Section, ThemeCoverage Coverage)>>();
+        foreach (var (theme, index) in evidence.Themes.Select((t, i) => (t, i)))
         {
             await throttle.WaitAsync();
-            try
+            work.Add(Task.Run(async () =>
             {
-                var result = await WriteThemeAsync(chat, profile, goal, evidence, theme, index + 1, referenceCount, warn);
-                written?.Invoke(Interlocked.Increment(ref done), evidence.Themes.Count);
-                return result;
-            }
-            finally { throttle.Release(); }
-        })).ToList();
+                try
+                {
+                    var result = await WriteThemeAsync(chat, profile, goal, evidence, theme, index + 1, referenceCount, warn, placed);
+                    written?.Invoke(Interlocked.Increment(ref done), evidence.Themes.Count);
+                    return result;
+                }
+                finally { throttle.Release(); }
+            }));
+        }
 
         var sections = new List<SynthesisSection>();
         var coverage = new List<ThemeCoverage>();
@@ -125,7 +132,7 @@ public static partial class ReviewWriter
 
     public static async Task<(SynthesisSection? Section, ThemeCoverage Coverage)> WriteThemeAsync(
         IChatCompletionService chat, WritingProfile profile, string goal, ReviewEvidence evidence, EvidenceTheme theme, int number,
-        int referenceCount, Action<string>? warn = null)
+        int referenceCount, Action<string>? warn = null, PlacedFigures? placed = null)
     {
         string field = $"synthesis-{number}";
         var coverage = new ThemeCoverage { ThemeId = theme.Id, Field = field, Studies = theme.Sources.ToList() };
@@ -137,6 +144,7 @@ public static partial class ReviewWriter
         string themeFacts = theme.Facts.Length == 0 ? ""
             : $"\nFACTS ABOUT THE {ss.ToUpperInvariant()} IN THIS THEME ({profile.BaseFactsFrom}; use them whenever you say how these {ss} were designed, and do not change them): {theme.Facts}";
         string themeQuestion = theme.Question.Length == 0 ? "" : $"\nTHIS THEME ANSWERS: {theme.Question}";
+        string placedBlock = placed?.Block("RESULT FIGURES OTHER THEMES ALREADY GIVE (a figure from the results belongs in one theme; do not give these again, refer to that theme by its name instead)", theme.Name.Trim()) ?? "";
 
         string designRule = DesignClaimRule(evidence.DesignsKnown, profile) is { Length: > 0 } onDesign ? " " + onDesign : "";
         if (SecondaryFindingRule(evidence, theme.Sources) is { Length: > 0 } onReviews) designRule += " " + onReviews;
@@ -146,7 +154,7 @@ public static partial class ReviewWriter
             REVIEW OBJECTIVE: "{{goal}}"
             {{PromptSafety.ReviewerInputNotice}}
             THEME: {{theme.Name}}. {{theme.Description}}{{themeQuestion}}
-            OTHER THEMES (reported in their own subsections; do not cover them here): {{(otherThemes.Length == 0 ? "none" : otherThemes)}}{{themeFacts}}
+            OTHER THEMES (reported in their own subsections; do not cover them here): {{(otherThemes.Length == 0 ? "none" : otherThemes)}}{{themeFacts}}{{placedBlock}}
 
             REFERENCE LIST FOR THIS THEME (cite ONLY these numbers):
             {{evidence.ReferenceLines(theme.Sources)}}
@@ -188,7 +196,8 @@ public static partial class ReviewWriter
                     var outside = cited.Where(r => r < 1 || r > referenceCount).ToList();
                     if (outside.Count > 0) return $"citation numbers {string.Join(", ", outside)} are not in the reference list.";
                     return LeftOutProblem(a.LeftOut, a.Text, theme.Sources) ?? CitationLoadSendBack(a.Text, "subsection", Note);
-                }, "subsection", Note, 2, (a => OneSentenceThemeProblem(a.Text, theme.Sources.Count, profile), "a theme of several sources in one sentence"),
+                }, "subsection", Note, 2, (a => placed?.RepeatProblem(theme.Name.Trim(), a.Text, "the subsection"), "a result figure another theme already gives"),
+                    (a => OneSentenceThemeProblem(a.Text, theme.Sources.Count, profile), "a theme of several sources in one sentence"),
                     (a => ListingProblem(a.Text!, theme.Sources.Count, profile), "a list of one-source summaries"),
                     (a => UnquantifiedFindingProblem(a.Text!, evidence), "a result without its figures"),
                     (a => NumeralOpeningProblem(a.Text, "the subsection") ?? EmptyReportedByProblem(a.Text, "the subsection"), "a sentence that opens on a numeral or only says something is reported"),
@@ -276,6 +285,7 @@ public static partial class ReviewWriter
         }
         coverage.CitedFinal = ThematicSynthesis.CitedIn(text).Intersect(theme.Sources).ToList();
         coverage.NotCited = theme.Sources.Except(coverage.CitedFinal).ToList();
+        placed?.Place(heading, text);
         return (new SynthesisSection { Field = field, ThemeId = theme.Id, Heading = heading, Text = text }, coverage);
     }
 }
