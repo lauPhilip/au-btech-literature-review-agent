@@ -54,12 +54,14 @@ public class FigureGuardTests
     }
 
     [Fact]
-    public void NumbersInNamesWrittenWithASpaceAreNotFigures()
+    public void NumbersInNamesOrGluedToLettersAreNotFigures()
     {
         var figures = ReviewWriter.ResultFigures("Agents built on Llama 3 reached Level 3 autonomy in Phase 2 trials, and version 2 cut errors by 12 % [1].");
         Assert.Equal(new[] { "12" }, figures);
         // A count after an opener, a percentage or a decimal after a name, and a sentence-initial count stay figures.
         Assert.Equal(new[] { "0.8", "12", "40", "7" }, ReviewWriter.ResultFigures("Across 12 studies, Llama 0.8 scored higher. In 40 cases GPT 7 % fewer errors [2].").OrderBy(f => f));
+        // Issue #1190: a number with a letter glued after it is a name or a decade, not a figure; a fold written 10x stays one.
+        Assert.Equal(new[] { "10", "95" }, ReviewWriter.ResultFigures("Accuracy was in the mid-to-high 90s on 3D, 2.5D and 5G data, 95 % in one trial and 10x faster [3].").OrderBy(f => f));
     }
 
     [Fact]
