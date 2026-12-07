@@ -15,6 +15,7 @@ namespace AuBtechReviewAgent;
 // 200, an OR filter at most 100 values). An odd entry or root is read as missing, so it does not cost a paper (#816).
 // Preprint servers (type "repository") and arXiv get a blank venue, which the citation builder reads as a preprint; the
 // DOI is stored bare like the other sources; abstracts arrive as an inverted index and are put back in word order.
+// A search is limited to the run's years with the publication_year filter (issue #1114); chaining is not.
 public class OpenAlexSource : IAcademicSource, ICitationGraph
 {
     private const string Api = "https://api.openalex.org";
@@ -22,11 +23,20 @@ public class OpenAlexSource : IAcademicSource, ICitationGraph
     private readonly IDictionary<string, string>? _headers;
     private readonly List<string> _raw = new();
 
-    public OpenAlexSource(string contactEmail = "", string apiKey = "")
+    public SearchYears Years { get; }
+
+    public OpenAlexSource(string contactEmail = "", string apiKey = "", SearchYears years = default)
     {
         _contactEmail = contactEmail;
         _headers = AuthHeaders(apiKey);
+        Years = years;
     }
+
+    public string SearchScope => Years.Scope;
+
+    public string QueryUrl(string query, int maxResults) =>
+        $"{Api}/works?search={Uri.EscapeDataString(query)}&per-page={Math.Clamp(maxResults, 1, 200)}"
+        + (Years.Active ? $"&filter=publication_year:{Years.From}-{Years.To}" : "");
 
     public static IDictionary<string, string>? AuthHeaders(string? apiKey) =>
         string.IsNullOrWhiteSpace(apiKey) ? null : new Dictionary<string, string> { ["Authorization"] = "Bearer " + apiKey.Trim() };
@@ -39,7 +49,7 @@ public class OpenAlexSource : IAcademicSource, ICitationGraph
     public async Task<List<AcademicPaper>> FetchPapersAsync(string query, int maxResults = 5)
     {
         _raw.Clear();
-        string json = await GetAsync($"{Api}/works?search={Uri.EscapeDataString(query)}&per-page={Math.Clamp(maxResults, 1, 200)}");
+        string json = await GetAsync(QueryUrl(query, maxResults));
         _raw.Add(json);
         return ParseWorks(json);
     }

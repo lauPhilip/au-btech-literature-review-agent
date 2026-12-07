@@ -11,7 +11,8 @@ namespace AuBtechReviewAgent;
 // abstracts, DOIs and open-access PDF links. It works without a key on a shared rate limit; a key is optional.
 // It rate-limits per key, and callers without one share a pool that often answers 429, so requests from every run in the
 // app go one at a time, 1 s apart with a key and 3 s without. An arXiv paper without a publisher DOI gets its arXiv
-// DataCite DOI, and an arXiv venue is left blank so the paper reads as a preprint.
+// DataCite DOI, and an arXiv venue is left blank so the paper reads as a preprint. The run's years go in the year
+// parameter (issue #1114).
 public class SemanticScholarSource : IAcademicSource
 {
     private const string Fields = "title,abstract,year,authors,venue,externalIds,openAccessPdf,url,publicationTypes,citationCount";
@@ -21,7 +22,19 @@ public class SemanticScholarSource : IAcademicSource
     private static readonly SemaphoreSlim Gate = new(1, 1);
     private static DateTime _lastRequestUtc = DateTime.MinValue;
 
-    public SemanticScholarSource(string apiKey = "") => _apiKey = apiKey;
+    public SearchYears Years { get; }
+
+    public SemanticScholarSource(string apiKey = "", SearchYears years = default)
+    {
+        _apiKey = apiKey;
+        Years = years;
+    }
+
+    public string SearchScope => Years.Scope;
+
+    public string QueryUrl(string query, int maxResults) =>
+        $"https://api.semanticscholar.org/graph/v1/paper/search?query={Uri.EscapeDataString(query)}&limit={Math.Clamp(maxResults, 1, 100)}&fields={Fields}"
+        + (Years.Active ? $"&year={Years.From}-{Years.To}" : "");
 
     private static async Task<string> GetSpacedAsync(string url, Dictionary<string, string>? headers, TimeSpan spacing)
     {
@@ -42,7 +55,7 @@ public class SemanticScholarSource : IAcademicSource
     public async Task<List<AcademicPaper>> FetchPapersAsync(string query, int maxResults = 5)
     {
         _raw.Clear();
-        string url = $"https://api.semanticscholar.org/graph/v1/paper/search?query={Uri.EscapeDataString(query)}&limit={Math.Clamp(maxResults, 1, 100)}&fields={Fields}";
+        string url = QueryUrl(query, maxResults);
         bool hasKey = SourceCatalog.IsUsableKey(_apiKey);
         var headers = hasKey ? new Dictionary<string, string> { ["x-api-key"] = _apiKey } : null;
         string json = await GetSpacedAsync(url, headers, TimeSpan.FromSeconds(hasKey ? 1 : 3));

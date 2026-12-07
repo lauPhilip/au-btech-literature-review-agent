@@ -12,13 +12,29 @@ namespace AuBtechReviewAgent;
 // Best for exact bibliographic metadata of published papers; abstracts are often missing. Only research outputs are
 // asked for: journal and proceedings articles and posted preprints. Abstracts come as JATS XML and are reduced to plain
 // text; some publishers deposit escaped HTML inside the JATS, which only becomes a tag after decoding (seen in a live
-// answer), so tags are removed again after decoding.
+// answer), so tags are removed again after decoding. The run's years join the filter as from-pub-date and until-pub-date
+// (issue #1114).
 public class CrossrefSource : IAcademicSource
 {
     private readonly string _contactEmail;
     private readonly List<string> _raw = new();
 
-    public CrossrefSource(string contactEmail = "") => _contactEmail = contactEmail;
+    public SearchYears Years { get; }
+
+    public CrossrefSource(string contactEmail = "", SearchYears years = default)
+    {
+        _contactEmail = contactEmail;
+        Years = years;
+    }
+
+    public string SearchScope => Years.Scope;
+
+    public string QueryUrl(string query, int maxResults) => OpenSourceHttp.WithMailto(
+        $"https://api.crossref.org/works?query.bibliographic={Uri.EscapeDataString(query)}&rows={Math.Clamp(maxResults, 1, 100)}" +
+        "&filter=type:journal-article,type:proceedings-article,type:posted-content" +
+        (Years.Active ? $",from-pub-date:{Years.From},until-pub-date:{Years.To}" : "") +
+        "&select=DOI,title,author,container-title,issued,type,abstract,URL,link,is-referenced-by-count",
+        _contactEmail);
 
     public string SourceName => "Crossref";
     public IReadOnlyList<string> LastRawResponses => _raw;
@@ -26,10 +42,7 @@ public class CrossrefSource : IAcademicSource
     public async Task<List<AcademicPaper>> FetchPapersAsync(string query, int maxResults = 5)
     {
         _raw.Clear();
-        string url = OpenSourceHttp.WithMailto(
-            $"https://api.crossref.org/works?query.bibliographic={Uri.EscapeDataString(query)}&rows={Math.Clamp(maxResults, 1, 100)}" +
-            "&filter=type:journal-article,type:proceedings-article,type:posted-content&select=DOI,title,author,container-title,issued,type,abstract,URL,link,is-referenced-by-count",
-            _contactEmail);
+        string url = QueryUrl(query, maxResults);
         string json = await OpenSourceHttp.GetStringAsync(url);
         _raw.Add(json);
         return Parse(json);
