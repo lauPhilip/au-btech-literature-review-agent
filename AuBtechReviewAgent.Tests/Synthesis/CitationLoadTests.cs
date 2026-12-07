@@ -7,6 +7,7 @@ namespace AuBtechReviewAgent.Tests;
 /// The rule on references per sentence (Lau, 25 November 2026; the citation dumps of issue #464): a written sentence
 /// cites at most three references across all its markers, ideally one or two. It is in every writing prompt and checked
 /// in code; a sentence that breaks it sends the answer back, a revision may not add one, and the repair never adds a reference.
+/// The answers to the research questions are held to it outside the soft budget (issue #1127).
 /// </summary>
 public class CitationLoadTests
 {
@@ -60,12 +61,18 @@ public class CitationLoadTests
         Assert.Contains(coverage.WritingNotes!, n => n.StartsWith("The subsection was sent back for citing too many references in one sentence"));
     }
 
-    [Fact]
-    public void AClosingPartThatCitesFourReferencesInASentenceIsSentBack()
+    [Theory]
+    [InlineData("limitations")]
+    [InlineData("answers")]
+    public void AClosingPartOrAnAnswerThatCitesFourReferencesInASentenceIsSentBack(string step)
     {
-        string? problem = ReviewWriter.ClosingProblem("The evidence rests on surveys [1, 2, 3, 4].", "Teams should log calls.", "Trials are missing.", "Logging matters.", "", 4);
-        Assert.StartsWith("limitations: the sentence \"The evidence rests on surveys [1, 2, 3, 4].\" cites 4 references", problem);
-        Assert.Null(ReviewWriter.ClosingProblem("The evidence rests on surveys [1, 2, 3].", "Teams should log calls.", "Trials are missing.", "Logging matters.", "", 4));
+        string? Problem(string text) => step == "limitations"
+            ? ReviewWriter.ClosingProblem(text, "Teams should log calls.", "Trials are missing.", "Logging matters.", "", 4)
+            : ReviewWriter.AnswerLoadProblem(new[] { "Agents log their tool calls [1].", text });
+        string part = step == "limitations" ? "limitations" : "answer 2";
+
+        Assert.StartsWith($"{part}: the sentence \"The evidence rests on surveys [1, 2, 3, 4].\" cites 4 references", Problem("The evidence rests on surveys [1, 2, 3, 4]."));
+        Assert.Null(Problem("The evidence rests on surveys [1, 2, 3]."));
     }
 
     [Fact]

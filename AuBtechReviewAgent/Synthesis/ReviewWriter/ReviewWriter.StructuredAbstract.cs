@@ -9,7 +9,8 @@ namespace AuBtechReviewAgent;
 // are required; the parts are joined under their headings and checked like the one-paragraph abstract (numbers,
 // citations, hedges, overclaims), and a module's abstract rule reads the whole assembled abstract. The model's parts
 // may use the words the frame leaves of AbstractFrame.WordLimit (at least AbstractFrame.MinModelWords); a longer answer
-// is sent back as a soft check. Without a frame nothing here applies and the prompt is as before.
+// is sent back as a soft check. The findings start with what the studies found: the prompt says the counts already give
+// the records identified, removed and screened (issue #1115). Without a frame nothing here applies and the prompt is as before.
 public static partial class ReviewWriter
 {
     public const string StructuredAbstractFields = "\"background\":\"...\",\"results\":\"...\",\"limitations\":\"...\",\"interpretation\":\"...\"";
@@ -19,7 +20,7 @@ public static partial class ReviewWriter
         + frame.CodeText + " "
         + $"Do not repeat any of them. Write only four parts, {frame.ModelWordBudget} words or fewer together: "
         + "\"background\": one or two sentences on the problem the review addresses; "
-        + "\"results\": the main findings, by theme or by research question, as the answers give them, in two to four sentences that follow the counts; "
+        + "\"results\": the main findings, by theme or by research question, as the answers give them, in two to four sentences that follow the counts; the counts already give the records identified, removed and screened, so do not state them again and start with what the studies found; "
         + "\"limitations\": one or two sentences on the limitations of the evidence, such as how the studies were designed or read and how certain the answers are; "
         + "\"interpretation\": one or two sentences on what the findings mean together, ending on the conclusion's reading.";
 

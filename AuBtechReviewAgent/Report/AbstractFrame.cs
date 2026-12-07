@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.RegularExpressions;
 
 namespace AuBtechReviewAgent;
 
@@ -16,7 +17,13 @@ namespace AuBtechReviewAgent;
 // MaxCriterionWords are pointed to in the methods instead of quoted, and so are questions longer than
 // MaxQuestionWords together, so the whole abstract stays near WordLimit words. A search day that was not recorded is
 // said to be missing, never guessed. Zero is written in words, and no sentence opens on a numeral.
-public sealed record AbstractFrame(string Objectives, string Methods, string Counts, string Funding, string Registration)
+//
+// The model's findings follow the counts and must not give them again (issue #1115): in benchmark runs 90122856 and
+// 663ec7b9 the findings opened by restating the records identified, removed and screened, so the reader met the same
+// sentence twice. RepeatedCountsProblem names findings that speak of records and give the number identified or screened
+// (Identified, Screened); the front-matter call sends them back once. A frame without these numbers checks nothing.
+public sealed record AbstractFrame(string Objectives, string Methods, string Counts, string Funding, string Registration,
+    int Identified = 0, int Screened = 0)
 {
     public const int WordLimit = 300;
     public const int MinModelWords = 100;
@@ -31,6 +38,19 @@ public sealed record AbstractFrame(string Objectives, string Methods, string Cou
     public int ModelWordBudget => Math.Max(MinModelWords, WordLimit - Words);
 
     public string CodeText => $"[Objectives: {Objectives}] [Methods: {Methods}] [Results (opening): {Counts}] [Funding: {Funding}] [Registration: {Registration}]";
+
+    private static readonly Regex RecordWords = new(@"\b(?:records?|identified|screened|duplicates?)\b", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+    public string? RepeatedCountsProblem(string? findings)
+    {
+        if (string.IsNullOrWhiteSpace(findings) || !RecordWords.IsMatch(findings)) return null;
+        var numbers = ReviewWriter.NumbersIn(findings);
+        var repeated = new[] { (Count: Identified, What: "records identified"), (Count: Screened, What: "records screened") }
+            .Where(c => c.Count > 0 && numbers.Contains(c.Count.ToString())).Select(c => $"the {c.Count} {c.What}").ToList();
+        return repeated.Count == 0 ? null
+            : $"the findings give {string.Join(" and ", repeated)} again, but the counts written in code just before them already give them; " +
+              "leave the records out of the findings and start with what the studies found.";
+    }
 
     public static int WordCount(string? text) => (text ?? "").Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Length;
 
@@ -88,7 +108,8 @@ public sealed record AbstractFrame(string Objectives, string Methods, string Cou
                 state.PeerReviewOnlyToggle, state.Stats.Included, appraised, thematic),
             CountsText(state.Stats, thematic ? state.ThematicSynthesis?.Themes.Count ?? 0 : 0, unplaced),
             FundingText(funding),
-            RegistrationText(!string.IsNullOrWhiteSpace(state.ProtocolSha256)));
+            RegistrationText(!string.IsNullOrWhiteSpace(state.ProtocolSha256)),
+            state.Stats.TotalIdentified, state.Stats.Screened);
     }
 
     public static string ObjectivesText(string? objective, IReadOnlyList<string>? questions, string topic)

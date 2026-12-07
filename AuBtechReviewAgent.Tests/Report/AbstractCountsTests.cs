@@ -9,6 +9,7 @@ namespace AuBtechReviewAgent.Tests;
 /// Since issue #1030 the systematic abstract's counts, methods, objectives, funding and registration are written in code
 /// (AbstractFrame), so they are pinned here too: no, one and many studies, and a search whose day was not recorded.
 /// The facts' excluded count holds the peer-reviewed-only filter's exclusions, so screened adds up there too (#1105).
+/// Findings that give the records identified or screened again, right after the counts, are named (#1115).
 /// </summary>
 public class AbstractCountsTests : IDisposable
 {
@@ -145,5 +146,14 @@ public class AbstractCountsTests : IDisposable
         Assert.Contains(frame.Counts, codePart);
         Assert.Equal(("Two studies.", ""), AbstractFrame.Written("Two studies.", frame.Counts));
         Assert.True(frame.ModelWordBudget >= AbstractFrame.MinModelWords);
+
+        var run = frame with { Identified = 533, Screened = 276 };
+        Assert.Equal("the findings give the 533 records identified and the 276 records screened again, but the counts written in code just before them already give them; "
+            + "leave the records out of the findings and start with what the studies found.",
+            run.RepeatedCountsProblem("Of 533 records, 29 duplicates and 228 outside the year range were removed, leaving 276 screened, and one study was included."));
+        Assert.StartsWith("the findings give the 276 records screened again", run.RepeatedCountsProblem("Supervisors recover faults; 276 records were screened."));
+        Assert.Null(run.RepeatedCountsProblem("Supervisors recover faults in 276 of the agent runs."));
+        Assert.Null(run.RepeatedCountsProblem("Supervisors recover faults."));
+        Assert.Null(frame.RepeatedCountsProblem("Of 3 records identified, 3 were screened."));
     }
 }

@@ -20,7 +20,8 @@ namespace AuBtechReviewAgent;
 //
 // The front matter can only say what the review found. A number in the abstract that is in neither the facts the module
 // writes in code (sources found, included, themes) nor the sections is rejected; a module can add its own check on the
-// abstract, such as the systematic review's rule that its record counts add up; with research questions the objectives
+// abstract, such as the systematic review's rule that its record counts add up, and a structured abstract's findings
+// that give the frame's record counts again are sent back once (issue #1115); with research questions the objectives
 // are written in code from them; the answers and the conclusion, when written before it (issue #446), are given as
 // checked text, and with the certainty of each answer the abstract's general claim is held to it (issue #676). The
 // rationale states the problem and the gap, with no result figure (the audit of two real runs), no restated result
@@ -175,6 +176,7 @@ public static partial class ReviewWriter
             {"title":"...",{{(frame == null ? "\"abstract\":\"...\"" : StructuredAbstractFields)}},"rationale":"... [n] ..."{{objectivesField}}}
             """;
         string allowedNumbers = facts + "\n" + results + readingBlock;
+        var repeatedCounts = SendBackOnce(t => frame?.RepeatedCountsProblem(t));
         try
         {
             using (LlmStage.Begin("front-matter"))
@@ -184,6 +186,7 @@ public static partial class ReviewWriter
                         ?? abstractRule?.Invoke(frame?.Assemble(a.Abstract) ?? a.Abstract!),
                     "front-matter call", warn, 2,
                     (a => AbstractLengthProblem(a.Abstract, frame), "an abstract over its word limit"),
+                    (a => repeatedCounts(a.Results), "findings that repeat the counts written in code"),
                     (a => WeakOpeningProblem(a.Rationale, weakSources, profile), "a rationale that opens on one weak source"),
                     (a => RationaleListingProblem(a.Rationale, profile), "a rationale that lists the sources"),
                     (a => RationaleFindingProblem(a.Rationale, sections, $"{goal}\n{topic}\n{string.Join("\n", questions ?? Array.Empty<string>())}", profile), "a rationale that restates the results"),
@@ -195,6 +198,8 @@ public static partial class ReviewWriter
                     (a => NumeralOpeningProblem(a.Abstract, "the abstract"), "an abstract sentence that opens on a numeral"),
                     (a => CitedReadingBasisProblem(a.Rationale, "the rationale"), "a cited rationale sentence on what the review read")),
                     repairAttempts: 3);
+                if (frame?.RepeatedCountsProblem(answer.Results) is { } stillRepeated)
+                    warn?.Invoke($"The abstract was kept although its findings still repeat the counts written in code: {stillRepeated}");
                 string written = MethodsSectionWriter.StripMarkdownEmphasis(answer.Abstract!.Trim());
                 return new FrontMatter(
                     answer.Title!.Trim().TrimEnd('.'),
