@@ -124,6 +124,10 @@ public class ReferenceRealityCheckTests : IDisposable
     [InlineData("J. Smith", "Smith, John", true)]
     [InlineData("de la Fuente, J. C.", "Juan Carlos de la Fuente", true)]
     [InlineData("Smith, J.", "Lee, Ann", false)]
+    // Issue #1126: a family name of one or two initials matches itself, and not another.
+    [InlineData("V, Nagendra Kumar V", "V, Nagendra Kumar", true)]
+    [InlineData("C M, Harshith", "C M, Harshith", true)]
+    [InlineData("K R, Kavyashree", "C M, Harshith", false)]
     public void FirstAuthorsAreComparedByFamilyName(string reference, string registry, bool same) =>
         Assert.Equal(same, ReferenceRealityCheck.SameFirstAuthor(reference, registry));
 
