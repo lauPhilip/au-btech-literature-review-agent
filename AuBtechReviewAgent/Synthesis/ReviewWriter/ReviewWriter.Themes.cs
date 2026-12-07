@@ -202,7 +202,7 @@ public static partial class ReviewWriter
                     (a => UnquantifiedFindingProblem(a.Text!, evidence), "a result without its figures"),
                     (a => NumeralOpeningProblem(a.Text, "the subsection") ?? EmptyReportedByProblem(a.Text, "the subsection"), "a sentence that opens on a numeral or only says something is reported"),
                     (a => OtherThemeCaseProblem(a.Text, evidence.Themes.Where(t => t.Id != theme.Id).Select(t => t.Name)), "another theme named with its capitals"),
-                    (a => PointerProblem(a.Text, "the subsection", evidence.Themes.Where(t => t.Id != theme.Id).Select(t => (t.Name, (IReadOnlyCollection<int>)t.Sources.ToList())).ToList()), "a pointer to a theme that does not report the finding"),
+                    (a => PointerProblem(a.Text, "the subsection", evidence.Themes.Where(t => t.Id != theme.Id).Select<EvidenceTheme, (string, IReadOnlyCollection<int>)>(t => (t.Name, t.Sources)).ToList()), "a pointer to a theme that does not report the finding"),
                     (a => OwnReadingCitedProblem(a.Text, "the subsection"), "the review's own reading cited to one study"),
                     (a => RepeatedNeighbourProblem(a.Text, "the subsection"), "a sentence that says the one before it again"),
                     (a => walksThrough(a.Text), "a walk through the studies one at a time"),
