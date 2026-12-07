@@ -25,7 +25,9 @@ namespace AuBtechReviewAgent;
 // Rules: every identified record lands in exactly one bucket (duplicate, outside the years, over the cap, or candidate),
 // so the PRISMA 2020 flow diagram adds up, and every removal goes to the ledger with its reason; a record with no year is
 // kept. Every raw answer used is saved in SourceResponses/ with its SHA-256. The search cache key gains the source's scope
-// only when there is one; a cached entry without its raw answer predates #469 and is searched again.
+// only when there is one; a cached entry without its raw answer predates #469 and is searched again. Before screening,
+// a record with no abstract (a Scopus record, #1170) gets the abstract of another source's copy with the same DOI, and
+// the ledger names that source (AbstractCopies).
 public partial class PrismaReviewEngine
 {
     public Func<ICitationGraph>? CitationGraphFactory { get; init; }
@@ -101,6 +103,7 @@ public partial class PrismaReviewEngine
 
                 foreach (var candidate in fresh)
                 {
+                    ctx.AbstractCopies.Remember(candidate, ctx.Sources[s].SourceName);
                     if (!Admit(ctx, candidate, ctx.Sources[s].SourceName, query, yearFrom, yearTo, capReached: kept[s] >= maxResults)) continue;
                     kept[s]++;
                     candidatesBySource[s].Add((candidate, ctx.Sources[s].SourceName));
@@ -139,6 +142,9 @@ public partial class PrismaReviewEngine
         OnProgressUpdated?.Invoke(ctx.RunId, reviewState.Stats);
         await SaveStateAsync(ctx.RunId, reviewState);
 
+        var fills = new List<AbstractFillRecord>();
+        candidates = ctx.AbstractCopies.Fill(candidates, fills);
+        if (fills.Count > 0) reviewState.AbstractFills = fills;
         await ScreenCandidatesAsync(ctx, candidates, OriginDatabase);
     }
 
