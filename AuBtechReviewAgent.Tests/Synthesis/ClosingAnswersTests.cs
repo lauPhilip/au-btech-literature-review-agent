@@ -1,7 +1,8 @@
 // The answers the closing call writes itself, when the discussion call wrote none (#446): what its prompt asks for, where a
 // question no evidence bears on is answered in code, and the checks on the answers. The first tests pin the closing call's
 // behaviour for the split of its file; the last ones show that a figure naming only a condition, or a plural for one source,
-// is sent back from these answers as from the discussion's (#1009, run f1029d7e), and kept with a note if it stays.
+// is sent back from these answers as from the discussion's (#1009, run f1029d7e), and kept with a note if it stays; an
+// answer still over the rule on references per sentence after every try is not kept (#1127).
 using AuBtechReviewAgent;
 using Xunit;
 
@@ -125,6 +126,28 @@ public class ClosingAnswersTests
 
         Assert.Equal(Plural, closing!.Answers![0]);
         Assert.Contains(notes, n => n.StartsWith("The closing call was kept on its last try with a figure without what it measures, or a plural for one source"));
+    }
+
+    [Fact]
+    public async Task AClosingAnswerThatStillCitesFourReferencesInASentenceIsNotKept()
+    {
+        const string OverCited = "Supervisors restart failed agent steps [1, 2, 3], with the gain smallest for simple tasks [4].";
+        var model = new FakeChatService().RespondsWith(_ => Closing(OverCited));
+        var notes = new List<string>();
+        var evidence = new ReviewEvidence
+        {
+            Sources = Enumerable.Range(1, 4).Select(r => new EvidenceSource { Reference = r, ReferenceLine = $"Author {r} (2025). Study {r}." }).ToList(),
+            BaseFacts = "4 studies.",
+        };
+
+        var closing = await ReviewWriter.WriteClosingAsync(model, Printed, "agent loops", "Map agent loops", "Included: 4.", Sections,
+            "Recovery and oversight work together [1, 2].", evidence, 4, notes.Add, new[] { "How do agent loops recover?" }, null, null);
+
+        Assert.Equal(3, model.Prompts.Count);
+        Assert.Contains($"answer 1: the sentence \"{OverCited}\" cites 4 references", model.Prompts[1]);
+        Assert.Null(closing!.Answers);
+        Assert.Equal("The evidence rests on abstracts only [1].", closing.EvidenceLimitations);
+        Assert.Contains(notes, n => n.StartsWith("The answers from the closing call were not kept"));
     }
 
     [Fact]

@@ -8,6 +8,8 @@
 // (#452), or claims more than its certainty; a thin future-research point (#850); a citation used as a subject (#950); one
 // source's result stated as true of the field (#962); in the model's own answers, a figure that names only a condition or a
 // plural for one source, as in the discussion's answers (#1009); and, last, too many references in a sentence (#742), split in code.
+// The model's own answers keep that rule outside the budget, as in the discussion: sent back on every try but the last, and
+// not kept when still over it after the split, so the module falls back to its next source of answers (#1127).
 // On the last try uncited findings are dropped in code, and a part that still fails costs only that part (#1008). With no
 // acceptable answer the paper goes without these sections rather than with unchecked ones. The prompt is built in
 // ReviewWriter.ClosingPrompt.cs, the hard checks are in ReviewWriter.ClosingChecks.cs, the salvage in ReviewWriter.ClosingSalvage.cs.
@@ -62,6 +64,7 @@ public static partial class ReviewWriter
         string ownFacts = facts + "\n" + evidence.BaseFacts;
         string? Hard(ClosingAnswer a) => ClosingProblem(a.Limitations, a.Implications, a.FutureResearch, a.Conclusion, checkedText + "\n" + ownFacts, referenceCount,
             a.Answers, questions.Count, ownFacts: ownFacts, results: checkedText, evidence: evidence, profile: profile, givenAnswers: given, checkLoad: false, checkRepeat: false);
+        string? Checked(ClosingAnswer a) { DropReadingBasisFrom(ComposeFuture(a), dropped, orphans); return Hard(a); }
         ClosingAnswer? last = null;
         var uncited = new List<string>();
         TryValidator<ClosingAnswer> LastTryDrops(TryValidator<ClosingAnswer> inner) => (a, lastTry) =>
@@ -78,7 +81,7 @@ public static partial class ReviewWriter
         {
             ClosingAnswer answer;
             using (LlmStage.Begin("closing"))
-                answer = await LlmJson.GetAsync<ClosingAnswer>(chat, prompt, LlmJson.JsonMode(0.3), LastTryDrops(WithSoftGuards<ClosingAnswer>(a => { DropReadingBasisFrom(ComposeFuture(a), dropped, orphans); return Hard(a); },
+                answer = await LlmJson.GetAsync<ClosingAnswer>(chat, prompt, LlmJson.JsonMode(0.3), LastTryDrops(WithAnswerLoad(WithSoftGuards<ClosingAnswer>(Checked,
                     "closing call", warn, FigureSendBacks,
                     (a => OrphanOnce(a), "a sentence left pointing back to one dropped in code"),
                     (a => prose ? ConclusionShapeProblem(a.Conclusion, researchQuestions, $"{goal}\n{topic}\n{ownFacts}\n{checkedText}\n{string.Join("\n", a.Answers ?? new())}\n{string.Join("\n", all.Select(q => q.Text))}") : null, "a conclusion that is not prose or says more than the results"),
@@ -90,7 +93,7 @@ public static partial class ReviewWriter
                     (a => ClosingMarkerSubjectProblem(a, profile), "a citation used as a sentence's subject"),
                     (a => OneSourceAnswerProblem(a.Answers, evidence, profile) ?? OneSourceConclusionProblem(a.Conclusion, evidence, profile), "a result of one source stated as true of the field"),
                     (a => questions.Count == 0 ? null : AnswerFigureProblem(a.Answers, profile), "a figure without what it measures, or a plural for one source"),
-                    (a => ClosingLoadProblem(a), LoadSendBack))), repairAttempts: 2);
+                    (a => ClosingLoadProblem(a), LoadSendBack)), Checked, a => questions.Count > 0 ? a.Answers : null, "closing call", warn)), repairAttempts: 2);
             return Build(answer, ReferenceEquals(answer, last) ? uncited : new List<string>());
         }
         catch (Exception ex)
@@ -111,10 +114,12 @@ public static partial class ReviewWriter
                 warn?.Invoke($"The future research was kept although a point still lacks what EPICOT asks for: {stillThin}");
             var splits = DroppedRepeats(answer, Printed(answer));
             string Clean(string? text, string part) => SplitOverCited(MethodsSectionWriter.StripMarkdownEmphasis(text!.Trim()), part, splits);
-            var modelAnswers = new Queue<string>((answer.Answers ?? new()).Where(a => !string.IsNullOrWhiteSpace(a)).Select((a, i) => Clean(a, $"answer {i + 1}")));
+            var written = (answer.Answers ?? new()).Where(a => !string.IsNullOrWhiteSpace(a)).Select((a, i) => Clean(a, $"answer {i + 1}")).ToList();
+            bool kept = questions.Count == 0 || AnswersKept(written, "closing call", warn);
+            var modelAnswers = new Queue<string>(written);
             var closing = new ClosingSections(Clean(answer.Limitations, "the limitations"), Clean(answer.Implications, "the implications"),
                 Clean(answer.FutureResearch, "the future research"), Clean(answer.Conclusion, "the conclusion"),
-                all.Count == 0 ? null : given?.ToList() ?? all.Select(q => InCode(q) ? UnansweredText(profile) : modelAnswers.Dequeue()).ToList(),
+                all.Count == 0 || !kept ? null : given?.ToList() ?? all.Select(q => InCode(q) ? UnansweredText(profile) : modelAnswers.Dequeue()).ToList(),
                 profile.EpicotPoints ? Trimmed(answer.FutureResearchPoints) : null);
             foreach (var note in splits.Concat(dropped.GetValueOrDefault(answer) ?? new()).Concat(uncitedDrops)) warn?.Invoke(note);
             return closing;
