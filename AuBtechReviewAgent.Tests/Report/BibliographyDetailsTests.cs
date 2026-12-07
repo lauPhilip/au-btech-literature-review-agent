@@ -58,12 +58,17 @@ public class BibliographyDetailsTests
         Assert.DoesNotContain("ieeexplore", ris);
     }
 
-    [Fact]
-    public void AGroupAuthorIsBracedSoBibTexKeepsItWhole()
+    [Theory]
+    [InlineData("PSBC LLM Team", "author = {{PSBC LLM Team}}", "team2025multi")]
+    // Issue #1126: a family name given as initials is printed with the full word first, and the key starts with it.
+    [InlineData("M, Siddarth", "author = {{Siddarth M.}}", "siddarth2025multi")]
+    [InlineData("C M, Harshith", "author = {{Harshith C. M.}}", "harshith2025multi")]
+    public void AGroupAuthorIsBracedSoBibTexKeepsItWhole(string author, string field, string key)
     {
-        string bib = BibliographyExporter.ToBibTeX(new[] { Row("Journals", "Finance", null, null, author: "PSBC LLM Team") });
+        string bib = BibliographyExporter.ToBibTeX(new[] { Row("Journals", "Finance", null, null, author: author) });
 
-        Assert.Contains("author = {{PSBC LLM Team}}", bib);
+        Assert.Contains(field, bib);
+        Assert.Contains("{" + key + ",", bib);
     }
 
     [Fact]

@@ -22,7 +22,8 @@ namespace AuBtechReviewAgent;
 // found, or not checked when a service failed. A mismatch never changes the reference: it is shown to the reader.
 // Answers are saved like the enrichment's (ReferenceEnricher.FetchSavedAsync) under the same names, so a record the
 // enrichment fetched is not asked for again. No model is called (AGENTS.md rules 1 to 3); reference-reality.json keeps
-// every lookup and verdict.
+// every lookup and verdict. Two first authors are the same when their family names are equal after normalising, so a
+// family name of one or two initials ("V", "C M", as some IEEE records give it) matches itself (#1126).
 public sealed class ReferenceFieldDifference
 {
     public string Field { get; set; } = "";
@@ -178,6 +179,8 @@ public static class ReferenceRealityCheck
 
     public static bool SameFirstAuthor(string reference, string registry)
     {
+        string refName = string.Join(" ", Words(FamilyOf(reference)));
+        if (refName.Length > 0 && refName == string.Join(" ", Words(FamilyOf(registry)))) return true;
         var refWords = Words(reference).ToHashSet();
         var regWords = Words(registry).ToHashSet();
         var refFamily = Words(FamilyOf(reference)).Where(w => w.Length > 1).ToList();

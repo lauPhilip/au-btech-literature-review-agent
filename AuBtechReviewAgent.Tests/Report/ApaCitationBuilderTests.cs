@@ -139,6 +139,11 @@ public class ApaCitationBuilderTests
     [InlineData("Jian LI", "LI, J.")]
     [InlineData(" PSBC LLM Team", "PSBC LLM Team")]
     [InlineData("et al.", "et al.")]
+    [InlineData("M, Siddarth", "Siddarth M.")]
+    [InlineData("C M, Harshith", "Harshith C. M.")]
+    [InlineData("V, Nagendra Kumar V", "Nagendra Kumar V. V.")]
+    [InlineData("M, S.", "M, S.")]
+    [InlineData("LI, Wei", "LI, W.")]
     public void FormatsSingleAuthor(string raw, string expected)
     {
         Assert.Equal(expected, ApaCitationBuilder.FormatAuthor(raw));

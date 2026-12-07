@@ -15,7 +15,8 @@ namespace AuBtechReviewAgent;
 // those of the reference list. A landing-page URL is given only when there is no DOI, and only http(s), since a source
 // can return any scheme. Every screened record is also exported as RIS, tagged "included", "excluded: reason" with the
 // exclusion group, or "not screened", so a library of the whole screening can be filtered by decision; included records
-// carry their reference number.
+// carry their reference number. A name whose family part is only initials ("M, Siddarth") is braced in the order the
+// reference list prints it ("Siddarth M."), and its key starts with the full word (#1126).
 public static class BibliographyExporter
 {
     public static string ToBibTeX(IEnumerable<IncludedPaperMetricRow> records)
@@ -163,6 +164,7 @@ public static class BibliographyExporter
     private static string Surname(string author)
     {
         string a = author.Trim();
+        if (ApaCitationBuilder.InitialsFamilyName(a) is { } lead) return lead.Split(' ')[0];
         if (a.Contains(',')) return a.Split(',')[0].Trim();
         var parts = a.Split(' ', StringSplitOptions.RemoveEmptyEntries);
         if (parts.Length == 0) return "anon";
@@ -173,7 +175,8 @@ public static class BibliographyExporter
     private static bool IsEtAl(string author) => author.Trim().Equals(ApaCitationBuilder.EtAl, StringComparison.OrdinalIgnoreCase);
 
     private static string BibAuthor(string author) =>
-        ApaCitationBuilder.FormatAuthor(author) is var apa && apa.Contains(',') ? Bib(RisAuthor(author)) : "{" + Bib(author) + "}";
+        ApaCitationBuilder.InitialsFamilyName(author) is { } lead ? "{" + Bib(lead) + "}"
+        : ApaCitationBuilder.FormatAuthor(author) is var apa && apa.Contains(',') ? Bib(RisAuthor(author)) : "{" + Bib(author) + "}";
 
     private static string RisAuthor(string author)
     {

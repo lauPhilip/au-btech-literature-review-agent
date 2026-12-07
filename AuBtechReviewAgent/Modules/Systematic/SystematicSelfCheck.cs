@@ -21,7 +21,8 @@ namespace AuBtechReviewAgent;
 // The results' opening text leaves out the diagram blocks the page leaves out, and each count carries the words a
 // sentence names it by: "We could not screen 1 record" gives that count, not the screened one (#673). The parts of a
 // structured abstract written in code (objectives, methods, the counts, funding, registration; AbstractFrame, #1030)
-// are code text, so the number check reads only the model's parts of it.
+// are code text, so the number check reads only the model's parts of it. "1 unscreenable record" names the records that
+// could not be screened, not the count before it (#1124).
 public static class SystematicSelfCheck
 {
     private static readonly JsonSerializerOptions Read = new() { PropertyNameCaseInsensitive = true };
@@ -130,7 +131,7 @@ public static class SystematicSelfCheck
             new("records outside the year range", s.OutsideDateRange, "outside", "year range"),
             new("records over the per-source cap", s.CappedBeyondMaxResults, @"cap\b", "per-source"),
             new("records screened", s.Screened, "screen"),
-            new("records that could not be screened", s.ScreeningErrors, "could not (?:be )?screen", "not screened", "unscreened"),
+            new("records that could not be screened", s.ScreeningErrors, "could not (?:be )?screen", "not screened", @"unscreen(?:ed|able)"),
             new("studies included", s.Included, "includ", "retain"),
             new("records excluded", s.Excluded, "exclud"),
             new("full texts read", s.FullTextRetrieved, "full[- ]?texts?"),
