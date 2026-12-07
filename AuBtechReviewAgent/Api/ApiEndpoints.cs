@@ -34,7 +34,8 @@ namespace AuBtechReviewAgent;
 // The body is read here, up to MaxBodyBytes, so a body that is too large or not JSON gets a plain answer too. The caller's
 // keys are cleaned as the form cleans them. A blank copy of X-Edit-Key is left out, so " " and "" count as no key (401),
 // not a wrong one (403), whether or not a client or proxy drops an empty header line. The plan route is the dry run:
-// the same body as a start, answered without a run, a file or a model call.
+// the same body as a start, answered without a run, a file or a model call. X-Dev-Token carries the developer token
+// (issue #1135) to ReviewApi, which alone decides whether it is valid; it is read from the header only, never a URL.
 public static class ApiEndpoints
 {
     public const string MistralKeyHeader = "X-Mistral-Key";
@@ -42,6 +43,7 @@ public static class ApiEndpoints
     public const string IeeeKeyHeader = "X-Ieee-Key";
     public const string ScholarKeyHeader = "X-Semantic-Scholar-Key";
     public const string EditKeyHeader = "X-Edit-Key";
+    public const string DevTokenHeader = "X-Dev-Token";
 
     public const int CallsPerMinute = 120;
 
@@ -209,8 +211,9 @@ public static class ApiEndpoints
     public static ApiCallerKeys? KeysFrom(HttpRequest request)
     {
         string Read(string header) => KeyCleaner.SanitizeApiKey(request.Headers[header].ToString());
-        string mistral = Read(MistralKeyHeader);
-        return mistral.Length == 0 ? null : new ApiCallerKeys(mistral, Read(ElsevierKeyHeader), Read(IeeeKeyHeader), Read(ScholarKeyHeader));
+        string mistral = Read(MistralKeyHeader), devToken = request.Headers[DevTokenHeader].ToString().Trim();
+        return mistral.Length == 0 && devToken.Length == 0 ? null
+            : new ApiCallerKeys(mistral, Read(ElsevierKeyHeader), Read(IeeeKeyHeader), Read(ScholarKeyHeader), devToken);
     }
 
     public static string EditKeyFrom(HttpRequest request) =>
