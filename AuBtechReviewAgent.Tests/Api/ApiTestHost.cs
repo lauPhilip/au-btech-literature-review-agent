@@ -34,6 +34,7 @@ internal sealed class ApiTestHost : WebApplicationFactory<Program>
     private readonly bool? _enabled;
     private readonly string _environment;
     private readonly bool _throwingRoutes;
+    private readonly string? _devToken;
 
     /// <summary>The message of the exception the throwing routes raise; it must never reach an answer or a log line.</summary>
     public const string ThrownSecret = "secret-message-of-a-thrown-exception";
@@ -56,8 +57,10 @@ internal sealed class ApiTestHost : WebApplicationFactory<Program>
     /// <param name="throwingRoutes">Adds the addresses /api/v1/reviews/{id}/boom, /mcp/boom and /boom, which throw as the last step of the pipeline.</param>
     /// <param name="rewriteAnswer">Changes the fake model's answer to a prompt (prompt, answer), such as to make it quote a paper's injected instruction.</param>
     /// <param name="papers">Papers the fake sources return besides their usual ones, such as an attack paper.</param>
-    public ApiTestHost(bool? enabled = true, string environment = "Development", ManualResetEventSlim? gate = null, AcademicPaper[]? papers = null, bool throwingRoutes = false, Func<string, string, string>? rewriteAnswer = null)
+    /// <param name="devToken">Quota:AdminToken, the server's developer token, or null for none.</param>
+    public ApiTestHost(bool? enabled = true, string environment = "Development", ManualResetEventSlim? gate = null, AcademicPaper[]? papers = null, bool throwingRoutes = false, Func<string, string, string>? rewriteAnswer = null, string? devToken = null)
     {
+        _devToken = devToken;
         _throwingRoutes = throwingRoutes;
         _enabled = enabled;
         _environment = environment;
@@ -85,6 +88,7 @@ internal sealed class ApiTestHost : WebApplicationFactory<Program>
         builder.UseEnvironment(_environment);
         builder.UseSetting("MISTRAL_API_KEY", ServerKey);
         if (_enabled != null) builder.UseSetting("Api:Enabled", _enabled.Value ? "true" : "false");
+        if (_devToken != null) builder.UseSetting("Quota:AdminToken", _devToken);
         builder.ConfigureLogging(logging =>
         {
             logging.AddProvider(Logs);
