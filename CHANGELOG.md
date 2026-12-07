@@ -47,6 +47,7 @@ When a sentence opens with a claim and a colon, and then cites two or more paper
 
 - **Screening prompt**: screening-v10 ⇒ screening-v11 (#1111)
 - A part of the inclusion criterion about the record's form (language, full paper, publication type, peer review) can now be met without a quote, and is noted as not checked. A part about the content still needs its quote.
+- A part the screener copies from the criterion with one word changed or left out now counts as copied. Before, such answers were sent back until the record was dropped as "could not be screened": 89 of 211 records in one benchmark run (#1113).
 
 #### Abstract
 
