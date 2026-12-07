@@ -26,6 +26,9 @@ namespace AuBtechReviewAgent;
 // request asks for at most PageSize records, the most this service level gives, and the rest is fetched page by page with
 // start; every page is kept as its own raw answer (issue #1123). A page that fails fails the whole search. The sort is
 // part of SearchScope, so the search cache gives no answer that was fetched newest first.
+// The STANDARD view has no abstract (dc:description is absent), and a record without one has an empty abstract: the
+// document type or a "no abstract" line is never written in its place, as it was screened and cited as if it were text
+// (issues #1170, #1197, #1198). The run fills the abstract from another source's copy with the same DOI (AbstractFill).
 public class ElsevierSource : IAcademicSource
 {
     public const int PageSize = 25;
@@ -122,9 +125,8 @@ public class ElsevierSource : IAcademicSource
                 string id = Str(entry, "dc:identifier") is { Length: > 0 } idText ? idText : Guid.NewGuid().ToString();
                 string title = Str(entry, "dc:title") is { Length: > 0 } t ? t : "Untitled Document";
 
-                string abstractText = "No abstract metadata available.";
-                if (entry.TryGetProperty("dc:description", out var descProp)) abstractText = descProp.ValueKind == JsonValueKind.String ? SourceJson.Text(descProp) : abstractText;
-                else if (entry.TryGetProperty("subtypeDescription", out var subProp)) abstractText = $"Document Classification: {SourceJson.Text(subProp)}";
+                string abstractText = entry.TryGetProperty("dc:description", out var descProp) && descProp.ValueKind == JsonValueKind.String
+                    ? SourceJson.Text(descProp).Trim() : "";
 
                 string? doi = Str(entry, "prism:doi") is { Length: > 0 } d ? d : null;
                 string journalName = Str(entry, "prism:publicationName") is { Length: > 0 } j ? j : "Scopus Indexed Journal";

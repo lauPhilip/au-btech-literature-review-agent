@@ -39,7 +39,7 @@ public class KeyedSourceTests
           {"dc:identifier":"SCOPUS_ID:105055666438","dc:title":"SMARF: A semantic memory compression framework","dc:creator":"Liu J.",
            "prism:publicationName":"Reliability Engineering and System Safety","prism:coverDate":"2027-03-01",
            "prism:coverDisplayDate":"March 2027","prism:doi":"10.1016/j.ress.2026.113770","subtypeDescription":"Article"},
-          {"dc:identifier":"SCOPUS_ID:2","dc:title":"Older work","dc:creator":"Ab C.","prism:coverDate":"2024-05-01",
+          {"dc:identifier":"SCOPUS_ID:2","dc:title":"Older work","dc:creator":"Ab C.","prism:coverDate":"2024-05-01","dc:description":"  A real abstract.  ",
            "author":[{"authname":"Ab C.","surname":"Ab","given-name":"Carla"},{"authname":"De F.","surname":"De","given-name":"Finn"}]}
         ]}}
         """;
@@ -51,6 +51,8 @@ public class KeyedSourceTests
             ApaCitationBuilder.Build(papers[0]).Citation);
         Assert.Equal(new[] { "Ab, Carla", "De, Finn" }, papers[1].Authors);
         Assert.Equal("Published: 2024", papers[1].PublishedDate);
+        Assert.Equal("", papers[0].Abstract);
+        Assert.Equal("A real abstract.", papers[1].Abstract);
     }
 
     [Theory]

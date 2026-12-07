@@ -187,9 +187,9 @@ public class HostileAnswerTests
 
         Assert.Equal(2, papers.Count);
         Assert.Equal("Untitled Document", papers[0].Title);
-        Assert.Equal("No abstract metadata available.", papers[0].Abstract);
+        Assert.Equal("", papers[0].Abstract);
         Assert.Equal("Published: N/A", papers[0].PublishedDate);
-        Assert.Equal("Document Classification: ", papers[1].Abstract);
+        Assert.Equal("", papers[1].Abstract);
         Assert.Empty(ElsevierSource.Parse("[]", SearchDay));
         Assert.Empty(ElsevierSource.Parse("""{"search-results":[]}""", SearchDay));
     }
