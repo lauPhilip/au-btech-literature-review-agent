@@ -61,11 +61,15 @@ public class MmatTableTests
 
     // Issue #148: a study with neither an abstract nor a full text is not called non-empirical.
 
-    [Fact]
-    public async Task AStudyWithNoTextIsNotSentToTheModel()
+    [Theory]
+    [InlineData(" ")]
+    [InlineData("Document Classification: Article")]
+    [InlineData("Document Classification: Conference Paper")]
+    [InlineData("No abstract metadata available.")]
+    public async Task AStudyWithNoTextIsNotSentToTheModel(string abstractText)
     {
         var chat = new FakeChatService().RespondsWith(_ => throw new InvalidOperationException("the model should not be asked"));
-        var paper = new ReferencedPaper(9, "p9", "Agents in the loop", " ", Array.Empty<DocumentChunk>());
+        var paper = new ReferencedPaper(9, "p9", "Agents in the loop", abstractText, Array.Empty<DocumentChunk>());
         var e = await StudyExtractor.ExtractAsync(chat, paper);
 
         Assert.Empty(chat.Prompts);
