@@ -18,6 +18,9 @@ namespace AuBtechReviewAgent;
 // by a title or abstract, so in benchmark run 90122856 it excluded 34 records the screener had included (#1111). The
 // screener may mark such a part "form"; code accepts that only for a short part that names a form property (FormWords)
 // and notes it on the part, and a content part marked "form" becomes unclear and still needs its quote.
+// A part counts as copied from the criterion when its words appear there in order, within a short stretch, with at
+// most one word changed or left out (IsCopiedFrom). In benchmark run 663ec7b9 the screener wrote "measure or evaluate
+// their outcome" for "the outcome", and every such answer failed until 89 records went unscreened (#1113).
 public sealed class CriterionCheck
 {
     public string Part { get; set; } = "";
@@ -58,7 +61,7 @@ public static partial class CriterionParts
         {
             if (string.IsNullOrWhiteSpace(part.Part)) return "every entry of criteriaParts needs a part.";
             if (!LlmJson.OneOf(part.Met, Yes, No, Unclear, Form)) return "met must be \"yes\", \"no\", \"unclear\" or \"form\".";
-            if (criterion.Length > 0 && !criterion.Contains(Canonical(part.Part), StringComparison.Ordinal))
+            if (criterion.Length > 0 && !IsCopiedFrom(part.Part, inclusionCriteria))
                 return $"The part \"{part.Part.Trim()}\" is not in the inclusion thresholds. Copy each part word for word from them.";
         }
         if (answer.IsIncluded && Requirements(parts, inclusionCriteria).Any(g =>
@@ -110,6 +113,33 @@ public static partial class CriterionParts
         answer.ExclusionReason = notMet ? ExclusionReasons.InclusionNotMet : ExclusionReasons.TooLittleInformation;
         answer.Reasoning = $"(Excluded in code: the record does not show this part of the inclusion criterion with a quote from its title or abstract: {names}. The screener had decided Included.) {answer.Reasoning}";
         return answer;
+    }
+
+    public static bool IsCopiedFrom(string? part, string? criterion)
+    {
+        string[] words = Canonical(part).Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        string[] source = Canonical(criterion).Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (words.Length == 0) return false;
+        int allowedMisses = words.Length >= 3 ? 1 : 0, window = words.Length + 3;
+        for (int start = 0; start < source.Length; start++)
+            if (CommonInOrder(words, source.AsSpan(start, Math.Min(window, source.Length - start))) >= words.Length - allowedMisses) return true;
+        return false;
+    }
+
+    private static int CommonInOrder(string[] a, ReadOnlySpan<string> b)
+    {
+        var row = new int[b.Length + 1];
+        foreach (string word in a)
+        {
+            int diagonal = 0;
+            for (int j = 1; j <= b.Length; j++)
+            {
+                int above = row[j];
+                row[j] = word == b[j - 1] ? diagonal + 1 : Math.Max(row[j], row[j - 1]);
+                diagonal = above;
+            }
+        }
+        return row[b.Length];
     }
 
     public static bool IsFormPart(string? part)

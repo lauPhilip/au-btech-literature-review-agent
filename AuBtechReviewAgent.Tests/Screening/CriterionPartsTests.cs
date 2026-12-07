@@ -6,7 +6,8 @@ namespace AuBtechReviewAgent.Tests;
 /// <summary>
 /// Screening against each part of the inclusion criterion (issue #564), with the records and the criterion of real
 /// run 289a0d3e, where a design paper was let in because its abstract "suggests" an evaluation. A part about the
-/// record's form needs no quote (issue #1111, benchmark run 90122856); a content part marked "form" still does.
+/// record's form needs no quote (issue #1111, benchmark run 90122856); a content part marked "form" still does. A part
+/// copied with one word changed or left out still counts as copied (#1113, the real parts of run 663ec7b9).
 /// </summary>
 public class CriterionPartsTests : IDisposable
 {
@@ -93,6 +94,11 @@ public class CriterionPartsTests : IDisposable
         Assert.Contains("is not in the inclusion thresholds", CriterionParts.Problem(With("Included", "a proposed framework", "yes"), Inclusion));
         Assert.Equal("met must be \"yes\", \"no\", \"unclear\" or \"form\".", CriterionParts.Problem(With("Included", "with some form of evaluation", "maybe"), Inclusion));
         Assert.Null(CriterionParts.Problem(With("Included", "with some form of evaluation", "form"), Inclusion));
+        const string Razaq = "apply a knowledge graph, an ontology or a large language model to fault diagnosis, with a case study on industrial machinery, and measure or evaluate the outcome.";
+        Assert.Null(CriterionParts.Problem(With("Excluded", "measure or evaluate their outcome", "no"), Razaq));
+        Assert.Null(CriterionParts.Problem(With("Excluded", "apply a knowledge graph or a large language model to fault diagnosis", "no"), Razaq));
+        Assert.Contains("is not in the inclusion thresholds", CriterionParts.Problem(With("Excluded", "evaluate a digital twin", "no"), Razaq));
+        Assert.Contains("is not in the inclusion thresholds", CriterionParts.Problem(With("Excluded", "a case of outcome", "no"), Razaq));
     }
 
     [Theory]
