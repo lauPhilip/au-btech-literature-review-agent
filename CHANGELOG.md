@@ -41,6 +41,14 @@ When a sentence opens with a claim and a colon, and then cites two or more paper
 
 ### 🔬 Systematic review
 
+#### Screening
+
+> In a benchmark run, "are full papers in English" in the inclusion criterion excluded 34 records the screener had included, because no abstract can show it with a quote.
+
+- **Screening prompt**: screening-v10 ⇒ screening-v11 (#1111)
+- A part of the inclusion criterion about the record's form (language, full paper, publication type, peer review) can now be met without a quote, and is noted as not checked. A part about the content still needs its quote.
+- A part the screener copies from the criterion with one word changed or left out now counts as copied. Before, such answers were sent back until the record was dropped as "could not be screened": 89 of 211 records in one benchmark run (#1113).
+
 #### Abstract
 
 > The abstract is the part most readers see, and the model wrote all of it in one paragraph. The tool's own checklist marked PRISMA item 2 as only in part.

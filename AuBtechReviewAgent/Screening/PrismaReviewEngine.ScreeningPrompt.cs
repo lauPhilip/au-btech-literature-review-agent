@@ -19,7 +19,7 @@ namespace AuBtechReviewAgent;
 // peer reviewed: the filter is on only when the user asked for it.
 public partial class PrismaReviewEngine
 {
-    public const string ScreeningPromptVersion = "screening-v10";
+    public const string ScreeningPromptVersion = "screening-v11";
 
     public static async Task<ScreeningAnswer> ScreenPaperAsync(IChatCompletionService chatService, AcademicPaper paper, string inclusionCriteria, string exclusionCriteria, bool secondScreener = false,
         string? reviewSubject = null)
