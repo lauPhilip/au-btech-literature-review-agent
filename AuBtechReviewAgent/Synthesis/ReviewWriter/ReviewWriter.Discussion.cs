@@ -23,7 +23,9 @@ namespace AuBtechReviewAgent;
 // to one study or a theme that is not the review's (issue #807); a citation as a sentence's subject (issue #950, named
 // in code by the prose clean-up, "Study [7] shows"); one source's result stated as true of the field (issue #962); and
 // a figure without what it measures (issue #1009). The citation load comes last, so the others get the budget first; a
-// sentence still over the rule is split in code (issue #742). The answers' certainty, a cause from surveys and stock
+// sentence still over the rule is split in code (issue #742). The answers keep that rule outside the budget: an answer
+// over it is sent back on every try but the last, and answers still over it after the split are not kept, so the closing
+// call writes them (issue #1127, ReviewWriter.AnswerLoad.cs). The answers' certainty, a cause from surveys and stock
 // phrases are sent back once each, and text that still breaks them is kept with a note (issue #847). The call gets one
 // try more than the soft budget, so a hard problem after both soft send-backs still gets a repair (issue #723).
 //
@@ -100,19 +102,20 @@ public static partial class ReviewWriter
             Respond ONLY with a valid minified JSON object:
             {{{answersField}}"text":"the discussion with inline [n] citations"}
             """;
+        string? Hard(DiscussionAnswer a)
+        {
+            if (string.IsNullOrWhiteSpace(a.Text)) return "text must not be empty.";
+            var outside = ThematicSynthesis.CitedIn(a.Text).Where(r => r < 1 || r > referenceCount).ToList();
+            if (outside.Count > 0) return $"citation numbers {string.Join(", ", outside)} are not in the reference list.";
+            if (LeftOutCited(a.Text, evidence) is { } leftOut) return leftOut;
+            if (ReadingBasisSentence(a.Text) is { } basis) return ReadingBasisProblem(basis, profile);
+            if (OwnCountCited(a.Text, evidence.BaseFacts, synthesis) is { } own)
+                return $"\"{own}\" states this review's own count and carries a citation; the review's own counts take no citation.";
+            return asked.Count == 0 ? null : AnswersProblem(a.Answers, asked.Count, evidence, synthesis, referenceCount, profile);
+        }
         try
         {
-            var reply = await LlmJson.GetAsync<DiscussionAnswer>(chat, prompt, LlmJson.JsonMode(0.3), WithSoftGuards<DiscussionAnswer>(a =>
-            {
-                if (string.IsNullOrWhiteSpace(a.Text)) return "text must not be empty.";
-                var outside = ThematicSynthesis.CitedIn(a.Text).Where(r => r < 1 || r > referenceCount).ToList();
-                if (outside.Count > 0) return $"citation numbers {string.Join(", ", outside)} are not in the reference list.";
-                if (LeftOutCited(a.Text, evidence) is { } leftOut) return leftOut;
-                if (ReadingBasisSentence(a.Text) is { } basis) return ReadingBasisProblem(basis, profile);
-                if (OwnCountCited(a.Text, evidence.BaseFacts, synthesis) is { } own)
-                    return $"\"{own}\" states this review's own count and carries a citation; the review's own counts take no citation.";
-                return asked.Count == 0 ? null : AnswersProblem(a.Answers, asked.Count, evidence, synthesis, referenceCount, profile);
-            }, "discussion call", warn, FigureSendBacks,
+            var reply = await LlmJson.GetAsync<DiscussionAnswer>(chat, prompt, LlmJson.JsonMode(0.3), WithAnswerLoad(WithSoftGuards<DiscussionAnswer>(Hard, "discussion call", warn, FigureSendBacks,
                 (a => uncitedFinding(a.Text), "an uncited sentence that reads as a finding"),
                 (a => ThinOverclaimProblem(a.Text, evidence, "the discussion"), "a claim stronger than one study carries"),
                 (a => FigurePlacementProblem(synthesis, evidence.BaseFacts,
@@ -125,15 +128,16 @@ public static partial class ReviewWriter
                     ?? MarkerSubjectProblem(a.Text, "the discussion", profile), "a citation used as a sentence's subject"),
                 (a => OneSourceAnswerProblem(a.Answers, evidence, profile), "an answer that states one source's result as true of the field"),
                 (a => AnswerFigureProblem(a.Answers, profile), "a figure without what it measures, or a plural for one source"),
-                (a => CitationLoadProblem(string.Join("\n", (a.Answers ?? new()).Append(a.Text))), LoadSendBack),
+                (a => CitationLoadProblem(a.Text), LoadSendBack),
                 (a => AnswersOnce(a.Answers), "an answer stronger than the certainty of its evidence"),
                 (a => causeFromSurveys(a.Text), "a cause claimed from cross-sectional, qualitative or case-study designs"),
-                (a => stockPhrase(a.Text), "a stock phrase of model-written text")),
+                (a => stockPhrase(a.Text), "a stock phrase of model-written text")), Hard, a => asked.Count == 0 ? null : a.Answers, "discussion call", warn),
                 repairAttempts: FigureSendBacks + 1);
             var splits = new List<string>();
             string text = OneLimitationsParagraph(MethodsSectionWriter.StripMarkdownEmphasis(SplitOverCited(reply.Text!.Trim(), "the discussion", splits)), out string? merged);
             if (merged != null) warn?.Invoke(merged);
             if (reply.Answers != null) reply.Answers = reply.Answers.Select((t, i) => SplitOverCited(t, $"answer {i + 1}", splits)).ToList();
+            bool answersKept = asked.Count == 0 || AnswersKept(reply.Answers, "discussion call", warn);
             if (AnswerStrengthProblem(reply.Answers, askedIds, evidence.AnswerCertainty) is { } stillStrong)
                 warn?.Invoke($"The answers were kept although one still claims more than its certainty allows: {stillStrong}");
             if (DesignClaimProblem(reply.Text, evidence.CannotShowCause, "the discussion") is { } stillCause)
@@ -147,7 +151,7 @@ public static partial class ReviewWriter
             text = DropUncitedAttribution(text, evidence.BaseFacts, "the discussion", uncited);
             text = DropThinOverclaims(text, evidence, "the discussion", uncited);
             foreach (var note in uncited) warn?.Invoke(note);
-            return new DiscussionWithAnswers(text, answer && all.Count > 0 ? AllAnswers(all, asked, reply.Answers ?? new(), profile) : null);
+            return new DiscussionWithAnswers(text, answer && all.Count > 0 && answersKept ? AllAnswers(all, asked, reply.Answers ?? new(), profile) : null);
         }
         catch (Exception ex)
         {

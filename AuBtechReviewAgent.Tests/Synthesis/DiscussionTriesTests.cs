@@ -6,7 +6,8 @@ namespace AuBtechReviewAgent.Tests;
 /// <summary>
 /// Issue #723: in run 34d1af9a the two send-backs of the discussion's soft budget went to retold results, and the third
 /// answer cited four references in one sentence. With no try left the discussion failed. The call now has one try more
-/// than the soft budget, so a hard problem after both soft send-backs still gets its repair.
+/// than the soft budget, so a hard problem after both soft send-backs still gets its repair. An answer over the rule on
+/// references per sentence is sent back outside that budget, and never kept (issue #1127).
 /// </summary>
 public class DiscussionTriesTests
 {
@@ -94,6 +95,35 @@ public class DiscussionTriesTests
         Assert.Equal(new[] { answer }, result.Answers);
         Assert.Contains(notes, n => n.StartsWith("The discussion call was kept on its last try with citing too many references in one sentence"));
         Assert.DoesNotContain(notes, n => n.StartsWith("Discussion could not be written"));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AnAnswerThatCitesFourReferencesInASentenceIsSentBackOutsideTheBudgetAndNeverKept(bool fixedLater)
+    {
+        // Issue #1127, the shape of the Kozak run's answer to RQ1: no clause to split at, so only a send-back can fix it,
+        // and answers still over the rule after the last try are not kept, so the closing call writes them.
+        const string text = "Workflow-level safeguards confine unsafe behavior at the action-chain level [1, 2].";
+        const string overCited = "Agents find 34 % more rare scenarios [1, 2, 3], with the gain smallest for simple tasks [4].";
+        const string answer = "Agents find 34 % more rare scenarios [1].";
+        var model = new FakeChatService().Returns(Json(text, overCited)).RespondsWith(_ => Json(text, fixedLater ? answer : overCited));
+        var notes = new List<string>();
+
+        var result = await ReviewWriter.WriteDiscussionAndAnswersAsync(model, WritingProfile.Systematic, "agent testing", "Map agent testing", Sections, Evidence(), 4,
+            notes.Add, new[] { "What do testing agents find?" }, null);
+
+        Assert.Contains($"answer 1: the sentence \"{overCited}\" cites 4 references ([1], [2], [3], [4])", model.Prompts[1]);
+        Assert.Contains(notes, n => n.StartsWith("The discussion call was sent back for citing too many references in one sentence: answer 1:"));
+        Assert.Equal(text, result.Text);
+        if (fixedLater)
+        {
+            Assert.Equal(new[] { answer }, result.Answers);
+            return;
+        }
+        Assert.Equal(ReviewWriter.FigureSendBacks + 2, model.Prompts.Count);
+        Assert.Null(result.Answers);
+        Assert.Contains(notes, n => n.StartsWith("The answers from the discussion call were not kept, because a sentence still breaks the rule on references per sentence"));
     }
 
     [Fact]
