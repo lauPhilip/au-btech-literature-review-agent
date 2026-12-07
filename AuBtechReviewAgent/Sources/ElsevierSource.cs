@@ -2,6 +2,7 @@ using Microsoft.Extensions.Logging;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using System.Net.Http;
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -19,9 +20,18 @@ namespace AuBtechReviewAgent;
 // article is cited by the year it went online, which an Elsevier DOI carries ("10.1016/j.ress.2026.113770"), or as
 // "in press" without one (issue #470). The run's years go in the date parameter, which reads the issue date, so the last
 // year asked for is one later than the run's and the year check after the search decides (issue #1114).
+// Three rules of the Scopus search keep a search from being refused or wasted. The answer is sorted by relevance, as
+// Scopus sorts newest first on its own and the extra year then filled the whole answer (issue #1121). The words and, or
+// and not are left out of the string, as Scopus reads them as operators and refuses "a AND and AND b" (issue #1122). A
+// request asks for at most PageSize records, the most this service level gives, and the rest is fetched page by page with
+// start; every page is kept as its own raw answer (issue #1123). A page that fails fails the whole search. The sort is
+// part of SearchScope, so the search cache gives no answer that was fetched newest first.
 public class ElsevierSource : IAcademicSource
 {
+    public const int PageSize = 25;
+    private static readonly string[] Operators = { "and", "or", "not" };
     private static readonly HttpClient _httpClient = CreateClient();
+    private readonly HttpClient _client;
     private readonly string _apiKey;
     private readonly List<string> _raw = new();
     public string SourceName => "ScienceDirect API";
@@ -30,19 +40,23 @@ public class ElsevierSource : IAcademicSource
 
     public SearchYears Years { get; }
 
-    public ElsevierSource(string apiKey, SearchYears years = default)
+    public ElsevierSource(string apiKey, SearchYears years = default, HttpClient? client = null)
     {
         _apiKey = apiKey;
         Years = years;
+        _client = client ?? _httpClient;
     }
 
-    public string SearchScope => Years.Scope;
+    public string SearchScope => Years.Active ? $"sort:relevancy {Years.Scope}" : "sort:relevancy";
 
-    public string QueryUrl(string query, int maxResults)
+    public string QueryUrl(string query, int maxResults, int start = 0)
     {
-        string[] terms = query.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+        var terms = query.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries)
+            .Where(t => !Operators.Contains(t, StringComparer.OrdinalIgnoreCase));
         string encodedQuery = Uri.EscapeDataString(string.Join(" AND ", terms));
-        return $"https://api.elsevier.com/content/search/scopus?query=ALL({encodedQuery})&count={maxResults}&view=STANDARD"
+        int count = Math.Clamp(maxResults - start, 1, PageSize);
+        return $"https://api.elsevier.com/content/search/scopus?query=ALL({encodedQuery})&count={count}&view=STANDARD&sort=relevancy"
+            + (start > 0 ? $"&start={start}" : "")
             + (Years.Active ? $"&date={Years.From}-{Years.To + 1}" : "");
     }
 
@@ -57,30 +71,39 @@ public class ElsevierSource : IAcademicSource
     public async Task<List<AcademicPaper>> FetchPapersAsync(string query, int maxResults = 5)
     {
         _raw.Clear();
-        string url = QueryUrl(query, maxResults);
+        var papers = new List<AcademicPaper>();
         AppLog.For<ElsevierSource>().LogDebug("Querying Scopus: {Query}", query);
 
         try
         {
-            using var request = new HttpRequestMessage(HttpMethod.Get, url);
-            request.Headers.Add("X-ELS-APIKey", _apiKey);
-            using var response = await _httpClient.SendAsync(request);
-            AppLog.For<ElsevierSource>().LogDebug("Scopus answered {Status}", response.StatusCode);
-
-            string jsonResponse = await response.Content.ReadAsStringAsync();
-
-            if (!response.IsSuccessStatusCode)
+            for (int start = 0; start < maxResults; start += PageSize)
             {
-                throw new HttpRequestException($"Elsevier Gateway Refused Request. Code {(int)response.StatusCode}. Details: {jsonResponse}");
+                var page = Parse(await FetchPageAsync(QueryUrl(query, maxResults, start)), DateTime.UtcNow);
+                papers.AddRange(page);
+                if (page.Count < Math.Min(PageSize, maxResults - start)) break;
             }
-
-            _raw.Add(string.IsNullOrEmpty(_apiKey) ? jsonResponse : jsonResponse.Replace(_apiKey, "[key removed]", StringComparison.Ordinal));
-            return Parse(jsonResponse, DateTime.UtcNow);
+            return papers;
         }
         catch (Exception ex)
         {
+            _raw.Clear();
             throw new InvalidOperationException($"Scopus query pipeline failed: {ex.Message}");
         }
+    }
+
+    private async Task<string> FetchPageAsync(string url)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, url);
+        request.Headers.Add("X-ELS-APIKey", _apiKey);
+        using var response = await _client.SendAsync(request);
+        AppLog.For<ElsevierSource>().LogDebug("Scopus answered {Status}", response.StatusCode);
+
+        string jsonResponse = await response.Content.ReadAsStringAsync();
+        if (!response.IsSuccessStatusCode)
+            throw new HttpRequestException($"Elsevier Gateway Refused Request. Code {(int)response.StatusCode}. Details: {jsonResponse}");
+
+        _raw.Add(string.IsNullOrEmpty(_apiKey) ? jsonResponse : jsonResponse.Replace(_apiKey, "[key removed]", StringComparison.Ordinal));
+        return jsonResponse;
     }
 
     public static List<AcademicPaper> Parse(string json, DateTime today)
