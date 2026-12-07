@@ -104,7 +104,7 @@ public partial class PrismaReviewEngine
                 foreach (var candidate in fresh)
                 {
                     ctx.AbstractCopies.Remember(candidate, ctx.Sources[s].SourceName);
-                    if (!Admit(ctx, candidate, ctx.Sources[s].SourceName, query, yearFrom, yearTo, capReached: kept[s] >= maxResults)) continue;
+                    if (!Admit(ctx, candidate, ctx.Sources[s].SourceName, query, yearFrom, yearTo, capReached: kept[s] >= maxResults, allowSwap: true)) continue;
                     kept[s]++;
                     candidatesBySource[s].Add((candidate, ctx.Sources[s].SourceName));
                 }
@@ -135,7 +135,7 @@ public partial class PrismaReviewEngine
             reviewState.SearchLogs.Add(pass.Log);
             if (pass.Log.FromCache) reviewState.Stats.CacheHits++;
         }
-        var candidates = candidatesBySource.SelectMany(c => c).ToList();
+        var candidates = candidatesBySource.SelectMany(c => c).Select(c => KeptCopy(ctx, c)).ToList();
         reviewState.SearchStringYields = SearchSaturation.Compute(searchPerspectives,
             fetches.SelectMany(f => f.GroupBy(pass => pass.StringIndex))
                 .Select<IGrouping<int, SearchPass>, (int, IReadOnlyList<AcademicPaper>)>(g => (g.Key, g.SelectMany(pass => pass.Papers).ToList())));

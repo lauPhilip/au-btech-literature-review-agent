@@ -3,11 +3,18 @@ using System.Collections.Generic;
 
 namespace AuBtechReviewAgent;
 
-// The checks every identified record passes before screening: duplicate, year range and cap (issue #562).
-// Rules: every identified record lands in exactly one bucket (duplicate, outside the years, over the cap, or candidate),
-// so the PRISMA 2020 flow diagram adds up, and every removal goes to the ledger with its reason.
+// The checks every identified record passes before screening: duplicate, year range and cap (issues #562, #1188).
+// Rules: copies of one work (same identifier, DOI or normalised title) are one slot, and the copy kept is the best one,
+// not the first: a copy inside the years beats one outside them, one with a real abstract beats one without (an empty
+// abstract or the placeholder "Document Classification: ..." Scopus gave, #1170), and then the earliest online year wins.
+// A work is therefore never lost because one copy carries a wrong issue year, and a copy that takes the place of a
+// worse one is kept while the worse one goes to the ledger as a duplicate of it, with its own identifier; earlier
+// duplicates are pointed at the new copy, so every removal names the copy that stayed. Only the first search may swap a
+// copy for a better one, since later steps have screened what they admitted. Every record lands in exactly one bucket.
 public partial class PrismaReviewEngine
 {
+    private const string AbstractPlaceholder = "Document Classification:";
+
     private sealed class Slot
     {
         public required AcademicPaper Best { get; set; }
@@ -24,31 +31,73 @@ public partial class PrismaReviewEngine
         }
     }
 
-    private bool Admit(RunContext ctx, AcademicPaper candidate, string sourceName, string queryUsed, int yearFrom, int yearTo, bool capReached)
+    private static bool HasRealAbstract(AcademicPaper paper) =>
+        !string.IsNullOrWhiteSpace(paper.Abstract) && !paper.Abstract.TrimStart().StartsWith(AbstractPlaceholder, StringComparison.OrdinalIgnoreCase);
+
+    private static bool Preferred(AcademicPaper candidate, AcademicPaper current)
+    {
+        if (HasRealAbstract(candidate) != HasRealAbstract(current)) return HasRealAbstract(candidate);
+        int candidateYear = ApaCitationBuilder.ExtractYear(candidate.PublishedDate), currentYear = ApaCitationBuilder.ExtractYear(current.PublishedDate);
+        return candidateYear > 0 && (currentYear == 0 || candidateYear < currentYear);
+    }
+
+    private static (AcademicPaper Paper, string SourceName) KeptCopy(RunContext ctx, (AcademicPaper Paper, string SourceName) candidate) =>
+        ctx.SeenIds.TryGetValue(candidate.Paper.Id, out var slotId) && ctx.Slots.TryGetValue(slotId, out var slot) && !ReferenceEquals(slot.Best, candidate.Paper)
+            ? (slot.Best, slot.Source) : candidate;
+
+    private bool Admit(RunContext ctx, AcademicPaper candidate, string sourceName, string queryUsed, int yearFrom, int yearTo, bool capReached, bool allowSwap = false)
     {
         var stats = ctx.State.Stats;
         int candidateYear = ApaCitationBuilder.ExtractYear(candidate.PublishedDate);
+        bool inYears = !(yearFrom > 0 && yearTo > 0 && candidateYear > 0 && (candidateYear < yearFrom || candidateYear > yearTo));
         RemovedRecord Removed(string reason, string? duplicateOf = null) => new(
             candidate.Id, candidate.Title ?? "", sourceName, queryUsed, candidateYear, reason, duplicateOf, Doi.Normalize(candidate.Doi));
 
         string normalizedTitle = NormalizeTitle(candidate.Title);
         string? doi = Doi.Normalize(candidate.Doi);
-        string? firstSeen =
+        string? slotId =
             ctx.SeenIds.TryGetValue(candidate.Id, out var byId) ? byId
             : doi != null && ctx.SeenDois.TryGetValue(doi, out var byDoi) ? byDoi
             : normalizedTitle.Length > 0 && ctx.SeenTitles.TryGetValue(normalizedTitle, out var byTitle) ? byTitle
             : null;
-        if (firstSeen != null)
+        void See(string id)
         {
+            ctx.SeenIds[candidate.Id] = id;
+            if (doi != null) ctx.SeenDois[doi] = id;
+            if (normalizedTitle.Length > 0) ctx.SeenTitles[normalizedTitle] = id;
+        }
+
+        if (slotId == null)
+        {
+            See(candidate.Id);
+            ctx.Slots[candidate.Id] = new Slot { Best = candidate, Source = sourceName, Query = queryUsed, YearRemoved = !inYears };
+        }
+        else if (ctx.Slots[slotId] is { YearRemoved: true } removedForYear && inYears)
+        {
+            removedForYear.Take(candidate, sourceName, queryUsed);
+            See(slotId);
+        }
+        else
+        {
+            var slot = ctx.Slots[slotId];
             stats.DuplicatesRemoved++;
-            ctx.State.RemovedBeforeScreening.Add(Removed(RemovedRecord.Duplicate, firstSeen));
+            if (!(allowSwap && !slot.YearRemoved && inYears && Preferred(candidate, slot.Best)))
+            {
+                ctx.State.RemovedBeforeScreening.Add(Removed(RemovedRecord.Duplicate, slot.Best.Id));
+                return false;
+            }
+            var old = slot.Best;
+            var removed = ctx.State.RemovedBeforeScreening;
+            for (int i = 0; i < removed.Count; i++)
+                if (removed[i].Reason == RemovedRecord.Duplicate && removed[i].DuplicateOf == old.Id) removed[i] = removed[i] with { DuplicateOf = candidate.Id };
+            removed.Add(new RemovedRecord(old.Id, old.Title ?? "", slot.Source, slot.Query, ApaCitationBuilder.ExtractYear(old.PublishedDate),
+                RemovedRecord.Duplicate, candidate.Id, Doi.Normalize(old.Doi)));
+            slot.Take(candidate, sourceName, queryUsed);
+            See(slotId);
             return false;
         }
-        ctx.SeenIds[candidate.Id] = candidate.Id;
-        if (doi != null) ctx.SeenDois[doi] = candidate.Id;
-        if (normalizedTitle.Length > 0) ctx.SeenTitles[normalizedTitle] = candidate.Id;
 
-        if (yearFrom > 0 && yearTo > 0 && candidateYear > 0 && (candidateYear < yearFrom || candidateYear > yearTo))
+        if (!inYears)
         {
             stats.OutsideDateRange++;
             ctx.State.RemovedBeforeScreening.Add(Removed(RemovedRecord.OutsideYearRange));
