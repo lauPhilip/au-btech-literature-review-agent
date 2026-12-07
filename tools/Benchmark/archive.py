@@ -31,7 +31,7 @@ class Record:
     REMOVED = "removed"
     SCREENED = "screened"
 
-    def __init__(self, paper_id, title, doi, year, stage, decision, reason, detail="", origin=""):
+    def __init__(self, paper_id, title, doi, year, stage, decision, reason, detail="", origin="", authors=None):
         self.paper_id = paper_id or ""
         self.title = title or ""
         self.doi = doi or ""
@@ -41,6 +41,7 @@ class Record:
         self.reason = reason or ""
         self.detail = detail or ""
         self.origin = origin or ""
+        self.authors = [a for a in authors or [] if isinstance(a, str) and a.strip()]
 
     @property
     def included(self):
@@ -93,7 +94,7 @@ def _screened(s):
     elif decision.lower() == "error":
         reason = "Not screened: the model call failed"
     return Record(s.get("PaperId"), s.get("Title"), s.get("Doi"), s.get("Year"), Record.SCREENED, decision, reason,
-                  s.get("Reasoning") or "", s.get("Origin") or "")
+                  s.get("Reasoning") or "", s.get("Origin") or "", s.get("Authors"))
 
 
 def _entry(zf, name):
