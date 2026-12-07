@@ -22,7 +22,8 @@ namespace AuBtechReviewAgent;
 // keeps that box's field. An edge's Check is what the link check found (ArtifactLinks): "supported" when a study cited
 // by both boxes states the link, "reading" when none does and it is drawn dashed; LinksDropped counts the dashed links
 // left out by the cap. DroppedBoxes lists the concept-map boxes left out in code because they were still not short
-// concepts after the last try (issue #967), their links with them. ShownAsList says why a map is shown as a list of its
+// concepts after the last try (issue #967), their links with them; DroppedLabels lists the link labels emptied because
+// they still pointed to where something is reported (issue #1202). ShownAsList says why a map is shown as a list of its
 // concepts (issue #986); then its texts are the bullets, and the nodes and links stay on file for the methods text.
 // After the repair pass an element whose sentence was deleted is removed (a node with its edges, a bullet) and an
 // emptied table cell shows a dash, so the table keeps its shape. A box the repair turned into something that is not a
@@ -58,6 +59,7 @@ public class ReviewArtifact
     public string? Error { get; set; }
     public int LinksDropped { get; set; }
     public List<string> DroppedBoxes { get; set; } = new();
+    public List<string> DroppedLabels { get; set; } = new();
     public string? ShownAsList { get; set; }
     public List<string> BulletFields { get; set; } = new();
     public string Mermaid { get; set; } = "";

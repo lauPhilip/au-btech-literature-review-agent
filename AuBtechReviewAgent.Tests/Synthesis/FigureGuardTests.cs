@@ -54,12 +54,14 @@ public class FigureGuardTests
     }
 
     [Fact]
-    public void NumbersInNamesWrittenWithASpaceAreNotFigures()
+    public void NumbersInNamesOrGluedToLettersAreNotFigures()
     {
         var figures = ReviewWriter.ResultFigures("Agents built on Llama 3 reached Level 3 autonomy in Phase 2 trials, and version 2 cut errors by 12 % [1].");
         Assert.Equal(new[] { "12" }, figures);
         // A count after an opener, a percentage or a decimal after a name, and a sentence-initial count stay figures.
         Assert.Equal(new[] { "0.8", "12", "40", "7" }, ReviewWriter.ResultFigures("Across 12 studies, Llama 0.8 scored higher. In 40 cases GPT 7 % fewer errors [2].").OrderBy(f => f));
+        // Issue #1190: a number with a letter glued after it is a name or a decade, not a figure; a fold written 10x stays one.
+        Assert.Equal(new[] { "10", "95" }, ReviewWriter.ResultFigures("Accuracy was in the mid-to-high 90s on 3D, 2.5D and 5G data, 95 % in one trial and 10x faster [3].").OrderBy(f => f));
     }
 
     [Fact]
@@ -175,8 +177,9 @@ public class FigureGuardTests
 
         Assert.Equal(3, model.Prompts.Count);
         Assert.DoesNotContain("RESULT FIGURES OTHER THEMES ALREADY GIVE", model.Prompts[0]);
-        Assert.Contains("RESULT FIGURES OTHER THEMES ALREADY GIVE (a figure from the results belongs in one theme; do not give these again, refer to that theme by its name instead):\n- Safety tests: 75", model.Prompts[1]);
+        Assert.Contains("RESULT FIGURES OTHER THEMES ALREADY GIVE (a figure from the results belongs in one theme; do not give these again: state the finding without the figure, and never point to that theme in its place):\n- Safety tests: 75", model.Prompts[1]);
         Assert.Contains("the subsection gives a result figure another theme already gives: 75 (given under \"Safety tests\")", model.Prompts[2]);
+        Assert.Contains("leave it out here and state the finding without it. Never point to that theme in its place", model.Prompts[2]);
         Assert.Equal(new[] { "Agents passed 75 % of the safety tests [1].", clean }, sections.Select(x => x.Text));
         Assert.Null(coverage[0].WritingNotes);
         Assert.StartsWith("The subsection was sent back for a result figure another theme already gives (1 of 2)", Assert.Single(coverage[1].WritingNotes!));

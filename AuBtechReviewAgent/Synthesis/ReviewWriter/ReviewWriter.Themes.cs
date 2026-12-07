@@ -144,7 +144,7 @@ public static partial class ReviewWriter
         string themeFacts = theme.Facts.Length == 0 ? ""
             : $"\nFACTS ABOUT THE {ss.ToUpperInvariant()} IN THIS THEME ({profile.BaseFactsFrom}; use them whenever you say how these {ss} were designed, and do not change them): {theme.Facts}";
         string themeQuestion = theme.Question.Length == 0 ? "" : $"\nTHIS THEME ANSWERS: {theme.Question}";
-        string placedBlock = placed?.Block("RESULT FIGURES OTHER THEMES ALREADY GIVE (a figure from the results belongs in one theme; do not give these again, refer to that theme by its name instead)", theme.Name.Trim()) ?? "";
+        string placedBlock = placed?.Block("RESULT FIGURES OTHER THEMES ALREADY GIVE (a figure from the results belongs in one theme; do not give these again: state the finding without the figure, and never point to that theme in its place)", theme.Name.Trim()) ?? "";
 
         string designRule = DesignClaimRule(evidence.DesignsKnown, profile) is { Length: > 0 } onDesign ? " " + onDesign : "";
         if (SecondaryFindingRule(evidence, theme.Sources) is { Length: > 0 } onReviews) designRule += " " + onReviews;
@@ -202,6 +202,7 @@ public static partial class ReviewWriter
                     (a => UnquantifiedFindingProblem(a.Text!, evidence), "a result without its figures"),
                     (a => NumeralOpeningProblem(a.Text, "the subsection") ?? EmptyReportedByProblem(a.Text, "the subsection"), "a sentence that opens on a numeral or only says something is reported"),
                     (a => OtherThemeCaseProblem(a.Text, evidence.Themes.Where(t => t.Id != theme.Id).Select(t => t.Name)), "another theme named with its capitals"),
+                    (a => PointerProblem(a.Text, "the subsection", evidence.Themes.Where(t => t.Id != theme.Id).Select<EvidenceTheme, (string, IReadOnlyCollection<int>)>(t => (t.Name, t.Sources)).ToList()), "a pointer to a theme that does not report the finding"),
                     (a => OwnReadingCitedProblem(a.Text, "the subsection"), "the review's own reading cited to one study"),
                     (a => RepeatedNeighbourProblem(a.Text, "the subsection"), "a sentence that says the one before it again"),
                     (a => walksThrough(a.Text), "a walk through the studies one at a time"),

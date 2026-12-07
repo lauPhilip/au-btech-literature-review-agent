@@ -17,8 +17,11 @@ namespace AuBtechReviewAgent;
 // with no claim word (ReviewWriter.ThinOverclaimWord), with a citation only at its end and never without one (issues
 // #967 and #986; run b0ead76c's box 9 was a whole sentence, and run 63e454a5 drew a box no study backs). Such a box is
 // sent back, and on the last try it is left out and recorded in DroppedBoxes, but a map is never emptied in code. A
-// link no single study states is the review's own reading and is drawn dashed (issue #571). If the artifact cannot be
-// built, Error says so.
+// link no single study states is the review's own reading and is drawn dashed (issue #571). A link label names a
+// relation between its boxes; one that says where something is reported ("reported under", "described in", a word such
+// as "under" or "see") is a pointer turned into a link, as run 71a8ec8c drew "adoption factors reported under" (issue
+// #1202). It is sent back, and on the last try the label is emptied and recorded in DroppedLabels, so the link is checked
+// as a plain relation. If the artifact cannot be built, Error says so.
 public static class ArtifactBuilder
 {
     public const int MaxNodes = 16, MaxEdges = 24, MaxColumns = 6, MaxRows = 15, MaxBullets = 12;
@@ -81,7 +84,7 @@ public static class ArtifactBuilder
             2. An element that states a finding ends with the citation the results give for it, for example "... [3]" or "... [2, 5]". Elements that only name a concept need no citation.
             3. Keep it focused on the reviewer's request; if the results cannot support the request, build the closest artifact they do support and say so in the caption.
             4. Plain text only inside the fields: no Markdown.
-            5. (Diagrams) Draw a link only where one study states how the two boxes relate: both boxes cite that study, and it says so. A link that no study states is checked in code and drawn dashed as the review's own reading; at most three such links are kept and the rest are left out, so use them rarely. A link label names a relation in a few words: no numbers, no citation and no note such as "(review reading)". Prefer fewer links that studies state to more links of your own.
+            5. (Diagrams) Draw a link only where one study states how the two boxes relate: both boxes cite that study, and it says so. A link that no study states is checked in code and drawn dashed as the review's own reading; at most three such links are kept and the rest are left out, so use them rarely. A link label names a relation in a few words (causes, improves, limits, is evaluated by): no numbers, no citation, no note such as "(review reading)" and never where something is reported ("reported under", a theme's name). Prefer fewer links that studies state to more links of your own.
 
             {{formats}}
             Respond ONLY with a valid minified JSON object that includes "format".
@@ -90,7 +93,7 @@ public static class ArtifactBuilder
         try
         {
             var answer = await LlmJson.GetAsync<Answer>(chat, prompt, PrismaReviewEngine.JsonMode(0.2),
-                (a, lastTry) => Validate(a, requested, referenceCount) ?? (lastTry ? null : ConceptBoxesProblem(a, requested)));
+                (a, lastTry) => Validate(a, requested, referenceCount) ?? (lastTry ? null : ConceptBoxesProblem(a, requested) ?? LinkLabelsProblem(a)));
             string kind = requested == ArtifactKinds.Custom ? Normalize(a: answer.Format) : requested;
             artifact.Kind = kind;
             artifact.Title = Clean(answer.Title, 120);
@@ -110,8 +113,10 @@ public static class ArtifactBuilder
                 }
                 foreach (var edge in (answer.Edges ?? new()).Take(MaxEdges))
                 {
-                    if (ids.TryGetValue(edge.From.Trim(), out var from) && ids.TryGetValue(edge.To.Trim(), out var to))
-                        artifact.Edges.Add(new ArtifactEdge { From = from, To = to, Label = Clean(edge.Label, 60) });
+                    if (!ids.TryGetValue(edge.From.Trim(), out var from) || !ids.TryGetValue(edge.To.Trim(), out var to)) continue;
+                    string label = Clean(edge.Label, 60);
+                    if (LinkLabelProblem(label) is { } pointer) artifact.DroppedLabels.Add($"{label} ({pointer})");
+                    artifact.Edges.Add(new ArtifactEdge { From = from, To = to, Label = LinkLabelProblem(label) == null ? label : "" });
                 }
             }
             else if (kind == ArtifactKinds.Table)
@@ -149,6 +154,16 @@ public static class ArtifactBuilder
         if (CitationSupportChecker.ReferencesIn(text).Count == 0) return $"the box \"{text.Trim()}\" cites no study; every box ends with the [n] of the study it comes from";
         return null;
     }
+
+    private static readonly Regex PointerWord = new(@"\b(?:reported|described|detailed|discussed|covered|under|see)\b", RegexOptions.IgnoreCase | RegexOptions.Compiled, TimeSpan.FromSeconds(1));
+
+    public static string? LinkLabelProblem(string? label) =>
+        PointerWord.Match(label ?? "") is { Success: true } word
+            ? $"the link label \"{label!.Trim()}\" says \"{word.Value}\", which points to where something is reported; a link label names how the two boxes relate (causes, improves, limits, is evaluated by)"
+            : null;
+
+    private static string? LinkLabelsProblem(Answer a) =>
+        (a.Edges ?? new()).Select(e => LinkLabelProblem(e.Label)).FirstOrDefault(p => p != null) is { } problem ? problem + ". Name the relation in every such label." : null;
 
     private static string? ConceptBoxesProblem(Answer a, string requested)
     {

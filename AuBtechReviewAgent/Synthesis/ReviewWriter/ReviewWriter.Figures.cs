@@ -19,7 +19,9 @@ namespace AuBtechReviewAgent;
 // glued to a word ("GPT-4", "v2", "Llama3") is part of a name, and so is a whole number written with a space after a
 // word that names a numbered thing, in lower case too ("Llama 3", "level 3", "Phase 2"), or after a capitalised word
 // that is not a common opener of a count ("Across 12 studies", "In 40 cases"), unless a percent sign, a decimal or a
-// fold follows; issue #452's guard misread such names. The figure finders are public for unit tests.
+// fold follows; issue #452's guard misread such names. A number with a letter glued after it is no figure either ("mid-to-
+// high 90s", "3D", "5G", "2.5D"), except a fold written "10x" (issue #1190: "90s" was read as the figure 90 and a theme was
+// told to drop a finding it alone gave). The figure finders are public for unit tests.
 public static partial class ReviewWriter
 {
     public const int FigureSendBacks = 2;
@@ -34,7 +36,7 @@ public static partial class ReviewWriter
         return Thousands.IsMatch(value) ? value.Replace(",", "", StringComparison.Ordinal) : value;
     }
 
-    private static readonly Regex Figure = new(@"(?<![\p{L}\d.,])(?<!\p{L}-)(?:" + DigitsPattern + ")", RegexOptions.Compiled);
+    private static readonly Regex Figure = new(@"(?<![\p{L}\d.,])(?<!\p{L}-)(?:" + DigitsPattern + @")(?!\d|[.,]\d|[\p{L}-[xX×]])", RegexOptions.Compiled);
 
     public static HashSet<string> ResultFigures(string text, string facts = "")
     {
