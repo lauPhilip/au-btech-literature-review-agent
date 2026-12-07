@@ -190,6 +190,7 @@ public partial class PrismaReviewEngine
             Timestamp = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss UTC"),
             Status = "Running",
             QueryUsed = query,
+            YearsSent = source.Years.Active,
         };
         string subject = LiveActivity.SearchSubjectOf(source.SourceName, query);
         int before = Volatile.Read(ref ctx.SearchPassesDone);
