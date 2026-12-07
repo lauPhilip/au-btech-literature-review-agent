@@ -15,6 +15,7 @@ public class ReviewApiTests
 {
     // Hyphens keep it out of the engine's own redaction of long letter-and-digit runs, so a leak would show.
     private const string CallerKey = "caller-KEY-7f3a-traceable-api-test-do-not-store";
+    private const string DevToken = "dev-TOKEN-91c2-traceable-api-test-do-not-store";
 
     internal static object GoodBody(string objective = "Map agent loop safety") => new
     {
@@ -27,11 +28,12 @@ public class ReviewApiTests
         visualSummary = "none",
     };
 
-    internal static async Task<HttpResponseMessage> PostAsync(HttpClient client, object? body, string? key = CallerKey)
+    internal static async Task<HttpResponseMessage> PostAsync(HttpClient client, object? body, string? key = CallerKey, string? devToken = null)
     {
         using var message = new HttpRequestMessage(HttpMethod.Post, "/api/v1/reviews");
         if (body != null) message.Content = JsonContent.Create(body);
         if (key != null) message.Headers.Add(ApiEndpoints.MistralKeyHeader, key);
+        if (devToken != null) message.Headers.Add(ApiEndpoints.DevTokenHeader, devToken);
         return await client.SendAsync(message);
     }
 
@@ -59,17 +61,24 @@ public class ReviewApiTests
         Assert.Equal(HttpStatusCode.NotFound, (await PostAsync(client, GoodBody())).StatusCode);
     }
 
-    [Fact]
-    public async Task Without_a_key_nothing_starts_and_the_answer_says_why()
+    [Theory]
+    [InlineData(null, null)]
+    [InlineData(null, DevToken)]
+    [InlineData(DevToken, null)]
+    [InlineData(DevToken, "a-wrong-developer-token")]
+    [InlineData(DevToken, " ")]
+    public async Task Without_a_key_nothing_starts_and_the_answer_says_why(string? serverToken, string? sentToken)
     {
-        using var host = new ApiTestHost();
-        var response = await PostAsync(host.CreateClient(), GoodBody(), key: null);
+        using var host = new ApiTestHost(devToken: serverToken);
+        var response = await PostAsync(host.CreateClient(), GoodBody(), key: null, devToken: sentToken);
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
         var problem = await ProblemOf(response);
         Assert.Contains(ApiEndpoints.MistralKeyHeader, problem.GetProperty("detail").GetString());
         Assert.Equal(401, problem.GetProperty("status").GetInt32());
         Assert.Empty(host.KeysSeenByModel); // and the server's key was not used instead
         Assert.Empty(Directory.Exists(host.Root) ? Directory.GetDirectories(host.Root) : Array.Empty<string>());
+        Assert.DoesNotContain(ApiEndpoints.DevTokenHeader, problem.GetProperty("detail").GetString()); // no hint that a token exists
+        if (!string.IsNullOrWhiteSpace(sentToken)) Assert.DoesNotContain(sentToken, host.Logs.All);
     }
 
     [Fact]
@@ -107,13 +116,16 @@ public class ReviewApiTests
         Assert.Equal("No review with this id", (await ProblemOf(response)).GetProperty("title").GetString());
     }
 
-    [Fact]
-    public async Task A_review_runs_to_the_end_with_the_callers_key_and_the_key_is_never_written()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_review_runs_to_the_end_with_the_callers_key_and_the_key_is_never_written(bool developer)
     {
-        using var host = new ApiTestHost();
+        using var host = new ApiTestHost(devToken: DevToken);
         var client = host.CreateClient();
+        string secret = developer ? DevToken : CallerKey;
 
-        var response = await PostAsync(client, GoodBody());
+        var response = await PostAsync(client, GoodBody(), key: developer ? null : CallerKey, devToken: developer ? DevToken : null);
         Assert.Equal(HttpStatusCode.Accepted, response.StatusCode);
         Assert.Equal("no-store", response.Headers.CacheControl?.ToString());
         var started = await response.Content.ReadFromJsonAsync<JsonElement>();
@@ -133,34 +145,36 @@ public class ReviewApiTests
         Assert.EndsWith($"/api/workspace/{id}/archive", status.GetProperty("downloads").GetProperty("archive").GetString());
         Assert.True(host.Engine.CanEdit(id, editKey));
 
-        // The model was created with the caller's key only, never the server's.
+        // The model was created with the caller's key only; with the developer token, with the server's key only.
         Assert.NotEmpty(host.KeysSeenByModel);
-        Assert.All(host.KeysSeenByModel, key => Assert.Equal(CallerKey, key));
+        Assert.All(host.KeysSeenByModel, key => Assert.Equal(developer ? ApiTestHost.ServerKey : CallerKey, key));
+        Assert.Equal(developer, host.Logs.All.Contains("started with developer access"));
 
         // The key is in no file of the run, its archive or the log.
         var files = Directory.GetFiles(host.Engine.Store.FolderOf(id), "*", SearchOption.AllDirectories);
         Assert.Contains(files, f => f.EndsWith("llm-calls.json"));
         Assert.Contains(files, f => f.EndsWith("transparent-process.json"));
         foreach (var file in files)
-            Assert.DoesNotContain(CallerKey, File.ReadAllText(file), StringComparison.Ordinal);
+            Assert.DoesNotContain(secret, File.ReadAllText(file), StringComparison.Ordinal);
         byte[] archive = host.Engine.GenerateWorkspaceArchiveFromDisk(id);
         Assert.NotEmpty(archive);
         using (var zip = new System.IO.Compression.ZipArchive(new MemoryStream(archive)))
             foreach (var entry in zip.Entries)
             {
                 using var reader = new StreamReader(entry.Open());
-                Assert.DoesNotContain(CallerKey, reader.ReadToEnd(), StringComparison.Ordinal);
+                Assert.DoesNotContain(secret, reader.ReadToEnd(), StringComparison.Ordinal);
             }
         Assert.Contains(id.ToString(), host.Logs.All); // the capture works: the run's lines are there
-        Assert.DoesNotContain(CallerKey, host.Logs.All);
+        Assert.DoesNotContain(secret, host.Logs.All);
     }
 
     [Fact]
     public void The_callers_keys_never_print()
     {
-        var keys = new ApiCallerKeys(CallerKey, "elsevier-secret", "ieee-secret", "scholar-secret");
+        var keys = new ApiCallerKeys(CallerKey, "elsevier-secret", "ieee-secret", "scholar-secret", DevToken);
         Assert.DoesNotContain("secret", keys.ToString());
         Assert.DoesNotContain(CallerKey, keys.ToString());
+        Assert.DoesNotContain(DevToken, keys.ToString());
     }
 
     // Found by the FsCheck search of the API (#817): the framework answered these with an empty body.
