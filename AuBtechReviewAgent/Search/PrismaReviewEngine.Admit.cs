@@ -6,15 +6,13 @@ namespace AuBtechReviewAgent;
 // The checks every identified record passes before screening: duplicate, year range and cap (issues #562, #1188).
 // Rules: copies of one work (same identifier, DOI or normalised title) are one slot, and the copy kept is the best one,
 // not the first: a copy inside the years beats one outside them, one with a real abstract beats one without (an empty
-// abstract or the placeholder "Document Classification: ..." Scopus gave, #1170), and then the earliest online year wins.
+// abstract or placeholder text such as "Document Classification: ...", read by PlaceholderAbstract, #1170), and then the earliest online year wins.
 // A work is therefore never lost because one copy carries a wrong issue year, and a copy that takes the place of a
 // worse one is kept while the worse one goes to the ledger as a duplicate of it, with its own identifier; earlier
 // duplicates are pointed at the new copy, so every removal names the copy that stayed. Only the first search may swap a
 // copy for a better one, since later steps have screened what they admitted. Every record lands in exactly one bucket.
 public partial class PrismaReviewEngine
 {
-    private const string AbstractPlaceholder = "Document Classification:";
-
     private sealed class Slot
     {
         public required AcademicPaper Best { get; set; }
@@ -32,7 +30,7 @@ public partial class PrismaReviewEngine
     }
 
     private static bool HasRealAbstract(AcademicPaper paper) =>
-        !string.IsNullOrWhiteSpace(paper.Abstract) && !paper.Abstract.TrimStart().StartsWith(AbstractPlaceholder, StringComparison.OrdinalIgnoreCase);
+        !string.IsNullOrWhiteSpace(paper.Abstract) && !PlaceholderAbstract.IsPlaceholder(paper.Abstract);
 
     private static bool Preferred(AcademicPaper candidate, AcademicPaper current)
     {

@@ -106,6 +106,7 @@ public class RemovedRecordsTests : IDisposable
     [InlineData(2026, "Document Classification: Article", 2025, "A real abstract.", "OA1", "Outside year range", null)]
     [InlineData(2025, "", 2025, "A real abstract.", "OA1", "Duplicate", "OA1")]
     [InlineData(2025, "Document Classification: Article", 2025, "A real abstract.", "OA1", "Duplicate", "OA1")]
+    [InlineData(2025, "No abstract metadata available.", 2025, "A real abstract.", "OA1", "Duplicate", "OA1")]
     [InlineData(2025, "A real abstract.", 2024, "Another real abstract.", "OA1", "Duplicate", "OA1")]
     [InlineData(2024, "A real abstract.", 2025, "Another real abstract.", "SC1", "Duplicate", "SC1")]
     public async Task TheCopyWithARealAbstractAndTheEarliestYearIsKeptAndANoteOfTheOthersIsOnFile(
