@@ -35,7 +35,7 @@ public static class SelfCheckPaper
         return new PaperCheckInput
         {
             Parts = parts,
-            Facts = Facts,
+            Facts = new List<PaperFact>(Facts),
             Themes = new() { new("Defect reduction", new[] { 1, 2 }), new("Governance", new[] { 3, 4 }) },
             Questions = new() { new("RQ1", "Do agents reduce defects?", answer1 ?? "Agents reduce defects [1].") },
             Included = new() { 1, 2, 3, 4 },
