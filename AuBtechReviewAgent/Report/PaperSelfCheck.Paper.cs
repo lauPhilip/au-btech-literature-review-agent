@@ -14,7 +14,9 @@ namespace AuBtechReviewAgent;
 // says. The notice printed in code in place of a part that could not be written (the conclusion's when the closing step
 // failed, #803; the discussion's when every try failed, #943) is not the part, so the part counts as missing. Check 6
 // lists the included sources the results and discussion never cite, and the themes that rest on one source, each with
-// its reason.
+// its reason. When the answers are not printed and the conclusion stands in for them (AnswersInConclusion), a question
+// the conclusion does not answer is a fault, read as the writer reads it (ReviewWriter.UnansweredQuestions, for two or
+// more questions; issue #1201).
 public static partial class PaperSelfCheck
 {
     private static readonly Regex SaysWhyUnanswered = new(
@@ -62,6 +64,16 @@ public static partial class PaperSelfCheck
             {
                 outcomes.Add(CheckOutcome.Fault);
                 check.Evidence.Add(new(q.Id, field, Short(q.Answer), $"The answer cites no {input.Source} and does not say why."));
+            }
+        }
+        if (input.AnswersInConclusion)
+        {
+            var conclusion = input.Of(PaperPartKind.Conclusion).FirstOrDefault();
+            foreach (int i in ReviewWriter.UnansweredQuestions(conclusion?.Text, input.Questions.Select(q => q.Question).ToList()))
+            {
+                outcomes[i] = CheckOutcome.Fault;
+                check.Evidence.Add(new(input.Questions[i].Id, conclusion?.Field ?? "", Short(input.Questions[i].Question),
+                    "The answers are not printed, and the conclusion that stands in for them does not answer this question."));
             }
         }
         check.Outcome = Worst(outcomes.ToArray());

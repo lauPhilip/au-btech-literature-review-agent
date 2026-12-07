@@ -66,6 +66,7 @@ public sealed class PaperCheckInput
     public string FactsText { get; init; } = "";
     public List<PaperTheme> Themes { get; init; } = new();
     public List<PaperQuestion> Questions { get; init; } = new();
+    public bool AnswersInConclusion { get; init; }
     public List<PaperReference> References { get; init; } = new();
 
     public IReadOnlyList<SourceCountRow>? SourceCounts { get; init; }

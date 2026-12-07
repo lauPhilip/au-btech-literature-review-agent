@@ -50,7 +50,7 @@ public class ClosingSectionsTests : IDisposable
         Assert.Contains("\n\n### Discussion\n", prompt);
         // Issue #968: one or two paragraphs that answer the questions in turn, with only what the results and discussion found.
         Assert.True(WritingProfile.Systematic.ConclusionAnswersQuestions);
-        Assert.Contains("4. \"conclusion\": one or two paragraphs of flowing prose, at most 180 words, that answer the review objective by answering the research questions in turn, in their order, and state only what the results and the discussion found.", prompt);
+        Assert.Contains("4. \"conclusion\": one or two paragraphs of flowing prose, at most 180 words, that answer the review objective by answering the research questions in turn, in their order, every one of them, and state only what the results and the discussion found.", prompt);
         Assert.DoesNotContain("Do not restate the answers above", prompt);
         Assert.Contains("no limitation, since those have their own parts. It takes no citations: the results and the discussion carry them. No answer is of high certainty, so the conclusion states every general claim with hedged words such as \"suggest\", \"may\" or \"point to\"", prompt);
         // The front matter gets the same rating (issue #676).

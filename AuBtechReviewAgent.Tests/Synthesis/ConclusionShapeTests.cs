@@ -5,7 +5,8 @@ namespace AuBtechReviewAgent.Tests;
 
 /// <summary>
 /// Issue #968: the conclusion is one or two paragraphs of flowing prose that answer the research questions in turn,
-/// without them as headings, labels or a list, and that state only what the results and the discussion found.
+/// without them as headings, labels or a list, and that state only what the results and the discussion found. Issue
+/// #1201: it answers every question, since it stands in for the printed answers.
 /// </summary>
 public class ConclusionShapeTests
 {
@@ -37,7 +38,7 @@ public class ConclusionShapeTests
         Assert.Contains(expected, ReviewWriter.ConclusionShapeProblem(conclusion, Questions, Known));
 
     [Fact]
-    public void MoreThanTwoParagraphsANewReferenceAndANewClaimAreSentBack()
+    public void MoreThanTwoParagraphsANewReferenceANewClaimOrAMissedQuestionAreSentBack()
     {
         Assert.Contains("3 paragraphs", ReviewWriter.ConclusionShapeProblem("Agent loops recover.\n\nFrameworks log actions.\n\nAudit helps.", Questions, Known));
         Assert.Contains("cites [3], which the results and the discussion do not cite", ReviewWriter.ConclusionShapeProblem("Agent loops recover through supervisor checks [3].", Questions, Known));
@@ -45,6 +46,14 @@ public class ConclusionShapeTests
         // Run b0ead76c: the closing paragraph added the review's own reading, which no part before it says.
         string added = Prose + " Together, these suggest a potential pattern of embedding fault tolerance directly within operational decision loops.";
         Assert.Contains("uses words that no part before it uses (potential, pattern, embedding", ReviewWriter.ConclusionShapeProblem(added, Questions, Known));
+
+        // Issue #1201, run 71a8ec8c: the conclusion answered the first question and left out the others.
+        const string firstOnly = "On the evidence of a single simulation study, agent loops may recover from tool failures through supervisor checks and retries. " +
+            "The retries rest on a single simulation study.";
+        Assert.Contains("does not answer research question 2 (\"Which oversight mechanisms do agent frameworks use?\")", ReviewWriter.ConclusionShapeProblem(firstOnly, Questions, Known));
+        Assert.Empty(ReviewWriter.UnansweredQuestions(firstOnly, Questions.Take(1).ToList()));
+        Assert.Equal(new[] { 1 }, ReviewWriter.UnansweredQuestions(firstOnly, Questions));
+        Assert.Empty(ReviewWriter.UnansweredQuestions(Prose, Questions));
     }
 
     [Fact]

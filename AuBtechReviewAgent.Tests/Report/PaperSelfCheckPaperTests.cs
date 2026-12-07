@@ -8,13 +8,28 @@ public class PaperSelfCheckPaperTests
 {
     private const string Long = "The findings agree on the main point, and they leave the question of scale open for now and for later work.";
 
-    private static PaperCheckInput Complete(string? answer1 = null, string discussion = "Audit logs and defect cuts go together in these studies, and the two themes point the same way for teams [1, 3].") =>
-        SelfCheckPaper.Input(discussion: discussion, answer1: answer1, limitations: Long, implications: Long, future: Long, conclusion: Long);
+    private static PaperCheckInput Complete(string? answer1 = null, string discussion = "Audit logs and defect cuts go together in these studies, and the two themes point the same way for teams [1, 3].",
+        string conclusion = Long, bool answersInConclusion = false) =>
+        SelfCheckPaper.Input(discussion: discussion, answer1: answer1, limitations: Long, implications: Long, future: Long, conclusion: conclusion, answersInConclusion: answersInConclusion);
 
     [Fact]
-    public void ACitedAnswerPasses()
+    public void ACitedAnswerPassesAndAConclusionThatStandsInForItMustAnswerToo()
     {
         Assert.Equal(CheckOutcome.Pass, SelfCheckPaper.Check(Complete(), "answers").Outcome);
+        PaperCheck WithTwoQuestions(string conclusion)
+        {
+            var input = Complete(conclusion: conclusion, answersInConclusion: true);
+            input.Questions.Add(new("RQ2", "Which oversight do audit logs give?", "Audit logs support governance [3]."));
+            return SelfCheckPaper.Check(input, "answers");
+        }
+        Assert.Equal(CheckOutcome.Pass, WithTwoQuestions("Agents reduce defects in both studies, and audit logs give teams oversight.").Outcome);
+
+        // Issue #1201: the answers are not printed, and the conclusion answers the first question only.
+        var missed = WithTwoQuestions("Agents reduce defects in both studies that measured them.");
+        Assert.Equal(CheckOutcome.Fault, missed.Outcome);
+        var evidence = Assert.Single(missed.Evidence);
+        Assert.Equal(("RQ2", "conclusionItem"), (evidence.Part, evidence.Field));
+        Assert.Contains("the conclusion that stands in for them does not answer this question", evidence.Detail);
     }
 
     [Fact]
