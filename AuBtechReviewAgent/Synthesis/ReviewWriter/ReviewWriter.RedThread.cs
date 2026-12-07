@@ -69,7 +69,7 @@ public static partial class ReviewWriter
         var rule = new List<string>();
         if (EarlierThemesEvidence(evidence, theme).Length > 0)
             rule.Add($"A finding the earlier themes report (listed above) is written up there: refer to it briefly by that theme's name with its citation, and do not restate it with its figures; say only what it adds to this theme. " +
-                "Write the pointer as its own short clause or sentence (\"Its orchestration layer is reported under architectural security and governance controls [4].\"), never worked into the middle of another clause, and drop it when it adds nothing.");
+                "Write the pointer as its own short clause or sentence (\"The orchestration layer of the reference architecture is reported under architectural security and governance controls [4].\"), never worked into the middle of another clause, and drop it when it adds nothing.");
         if (IsBroadTheme(evidence, theme))
             rule.Add($"This theme holds {theme.Sources.Count} of the review's {evidence.Themes.SelectMany(t => t.Sources).Distinct().Count()} {ss}, so compare how the {ss} evaluate or approach the question (their designs, measures, settings and what each leaves out) instead of listing each {s}'s result again.");
         rule.Add($"Never stretch a {s} to fit the theme: when its evidence bears on the theme only indirectly, say so plainly (\"[9], a study of focus groups, bears on this only indirectly\"), or leave it out and list it in \"leftOut\" with the reason; the review keeps that reason on file." +

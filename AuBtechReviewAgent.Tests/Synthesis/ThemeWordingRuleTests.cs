@@ -21,7 +21,7 @@ public class ThemeWordingRuleTests
         string rule = ReviewWriter.RedThreadRule(WritingProfile.Systematic, evidence, second);
 
         Assert.Contains("as its own short clause or sentence", rule);
-        Assert.Contains("Its orchestration layer is reported under architectural security and governance controls [4].", rule);
+        Assert.Contains("The orchestration layer of the reference architecture is reported under architectural security and governance controls [4].", rule);
         Assert.Contains("drop it when it adds nothing", rule);
         Assert.DoesNotContain("(\"as reported under ...\")", rule);
     }
