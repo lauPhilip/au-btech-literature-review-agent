@@ -46,7 +46,7 @@ A run with a year range gives it to every database as a filter (`SearchYears`, i
 | Semantic Scholar | `year=from-to` |
 | Crossref | `from-pub-date:from,until-pub-date:to` in `filter` |
 | IEEE Xplore | `start_year=from&end_year=to` |
-| Scopus | `date=from-(to+1)`: Scopus filters on the issue date, which for an article in press can be a year later than the year it is cited by |
+| Scopus | `date=from-(to+1)`: Scopus filters on the issue date, which for an article in press can be a year later than the year it is cited by. The answer is sorted by relevance, so the extra year does not fill it |
 
 Citation chaining and the multivocal review's formal search send no year filter.
 
@@ -87,6 +87,8 @@ Every database implements `IAcademicSource` (`IAcademicSource.cs`): a `SourceNam
 | `IeeeXploreSource` | yes | IEEE Xplore API |
 
 Elsevier's STANDARD search view names only the first author, as "Liu J.". The author list then ends with `ApaCitationBuilder.EtAl`, so the reference reads "Liu, J., et al."; Scopus does not give the number of authors, so a single-author paper is marked the same way. The COMPLETE view's `author` list is used whole when an answer has it. The year is that of `prism:coverDate`, unless that date lies after the day of the search (an article in press). Then it is the year in the Elsevier DOI ("10.1016/j.ress.2026.113770"), or "in press" with no year.
+
+Three rules shape every Scopus request (`ElsevierSource.QueryUrl`). The answer is sorted by relevance (`sort=relevancy`): on its own Scopus sorts newest first, and a capped answer then held only the latest year (issue #1121). The words "and", "or" and "not" are left out of the string, in any case, because Scopus reads them as operators and refuses `a AND and AND b` (issue #1122); the note under the search strategy table says so. A request asks for at most 25 records (`ElsevierSource.PageSize`), the most the API gives at this service level, and the rest comes page by page with `start` (issue #1123). Each page is its own raw answer, so one search can save several files. A page that is refused fails the whole search, which the search log shows as "Faulted". The sort is part of the source's `SearchScope`, so a cached answer fetched newest first is not reused.
 
 The run saves each `LastRawResponses` to `SourceResponses/` with its SHA-256. The two keyed databases strip their key from an answer before it is kept. Scopus and IEEE Xplore answers in older runs were not kept, so a cached systematic search with records but no raw answer is run again, and a multivocal paper names any database whose answers were not kept.
 
