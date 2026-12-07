@@ -94,10 +94,10 @@ public class ArtifactAndProseTests : IDisposable
         Assert.Equal("[4] and [1] find loops [4], while [2] logs [3].", ProseCleaner.DropRepeatedCitations("[4] and [1] find loops [4], while [2] logs [3]."));
     }
 
-    private static string DiagramJson(string extraNodeRef = "1", string third = "3") => $$"""
+    private static string DiagramJson(string extraNodeRef = "1", string third = "3", string secondLabel = "constrains") => $$"""
         {"format":"concept-map","title":"How safety mechanisms relate","caption":"Concepts from the themes.",
          "nodes":[{"id":"A","label":"Supervisor checks recover from faults [{{extraNodeRef}}]"},{"id":"B","label":"Governance layers audit actions [2]"},{"id":"C","label":"Safe orchestration [{{third}}]"}],
-         "edges":[{"from":"A","to":"C","label":"enables"},{"from":"B","to":"C","label":"constrains"}]}
+         "edges":[{"from":"A","to":"C","label":"enables"},{"from":"B","to":"C","label":"{{secondLabel}}"}]}
         """;
 
     [Fact]
@@ -120,6 +120,22 @@ public class ArtifactAndProseTests : IDisposable
         Assert.Contains(@"\node[box] (n3) at (4.4,", tikz); // the shared target sits one layer to the right
         Assert.Contains(@"\draw[->, thick] (n1.east) --", tikz);
         Assert.Equal(new[] { "artifact-n1", "artifact-n2", "artifact-n3" }, art.CitableTexts().Select(t => t.Field));
+    }
+
+    // Issue #1202: run 71a8ec8c labelled links "adoption factors reported under"; such a label is sent back, and on the last
+    // try it is emptied and kept on file, so the link is checked as a plain relation.
+    [Fact]
+    public async Task ALinkLabelThatPointsToWhereSomethingIsReportedIsSentBackThenEmptied()
+    {
+        var chat = new FakeChatService()
+            .Returns(DiagramJson(secondLabel: "design variations reported under"))
+            .Returns(DiagramJson(secondLabel: "reported under AI integration"));
+        var art = await ArtifactBuilder.BuildAsync(chat, ArtifactKinds.ConceptMap, "", "objective", "results [1] [2] [3]", "[1] - A\n[2] - B\n[3] - C", 3);
+
+        Assert.Contains("the link label \"design variations reported under\" says \"reported\"", chat.Prompts[1]);
+        Assert.Equal(new[] { "enables", "" }, art.Edges.Select(e => e.Label));
+        Assert.StartsWith("reported under AI integration (the link label", Assert.Single(art.DroppedLabels));
+        Assert.Null(ArtifactBuilder.LinkLabelProblem("is evaluated by"));
     }
 
     [Fact]
