@@ -36,6 +36,7 @@ public class SystematicCertaintyTests : IDisposable
             Study(1, "full text", "qualitative", "cant_tell", "cant_tell", "cant_tell", "no", "no"),
             Study(2, "abstract only", "quantitative_descriptive", "no", "no", "no", "yes", "cant_tell"),
             Study(3, "full text", "not_empirical"),
+            Study(4, StudyExtractor.NoText, StudyExtractor.NotAppraised),
         };
         var report = new PrismaReport
         {
@@ -53,6 +54,9 @@ public class SystematicCertaintyTests : IDisposable
         Assert.True(sources[2].FailsAppraisal);
         Assert.True(sources[2].AbstractOnly);
         Assert.False(sources[3].Empirical);
+        Assert.True(sources[3].DesignRead);
+        Assert.False(sources[4].DesignRead); // no text: not appraised, so not counted as non-empirical
+        Assert.True(sources[1].DesignRead);
         Assert.Null(sources[1].Questions);
         Assert.Equal(new[] { "RQ2" }, sources[3].Questions);
 
