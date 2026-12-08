@@ -26,7 +26,8 @@ namespace AuBtechReviewAgent;
 // "citation chaining", ExclusionReason the group of reasons for PRISMA item 16a (ExclusionReasons), CriteriaParts each
 // part of the inclusion criterion as each screener judged it (#564), and RecordSubject and OnSubject what the record is
 // about and whether that is the subject of the research questions (#962). A PlatformSearchLog names the search-string
-// phrasing used, the file with the source's raw answer and its SHA-256, and whether the response came from the cache.
+// phrasing used, the file with the source's raw answer and its SHA-256, whether the response came from the cache, and TotalHits, the
+// matches the database said it had for the string, when its answer named them (#1027).
 //
 // In ReviewRequest, DualScreening screens every record twice with two independent prompts, CitationChaining adds the
 // references and citing papers of the included studies (OpenAlex), and ArtifactKind is what to build from the findings.
@@ -131,6 +132,8 @@ public class PlatformSearchLog
     public string? RawResponseSha256 { get; set; }
     public bool FromCache { get; set; }
     public bool YearsSent { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? TotalHits { get; set; }
 }
 
 public record ReviewRequest(

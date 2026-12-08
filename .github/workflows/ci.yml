@@ -173,13 +173,18 @@ jobs:
     needs: changes
     if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
-    # The apt install of TeX Live takes a few minutes, but on 8 December 2026 a slow Ubuntu mirror stretched it past 20
-    # (#1310). Without a limit a stuck job waits six hours and blocks the merge, so it stops after 45 minutes.
+    # A slow Ubuntu mirror once stretched the TeX Live install past 20 minutes (#1310): the job stops after 45 instead of
+    # six hours, and the packages are cached, so a later run downloads only those that changed.
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Cache the TeX Live packages
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/tex-debs
+          key: tex-debs-${{ runner.os }}-v1
       - name: Install TeX Live
-        run: sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends texlive-latex-base texlive-latex-recommended texlive-latex-extra texlive-pictures texlive-fonts-recommended tex-gyre lmodern
+        run: mkdir -p ~/tex-debs/partial && sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends -o Dir::Cache::Archives="$HOME/tex-debs" texlive-latex-base texlive-latex-recommended texlive-latex-extra texlive-pictures texlive-fonts-recommended tex-gyre lmodern && sudo rm -rf ~/tex-debs/partial ~/tex-debs/lock
       - name: Compile the golden papers
         run: |
           for f in AuBtechReviewAgent.Tests/Report/Golden/*-main.tex; do

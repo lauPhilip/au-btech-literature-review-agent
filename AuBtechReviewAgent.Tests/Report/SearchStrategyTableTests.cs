@@ -19,7 +19,7 @@ public class SearchStrategyTableTests
     {
         var logs = Logs();
         logs.Add(new() { SourceName = "arXiv API", QueryUsed = "agent loops", Timestamp = "2026-11-20 10:00:20 UTC", PapersFound = 2, Status = "Completed Successfully" });
-        logs.Add(new() { SourceName = "ScienceDirect API", QueryUsed = "agent loops", Timestamp = "2026-11-20 10:00:30 UTC", PapersFound = 7, Status = "Completed Successfully" });
+        logs.Add(new() { SourceName = "ScienceDirect API", QueryUsed = "agent loops", Timestamp = "2026-11-20 10:00:30 UTC", PapersFound = 7, TotalHits = 1250, Status = "Completed Successfully" });
         string tex = SearchStrategyTable.Latex(logs, "tab:A.4", PaperLatex.Escape, maxResultsPerSource: 10, searchStrings: 2);
 
         Assert.Contains(@"\caption{Search strategy per source}\label{tab:A.4}", tex);
@@ -27,7 +27,8 @@ public class SearchStrategyTableTests
         Assert.Contains(@"arXiv & agentic workflows \& safety & 2026-11-20 & 3 & Completed (reused)\\ \addlinespace", tex);
         // Issue #1164: the top-up pass of a string is marked, and Scopus is named as the reader knows it.
         Assert.Contains(@"arXiv, second search & agent loops & 2026-11-20 & 2 & Completed\\ \addlinespace", tex);
-        Assert.Contains(@"Scopus & agent loops & 2026-11-20 & 7 & Completed\\ \addlinespace", tex);
+        Assert.Contains(@"Scopus & agent loops & 2026-11-20 & 7 of 1,250 & Completed\\ \addlinespace", tex);
+        Assert.Contains("how many records matched the string there (20 of 1,250)", tex);
         Assert.DoesNotContain("API &", tex);
         Assert.Contains("Such a search is marked second search in the table.", tex);
         Assert.Contains(@"Crossref & agent loops & 2026-11-20 & 0 & Failed\\ \addlinespace", tex);
@@ -45,6 +46,7 @@ public class SearchStrategyTableTests
         Assert.Contains("Each search asked a source for the records it still needed to reach 10", note);
         Assert.Contains("searched again, string by string, with larger limits", note);
         Assert.DoesNotContain("marked second search", note);
+        Assert.DoesNotContain("matched the string", note);
         Assert.Contains("10 distinct records", note);
         Assert.Contains("records published outside 2020-2026 were removed after retrieval", note);
         Assert.Contains("not peer reviewed were removed before screening", note);
