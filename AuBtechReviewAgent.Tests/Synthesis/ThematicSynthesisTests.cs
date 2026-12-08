@@ -75,10 +75,18 @@ public class ThematicSynthesisTests
 
         // Issue #1199: a code that quotes only the title is not evidence, so the study is not placed.
         chat = new FakeChatService().Returns("""{"studies":[{"ref":1,"codes":[{"label":"robot milking","findings":[],"quote":"Automatic milking systems on dairy farms"}]}]}""");
-        var titled = new ReferencedPaper(1, "P1", "Automatic milking systems on dairy farms: a cost study", "", Array.Empty<DocumentChunk>());
+        var titled = new ReferencedPaper(1, "P1", "Automatic milking systems on dairy farms: a cost study", "Robots milk cows on farms in Denmark.", Array.Empty<DocumentChunk>());
         (codes, uncoded) = await ThematicSynthesis.CodeStudiesAsync(chat, "objective", new[] { titled }, new[] { Extraction(1) }, 6, 1);
         Assert.Empty(codes);
         Assert.Equal(ThematicSynthesis.TitleOnlyReason, Assert.Single(uncoded).Reason);
+
+        // Issue #1183: a study with no text is not sent to the coding, and the reason says why it is in no theme.
+        chat = new FakeChatService();
+        (codes, uncoded) = await ThematicSynthesis.CodeStudiesAsync(chat, "objective", new[] { Paper(1, "") },
+            new[] { new StudyExtraction { ReferenceNumber = 1, EvidenceBasis = StudyExtractor.NoText } }, 6, 1, questions: new[] { "RQ?" });
+        Assert.Empty(chat.Prompts);
+        Assert.Empty(codes);
+        Assert.Equal(ThematicSynthesis.NoTextReason, Assert.Single(uncoded).Reason);
     }
 
     [Fact]
