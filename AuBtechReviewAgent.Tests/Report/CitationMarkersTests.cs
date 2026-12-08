@@ -12,6 +12,10 @@ public class CitationMarkersTests
     [InlineData("Mixed [7, 3, 5, 4, 9].", "Mixed [3–5, 7, 9].")]
     [InlineData("Expanded [2-4, 6].", "Expanded [2–4, 6].")]
     [InlineData("Two [1, 2] and one [3].", "Two [1, 2] and one [3].")]
+    [InlineData("Placed in no theme ([1], [4], [7], [8], [19] and [27]).", "Placed in no theme ([1, 4, 7, 8, 19, 27]).")]
+    [InlineData("Agents plan [9], [2, 3], and [11].", "Agents plan [2, 3, 9, 11].")]
+    [InlineData("As in both [2] and [5].", "As in both [2] and [5].")]
+    [InlineData("A list [1], [0] and [3].", "A list [1], [0] and [3].")]
     public void SortsDedupesAndRangesTheNumbersOfAMarker(string text, string expected) =>
         Assert.Equal(expected, CitationMarkers.Tidy(text));
 
