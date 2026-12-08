@@ -8,7 +8,8 @@ namespace AuBtechReviewAgent;
 // from the paper that supports it, and QuoteVerified says whether that sentence was found word for word in the text the
 // model was shown. An appraisal answer is yes, no or cant_tell (MMAT's own options); the category is one of MMAT's five
 // or not_empirical. A key finding names the research question it bears on ("RQ1" or "none", checked in code) only in a
-// run with research questions. Note says what the code did beyond the model's answer, Acronyms the long forms the code
+// run with research questions, and Kind is "contrary" for a result against the study's main finding or the condition
+// under which its results differ (#1181), and null otherwise. Note says what the code did beyond the model's answer, Acronyms the long forms the code
 // wrote out from the paper itself (#984), and FromCache that the extraction was reused (same prompt, version and model).
 public class EvidencedValue
 {
@@ -18,6 +19,9 @@ public class EvidencedValue
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Question { get; set; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Kind { get; set; }
 }
 
 public class AppraisalAnswer
