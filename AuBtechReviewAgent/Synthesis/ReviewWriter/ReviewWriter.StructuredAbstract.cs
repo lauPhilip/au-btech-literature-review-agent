@@ -22,7 +22,7 @@ public static partial class ReviewWriter
         + frame.CodeText + " "
         + $"Do not repeat any of them. Write only four parts, {frame.ModelWordBudget} words or fewer together: "
         + "\"background\": one or two sentences on the problem the review addresses; "
-        + "\"results\": the main findings, by theme or by research question, as the answers give them, in two to four sentences that follow the counts; the counts already give the records identified, removed and screened, so do not state them again and start with what the studies found; "
+        + "\"results\": the main findings, by theme or by research question, as the answers give them, in two to four sentences that follow the counts; the counts already give the records identified, removed and screened, the studies included and the themes, so do not state them again and start with what the studies found; "
         + "\"limitations\": one or two sentences on the limitations of the evidence, such as how the studies were designed or read and how certain the answers are; "
         + "\"interpretation\": one or two sentences on what the findings mean together, ending on the conclusion's reading.";
 
