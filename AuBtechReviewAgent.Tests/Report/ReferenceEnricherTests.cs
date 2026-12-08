@@ -104,6 +104,36 @@ public class ReferenceEnricherTests : IDisposable
         Assert.Contains(reason, Assert.Single(audit.References[0].NotUsed));
     }
 
+    // Issue #1140: the registry for the work's own DOI corrects a garbled author list and a wrongly expanded venue.
+    [Theory]
+    [InlineData("Ahmed Farahat|Linxia Vidyaratne|Ahmed Farahat|Chetan Gupta", "arXiv", "Hyunjoon Lee|Linxia Vidyaratne|Ahmed Farahat|Chetan Gupta", "",
+        "Lee, H., Vidyaratne, L., Farahat, A., & Gupta, C. (2026).", "authors")]
+    [InlineData("Ann Lee|Ben Roe", "arXiv", "Ann Lee|Carl Poe", "", "Lee, A., & Poe, C. (2026).", "authors")]
+    [InlineData("Ann Lee|Ben Roe", "Crossref", "Lee, Ann|Roe, Ben", "2025 5th International Conference on Computer Systems (ICCS)",
+        "In *2025 5th International Conference on Computer Systems (ICCS)*.", "venue")]
+    public void ARegistryForTheSameDoiCorrectsTheAuthorsOrTheVenue(string source, string service, string registry, string registryVenue, string expected, string field)
+    {
+        var log = Log("S2_9", "Falcon: agents for fault diagnosis", source.Split('|').ToList(), "International Conference on Conceptual Structures", "10.1109/ICCS.2025.1");
+        var answer = new ReferenceAnswer { Service = service, Title = log.Title, Authors = registry.Split('|').ToList(), Venue = registryVenue,
+            StructuredNames = service == "Crossref" };
+        var filled = new Dictionary<string, string>();
+
+        var merged = ReferenceMerge.Merge(log, new[] { answer }, filled);
+
+        Assert.Contains(expected, merged.ApaCitation);
+        Assert.Equal(service, filled[field]);
+    }
+
+    [Fact]
+    public void ARegistryNamingTheSameAuthorsAndAVenueThatHoldsTheSourcesChangesNothing()
+    {
+        var log = Log("S2_9", "Falcon: agents for fault diagnosis", new() { "Ann Lee", "Ben Roe" }, "ICCS", "10.1109/ICCS.2025.1");
+        var answer = new ReferenceAnswer { Service = "arXiv", Title = log.Title, Authors = new() { "Ann Lee", "Ben Roe" } };
+        var crossref = new ReferenceAnswer { Service = "Crossref", Title = log.Title, Venue = "2025 5th International Conference on Computer Systems (ICCS)" };
+
+        Assert.Same(log, ReferenceMerge.Merge(log, new[] { answer, crossref }, new Dictionary<string, string>()));
+    }
+
     [Fact]
     public async Task ARecordFromArxivOrWithoutAnIdentifierAsksNothing()
     {
