@@ -18,9 +18,11 @@ namespace AuBtechReviewAgent;
 // number (its authors advise against that). A study with only a title is not sent to the model and is marked not
 // appraised (#148). With a full text, extra passages are chosen for the appraisal, since the extraction passages often
 // miss data collection and analysis (#149). An answer is checked strictly first; if the model does not fix a problem
-// when it is sent back, it is asked once more with the basic checks and the note names the problem left. The same prompt
-// to the same model is answered from the cache (#430). The fingerprint of the prompt without research questions is part
-// of the multivocal formal appraisal's cache key.
+// when it is sent back, it is asked once more with the basic checks and the note names the problem left. A systematic
+// extraction keeps only findings that are results of the study (FindingCheck, #1196): one that is still background or
+// has no verb after the second try is left out, and the note says so. The same prompt to the same model is answered
+// from the cache (#430). The fingerprint of the prompt without research questions is part of the multivocal formal
+// appraisal's cache key.
 public static partial class StudyExtractor
 {
     public static readonly IReadOnlyDictionary<string, string[]> MmatCriteria = new Dictionary<string, string[]>
@@ -87,6 +89,7 @@ public static partial class StudyExtractor
     {
         string criteriaList = string.Join("\n", MmatCriteria.Select(kv => $"- {kv.Key}: " + string.Join(" | ", kv.Value)));
         var (questionBlock, findingRule, questionField) = QuestionPrompt(focus);
+        var (resultRule, kindField) = ResultPrompt(focus);
         return $$"""
             You are extracting data from one study for a systematic literature review, and appraising its quality with the Mixed Methods Appraisal Tool (MMAT, 2018).
 
@@ -99,14 +102,14 @@ public static partial class StudyExtractor
             - studyType: one short phrase (e.g. "design science artefact with case study", "controlled experiment", "survey", "literature review", "position paper").
             - method, sample: a short value of at most {{ShortValueWords}} words in your own words, e.g. "semi-structured interviews" or "24 engineering students". Never copy the quote into the value; the quote is the proof, the value is the answer.
             - limitations: one short sentence of at most {{SentenceWords}} words.
-            - keyFindings: 1 to 3 findings, each one short sentence of at most {{SentenceWords}} words.{{findingRule}}
+            - keyFindings: 1 to 3 findings, each one short sentence of at most {{SentenceWords}} words.{{findingRule}}{{resultRule}}
             - Keep every number with its unit and sign as the text gives it (write "40-90%", not "40-90").
 
             TASK 2 - APPRAISAL. First decide if the study is empirical (it has a research question and collects or analyses data to answer it). If not (e.g. a position paper, a system description without evaluation, or a literature review), set appraisalCategory to "not_empirical" and appraisal to []. Otherwise choose ONE category and answer all five of its criteria, each with its id (e.g. "1.1") and "yes", "no" or "cant_tell". A "yes" or "no" needs a verbatim quote that shows it; use "cant_tell" with an empty quote only when the text above does not show it. When passages from the full text are given, most criteria can be answered from them.
             {{criteriaList}}
 
             Respond ONLY with a minified JSON object:
-            {"studyType":"...","method":{"value":"...","quote":"..."},"sample":{"value":"...","quote":"..."},"keyFindings":[{"value":"...","quote":"..."{{questionField}}}],"limitations":{"value":"...","quote":"..."},"appraisalCategory":"...","appraisal":[{"id":"3.1","answer":"yes","quote":"..."}]}
+            {"studyType":"...","method":{"value":"...","quote":"..."},"sample":{"value":"...","quote":"..."},"keyFindings":[{"value":"...","quote":"..."{{questionField}}{{kindField}}}],"limitations":{"value":"...","quote":"..."},"appraisalCategory":"...","appraisal":[{"id":"3.1","answer":"yes","quote":"..."}]}
             """;
     }
 
@@ -141,6 +144,10 @@ public static partial class StudyExtractor
         foreach (var c in chunks.Concat(appraisalChunks)) evidence.AppendLine($"[page {c.PageNumber}] {c.Text}");
         string evidenceText = evidence.ToString();
         var canonical = CanonicalText.Of(evidenceText);
+        var (background, summary) = focus != null && paper.HasFullText
+            ? (CanonicalText.Of(FindingCheck.BackgroundText(paper.Chunks)), CanonicalText.Of(paper.Abstract))
+            : ((CanonicalText?)null, (CanonicalText?)null);
+        string? FindingProblem(ExtractionAnswer a) => focus == null ? null : FindingCheck.Problem(a.KeyFindings, background, summary);
 
         string prompt = Prompt(paper.ReferenceNumber, paper.Title, evidenceText, focus);
 
@@ -159,12 +166,12 @@ public static partial class StudyExtractor
             try
             {
                 answer = await LlmJson.GetAsync<ExtractionAnswer>(chat, prompt, settings,
-                    a => BasicProblem(a) ?? QuestionProblem(a, focus) ?? StrictProblem(a, canonical, paper.HasFullText));
+                    a => BasicProblem(a) ?? QuestionProblem(a, focus) ?? FindingProblem(a) ?? StrictProblem(a, canonical, paper.HasFullText));
             }
             catch (LlmOutputException)
             {
                 answer = await LlmJson.GetAsync<ExtractionAnswer>(chat, prompt, settings, BasicProblem);
-                string? left = StrictProblem(answer, canonical, paper.HasFullText);
+                string? left = FindingProblem(answer) ?? StrictProblem(answer, canonical, paper.HasFullText);
                 if (left != null) result.Note = $"Kept after a second try with a problem the model did not fix: {left}";
             }
 
@@ -172,7 +179,10 @@ public static partial class StudyExtractor
             result.Method = Verify(answer.Method, canonical);
             result.Sample = Verify(answer.Sample, canonical);
             result.Limitations = Verify(answer.Limitations, canonical);
-            result.KeyFindings = PickFindings(answer.KeyFindings, focus).Select(f => Verify(f, canonical)).ToList();
+            var findings = answer.KeyFindings ?? new();
+            int dropped = focus == null ? 0 : findings.RemoveAll(f => FindingCheck.ProblemOf(f, background, summary) != null);
+            if (dropped > 0) result.Note = $"{result.Note} Left out {dropped} finding(s) that were not a result of the study.".Trim();
+            result.KeyFindings = PickFindings(findings, focus).Select(f => Verify(f, canonical)).ToList();
             result.AppraisalCategory = answer.AppraisalCategory;
 
             if (MmatCriteria.TryGetValue(answer.AppraisalCategory, out var criteria))

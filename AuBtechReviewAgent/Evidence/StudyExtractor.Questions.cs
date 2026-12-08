@@ -13,6 +13,9 @@ namespace AuBtechReviewAgent;
 // passages and the prompt are as before. Raise PromptVersion whenever the extraction prompt changes, so a cached
 // extraction from the old prompt is not reused; a cached one is checked again against the text it is reused for. Every
 // acronym the paper defines is written out at its first use in each finding (#984), from the paper, never the model.
+// A systematic extraction (one with a focus) asks that every finding be a result of the study (#1196, FindingCheck) and
+// for one more finding of kind "contrary" when the study reports a result against its main one or the condition under
+// which its results differ (#1181); that finding is kept beyond the cap, and the theme writer is shown it.
 public sealed record ExtractionFocus(IReadOnlyList<string>? Questions = null, string? Objective = null, ReviewCache? Cache = null, string? Model = null)
 {
     public bool HasQuestions => Questions is { Count: > 0 };
@@ -22,7 +25,7 @@ public sealed record ExtractionFocus(IReadOnlyList<string>? Questions = null, st
 
 public static partial class StudyExtractor
 {
-    public const string PromptVersion = "extraction-v2";
+    public const string PromptVersion = "extraction-v3";
 
     public const int MaxFindings = 3;
     public const int ExtraFindings = 2;
@@ -64,6 +67,11 @@ public static partial class StudyExtractor
         return (block, rule, ",\"question\":\"RQ1\"");
     }
 
+    internal static (string Rule, string Field) ResultPrompt(ExtractionFocus? focus) => focus == null ? ("", "") : (
+        " Every finding is a result of this study: what it found, measured or showed, as a sentence with a verb. Never give background, motivation or a claim about the field from the introduction or related work." +
+        $" When the study also reports a result that runs against its main finding, or names the condition under which its results differ (a setting, size, data set or load), give it as one more finding with \"kind\":\"{FindingCheck.Contrary}\" and name the condition in its value; every other finding has \"kind\":\"result\".",
+        ",\"kind\":\"result\"");
+
     internal static string? QuestionProblem(ExtractionAnswer a, ExtractionFocus? focus)
     {
         if (focus is not { HasQuestions: true }) return null;
@@ -78,6 +86,14 @@ public static partial class StudyExtractor
     internal static List<EvidencedValue> PickFindings(List<EvidencedValue>? findings, ExtractionFocus? focus)
     {
         var all = findings ?? new();
+        foreach (var f in all) f.Kind = focus != null && FindingCheck.IsContrary(f) ? FindingCheck.Contrary : null;
+        var kept = PickByQuestion(all, focus);
+        if (!kept.Any(FindingCheck.IsContrary) && all.FirstOrDefault(FindingCheck.IsContrary) is { } contrary) kept.Add(contrary);
+        return kept;
+    }
+
+    private static List<EvidencedValue> PickByQuestion(List<EvidencedValue> all, ExtractionFocus? focus)
+    {
         if (focus is not { HasQuestions: true })
         {
             foreach (var f in all) f.Question = null;
