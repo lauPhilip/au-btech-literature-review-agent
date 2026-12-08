@@ -39,9 +39,10 @@ public class AcronymExtractionTests
     [Fact]
     public void AnExtractionWrittenOutAlreadyIsNotChangedAgain()
     {
-        var e = new StudyExtraction { KeyFindings = { new EvidencedValue { Value = "HIL rigs gain coverage." } } };
+        var e = new StudyExtraction { KeyFindings = { new EvidencedValue { Value = "HIL rigs gain coverage." }, new EvidencedValue { Value = "HIL rigs cost less." } } };
         StudyExtractor.WriteOutAcronyms(e, Paper(Definition));
         StudyExtractor.WriteOutAcronyms(e, Paper(Definition));
         Assert.Equal("hardware-in-the-loop (HIL) rigs gain coverage.", e.KeyFindings[0].Value);
+        Assert.Equal("HIL rigs cost less.", e.KeyFindings[1].Value); // once per study, so once per cell of Table A.2 (#1153)
     }
 }
