@@ -31,7 +31,7 @@ public static partial class MethodsSectionWriter
         sb.Append($"Records were eligible if they met the inclusion criterion: \"{inclusion.Trim().TrimEnd('.')}\". ");
         sb.Append($"Records were excluded if they met the exclusion criterion: \"{exclusion.Trim().TrimEnd('.')}\". ");
         sb.Append(peerReviewOnly
-            ? "The peer-reviewed-only filter was enabled, so records classified as preprints or working papers were excluded before screening."
+            ? "The peer-reviewed-only filter was enabled, so records classified as preprints or working papers were removed before screening."
             : "The peer-reviewed-only filter was disabled, so preprints and other non-peer-reviewed records were eligible.");
         return sb.ToString();
     }
@@ -226,7 +226,7 @@ public static partial class MethodsSectionWriter
         var sb = new StringBuilder();
         if (peerReviewOnly)
         {
-            sb.Append($"Before screening, records were checked for peer-review status using source metadata and, where that was inconclusive, a language-model classification ({stats.PassedPeerReviewCheck} passed, {stats.FailedPeerReviewCheck} excluded). ");
+            sb.Append($"Before screening, records were checked for peer-review status using source metadata and, where that was inconclusive, a language-model classification ({stats.PassedPeerReviewCheck} passed, {stats.FailedPeerReviewCheck} removed). ");
         }
         if (stats.DualScreened > 0)
         {
@@ -265,7 +265,8 @@ public static partial class MethodsSectionWriter
             sb.Append((humanReviewOutcome ?? "A human screening review was requested but not completed.") + " ");
         }
 
-        sb.Append($"Of {stats.Screened} record{(stats.Screened == 1 ? "" : "s")} screened, {stats.Included} {(stats.Included == 1 ? "was" : "were")} included and {stats.Excluded + stats.FailedPeerReviewCheck} excluded. ");
+        int screened = PrismaFlowCounts.ScreenedByModel(stats);
+        sb.Append($"Of {screened} record{(screened == 1 ? "" : "s")} screened, {stats.Included} {(stats.Included == 1 ? "was" : "were")} included and {stats.Excluded} excluded. ");
         if (!(humanReviewRequested && stats.HumanReviewed > 0))
             sb.Append("No human reviewer took part in screening during the run. ");
         sb.Append("Every decision and its rationale is recorded in the run ledger (transparent-process.json) so that a human reviewer can verify it.");

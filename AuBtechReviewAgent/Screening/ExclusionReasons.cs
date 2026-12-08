@@ -9,7 +9,8 @@ namespace AuBtechReviewAgent;
 // one of ModelKeys when it excludes a record; the peer-review filter and the human reviewer set their own, and a study
 // Crossref lists as retracted is excluded after screening (Report/RetractionCheck.cs), whose own sentence names it. The
 // groups are counted largest first, ties in the order of the keys. A run from before reasons were recorded gets no
-// sentence. The model's free-text reasoning stays in the ledger for every record.
+// sentence. The model's free-text reasoning stays in the ledger for every record. The peer-reviewed-only filter removes
+// records before screening, so the sentence of reasons at screening leaves them out (#1145).
 public static class ExclusionReasons
 {
     public const string OffTopic = "off-topic";
@@ -51,7 +52,7 @@ public static class ExclusionReasons
 
     public static string? Sentence(IEnumerable<ScreeningLog> screening)
     {
-        var groups = Count(screening).Where(g => g.Key != Retracted).ToList();
+        var groups = Count(screening).Where(g => g.Key != Retracted && g.Key != NotPeerReviewed).ToList();
         if (groups.Count == 0) return null;
         if (groups.All(g => g.Key == Unspecified)) return null;
         int total = groups.Sum(g => g.Count);

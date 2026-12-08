@@ -225,10 +225,9 @@ public partial class PrismaReviewEngine
     public static string RecordCountsFact(ReviewState state)
     {
         var s = state.Stats;
-        int excluded = s.Excluded + s.FailedPeerReviewCheck;
-        string filter = s.FailedPeerReviewCheck > 0 ? $" ({s.FailedPeerReviewCheck} of them by the peer-reviewed-only filter)" : "";
+        int excluded = s.Excluded;
         return $"Records identified: {s.TotalIdentified}; {(s.DuplicatesRemoved > 0 ? $"duplicates removed: {s.DuplicatesRemoved}" : "no duplicates were found")}{OtherRemovals(state)}; " +
-               $"records screened: {s.Screened}; included: {s.Included}; excluded: {(excluded > 0 ? $"{excluded}{filter}" : "none")}.";
+               $"records screened: {PrismaFlowCounts.ScreenedByModel(s)}; included: {s.Included}; excluded: {(excluded > 0 ? $"{excluded}" : "none")}.";
     }
 
     private static string EvidenceBaseFacts(ReviewEvidence? evidence) =>
@@ -242,6 +241,7 @@ public partial class PrismaReviewEngine
         var parts = new List<string>();
         if (s.OutsideDateRange > 0) parts.Add($"removed because their publication year was outside the year range{range}: {s.OutsideDateRange}");
         if (s.CappedBeyondMaxResults > 0) parts.Add($"removed over the per-source cap: {s.CappedBeyondMaxResults}");
+        if (s.FailedPeerReviewCheck > 0) parts.Add($"removed before screening by the peer-reviewed-only filter: {s.FailedPeerReviewCheck}");
         if (s.ScreeningErrors > 0) parts.Add($"could not be screened: {s.ScreeningErrors}");
         return string.Concat(parts.Select(p => "; " + p));
     }
@@ -252,17 +252,18 @@ public partial class PrismaReviewEngine
             ("duplicates", s.DuplicatesRemoved),
             ("the records outside the year range", s.OutsideDateRange),
             ("the records over the per-source cap", s.CappedBeyondMaxResults),
+            ("the records that were not peer reviewed", s.FailedPeerReviewCheck),
             ("the records that could not be screened", s.ScreeningErrors),
         }.Where(r => r.Count > 0).ToList();
 
     public static string? AbstractCountsProblem(string abstractText, ReviewStats s)
     {
-        if (s.TotalIdentified == s.Screened) return null;
+        if (s.TotalIdentified == PrismaFlowCounts.ScreenedByModel(s)) return null;
         var numbers = ReviewWriter.NumbersIn(abstractText);
-        if (!numbers.Contains(s.TotalIdentified.ToString()) || !numbers.Contains(s.Screened.ToString())) return null;
+        if (!numbers.Contains(s.TotalIdentified.ToString()) || !numbers.Contains(PrismaFlowCounts.ScreenedByModel(s).ToString())) return null;
         var missing = RemovalsBeforeScreening(s).Where(r => !numbers.Contains(r.Count.ToString())).ToList();
         return missing.Count == 0 ? null
-            : $"the abstract gives the {s.TotalIdentified} records identified and the {s.Screened} screened but leaves out " +
+            : $"the abstract gives the {s.TotalIdentified} records identified and the {PrismaFlowCounts.ScreenedByModel(s)} screened but leaves out " +
               $"{string.Join(" and ", missing.Select(r => $"{r.Label} ({r.Count})"))}; give every removal between them, as the facts list them.";
     }
 

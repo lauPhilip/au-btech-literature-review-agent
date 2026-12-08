@@ -10,7 +10,9 @@ namespace AuBtechReviewAgent;
 // taken from the run ledger, and the TikZ for main.tex. Every identified record must end up in exactly one box; a false
 // balance check means the counters disagree. Records found by other methods are counted as citation chaining, split
 // into those found by building out from the most-cited included studies (the seeds) and the rest; those lines are
-// shared with the multivocal flow diagram. Screening exclusions (not the peer-review filter) are given by reason when
+// shared with the multivocal flow diagram. The records the peer-reviewed-only filter removed are shown once, among the
+// removals before screening, and the screened count is what the screener judged (#1145). The ledger's Screened still
+// counts the filter's removals, as it always has, so old ledgers add up; ScreenedByModel is the paper's screened count. Screening exclusions are given by reason when
 // the run recorded reasons, and studies included at screening and then excluded because they were retracted are counted
 // among the screening exclusions.
 //
@@ -62,8 +64,10 @@ public class PrismaFlowCounts
         NotRetrievedByReason.Sum(r => r.Count) == AbstractOnly ? NotRetrievedByReason.Select(r => $"{r.Reason} (n = {r.Count})").ToList() : new();
 
     public bool IsConsistent =>
-        Identified == DuplicatesRemoved + OutsideDateRange + CappedBeyondMax + Screened + ScreeningErrors
-        && Screened == ExcludedPeerReview + ExcludedAtScreening + Included;
+        Identified == DuplicatesRemoved + OutsideDateRange + CappedBeyondMax + ExcludedPeerReview + Screened + ScreeningErrors
+        && Screened == ExcludedAtScreening + Included;
+
+    public static int ScreenedByModel(ReviewStats s) => Math.Max(0, s.Screened - s.FailedPeerReviewCheck);
 
     public static PrismaFlowCounts From(ReviewState state)
     {
@@ -81,7 +85,7 @@ public class PrismaFlowCounts
             DuplicatesRemoved = s.DuplicatesRemoved,
             OutsideDateRange = s.OutsideDateRange,
             CappedBeyondMax = s.CappedBeyondMaxResults,
-            Screened = s.Screened,
+            Screened = PrismaFlowCounts.ScreenedByModel(s),
             ScreeningErrors = s.ScreeningErrors,
             ExcludedPeerReview = s.FailedPeerReviewCheck,
             ExcludedAtScreening = s.Excluded,
@@ -116,10 +120,10 @@ public static class PrismaFlowDiagram
         var removed = new List<string> { $"Duplicates (n = {c.DuplicatesRemoved})" };
         if (c.OutsideDateRange > 0) removed.Add($"Outside year range (n = {c.OutsideDateRange})");
         if (c.CappedBeyondMax > 0) removed.Add($"Over per-source cap (n = {c.CappedBeyondMax})");
+        if (c.ExcludedPeerReview > 0) removed.Add($"Not peer reviewed (n = {c.ExcludedPeerReview})");
         if (c.ScreeningErrors > 0) removed.Add($"Screening failed (n = {c.ScreeningErrors})");
 
         var excluded = new List<string>();
-        if (c.ExcludedPeerReview > 0) excluded.Add($"Not peer reviewed (n = {c.ExcludedPeerReview})");
         excluded.Add($"Did not meet criteria (n = {c.ExcludedAtScreening - c.ExcludedRetracted})");
         foreach (var (reason, count) in c.ExcludedByReason)
             excluded.Add($"\\quad {Escape(reason)} (n = {count})");
