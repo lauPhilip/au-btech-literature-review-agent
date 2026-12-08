@@ -212,6 +212,8 @@ public static class ProtocolWriter
             : $"- Screening by {model} at temperature 0 on title, abstract and metadata{(request.DualScreening ? ", done twice with two independent prompts; disagreements are settled by a third reading against the criteria and flagged for human attention" : "")}.");
         sb.AppendLine($"- Human check of screening decisions before the write-up: {(request.HumanScreeningReview ? $"yes (waits up to {runs.ScreeningReviewTimeoutHours} hours)" : "no")}");
         sb.AppendLine("- Data extraction (study type, method, sample, findings, limitations) and quality appraisal with MMAT 2018 for each included study, every item backed by a verified quote.");
+        foreach (var f in request.ExtractionFields ?? Array.Empty<ExtractionField>())
+            sb.AppendLine($"- Extraction field set by the reviewer: {f.Name}{(f.Description.Length > 0 ? $" ({f.Description})" : "")}{(f.Allowed is { Count: > 0 } a ? $"; values: {string.Join(", ", a)}" : "")}{(f.Question is { Length: > 0 } q ? $"; serves {q}" : "")}.");
         sb.AppendLine("- Citation support check of every cited sentence in the synthesis.");
         string artifactKind = ArtifactKinds.Normalize(request.ArtifactKind);
         sb.AppendLine(artifactKind == ArtifactKinds.None
