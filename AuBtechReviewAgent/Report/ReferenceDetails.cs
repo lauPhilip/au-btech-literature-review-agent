@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Text.RegularExpressions;
 
 namespace AuBtechReviewAgent;
@@ -14,7 +15,9 @@ namespace AuBtechReviewAgent;
 // address or a record id in the new style ("10.48550/arXiv.2607.02703", "http://arxiv.org/abs/2607.02703v1",
 // "arXiv:2607.02703"). Tidied for print (#1160, #1175), a volume, issue or page loses its leading zeros ("07" gives
 // "7", "01–13" gives "1–13"), an issue range takes the en dash like a page range, and a lone page gives way to the
-// article number when the record has one, since such a journal numbers its articles instead of its pages.
+// article number when the record has one, since such a journal numbers its articles instead of its pages. Issns are the
+// journal's ISSNs from Crossref or OpenAlex, written "2076-3417", so the SJR quartile is found by ISSN rather than by a
+// name that two journals share (#1142); they are not printed and are not a filled field of the reference.
 public sealed class ReferenceDetails
 {
     public string? Volume { get; set; }
@@ -34,8 +37,10 @@ public sealed class ReferenceDetails
 
     public Dictionary<string, string>? EnrichedFrom { get; set; }
 
+    public List<string>? Issns { get; set; }
+
     public bool IsEmpty => Volume == null && Issue == null && Pages == null && ArticleNumber == null && Publisher == null && ArxivId == null
-        && Book == null && (Editors == null || Editors.Count == 0);
+        && Book == null && (Editors == null || Editors.Count == 0) && (Issns == null || Issns.Count == 0);
 
     public ReferenceDetails Or(ReferenceDetails? other) => other == null ? this : new ReferenceDetails
     {
@@ -48,6 +53,7 @@ public sealed class ReferenceDetails
         Book = Book ?? other.Book,
         Editors = Editors ?? other.Editors,
         EnrichedFrom = EnrichedFrom ?? other.EnrichedFrom,
+        Issns = Issns ?? other.Issns,
     };
 
     public ReferenceDetails Tidied() => new()
@@ -61,7 +67,20 @@ public sealed class ReferenceDetails
         Book = Book,
         Editors = Editors,
         EnrichedFrom = EnrichedFrom,
+        Issns = Issns,
     };
+
+    public static string? Issn(string? value)
+    {
+        string digits = Regex.Replace((value ?? "").ToUpperInvariant(), @"[^0-9X]", "");
+        return Regex.IsMatch(digits, @"^\d{7}[0-9X]$") ? $"{digits[..4]}-{digits[4..]}" : null;
+    }
+
+    public static List<string>? IssnList(IEnumerable<string?> values)
+    {
+        var list = values.Select(Issn).OfType<string>().Distinct(StringComparer.Ordinal).ToList();
+        return list.Count == 0 ? null : list;
+    }
 
     private static string? NoLeadingZeros(string? value) =>
         value == null ? null : Regex.Replace(value, @"(?<![\p{L}\p{N}])0+(?=\d)", "");

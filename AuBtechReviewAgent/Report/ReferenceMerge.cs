@@ -16,7 +16,8 @@ namespace AuBtechReviewAgent;
 // a venue that differs from Crossref's (neither holds the other) is replaced by Crossref's. A title the source broke
 // with a space inside a word ("d iagnostics" from IEEE, #1159) is replaced by the registry's: the same letters in fewer
 // words, so no other change to the title can come in this way. The reference before and after stays in
-// reference-enrichment.json.
+// reference-enrichment.json. The journal's ISSNs are kept from the first answer that has them, Crossref first, for the
+// SJR quartile (#1142); they are not a filled field, since the reference does not print them.
 public static class ReferenceMerge
 {
     public static ScreeningLog Merge(ScreeningLog log, IReadOnlyList<ReferenceAnswer> answers, IDictionary<string, string> filled)
@@ -69,8 +70,15 @@ public static class ReferenceMerge
                 filled["editors"] = a.Service;
             }
         }
-        if (filled.Count == 0) return log;
+        var issns = details.Issns ?? answers.OrderBy(a => a.Service == ReferenceAnswers.Crossref ? 0 : 1).Select(a => a.Details.Issns).FirstOrDefault(i => i is { Count: > 0 });
+        if (filled.Count == 0)
+        {
+            if (issns == null || details.Issns != null) return log;
+            details.Issns = issns;
+            return log with { Details = details };
+        }
 
+        details.Issns = issns;
         details.EnrichedFrom = new Dictionary<string, string>(filled);
         var paper = new AcademicPaper(log.PaperId, title, "", log.Year > 0 ? $"Published: {log.Year}" : "Published: ", authors, venue, log.Doi, log.Url);
         var apa = ApaCitationBuilder.Build(paper, details);
@@ -96,6 +104,7 @@ public static class ReferenceMerge
             Volume = published.Details.Volume, Issue = published.Details.Issue, Pages = published.Details.Pages,
             ArticleNumber = published.Details.ArticleNumber, Publisher = published.Details.Publisher,
             ArxivId = log.Details?.ArxivId ?? ReferenceDetails.ArxivIdOf(log.Doi, log.PaperId, log.Url),
+            Issns = published.Details.Issns,
         };
         foreach (var (field, value) in new[] { ("volume", details.Volume), ("issue", details.Issue), ("pages", details.Pages), ("articleNumber", details.ArticleNumber), ("publisher", details.Publisher) })
             if (value != null) filled[field] = published.Service;
@@ -158,6 +167,6 @@ public static class ReferenceMerge
     private static ReferenceDetails Copy(ReferenceDetails d) => new()
     {
         Volume = d.Volume, Issue = d.Issue, Pages = d.Pages, ArticleNumber = d.ArticleNumber, Publisher = d.Publisher, ArxivId = d.ArxivId,
-        Book = d.Book, Editors = d.Editors?.ToList(),
+        Book = d.Book, Editors = d.Editors?.ToList(), Issns = d.Issns?.ToList(),
     };
 }

@@ -65,7 +65,7 @@ public partial class PrismaReviewEngine
         "A secondary study is a review of other studies (a systematic, scoping or literature review, a meta-analysis or a literature survey). It summarises the work of others and adds no new evidence, so an answer that rests on it is marked.";
 
     public const string VenueRankNote =
-        "The rank is the venue's SCImago Journal Rank (SJR) quartile, matched on the exact title. A venue marked not in SJR was not found in the SJR data: it may be a conference, a preprint server or an unlisted journal, and its standing was not checked. The Directory of Open Access Journals (DOAJ) was not checked.";
+        "The rank is the venue's SCImago Journal Rank (SJR) quartile, matched on the journal's ISSN where the reference enrichment found one, else on the exact title. A venue marked not in SJR was not found in the SJR data: it may be a conference, a preprint server or an unlisted journal, and its standing was not checked. The Directory of Open Access Journals (DOAJ) was not checked.";
 
     public static string VenueRank(IncludedPaperMetricRow row) =>
         System.Text.RegularExpressions.Regex.IsMatch(row.Quartile ?? "", "^Q[1-4]$") ? $"SJR {row.Quartile}"
