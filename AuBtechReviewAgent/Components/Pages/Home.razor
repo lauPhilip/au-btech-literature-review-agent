@@ -207,8 +207,8 @@ else
         <div class="ui-card p-4 sm:p-5 @(isSearching ? "max-sm:hidden" : "")">
             <h2 class="font-display text-base font-semibold text-heading">This run</h2>
             <p class="mt-1 text-sm text-ink">
-                <a class="break-all text-heading underline underline-offset-2" href="@($"/review/{currentSessionId}")">@($"/review/{currentSessionId}")</a>
-                <button type="button" @onclick="CopyRunLink" class="ml-1 min-h-[44px] font-medium text-heading hover:underline">@(linkCopied ? "Copied" : "Copy link")</button>
+                <a class="block break-all text-heading underline underline-offset-2" href="@($"/review/{currentSessionId}")">@($"/review/{currentSessionId}")</a>
+                <button type="button" @onclick="CopyRunLink" class="min-h-[44px] font-medium text-heading hover:underline">@(linkCopied ? "Copied" : "Copy link")</button>
             </p>
             <p class="text-xs leading-relaxed text-muted">
                 Anyone with the link can read the run@(canEdit ? "; only this browser can change or delete it" : ""). Results are kept for @RunsOptions.RetentionDays days@(completedUtc.HasValue ? $" (until {completedUtc.Value.AddDays(RunsOptions.RetentionDays):yyyy-MM-dd} UTC)" : "").

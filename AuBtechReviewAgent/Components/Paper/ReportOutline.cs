@@ -8,7 +8,7 @@ namespace AuBtechReviewAgent;
 // order the page shows them, for its contents list (Components/Paper/ReportContents.razor), and the filters of its
 // citation-check panel. The page gives each section the id listed here, so the list and the page cannot drift apart.
 // An OutlineEntry is one line of the list: the section's id, its label and its level (1 or 2). A systematic report has
-// each theme under section 4, numbered 4.2 on; declarations are section 7 with a conclusion and 6 without (older runs).
+// the overview of the synthesis as 4.1 (OverviewId, issue #1267) and each theme under section 4, numbered 4.2 on; declarations are section 7 with a conclusion and 6 without (older runs).
 // A multivocal paper has each result under section 4, numbered 4.1 on ("RQ1: heading" for a written theme), then the
 // summary for practitioners as section 6 when it has one, the conclusion after it (issue #461) and the declarations.
 // When the conclusion answers the questions as prose, the results close with the full cited answers, as main.tex does
@@ -43,6 +43,8 @@ public static class ReportOutline
             ? Enumerable.Range(0, artifact.Nodes.Count).Where(k => CitationSupportChecker.ReferencesIn(artifact.Nodes[k].Label).Count > 0).ToList()
             : Array.Empty<int>();
 
+    public const string OverviewId = "s4-1";
+
     public static string ThemeId(int index) => $"s4-{index + 2}";
 
     public const string AnswersId = "s4-answers";
@@ -67,6 +69,7 @@ public static class ReportOutline
             new(MethodologyId, "2 Methodology", 1),
             new(StudiesId, "3 Included studies", 1),
             new(ResultsId, "4 Results and synthesis", 1),
+            new(OverviewId, "4.1 Overview of the synthesis", 2),
         };
         for (int k = 0; k < report.SynthesisSections.Count; k++)
         {

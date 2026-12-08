@@ -78,7 +78,7 @@ A queued review leaves the line at once. A running one stops at its next safe po
 | Part | What it holds |
 |---|---|
 | `title`, `abstract` | As on the page |
-| `sections` | Every section in the order of `ReportOutline.Systematic`: id, heading, level (2 for a theme under section 4) and text. The included studies and the appendix are tables on the page, so their text is empty and their data is in `references` and `prisma`. Methodology holds the SWiM methods text after the synthesis methods, as `main.tex` prints it ([page 12](12-thematic-synthesis.md)) |
+| `sections` | Every section in the order of `ReportOutline.Systematic`: id, heading, level (2 for a subsection of section 4: the overview as 4.1, each theme, and the answers when the paper has them) and text. Section 4 has no text of its own; the overview holds the synthesis results and the coverage. The included studies and the appendix are tables on the page, so their text is empty and their data is in `references` and `prisma`. Methodology holds the SWiM methods text after the synthesis methods, as `main.tex` prints it ([page 12](12-thematic-synthesis.md)) |
 | `citations` | Every checked citation: reference number, section, sentence index, sentence, verdict, reason, `evidenceBasis` (what the check could see), the quote only when found word for word (`quoteVerified`), and the source's link |
 | `references` | The reference list as numbered on the page: APA citation, DOI and web address (`http` or `https` only, `WebAddress.IsHttp`) |
 | `prisma` | The PRISMA 2020 flow counts (`PrismaFlowCounts`), with records per source and exclusions per reason |

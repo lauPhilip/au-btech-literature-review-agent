@@ -12,6 +12,8 @@ namespace AuBtechReviewAgent;
 // markers exactly as the page cleans it (ScrubAnchors). The conclusion has the certainty sentence as the page prints it
 // (issue #987). The included studies and the appendix are tables on the page, so their text is empty here: their data
 // is in references and prisma. A reference or a citation links only to a DOI or a web address.
+// Section 4 has no text of its own: the overview (4.1) holds the synthesis results and the coverage, each theme its
+// text, and the answers subsection, when the paper has one, each full answer (issues #1233, #1267).
 public sealed partial class ReviewApi
 {
     private static readonly JsonSerializerOptions ReadOptions = new() { PropertyNameCaseInsensitive = true };
@@ -77,7 +79,8 @@ public sealed partial class ReviewApi
                 SwimFacts.MethodsText(state.ThematicSynthesis, r, state.SynthesizedRecords.Count,
                     SystematicCertainty.Assess(r, state.ThematicSynthesis, state.Extractions) != null),
                 r.CitationCheckSummary),
-            ReportOutline.ResultsId => Join(r.SynthesisResultsItem, r.CoverageSummary),
+            ReportOutline.OverviewId => Join(r.SynthesisResultsItem, r.CoverageSummary),
+            ReportOutline.AnswersId => Join(ReportOutline.ResultsAnswers(r).Select(a => $"RQ{a.Number}. {a.Question}\n{a.Answer}").ToArray()),
             ReportOutline.DiscussionId => Join(r.DiscussionItem, r.EvidenceLimitationsItem, r.ReviewLimitationsItem,
                 r.ImplicationsItem, r.FutureResearchItem),
             ReportOutline.ConclusionId => Join(new[] { r.ConclusionAnswersQuestions

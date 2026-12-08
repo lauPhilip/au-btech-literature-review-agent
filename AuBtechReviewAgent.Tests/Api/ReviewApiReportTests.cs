@@ -39,6 +39,10 @@ public class ReviewApiReportTests
         var outline = ReportOutline.Systematic(onFile).Select(e => e.Id).ToList();
         var sections = report.GetProperty("sections").EnumerateArray().ToList();
         Assert.Equal(outline, sections.Select(s => s.GetProperty("id").GetString()!).ToList());
+        // The overview opens the results as 4.1, as on the page (#1267); every subsection of section 4 has its text.
+        var overview = sections.Single(s => s.GetProperty("id").GetString() == ReportOutline.OverviewId);
+        Assert.Contains(onFile.SynthesisResultsItem.Trim(), overview.GetProperty("text").GetString());
+        Assert.All(sections.Where(s => s.GetProperty("level").GetInt32() == 2), s => Assert.NotEqual("", s.GetProperty("text").GetString()));
         var discussion = sections.Single(s => s.GetProperty("id").GetString() == ReportOutline.DiscussionId);
         Assert.Contains(onFile.DiscussionItem.Trim(), discussion.GetProperty("text").GetString());
         // The methods name the nine SWiM items after the synthesis methods, as main.tex does.

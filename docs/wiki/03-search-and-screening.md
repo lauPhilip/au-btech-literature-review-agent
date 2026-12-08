@@ -33,6 +33,8 @@ flowchart LR
 
 The reviewer can see and edit the strings first. "Preview search strings" on the form calls `PreviewSearchStringsAsync`, the same model call with the run's key; a page gets five previews. The reviewer may change, remove or add strings, at most four besides the query, sent as `ReviewRequest.SearchStrings`. `ReviewInputGuard` cleans them like every field: normalised, at most 200 characters each, instruction-like phrases flagged, repeats of the query dropped. A run with `SearchStrings` set asks the model nothing. It searches the query and then those strings, sets `ReviewState.SearchStringsReviewed`, and the protocol amendment and the methods text (PRISMA item 7) say the reviewer approved them. An empty list means the query alone.
 
+An optional field left empty, the review objective or the exclusion criterion, is written as "none given" in `protocol.md`, so a reader can tell it was not lost (#1266).
+
 `ProtocolHash` is the first 16 characters of the SHA-256 of `protocol.md` as first written (`ProtocolSha256`). The title page of `main.tex` ("Protocol fingerprint (SHA-256)"), the report page and the methods text show this one value, so a reader can check it. Only when `protocol.md` could not be written is it a hash of the query, criteria, strings, sources and cap.
 
 ### Querying the databases
