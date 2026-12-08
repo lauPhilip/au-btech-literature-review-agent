@@ -15,7 +15,11 @@ namespace AuBtechReviewAgent;
 // reference says so instead of passing the paper off as single-authored (#470). Some IEEE records give initials where
 // the family name goes ("M, Siddarth", "C M, Harshith"): the initials stand for a family or father's name and the given
 // name is the one a reader knows, so such a name is printed whole with its full words first ("Siddarth M."), not
-// inverted, and its cite key starts with that word (#1126).
+// inverted, and its cite key starts with that word (#1126). A particle (van, von, de, der, di, la) stays with the
+// family name ("Niki van Stein" gives "van Stein, N."), a family name in capitals is written in title case ("LIU, P."
+// gives "Liu, P."), and a name whose given and family parts are the same text prints once (#1158, #1175). Two authors
+// of one work with the same family name and initials get their given name in brackets, as APA 7 (9.8) allows
+// ("Glushkov, V. [Vladimir], & Glushkov, V. [Victor]").
 public static partial class ApaCitationBuilder
 {
     public const string EtAl = "et al.";
@@ -26,6 +30,11 @@ public static partial class ApaCitationBuilder
     {
         "Team", "Group", "Consortium", "Collaboration", "Committee", "Initiative", "Project", "Lab", "Labs",
         "Laboratory", "Institute", "University", "Organization", "Organisation", "Association", "Society", "Inc.", "Ltd.",
+    };
+
+    private static readonly HashSet<string> Particles = new(StringComparer.Ordinal)
+    {
+        "van", "von", "de", "der", "den", "del", "della", "di", "da", "du", "la", "le", "dos", "das", "ten", "ter", "zu", "vom",
     };
 
     public static string FormatAuthor(string rawName)
@@ -40,7 +49,11 @@ public static partial class ApaCitationBuilder
             string family = sides[0].Trim();
             var given = sides[1].Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
             if (family.Length == 0 || given.Length == 0) return name;
-            return $"{family}, {Initials(given)}";
+            if (Comparable(family) == Comparable(sides[1])) return FormatAuthor(family);
+            int particles = given.Length;
+            while (particles > 1 && Particles.Contains(given[particles - 1])) particles--;
+            if (particles < given.Length) family = string.Join(" ", given[particles..]) + " " + family;
+            return $"{FamilyCase(family)}, {Initials(given[..particles])}";
         }
 
         var tokens = name.Split(' ', StringSplitOptions.RemoveEmptyEntries);
@@ -49,9 +62,27 @@ public static partial class ApaCitationBuilder
 
         int firstInitial = TrailingInitials(tokens);
         if (firstInitial < tokens.Length)
-            return $"{string.Join(" ", tokens[..firstInitial])}, {Initials(tokens[firstInitial..])}";
+            return $"{FamilyCase(string.Join(" ", tokens[..firstInitial]))}, {Initials(tokens[firstInitial..])}";
 
-        return $"{tokens[^1]}, {Initials(tokens[..^1])}";
+        int familyStart = tokens.Length - 1;
+        while (familyStart > 1 && Particles.Contains(tokens[familyStart - 1])) familyStart--;
+        return $"{FamilyCase(string.Join(" ", tokens[familyStart..]))}, {Initials(tokens[..familyStart])}";
+    }
+
+    private static string FamilyCase(string family)
+    {
+        if (family.Count(char.IsLetter) < 2 || family.Any(char.IsLower)) return family;
+        return Regex.Replace(family.ToLowerInvariant(), @"(^|[\s\-'’])(\p{Ll})",
+            m => m.Groups[1].Value + char.ToUpperInvariant(m.Groups[2].Value[0]));
+    }
+
+    private static string? GivenName(string rawName)
+    {
+        string name = CleanText(rawName).Trim(' ', ',', '…');
+        var given = name.Contains(',') ? name.Split(',', 2)[1].Split(' ', StringSplitOptions.RemoveEmptyEntries)
+            : name.Split(' ', StringSplitOptions.RemoveEmptyEntries).SkipLast(1).ToArray();
+        string? first = given.FirstOrDefault(t => !InitialsToken.IsMatch(t) && !Particles.Contains(t));
+        return first != null && first.Count(char.IsLetter) > 1 ? first : null;
     }
 
     public static string? InitialsFamilyName(string rawName)
@@ -81,7 +112,11 @@ public static partial class ApaCitationBuilder
 
     public static string FormatAuthorList(IReadOnlyList<string> rawAuthors)
     {
-        var authors = rawAuthors.Select(FormatAuthor).Where(a => a.Length > 0).ToList();
+        var formatted = rawAuthors.Select(raw => (raw, apa: FormatAuthor(raw))).Where(a => a.apa.Length > 0).ToList();
+        var shared = formatted.GroupBy(a => a.apa).Where(g => g.Count() > 1 && g.Key != EtAl && g.Key.Contains(','))
+            .Select(g => g.Key).ToHashSet();
+        var authors = formatted
+            .Select(a => shared.Contains(a.apa) && GivenName(a.raw) is { } given ? $"{a.apa} [{given}]" : a.apa).ToList();
         bool partial = authors.Remove(EtAl);
         authors.RemoveAll(a => a == EtAl);
         if (authors.Count == 0) return "";
