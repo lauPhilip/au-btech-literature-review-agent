@@ -7,7 +7,10 @@ namespace AuBtechReviewAgent.Tests;
 /// Screening against each part of the inclusion criterion (issue #564), with the records and the criterion of real
 /// run 289a0d3e, where a design paper was let in because its abstract "suggests" an evaluation. A part about the
 /// record's form needs no quote (issue #1111, benchmark run 90122856); a content part marked "form" still does. A part
-/// copied with one word changed or left out still counts as copied (#1113, the real parts of run 663ec7b9).
+/// copied with one word changed or left out still counts as copied (#1113, the real parts of run 663ec7b9). The prompt
+/// tells both screeners to test the key term as the field defines it and to accept no stand-in, and a part left
+/// "unclear" because the study only has a stand-in keeps the record out, with the reasons of reruns b8722494 and
+/// 8a46657a (#1189).
 /// </summary>
 public class CriterionPartsTests : IDisposable
 {
@@ -77,6 +80,31 @@ public class CriterionPartsTests : IDisposable
         Assert.Null(answer.CriteriaParts);
         Assert.Contains(CriterionParts.Procedure.Trim(), prompts[0]);
         Assert.Contains(CriterionParts.AnswerField.Trim(), prompts[0]);
+        Assert.Contains(PrismaReviewEngine.KeyTermRule.Trim(), prompts[0]);
+        Assert.Contains("a knowledge graph is a graph of entities and relations, not a neural network on graphs", prompts[0]);
+        Assert.Contains("an algorithm is an algorithm, heuristic or program, not a solution or a molecule", prompts[0]);
+        Assert.Contains("The quote for a \"yes\" must show the key term itself.", prompts[0]);
+        Assert.Contains(PrismaReviewEngine.KeyTermRule.Trim(), PrismaReviewEngine.ScreeningPrompt(EvaluatedPaper, Inclusion, Exclusion, secondScreener: false));
+    }
+
+    [Theory]
+    [InlineData("Fault diagnosis with a graph convolutional network", "We train a graph convolutional network (GCN) on a sensor graph to classify faults on a rotating machine.",
+        "build a knowledge graph of entities and relations for fault diagnosis", "The study uses a knowledge graph (graph convolutional network), which is a neural network on graphs.")]
+    [InlineData("Searching for molecules with a language model", "We generate new molecules with a language model and rank the Pareto solutions by predicted binding.",
+        "generate new algorithms or heuristics", "The study generates new algorithms (Pareto solutions) for molecule search.")]
+    public async Task AStandInForTheKeyTermKeepsTheRecordOutEvenWhenTheScreenerIncludedIt(string title, string abstractText, string part, string reasoning)
+    {
+        var paper = new AcademicPaper("S2_standin", title, abstractText, "Published: 2025", new() { "C. Author" }, "Journal");
+        string answerJson = $$"""
+            {"decision":"Included","reasoning":"{{reasoning}}","briefSummary":"s","confidence":"medium",
+             "criteriaParts":[{"part":"{{part}}","met":"unclear"}]}
+            """;
+        var answer = await PrismaReviewEngine.ScreenPaperAsync(new FakeChatService().RespondsWith(_ => answerJson), paper, $"Studies that {part}.", Exclusion);
+
+        Assert.Equal("Excluded", answer.Decision);
+        Assert.Equal(ExclusionReasons.TooLittleInformation, answer.ExclusionReason);
+        Assert.Contains($"\"{part}\"", answer.Reasoning);
+        Assert.EndsWith(reasoning, answer.Reasoning);
     }
 
     [Fact]
