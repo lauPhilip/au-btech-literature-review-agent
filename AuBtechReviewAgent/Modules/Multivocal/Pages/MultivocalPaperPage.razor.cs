@@ -12,7 +12,7 @@ namespace AuBtechReviewAgent.Modules.Multivocal.Pages;
 // citation-check panel (from 1500 px) steps through the citations that need attention in the paper's reading order.
 // Moving focus and scrolling are conveniences: the citation is open and the bar shows which one it is, so the page
 // works without them, and a failure is only logged at debug level. Tier 0 is an academic source, which has no outlet
-// tier.
+// tier. The paper's self-check (self-check.json, #1097) is shown under the references when the run saved one.
 public partial class MultivocalPaperPage
 {
     [Parameter] public Guid RunId { get; set; }
@@ -26,6 +26,7 @@ public partial class MultivocalPaperPage
     private int attentionIndex = -1;
     private string? pendingFocus;
     private ArticleInfo? articleInfo;
+    private PaperSelfCheckFile? selfCheck;
 
     protected override void OnParametersSet()
     {
@@ -42,6 +43,7 @@ public partial class MultivocalPaperPage
         audit = Writer.LoadAudit(RunId);
         checks = audit?.SupportChecks ?? new List<CitationSupportResult>();
         references = input == null ? Array.Empty<GreyReference>() : GreyReferences.Build(input.Ledger, input.Pages, input.Extraction);
+        selfCheck = MultivocalSelfCheck.Load(Runs.FolderOf(RunId));
         articleInfo = input != null && paper?.CheckedUtc != null
             ? MultivocalArticleInfo.For(input, paper, File.Exists(Path.Join(Runs.FolderOf(RunId), "protocol.md")))
             : null;

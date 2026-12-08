@@ -68,6 +68,7 @@ public class MultivocalPagesTests
         Assert.Contains("<CitationCheckPanel ", page);
         Assert.Contains("Multivocal=\"true\"", page);
         Assert.Contains("HideFromLarge=\"true\"", page);
+        Assert.Contains("<SelfCheckTable Result=\"selfCheck\" />", page); // the paper's self-check under the references (#1097)
         // Everything the old page offered is still there.
         foreach (string kept in new[] { "/archive", "/main.tex", "/references.bib", "/references.ris", "/screened.ris", "/mlr-report/", "PrintPaper" })
             Assert.Contains(kept, page);

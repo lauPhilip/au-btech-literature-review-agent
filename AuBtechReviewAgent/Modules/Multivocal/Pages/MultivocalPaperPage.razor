@@ -211,6 +211,10 @@ else
                             }
                         </ol>
                     </section>
+                    @if (selfCheck is { Checks.Count: > 0 })
+                    {
+                        <SelfCheckTable Result="selfCheck" />
+                    }
                 </article>
             </div>
 
