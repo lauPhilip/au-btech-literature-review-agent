@@ -156,7 +156,7 @@ public class CriterionPartsTests : IDisposable
         Assert.Equal(shown, KeyTermCheck.Names(quote, part));
         Assert.Equal(shown ? "Included" : "Excluded", answer.Decision);
         Assert.Equal(shown ? CriterionParts.Yes : CriterionParts.Unclear, answer.CriteriaParts![0].Met);
-        if (!shown) Assert.StartsWith("Marked unclear in code: the quote", answer.CriteriaParts[0].Note);
+        if (!shown) Assert.StartsWith(KeyTermCheck.AsksForOutcomes(part) ? "Marked unclear in code: the quote holds no figure" : "Marked unclear in code: the quote holds no word of the part", answer.CriteriaParts[0].Note);
     }
 
     [Fact]

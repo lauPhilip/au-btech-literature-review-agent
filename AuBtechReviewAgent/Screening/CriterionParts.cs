@@ -34,7 +34,8 @@ namespace AuBtechReviewAgent;
 // excludes it.
 // The screener stretched key terms to fit: any graph became a knowledge graph, any output an algorithm (#1189). The
 // procedure now defines those terms and asks for a quote that holds the key term, and a "yes" whose quote holds no word
-// of the part (KeyTermCheck) becomes unclear, with a note.
+// of the part (KeyTermCheck) becomes unclear, with a note. A part that asks only for outcomes is shown by a figure or a
+// word of evaluation instead, and its note says so (OutcomeEvidenceCheck, #1297).
 public sealed class CriterionCheck
 {
     public string Part { get; set; } = "";
@@ -107,7 +108,9 @@ public static partial class CriterionParts
             else if (part.Met == Yes && !KeyTermCheck.Names(part.Quote, part.Part))
             {
                 part.Met = Unclear;
-                part.Note = "Marked unclear in code: the quote holds no word of the part, so it shows something like the part rather than the part itself.";
+                part.Note = KeyTermCheck.AsksForOutcomes(part.Part)
+                    ? "Marked unclear in code: the quote holds no figure and no word of evaluation, so it does not show the result the part asks for."
+                    : "Marked unclear in code: the quote holds no word of the part, so it shows something like the part rather than the part itself.";
             }
             else if (part.Met == Form)
             {
