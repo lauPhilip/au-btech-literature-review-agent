@@ -105,7 +105,7 @@ public partial class PrismaReviewEngine
             finally { throttle.Release(); }
         }).ToList();
         ctx.State.Extractions = (await Task.WhenAll(work)).OrderBy(e => e.ReferenceNumber).ToList();
-        SummaryAgainstExtraction.Apply(ctx.State.SynthesizedRecords, ctx.State.Extractions);
+        SummaryAgainstExtraction.Apply(ctx.State.SynthesizedRecords, ctx.State.Extractions, papers.ToDictionary(p => p.ReferenceNumber, p => p.Abstract));
         try
         {
             await File.WriteAllTextAsync(Path.Join(ctx.Workspace, "extraction.json"),

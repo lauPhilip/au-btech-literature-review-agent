@@ -6,7 +6,8 @@ namespace AuBtechReviewAgent.Tests;
 
 /// <summary>
 /// Issue #809: Table A.1's summary, written at screening from the abstract, said "51.2% to 72.7% among five LLMs" while
-/// the extraction from the full text said "49.06%-72.72% ... 7 LLMs". Code leaves the disagreeing sentence out.
+/// the extraction from the full text said "49.06%-72.72% ... 7 LLMs". Code leaves the disagreeing sentence out. Issue #1182:
+/// a study read from its abstract is checked against the abstract, and a record with no text gets no summary.
 /// </summary>
 public class SummaryAgainstExtractionTests
 {
@@ -51,11 +52,27 @@ public class SummaryAgainstExtractionTests
         Assert.Equal(Disagreeing, row.Summary);
     }
 
+    [Theory]
+    [InlineData("abstract only", "We test agents on a benchmark of tasks.", "The study builds a benchmark of coding agents.")]
+    [InlineData("abstract only", "Top models behave unsafely in 51.2% to 72.7% of tasks among five LLMs.", Disagreeing)]
+    [InlineData("abstract only", "", SummaryAgainstExtraction.NoAbstract)]
+    [InlineData("abstract only", "Document Classification: Article", SummaryAgainstExtraction.NoAbstract)]
+    [InlineData("no text", null, SummaryAgainstExtraction.NoAbstract)]
+    public void A_study_read_from_its_abstract_or_from_nothing_keeps_only_what_the_abstract_shows(string basis, string? abstractText, string summary)
+    {
+        var row = Row(Disagreeing);
+        var abstracts = abstractText == null ? null : new Dictionary<int, string> { [3] = abstractText };
+        SummaryAgainstExtraction.Apply(new[] { row }, new[] { Extraction(basis, verified: false) }, abstracts);
+        Assert.Equal(summary, row.Summary);
+        Assert.Equal(summary != Disagreeing, row.SummaryNote?.Contains(Disagreeing) == true);
+    }
+
     [Fact]
     public void A_summary_with_only_disagreeing_sentences_says_so()
     {
         var row = Row("Unsafe in 51.2% of tasks.");
         SummaryAgainstExtraction.Apply(new[] { row }, new List<StudyExtraction> { Extraction() });
         Assert.Equal(SummaryAgainstExtraction.NothingLeft, row.Summary);
+        Assert.Contains("51.2", row.SummaryNote);
     }
 }
