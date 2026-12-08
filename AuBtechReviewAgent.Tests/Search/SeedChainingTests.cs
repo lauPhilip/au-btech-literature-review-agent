@@ -23,6 +23,9 @@ public class SeedChainingTests : PipelineFeatureRun
     {
         public List<string> PoolDois { get; } = new();
         public List<string> ChainedDois { get; } = new();
+        public Dictionary<string, int> Counts { get; } = new();
+
+        public Task<int?> GetCitedByCountAsync(string doi) => Task.FromResult<int?>(Counts.TryGetValue(doi, out var n) ? n : null);
         public string SourceName => "OpenAlex";
 
         public Task<CitationNeighbours> GetCitationNeighboursAsync(string doi, int perDirection)
@@ -66,6 +69,7 @@ public class SeedChainingTests : PipelineFeatureRun
     public async Task TheMostCitedIncludedStudiesPerYearAreBuiltOutAndTheirNeighboursScreened()
     {
         var graph = new SeedGraph();
+        graph.Counts["10.3390/fi1234567"] = 2;
         var engine = SeedEngine(graph);
         var runId = Guid.NewGuid();
         await engine.RunReviewAsync(runId, SeedRequest());
@@ -76,7 +80,9 @@ public class SeedChainingTests : PipelineFeatureRun
         Assert.Equal(new[] { "SCHOLAR_e", "SCHOLAR_d" }, seeds.Select(s => s.PaperId));
         Assert.Equal(new[] { 1, 2 }, seeds.Select(s => s.Rank));
         Assert.Equal(new[] { 300, 500 }, seeds.Select(s => s.CitedByCount));
-        Assert.Equal(1, state.SeedChaining.WithoutCount); // SCHOLAR_a has a DOI but no count
+        // Issue #1195: SCHOLAR_a came with no count, like an IEEE Xplore record, so its count was looked up by DOI.
+        Assert.Equal(0, state.SeedChaining.WithoutCount);
+        Assert.Equal(new CitedByLookup("SCHOLAR_a", "10.3390/fi1234567", 2, null), Assert.Single(state.SeedChaining.CountLookups));
         Assert.Equal(new[] { "10.5555/new", "10.5555/old" }, graph.PoolDois);
 
         // The other included records with a DOI are chained as before; the seeds are not chained twice.
@@ -101,6 +107,7 @@ public class SeedChainingTests : PipelineFeatureRun
         string report = File.ReadAllText(Path.Join(_root, runId.ToString("N"), "prisma-report.json"));
         Assert.Contains("were taken as seed studies", report);
         Assert.Contains("not by a language model", report);
+        Assert.Contains("the count was looked up in OpenAlex by DOI, and 1 was found", report);
         Assert.Contains("chosen in code from the citation counts", AiUseStatement.Methods(state, runId));
         Assert.Contains("Seed studies: the 2 included studies", File.ReadAllText(Path.Join(_root, runId.ToString("N"), "protocol.md")));
 

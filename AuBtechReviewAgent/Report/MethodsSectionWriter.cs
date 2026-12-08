@@ -18,7 +18,7 @@ namespace AuBtechReviewAgent;
 // how many sources and with what each added (#562), since a source stops taking strings once its cap is filled; older
 // runs without yields state only the rule; the sentence names them as the additional strings rather than opening on a
 // quotation mark (#1204). The seed step of citation chaining, shared by every kind of review, is
-// written from the seed record on file. A model's name is bracketed once, with further details after commas (#120), and
+// written from the seed record on file, naming the citation counts looked up in OpenAlex (#1195). A model's name is bracketed once, with further details after commas (#120), and
 // a low kappa despite high agreement gets a sentence explaining that most agreement is expected by chance when nearly
 // every record gets the same decision (#122).
 public static partial class MethodsSectionWriter
@@ -99,14 +99,18 @@ public static partial class MethodsSectionWriter
     {
         if (seeds == null) return "";
         string Plural(int n, string one) => n == 1 ? one : one.EndsWith('y') ? one[..^1] + "ies" : one + "s";
+        var looked = seeds.CountLookups ?? new List<CitedByLookup>();
+        int foundCounts = looked.Count(l => l.Count != null);
         if (seeds.Seeds.Count == 0)
             return seeds.WithoutCount > 0
-                ? $"No seed studies were chosen, because none of the {seeds.WithoutCount} {Plural(seeds.WithoutCount, records)} with a DOI had a citation count and a year in its database's metadata. "
+                ? $"No seed studies were chosen, because none of the {seeds.WithoutCount} {Plural(seeds.WithoutCount, records)} with a DOI had a citation count and a year in its database's metadata{(looked.Count > 0 ? " or in OpenAlex" : "")}. "
                 : $"No seed studies were chosen, because no {records} had a DOI. ";
         var sb = new StringBuilder();
         int n = seeds.Seeds.Count;
         sb.Append($"First, the {(n == 1 ? "" : n + " ")}{Plural(n, records)} with the most citations per year {(n == 1 ? "was taken as the seed study" : "were taken as seed studies")}. ");
-        sb.Append($"Citations per year are the citation count in the database's metadata on the day of the search divided by the years from publication to {seeds.ReferenceYear}, the publication year counting as one, so a recent study could compete with an older one; ties went to more citations, then to the newer study. ");
+        if (looked.Count > 0)
+            sb.Append($"For the {looked.Count} {Plural(looked.Count, records)} with a DOI whose database gave no citation count, the count was looked up in OpenAlex by DOI, and {foundCounts} {(foundCounts == 1 ? "was" : "were")} found. ");
+        sb.Append($"Citations per year are the citation count in the database's metadata{(foundCounts > 0 ? " or OpenAlex" : "")} on the day of the search divided by the years from publication to {seeds.ReferenceYear}, the publication year counting as one, so a recent study could compete with an older one; ties went to more citations, then to the newer study. ");
         sb.Append("The seeds were chosen in code from these counts, not by a language model, and only from records already included at screening, so a highly cited but irrelevant paper could not become a seed. ");
         if (seeds.WithoutCount > 0)
             sb.Append($"Of the {records}s with a DOI, {seeds.WithoutCount} had no citation count or year and could not be ranked. ");
