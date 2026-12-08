@@ -28,8 +28,10 @@ public class SystematicCertaintyTests : IDisposable
         var book = new ThematicCodebook
         {
             Codes = { new ThematicCode { Reference = 3, Questions = new() { "RQ2" } } },
-            Themes = { new Theme { Id = "T1", Name = "Recovery", Studies = { 2, 3 }, Questions = new() { "RQ1" } } },
+            Themes = { new Theme { Id = "T1", Name = "Recovery", Studies = { 2, 3 }, Questions = new() { "RQ1" } },
+                       new Theme { Id = "T2", Name = "Benchmarks", Studies = { 1, 2, 3 }, Questions = new() { "RQ3" } } },
             Unanswered = new() { new UnansweredQuestion("RQ2", "No study certifies agent loops.") },
+            Coverage = { new ThemeCoverage { ThemeId = "T2", FillPass = ThematicSynthesis.UnwrittenTheme } },
         };
         var extractions = new List<StudyExtraction>
         {
@@ -44,6 +46,7 @@ public class SystematicCertaintyTests : IDisposable
             {
                 new ResearchAnswer { Number = 1, Question = "How do agent loops recover?", Answer = "They recover through supervisor checks [1]." },
                 new ResearchAnswer { Number = 2, Question = "How are they certified?", Answer = ReviewWriter.UnansweredText(WritingProfile.Systematic) },
+                new ResearchAnswer { Number = 3, Question = "Which benchmarks are used?", Answer = "The results do not answer which benchmarks are used." },
             },
         };
 
@@ -69,6 +72,9 @@ public class SystematicCertaintyTests : IDisposable
         var rq2 = file.Answers[1];
         Assert.Null(rq2.Overall);
         Assert.Equal("No evidence bears on this question (No study certifies agent loops), so it was answered in code and there is nothing to rate.", rq2.NotRated);
+        var rq3 = file.Answers[2]; // #1299: its only theme could not be written, so nothing in the paper stands behind it
+        Assert.Null(rq3.Overall);
+        Assert.Equal("The answer cites no study and no theme reported in the results bears on this question, so there is nothing to rate.", rq3.NotRated);
         Assert.Equal(EvidenceCertainty.Method(), file.Method);
         Assert.Null(SystematicCertainty.Assess(new PrismaReport(), book, extractions));
     }

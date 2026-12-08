@@ -17,7 +17,10 @@ namespace AuBtechReviewAgent;
 // usable second coding coherence is reported as not assessed. A secondary study is marked as such, since the table
 // marks it (#988). A study with no text (not appraised) is marked as one whose design was not read, so the start of the
 // rating leaves it out instead of counting it as not empirical (#1198). A criterion answered "can't tell" counts as not
-// met, so a study that meets fewer than half of its criteria fails its appraisal (#1168).
+// met, so a study that meets fewer than half of its criteria fails its appraisal (#1168). A theme whose subsection could
+// not be written is not evidence the paper reports, so it is left out of the answer's sources, and an answer that then
+// cites no study and has no theme behind it is not rated: Tasarsu run 368c1e4c printed "The results do not answer ...
+// (high certainty: 33 studies)" over a theme that was missing from the paper (#1299).
 public static class SystematicCertainty
 {
     public static CertaintyFile? Assess(PrismaReport report, ThematicCodebook? book, IReadOnlyList<StudyExtraction>? extractions, CertaintyRule? rule = null)
@@ -29,12 +32,14 @@ public static class SystematicCertainty
         {
             string id = ReviewWriter.QuestionId(a.Number - 1);
             var why = book?.Unanswered?.FirstOrDefault(u => string.Equals(u.Question.Trim(), id, StringComparison.OrdinalIgnoreCase));
-            string? notRated = why != null ? $"No evidence bears on this question ({why.Reason.Trim().TrimEnd('.')}), so it was answered in code and there is nothing to rate."
-                : a.Answer?.Trim() == unansweredText ? "No evidence bears on this question, so it was answered in code and there is nothing to rate." : null;
             var themes = (book?.Themes ?? new List<Theme>())
-                .Where(t => t.Questions?.Contains(id, StringComparer.OrdinalIgnoreCase) == true)
+                .Where(t => t.Questions?.Contains(id, StringComparer.OrdinalIgnoreCase) == true && !Unwritten(book!, t.Id))
                 .Select(t => new CertaintyTheme(t.Id, t.Name, t.Studies.Distinct().OrderBy(r => r).ToList())).ToList();
-            return new CertaintyQuestion(a.Number, id, a.Question, a.Answer ?? "", ThematicSynthesis.CitedIn(a.Answer).ToList(), themes, notRated,
+            var cited = ThematicSynthesis.CitedIn(a.Answer).ToList();
+            string? notRated = why != null ? $"No evidence bears on this question ({why.Reason.Trim().TrimEnd('.')}), so it was answered in code and there is nothing to rate."
+                : a.Answer?.Trim() == unansweredText ? "No evidence bears on this question, so it was answered in code and there is nothing to rate."
+                : cited.Count == 0 && themes.Count == 0 ? "The answer cites no study and no theme reported in the results bears on this question, so there is nothing to rate." : null;
+            return new CertaintyQuestion(a.Number, id, a.Question, a.Answer ?? "", cited, themes, notRated,
                 Contested(book, themes.Select(t => t.Id)));
         }).ToList();
         var sources = Sources(book, extractions ?? Array.Empty<StudyExtraction>(), rule);
@@ -45,6 +50,9 @@ public static class SystematicCertainty
             Answers = EvidenceCertainty.Assess(questions, sources, rule),
         };
     }
+
+    private static bool Unwritten(ThematicCodebook book, string themeId) =>
+        book.Coverage.Any(c => c.ThemeId == themeId && c.FillPass == ThematicSynthesis.UnwrittenTheme);
 
     private static readonly Regex Disagreement = new(@"^Study (\d+), (\S+) \(", RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
 
