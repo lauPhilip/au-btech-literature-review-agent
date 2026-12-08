@@ -28,7 +28,8 @@ namespace AuBtechReviewAgent;
 // (from the second search of a string on, "-round2") and the page, so no answer overwrites another (issue #1176). The search cache key gains the source's scope
 // only when there is one; a cached entry without its raw answer predates #469 and is searched again. Before screening,
 // a record with no abstract (a Scopus record, #1170) gets the abstract of another source's copy with the same DOI, and
-// the ledger names that source (AbstractCopies).
+// the ledger names that source (AbstractCopies). The search for earlier reviews (PriorReviewSearch, #1025) runs beside
+// the screening; the reviews it keeps are background on file in the state, never candidates.
 public partial class PrismaReviewEngine
 {
     public Func<ICitationGraph>? CitationGraphFactory { get; init; }
@@ -149,7 +150,20 @@ public partial class PrismaReviewEngine
         var fills = new List<AbstractFillRecord>();
         candidates = ctx.AbstractCopies.Fill(candidates, fills);
         if (fills.Count > 0) reviewState.AbstractFills = fills;
+        var priorReviews = PriorReviewsAsync(ctx, yearTo);
         await ScreenCandidatesAsync(ctx, candidates, OriginDatabase);
+        if (await priorReviews is { } found) reviewState.PriorReviews = found.Kept.ToList();
+    }
+
+    private async Task<PriorReviewFile?> PriorReviewsAsync(RunContext ctx, int yearTo)
+    {
+        if ((CitationGraphFactory?.Invoke() ?? (SourceFactory == null ? new OpenAlexSource(OpenSources.ContactEmail, OpenSources.OpenAlexApiKey) : null)) is not { } index) return null;
+        try { return await PriorReviewSearch.RunAsync(ctx.Chat, index, ctx.Request.Query, ctx.Request.ResearchQuestions, yearTo, ctx.Workspace); }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _log.LogWarning("Run {RunId}: the search for earlier reviews failed: {Message}", ctx.RunId, LogText.Sanitize(ex.Message));
+            return null;
+        }
     }
 
     private async Task<SearchPass> FetchPassAsync(RunContext ctx, IAcademicSource source, int sourceIndex, string query, int p, int perPerspectiveCap, int round)
