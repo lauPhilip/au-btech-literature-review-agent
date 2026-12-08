@@ -12,7 +12,7 @@ namespace AuBtechReviewAgent;
 // which figures are taken and where, and a theme that gives one another theme already gives is sent back on the soft
 // path, as the citation-load rule is. It is told to state the finding without the figure, never to point to the other
 // theme instead, since that wording made pointer sentences that named the wrong theme (issue #1190). A figure is what
-// ReviewWriter.ResultFigures reads, the same reading the self-check uses, so the review's own counts (the facts) and
+// ReviewWriter.FigureKeys reads (a figure with its percent sign, #1184), the same reading the self-check uses, so the review's own counts (the facts) and
 // years are never figures. The first section to give a figure keeps it; themes are written in parallel, but they start
 // in theme order. Several themes may place figures at once, so the list is locked.
 public sealed class PlacedFigures
@@ -34,7 +34,7 @@ public sealed class PlacedFigures
 
     public void Place(string where, string? text)
     {
-        var figures = ReviewWriter.ResultFigures(text ?? "", _facts).OrderBy(n => n, StringComparer.Ordinal).ToList();
+        var figures = ReviewWriter.FigureKeys(text ?? "", _facts).OrderBy(n => n, StringComparer.Ordinal).ToList();
         lock (_placed)
             foreach (var figure in figures.Where(f => !_placed.Any(p => p.Figure == f)))
                 _placed.Add((figure, where));
@@ -57,7 +57,7 @@ public sealed class PlacedFigures
     public string? RepeatProblem(string where, string? text, string part)
     {
         var placed = Placed(where).ToDictionary(p => p.Figure, p => p.Where);
-        var repeated = ReviewWriter.ResultFigures(text ?? "", _facts).Where(placed.ContainsKey).OrderBy(n => n, StringComparer.Ordinal).ToList();
+        var repeated = ReviewWriter.FigureKeys(text ?? "", _facts).Where(placed.ContainsKey).OrderBy(n => n, StringComparer.Ordinal).ToList();
         if (repeated.Count == 0) return null;
         string list = string.Join(", ", repeated.Select(n => $"{n} (given under \"{placed[n]}\")"));
         return $"{part} gives {(repeated.Count == 1 ? "a result figure" : "result figures")} another theme already gives: {list}. " +

@@ -22,7 +22,10 @@ namespace AuBtechReviewAgent;
 // next one, so "high accuracy [2] with high error rates [5]" judges [5] on its own part. A paragraph retells the
 // results when at least two of its sentences, and at least half of them, share most content words of the shorter
 // sentence with a sentence of the results. What this review read a source from is in the ledger, not in the source
-// (issue #747). The checks are public for unit tests.
+// (issue #747). After the results, a finding whose figures another answer or the discussion already gives is not asked
+// for again: the figure guard allows one place after the results, and the two guards sent the Kozak discussion back in
+// turn (460d00ba, #1184), so the figure guard wins and the answer refers to the result without its figure. The checks
+// are public for unit tests.
 public static partial class ReviewWriter
 {
     public static string VerifiedFigureRule(WritingProfile profile) =>
@@ -47,15 +50,16 @@ public static partial class ReviewWriter
         @"\d+(?:[.,]\d+)?\s*(?:%|percent\b|per\s*cent\b|percentage\s+points?\b|-?fold\b|x\b|×)",
         RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
-    public static string? UnquantifiedFindingProblem(string text, ReviewEvidence evidence)
+    public static string? UnquantifiedFindingProblem(string text, ReviewEvidence evidence, IReadOnlySet<string>? givenElsewhere = null)
     {
+        bool Placed(EvidenceFinding f) => givenElsewhere != null && FigureKeys(f.Quote, evidence.BaseFacts) is { Count: > 0 } keys && keys.All(givenElsewhere.Contains);
         var givenFor = new HashSet<int>();
         foreach (var sentence in CitationSupportChecker.SplitSentences(text ?? ""))
         {
             foreach (var (reference, part) in CitedSegments(sentence))
             {
                 if (givenFor.Contains(reference) || !VagueResult.IsMatch(part) || QuotedFigure.IsMatch(part)) continue;
-                if (evidence.Source(reference)?.Findings.FirstOrDefault(f => QuotedFigure.IsMatch(f.Quote)) is { } finding)
+                if (evidence.Source(reference)?.Findings.FirstOrDefault(f => QuotedFigure.IsMatch(f.Quote) && !Placed(f)) is { } finding)
                     return $"\"{sentence.Trim()}\" reports a result of [{reference}] without its figures, though its verified finding gives them: \"{finding.Value}\" (quote: \"{finding.Quote}\"). Give the figures as the finding states them.";
             }
             if (QuotedFigure.IsMatch(Regex.Replace(sentence, @"\[[^\]]*\]", ""))) givenFor.UnionWith(ThematicSynthesis.CitedIn(sentence));
