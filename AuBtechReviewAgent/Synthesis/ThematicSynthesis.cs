@@ -26,6 +26,10 @@ namespace AuBtechReviewAgent;
 // references. The overview paragraph, the sentence on how many included studies the text cites and PRISMA item 13d are
 // written from the codebook with no model; a sentence never opens on a numeral (#746), and the citation checks' model
 // is named only when it differs, so the text says which model did what.
+//
+// A code with no finding id whose quote is not in the study's text but is in its title is dropped (issue #1199): a title
+// is not evidence, and in the Kozak rerun 6f5b2587 four such codes placed studies with no text in themes. A study whose
+// codes are all dropped this way is not placed, with TitleOnlyReason, as a study without text.
 public static partial class ThematicSynthesis
 {
     public static string FindingId(int reference, int index) => $"F{reference}.{index + 1}";
@@ -168,14 +172,17 @@ public static partial class ThematicSynthesis
                     continue;
                 }
                 var evidence = CanonicalText.Of(EvidenceText(p, e));
+                int before = codes.Count;
                 foreach (var c in valid)
                 {
                     var ids = (c.Findings ?? new()).Select(f => f.Trim().ToUpperInvariant()).Distinct().ToList();
                     string quote = (c.Quote ?? "").Trim();
                     string anchor = ids.Count > 0 ? "verified finding"
                         : CitationSupportChecker.QuoteOccursIn(quote, evidence) ? "verified quote" : "unanchored";
+                    if (anchor == "unanchored" && QuotesOnlyTitle(quote, p.Title)) continue;
                     codes.Add(new ThematicCode { Reference = p.ReferenceNumber, Label = c.Label.Trim(), FindingIds = ids, Quote = quote, Anchor = anchor, Questions = CodeQuestions(c.Questions, questions), FromCache = fromCache ? true : null });
                 }
+                if (codes.Count == before) uncoded.Add(new UncodedStudy(p.ReferenceNumber, TitleOnlyReason));
             }
         }
         catch (Exception ex)
@@ -184,6 +191,11 @@ public static partial class ThematicSynthesis
         }
         return (codes, uncoded, fromCache);
     }
+
+    public const string TitleOnlyReason = "Its codes quoted only its title; it has no abstract or text a code could quote";
+
+    public static bool QuotesOnlyTitle(string quote, string? title) =>
+        !string.IsNullOrWhiteSpace(quote) && !string.IsNullOrWhiteSpace(title) && CitationSupportChecker.QuoteOccursIn(quote, title);
 
     public static SortedSet<int> CitedIn(string? text) =>
         new(CitationSupportChecker.ExtractCitedSentences(text ?? "", "x").SelectMany(s => s.References));

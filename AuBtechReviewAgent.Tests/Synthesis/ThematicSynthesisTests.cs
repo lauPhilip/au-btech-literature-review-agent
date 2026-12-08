@@ -72,6 +72,13 @@ public class ThematicSynthesisTests
         var (codes, uncoded) = await ThematicSynthesis.CodeStudiesAsync(chat, "objective", new[] { Paper(1, "Wheat.") }, new[] { Extraction(1) }, 6, 1);
         Assert.Empty(codes);
         Assert.Equal("About crop yields.", Assert.Single(uncoded).Reason);
+
+        // Issue #1199: a code that quotes only the title is not evidence, so the study is not placed.
+        chat = new FakeChatService().Returns("""{"studies":[{"ref":1,"codes":[{"label":"robot milking","findings":[],"quote":"Automatic milking systems on dairy farms"}]}]}""");
+        var titled = new ReferencedPaper(1, "P1", "Automatic milking systems on dairy farms: a cost study", "", Array.Empty<DocumentChunk>());
+        (codes, uncoded) = await ThematicSynthesis.CodeStudiesAsync(chat, "objective", new[] { titled }, new[] { Extraction(1) }, 6, 1);
+        Assert.Empty(codes);
+        Assert.Equal(ThematicSynthesis.TitleOnlyReason, Assert.Single(uncoded).Reason);
     }
 
     [Fact]
