@@ -74,12 +74,14 @@ public class EvidenceCertaintyTests
     [Fact]
     public void ReadingFromTheAbstractOnlyIsItsOwnDowngradeAndTheSensitivityCheckCountsWhatRemains()
     {
-        var a = Rate(Q("A [1, 2, 3].", new[] { 1, 2, 3 }), S(1, abstractOnly: true), S(2, abstractOnly: true), S(3));
+        var a = Rate(Q("A [1, 2, 3, 4].", new[] { 1, 2, 3, 4 }), S(1, abstractOnly: true), S(2, abstractOnly: true), S(3), S(4)); // half is a concern (#1303, Kozak 233c16bb)
 
         Assert.Equal(EvidenceCertainty.Serious, Domain(a, EvidenceCertainty.AbstractOnly).Concern);
-        Assert.Equal("(moderate certainty: three studies, two read from the abstract only)", a.Phrase);
-        Assert.Equal("Without the two studies read from the abstract only ([1], [2]), the answer still rests on one study; none fails more than half of its MMAT criteria.", a.SensitivitySentence);
-        Assert.Equal(new[] { 3 }, a.Sensitivity[0].Remaining);
+        Assert.EndsWith("were read from the abstract only, half of them or more.", Domain(a, EvidenceCertainty.AbstractOnly).Reason);
+        Assert.Equal("(moderate certainty: four studies, two read from the abstract only)", a.Phrase);
+        Assert.Equal("Without the two studies read from the abstract only ([1], [2]), the answer still rests on two studies; none fails more than half of its MMAT criteria.", a.SensitivitySentence);
+        Assert.Equal(new[] { 3, 4 }, a.Sensitivity[0].Remaining);
+        Assert.EndsWith("fewer than half of them.", Domain(Rate(Q("A [1, 2, 3].", new[] { 1, 2, 3 }), S(1, abstractOnly: true), S(2), S(3)), EvidenceCertainty.AbstractOnly).Reason);
     }
 
     [Fact]
@@ -185,7 +187,7 @@ public class EvidenceCertaintyTests
         var fragile = Rate(Q("B [4, 5].", new[] { 4, 5 }) with { Number = 2, Id = "RQ2" }, S(4, fails: true), S(5, abstractOnly: true));
         var empty = Rate(Q("None.", Array.Empty<int>(), notRated: "No evidence.") with { Number = 3, Id = "RQ3" });
 
-        Assert.Equal("Of the three answers to the research questions, two are of high certainty and one is not rated, because no evidence bears on it. " +
+        Assert.Equal("Of the three answers to the research questions, one is of high certainty, one is of moderate certainty and one is not rated, because no evidence bears on it. " +
                      "The answer to RQ2 would rest on fewer than two studies without the studies read from the abstract only, or those that fail more than half of their MMAT criteria, so it does not hold without them. " +
                      "The other rated answer does not come to rest on fewer than two studies when the studies read from the abstract only, or those that fail more than half of their MMAT criteria, are left out.",
             EvidenceCertainty.Summary(new[] { held, fragile, empty }));

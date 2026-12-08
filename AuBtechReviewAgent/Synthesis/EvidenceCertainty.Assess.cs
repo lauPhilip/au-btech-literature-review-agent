@@ -9,7 +9,9 @@ namespace AuBtechReviewAgent;
 // starts at a level set by how many of the sources whose design was read are empirical (a source with no text is named
 // and left out of that count, issue #1198), then lowers it one level for each serious concern
 // (methodological limitations, reading from the abstract only, coherence, adequacy of data, relevance), to very low at
-// most. A domain is a serious concern when more than the rule's share of the sources is affected. Every concern names
+// most. A domain is a serious concern when more than the rule's share of the sources is affected, and reading from the
+// abstract only already when the share is reached: Lau decided on 8 December 2026 that two of four sources read from the
+// abstract only lower the rating (#1303, docs/decisions/). Every concern names
 // its reason and its sources, and each count gets its own words (run b0ead76c wrote "All one study are empirical.",
 // issue #963). The sources behind an answer are those it cites and those of the themes mapped to its question, in
 // number order. Coherence comes from the second, independent coding of the quotes: a source whose place in a theme of
@@ -83,7 +85,7 @@ public static partial class EvidenceCertainty
                 k => $"fail{(k == 1 ? "s" : "")} more than half of {(k == 1 ? "its" : "their")} {words.Appraisal} criteria",
                 $"No {words.Source} behind the answer fails more than half of its {words.Appraisal} criteria (an answer of can't tell counts as not met)."),
             ShareDomain(AbstractOnly, studies.Where(s => s.AbstractOnly).Select(s => s.Reference).ToList(), n, rule, words,
-                k => $"{(k == 1 ? "was" : "were")} read from the abstract only", $"Every {words.Source} behind the answer was read in full text."),
+                k => $"{(k == 1 ? "was" : "were")} read from the abstract only", $"Every {words.Source} behind the answer was read in full text.", atShare: true),
             CoherenceDomain(q.Id, q.Contested, behind, n, rule, words),
             AdequacyDomain(behind, rule, words),
             RelevanceDomain(q.Id, studies, rule, words),
@@ -105,12 +107,15 @@ public static partial class EvidenceCertainty
         };
     }
 
-    private static CertaintyDomain ShareDomain(string name, List<int> affected, int n, CertaintyRule rule, CertaintyWords words, Func<int, string> what, string none)
+    private static CertaintyDomain ShareDomain(string name, List<int> affected, int n, CertaintyRule rule, CertaintyWords words, Func<int, string> what, string none,
+        bool atShare = false)
     {
         if (affected.Count == 0) return new CertaintyDomain { Domain = name, Concern = NoConcern, Reason = none };
-        bool serious = affected.Count > rule.ConcernShare * n;
+        bool serious = atShare ? affected.Count >= rule.ConcernShare * n : affected.Count > rule.ConcernShare * n;
+        string share = Percent(rule.ConcernShare);
         string reason = $"{Cap(Number(affected.Count))} of the {Count(n, words)} ({Refs(affected)}) {what(affected.Count)}"
-            + (serious ? $", more than {Percent(rule.ConcernShare)} of them." : $", not more than {Percent(rule.ConcernShare)} of them.");
+            + (atShare ? (serious ? $", {share} of them or more." : $", fewer than {share} of them.")
+                : serious ? $", more than {share} of them." : $", not more than {share} of them.");
         return new CertaintyDomain { Domain = name, Concern = serious ? Serious : NoConcern, Reason = reason, Sources = affected };
     }
 
