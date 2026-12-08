@@ -75,20 +75,23 @@ public class UnconfirmedCitationTests : IDisposable
         {
             Check("discussionItem", 0, "Loops recover [1].", CitationSupportChecker.NotSupported),
             Check("synthesisResultsItem", 0, "Audits help [2].", CitationSupportChecker.Unverifiable, 2),
+            Check("discussionItem", 0, "Loops recover [1].", CitationSupportChecker.InsufficientEvidence, 3),
+            Check("artifact-e1", 0, "Loops recover via audits [3].", CitationSupportChecker.InsufficientEvidence, 3),
         };
 
         var marked = CitationMarkers.MarkUnconfirmed(report, checks);
 
         Assert.Equal("Loops recover [1]." + CitationMarkers.Mark(true), marked.DiscussionItem);
         Assert.Equal("Audits help [2]." + CitationMarkers.Mark(true) + " [MERMAID_START]graph TD[MERMAID_END]", marked.SynthesisResultsItem);
-        Assert.Equal("All checked. A dagger (†) and a footnote mark the 2 sentences whose citation the check did not confirm (judged not supported, or not judged).", marked.CitationCheckSummary);
+        Assert.Equal("All checked. A dagger (†) and a footnote mark the 2 sentences whose citation the check did not confirm (judged not supported, or left unjudged because no quote from the paper backed the verdict). " +
+            "One citation of a study read from its abstract alone, where the abstract is silent on the claim (insufficient evidence), is not marked, since a silent abstract is no evidence against it.", marked.CitationCheckSummary);
         Assert.Equal("Loops recover [1].", report.DiscussionItem);
     }
 
     [Theory]
     [InlineData(0, "No sentence is marked with a dagger (†): the check confirmed the citation of every sentence it judged.")]
-    [InlineData(1, "One sentence whose citation the check did not confirm (judged not supported, or not judged) is marked with a dagger (†) and a footnote.")]
-    [InlineData(3, "A dagger (†) and a footnote mark the 3 sentences whose citation the check did not confirm (judged not supported, or not judged).")]
+    [InlineData(1, "One sentence whose citation the check did not confirm (judged not supported, or left unjudged because no quote from the paper backed the verdict) is marked with a dagger (†) and a footnote.")]
+    [InlineData(3, "A dagger (†) and a footnote mark the 3 sentences whose citation the check did not confirm (judged not supported, or left unjudged because no quote from the paper backed the verdict).")]
     public void TheMarkedSentenceOpensOnAWordAndAgreesWithItsCount(int count, string expected)
     {
         string sentence = CitationMarkers.MarkedSentence(count);
