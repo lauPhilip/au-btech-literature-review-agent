@@ -23,7 +23,8 @@ namespace AuBtechReviewAgent;
 // results do not show (issue #572, an uncited claim of agreement is taken out in code); the review's own reading cited
 // to one study or a theme that is not the review's (issue #807); a citation as a sentence's subject (issue #950, named
 // in code by the prose clean-up, "Study [7] shows"); one source's result stated as true of the field (issue #962); and
-// a figure without what it measures (issue #1009). The citation load comes last, so the others get the budget first; a
+// a figure without what it measures (issue #1009); a certainty level the answers do not all have (issue #1337, dropped
+// in code when uncited, as an exact repeat of an earlier sentence is). The citation load comes last, so the others get the budget first; a
 // sentence still over the rule is split in code (issue #742). The answers keep that rule outside the budget: an answer
 // over it is sent back on every try but the last, and answers still over it after the split are not kept, so the closing
 // call writes them (issue #1127, ReviewWriter.AnswerLoad.cs). The answers' certainty, a cause from surveys and stock
@@ -135,6 +136,7 @@ public static partial class ReviewWriter
                 (a => AnswerFigureProblem(a.Answers, profile), "a figure without what it measures, or a plural for one source"),
                 (a => CitationLoadProblem(a.Text), LoadSendBack),
                 (a => AnswersOnce(a.Answers), "an answer stronger than the certainty of its evidence"),
+                (a => OneLevelForAllProblem(a.Text, evidence.AnswerCertainty, "the discussion"), "a certainty level the answers do not all have"),
                 (a => (a.Answers ?? new()).Select((t, i) => CertaintyReasonProblem(t, $"answer {i + 1}")).FirstOrDefault(p => p != null) ?? CertaintyReasonProblem(a.Text, "the discussion"),
                     "a reason of its own for a certainty rating"),
                 (a => causeFromSurveys(a.Text), "a cause claimed from cross-sectional, qualitative or case-study designs"),
@@ -159,6 +161,7 @@ public static partial class ReviewWriter
             var uncited = new List<string>();
             text = DropUncitedAttribution(text, evidence.BaseFacts, "the discussion", uncited);
             text = DropThinOverclaims(text, evidence, "the discussion", uncited);
+            text = DropExactRepeats(DropOneLevelForAll(text, evidence.AnswerCertainty, "the discussion", uncited), "the discussion", uncited);
             foreach (var note in uncited) warn?.Invoke(note);
             return new DiscussionWithAnswers(text, answer && all.Count > 0 && answersKept ? AllAnswers(all, asked, reply.Answers ?? new(), profile) : null);
         }
