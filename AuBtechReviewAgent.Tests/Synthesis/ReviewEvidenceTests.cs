@@ -90,7 +90,7 @@ public class ReviewEvidenceTests
 
         Assert.Equal("[1] - Ana, A. (2025). Short contexts.\n[2] - Bo, B. (2024). Long contexts.", evidence.ReferenceLines());
         Assert.Equal("[2] - Bo, B. (2024). Long contexts.\n[9] - (citation unavailable)", evidence.ReferenceLines(new[] { 9, 2 }));
-        Assert.Equal("2 studies; full text was read for 1 and only the abstract for 1; 1 are not empirical (position papers, system descriptions or reviews). " +
+        Assert.Equal("2 studies; full text was read for 1 and only the abstract for 1; 1 is not empirical (position papers, system descriptions or reviews). " +
                      "Study designs by MMAT category, the complete list from the data extraction (describe the designs only by these categories and counts): none was extracted. " +
                      "Each study's design as its authors name it, its MMAT category and what it was read from (name the design of a cited study, or count the studies read from the abstract only, only as given here): [1] experiment, full text; [2] nothing extracted.", evidence.BaseFacts);
     }
@@ -112,7 +112,7 @@ public class ReviewEvidenceTests
 
         Assert.Contains("Study designs by MMAT category, the complete list from the data extraction (describe the designs only by these categories and counts): mixed methods (4), qualitative (2), not empirical (1), " +
                         "quantitative descriptive (1), quantitative randomized (1); no category was extracted for 1.", facts);
-        Assert.StartsWith("10 studies; full text was read for 9 and only the abstract for 1; 1 are not empirical", facts);
+        Assert.StartsWith("10 studies; full text was read for 9 and only the abstract for 1; 1 is not empirical", facts);
         Assert.DoesNotContain("mixed methods case study (1)", facts);
         Assert.EndsWith("none was extracted. Each study's design as its authors name it, its MMAT category and what it was read from (name the design of a cited study, or count the studies read from the abstract only, only as given here): [1] nothing extracted.",
             SystematicEvidence.BaseFacts(new[] { new StudyExtraction { ReferenceNumber = 1, Error = "failed" } }));
@@ -163,7 +163,8 @@ public class ReviewEvidenceTests
     [Fact]
     public void StudiesWithNoTextAreCountedApartInTheFacts()
     {
-        // Issue #148: a study with only a title is neither abstract-only nor non-empirical.
+        // Issue #148: a study with only a title is neither abstract-only nor non-empirical. Issue #1347 (run 368c1e4c): the
+        // discussion called all 35 studies empirical, one without a text among them, so the facts say that is not known.
         var extractions = new[]
         {
             new StudyExtraction { ReferenceNumber = 1, StudyType = "survey", EvidenceBasis = "full text", AppraisalCategory = "quantitative_descriptive" },
@@ -172,7 +173,8 @@ public class ReviewEvidenceTests
         };
 
         Assert.Equal("3 studies; full text was read for 1 and only the abstract for 1; 1 had neither an abstract nor a full text, so nothing was extracted from it; " +
-                     "0 are not empirical (position papers, system descriptions or reviews). Study designs by MMAT category, the complete list from the data extraction (describe the designs only by these categories and counts): quantitative descriptive (2), not appraised (1). " +
+                     "0 of the 2 with a text are not empirical (position papers, system descriptions or reviews), and whether the one without a text is empirical is not known. " +
+                     "Study designs by MMAT category, the complete list from the data extraction (describe the designs only by these categories and counts): quantitative descriptive (2), not appraised (1). " +
                      "Each study's design as its authors name it, its MMAT category and what it was read from (name the design of a cited study, or count the studies read from the abstract only, only as given here): " +
                      "[1] survey, quantitative descriptive, full text; [2] survey, quantitative descriptive, abstract only; [3] design not reported, not appraised, no text.",
             SystematicEvidence.BaseFacts(extractions));
