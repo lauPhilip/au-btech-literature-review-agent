@@ -14,10 +14,11 @@ The archive is the zip from `/api/workspace/<id>/archive`, which the run page of
 
 ```bash
 TRACEABLEAI_DEV_TOKEN=... python3 -I tools/Benchmark/run_benchmarks.py [--only tasarsu,kozak] [--out benchmark-out]
+python3 -I tools/Benchmark/run_benchmarks.py --token-from-network [--only tasarsu,kozak]
 python3 -I tools/Benchmark/run_benchmarks.py --collect tasarsu=<run id> kozak=<run id>
 ```
 
-It needs the developer token, the server's `Quota:AdminToken`, in the environment variable `TRACEABLEAI_DEV_TOKEN`; nothing else is read for it. The token goes in the `X-Dev-Token` header, so the runs use the server's own keys and no key is sent ([wiki page 9](../../docs/wiki/09-api-and-mcp.md#starting-a-review-and-following-it)). The site must be https, so the token never travels in clear text, and the script never prints it. With `--collect` it starts nothing and needs no token: it waits for runs already started, from the form or an earlier call, and compares them. Each archive and its report land in the output folder, and a table of the runs (stage, included, review studies also included, recall and precision) ends the output. The exit code is 0 when every run completed, 1 when one did not, and 2 when nothing could start.
+It needs the developer token, the server's `Quota:AdminToken`, in the environment variable `TRACEABLEAI_DEV_TOKEN`; nothing else is read for it. The token goes in the `X-Dev-Token` header, so the runs use the server's own keys and no key is sent ([wiki page 9](../../docs/wiki/09-api-and-mcp.md#starting-a-review-and-following-it)). The site must be https, so the token never travels in clear text, and the script never prints it. With `--token-from-network` the script sends no token and reads none, for a Claude cloud session whose environment adds the header itself; [wiki page 9](../../docs/wiki/09-api-and-mcp.md#starting-a-review-and-following-it) explains the setup (issue #1219). With `--collect` it starts nothing and needs no token: it waits for runs already started, from the form or an earlier call, and compares them. Each archive and its report land in the output folder, and a table of the runs (stage, included, review studies also included, recall and precision) ends the output. The exit code is 0 when every run completed, 1 when one did not, and 2 when nothing could start.
 
 ## What it reads
 
