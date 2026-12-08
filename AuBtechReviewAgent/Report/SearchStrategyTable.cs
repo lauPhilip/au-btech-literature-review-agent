@@ -15,7 +15,8 @@ namespace AuBtechReviewAgent;
 // writes into the query as (all:string) AND (cat:a OR cat:b)), and where the answers are saved. Citation chaining is
 // summarised in the note, since its look-ups are by DOI rather than by search string. No database searched means no
 // table. A source is printed by the name a reader knows (ReaderName: Scopus, not the class's "ScienceDirect API"), and a
-// search of a string the same source already ran is its top-up pass, marked "second search" in the row (#1164).
+// search of a string the same source already ran is its top-up pass, marked "second search" in the row (#1164). Records
+// gives "20 of 1,250" when the database's answer named its total matches (SearchTotals, #1027).
 public static class SearchStrategyTable
 {
     public static readonly IReadOnlyDictionary<string, string> HowSent = new Dictionary<string, string>(StringComparer.Ordinal)
@@ -57,7 +58,7 @@ public static class SearchStrategyTable
         sb.Append(PaperLatex.TableHead("Search strategy per source", label, @"\textbf{Source} & \textbf{Search string as sent} & \textbf{Searched} & \textbf{Records} & \textbf{Status}"));
         var second = SecondSearches(searches);
         foreach (var (log, i) in searches.Select((l, i) => (l, i)))
-            sb.AppendLine($"{escape(ReaderName(log.SourceName) + (second[i] ? ", second search" : ""))} & {escape(log.QueryUsed)} & {Day(log.Timestamp)} & {log.PapersFound.ToString(CultureInfo.InvariantCulture)} & {Status(log)}\\\\ \\addlinespace");
+            sb.AppendLine($"{escape(ReaderName(log.SourceName) + (second[i] ? ", second search" : ""))} & {escape(log.QueryUsed)} & {Day(log.Timestamp)} & {Records(log)} & {Status(log)}\\\\ \\addlinespace");
         sb.AppendLine(@"\bottomrule");
         sb.AppendLine(@"\end{tabularx}");
         sb.AppendLine(@"\vspace{2pt}\noindent{\scriptsize " + escape(Note(logs, maxResultsPerSource, searchStrings, yearFrom, yearTo, peerReviewOnly, arxivCategories)) + @"\par}");
@@ -82,6 +83,8 @@ public static class SearchStrategyTable
         {
             parts.Add(string.Create(inv, $"Each search asked a source for the records it still needed to reach {maxResultsPerSource}, shared over the strings left. A source still short after the last string was searched again, string by string, with larger limits, and a record a source had already returned for a string was not counted again. {(SecondSearches(searches).Any(x => x) ? "Such a search is marked second search in the table. " : "")}A source was not searched once it had returned {maxResultsPerSource} distinct records that went on to screening. "));
         }
+        if (searches.Any(l => l.TotalHits != null))
+            parts.Add("Records gives the records a search returned and, where the database's answer said so, how many records matched the string there (20 of 1,250). ");
         parts.Add(YearNote(searches, yearFrom, yearTo));
         if (peerReviewOnly) parts.Add("Records classified as not peer reviewed were removed before screening. ");
         if (searches.Any(l => l.FromCache)) parts.Add("Reused marks an answer taken from an earlier identical search. ");
@@ -104,6 +107,9 @@ public static class SearchStrategyTable
         string scopus = asked.Contains("ScienceDirect API") ? " Scopus was asked for one year more, as it filters on the issue date." : "";
         return $"The publication years {range} were sent as a filter to {sent}.{scopus} Records outside {range} that still came back were removed after retrieval. ";
     }
+
+    public static string Records(PlatformSearchLog log) => log.TotalHits is { } total
+        ? string.Create(CultureInfo.InvariantCulture, $"{log.PapersFound} of {total:N0}") : log.PapersFound.ToString(CultureInfo.InvariantCulture);
 
     private static string Day(string timestamp) =>
         timestamp.Length >= 10 && DateTime.TryParseExact(timestamp[..10], "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out _)
