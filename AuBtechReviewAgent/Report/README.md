@@ -55,6 +55,7 @@ Everything a run hands over: the report and its paper, the methods text and the 
 | File | What it does |
 |---|---|
 | `ApaCitationBuilder.cs` | APA 7 references from the source metadata, with `.Authors.cs`, `.Venue.cs`, `.SentenceCase.cs` (titles) and `.SourceText.cs` (entities and inline TeX); `ReferenceOrder` sorts as APA does |
+| `BackgroundReferences.cs` | The earlier reviews the introduction may cite, numbered after the included studies; keeps only the cited ones and gives the methods sentence |
 | `ReferenceDetails.cs` | Volume, issue, pages, publisher and arXiv number |
 | `JournalRef.cs` | Reads an arXiv journal reference into its parts |
 | `JournalRankingMatcher.cs` | The SJR quartile of a venue, from the Scimago files |
