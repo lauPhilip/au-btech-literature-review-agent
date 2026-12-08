@@ -23,6 +23,8 @@ namespace AuBtechReviewAgent;
 // have been appraised rather than called non-empirical (#148); a failed extraction stays in the table, because a reader
 // should see it. Lists of references end "[12] and [13]", never "and [12], [13]" (#131). Markdown emphasis the model
 // writes is stripped, keeping the words, so no literal asterisks reach the page or break the LaTeX.
+// The included set counts records found by citation chaining under citation chaining, not under OpenAlex, and IEEE
+// and ACM Transactions as journals (#1163).
 public static partial class MethodsSectionWriter
 {
     public static string DataAndAppraisal(IReadOnlyList<StudyExtraction> extractions, string? modelName = null)
@@ -104,15 +106,14 @@ public static partial class MethodsSectionWriter
             : $"The {records.Count} included papers were published between {years.Min()} and {years.Max()}{MostIn(years)}.";
         if (noYear > 0) span += $" The source metadata gives no year for {noYear} {(noYear == 1 ? "paper" : "papers")}.";
         string sources = string.Join(", ", records
-            .GroupBy(r => string.IsNullOrWhiteSpace(r.Category) ? "Other" : r.Category)
+            .GroupBy(PrismaReviewEngine.SourceLabel)
             .OrderByDescending(g => g.Count()).ThenBy(g => g.Key, StringComparer.Ordinal)
-            .Select(g => $"{g.Count()} from {PrismaReviewEngine.CategoryLabel(g.Key)}"));
-        int journals = records.Count(r => r.VenueType == "Journals");
-        int transactions = records.Count(r => r.VenueType == "Transactions");
+            .Select(g => g.Key == PrismaReviewEngine.ChainingLabel ? $"{g.Count()} from citation chaining" : $"{g.Count()} from {g.Key}"));
+        int journals = records.Count(r => r.VenueType is "Journals" or "Transactions");
         int conferences = records.Count(r => r.VenueType is "Conferences" or "Proceedings");
         int books = records.Count(r => r.VenueType == ApaCitationBuilder.BookChapters);
-        int other = records.Count - journals - transactions - conferences - books;
-        return $"{span} By the source that first returned them: {sources}. By venue type: {VenueTypes(journals, transactions, conferences, books, other)}.";
+        int other = records.Count - journals - conferences - books;
+        return $"{span} By the source that first returned them: {sources}. By venue type: {VenueTypes(journals, conferences, books, other)}.";
     }
 
     private static string MostIn(List<int> years)
@@ -135,11 +136,10 @@ public static partial class MethodsSectionWriter
         };
     }
 
-    private static string VenueTypes(int journals, int transactions, int conferences, int books, int other)
+    private static string VenueTypes(int journals, int conferences, int books, int other)
     {
         var groups = new List<string>();
         if (journals > 0) groups.Add($"{journals} journal");
-        if (transactions > 0) groups.Add($"{transactions} transactions journal");
         if (conferences > 0) groups.Add($"{conferences} conference");
         if (books > 0) groups.Add($"{books} book chapter");
         if (other > 0) groups.Add($"{other} preprint or unknown");

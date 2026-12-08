@@ -38,7 +38,11 @@ public class BookChapterVenueTests
         Assert.Contains("By venue type: 3 journal.", MethodsSectionWriter.IncludedSet(new[] { Row(1, "Journals"), Row(2, "Journals"), Row(3, "Journals") }));
         Assert.Contains("By venue type: 1 journal and 1 conference.", MethodsSectionWriter.IncludedSet(new[] { Row(1, "Journals"), Row(2, "Conferences") }));
         string text = MethodsSectionWriter.IncludedSet(new[] { Row(1, "Journals"), Row(2, "Transactions"), Row(3, "Conferences"), Row(4, "Preprints") });
-        Assert.Contains("By venue type: 1 journal, 1 transactions journal, 1 conference and 1 preprint or unknown.", text);
+        Assert.Contains("By venue type: 2 journal, 1 conference and 1 preprint or unknown.", text);
+        var chained = new[] { Row(1, "Journals"), Row(2, "Journals"), Row(3, "Conferences") };
+        chained[2].Origin = PrismaReviewEngine.OriginCitations;
+        chained[1].Origin = PrismaReviewEngine.OriginSeedChaining;
+        Assert.Contains("By the source that first returned them: 2 from citation chaining, 1 from OpenAlex.", MethodsSectionWriter.IncludedSet(chained));
         Assert.DoesNotContain(" 0 ", text.Substring(text.IndexOf("By venue type", StringComparison.Ordinal)));
     }
 
