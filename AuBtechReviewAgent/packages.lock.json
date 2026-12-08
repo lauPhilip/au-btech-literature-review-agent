@@ -25,12 +25,12 @@
       },
       "Microsoft.SemanticKernel": {
         "type": "Direct",
-        "requested": "[1.82.0, )",
-        "resolved": "1.82.0",
-        "contentHash": "UDKkjhA+7qrQSMixU3+S2dVuVsceqvG5CafB4iawjZq2anIPEAh87yjw/3DezBPI+2rupXawWKdnpiWdJcgZCA==",
+        "requested": "[1.83.0, )",
+        "resolved": "1.83.0",
+        "contentHash": "K+sA+vy5Job/tiTRjSx5qyDL9SuI8ol0qWZ8v2kPYySw06z/a5ALmYdUCmF/r2nOjjNwl0Y7sLKvmpvE7/btoA==",
         "dependencies": {
-          "Microsoft.SemanticKernel.Connectors.AzureOpenAI": "1.82.0",
-          "Microsoft.SemanticKernel.Core": "1.82.0"
+          "Microsoft.SemanticKernel.Connectors.AzureOpenAI": "1.83.0",
+          "Microsoft.SemanticKernel.Core": "1.83.0"
         }
       },
       "Microsoft.SemanticKernel.Connectors.MistralAI": {
@@ -50,11 +50,11 @@
       },
       "ModelContextProtocol.AspNetCore": {
         "type": "Direct",
-        "requested": "[2.4.0, )",
-        "resolved": "2.4.0",
-        "contentHash": "qo04FrgNKc5obyjzqd8CTu1vofrxcbKnOFVzxQ1+b3G9SBluwRMT31NZTztegJ1QDri4Z/3jUe8UqaIc+2xmCw==",
+        "requested": "[2.4.1, )",
+        "resolved": "2.4.1",
+        "contentHash": "SS20clzKgS4bmKQi7J7dsYdZiVRjTSDafTR1Y8Fdlg4AQjcr5chCC6fNNMVsk/hdvoBsgTfZTvepMB1MjrydTA==",
         "dependencies": {
-          "ModelContextProtocol": "[2.4.0]"
+          "ModelContextProtocol": "[2.4.1]"
         }
       },
       "MySqlConnector": {
@@ -136,8 +136,8 @@
       },
       "Microsoft.SemanticKernel.Abstractions": {
         "type": "Transitive",
-        "resolved": "1.82.0",
-        "contentHash": "MakhNTjYI9s7WDkYxc4sA92kgKMWpESpzd2aYaV2XmaBtLui1KlGNK0QrOZJ+wU+o1THKpO6cQ8Hv5Nb8rEXZA==",
+        "resolved": "1.83.0",
+        "contentHash": "nMcXKIfx78t3jTzg1z6xXQK3P/l7OMeHSBYdOJgAOTDazurSlijVfmIodnWpmms2zZrExx0PyDHbMHyST078XA==",
         "dependencies": {
           "Microsoft.Bcl.HashCode": "1.1.1",
           "Microsoft.Extensions.AI": "10.5.0",
@@ -146,45 +146,45 @@
       },
       "Microsoft.SemanticKernel.Connectors.AzureOpenAI": {
         "type": "Transitive",
-        "resolved": "1.82.0",
-        "contentHash": "cy6eDYtXJZpKnnwm5njU8ATsVCXoK0T3VKoTw6wPihs05jt1YmIcYg2RdMfzgcn5Gu1dGdkODemRqw2+d40NZA==",
+        "resolved": "1.83.0",
+        "contentHash": "BiAOgHuxlf7jo5tnBRkItJF1YGdvdxZWG/p380WHfEiM+BSBJArpRMeMq8lQru1bb2V+VzryRjYoklV5olavHQ==",
         "dependencies": {
           "Azure.AI.OpenAI": "2.9.0-beta.1",
-          "Microsoft.SemanticKernel.Connectors.OpenAI": "1.82.0",
-          "Microsoft.SemanticKernel.Core": "1.82.0"
+          "Microsoft.SemanticKernel.Connectors.OpenAI": "1.83.0",
+          "Microsoft.SemanticKernel.Core": "1.83.0"
         }
       },
       "Microsoft.SemanticKernel.Connectors.OpenAI": {
         "type": "Transitive",
-        "resolved": "1.82.0",
-        "contentHash": "v0bmNNCCYyL7UcSk+WNnH3PC1tRZpFq5Zcr61QnevqUtxwFMiH4JbaQmuHC9PV5I+4qD1m+zKZJan0EFuO5/2Q==",
+        "resolved": "1.83.0",
+        "contentHash": "5XwKlCr9qtRHNjDy29ZAmOn6YqMSleEe227ThOGr00Vm7mhgabrI7ML41MBmUMOYufInr9iUeQw029Zs5XZ+hg==",
         "dependencies": {
           "Microsoft.Extensions.AI.OpenAI": "10.5.0",
-          "Microsoft.SemanticKernel.Core": "1.82.0",
+          "Microsoft.SemanticKernel.Core": "1.83.0",
           "OpenAI": "2.10.0"
         }
       },
       "Microsoft.SemanticKernel.Core": {
         "type": "Transitive",
-        "resolved": "1.82.0",
-        "contentHash": "RAu6V/RqwP9O44bj5mZuV32uwonKRoKN+SZHdbd36wKJTIfUL6plFQ2Px9PWNtr9d/JZvv17LNASzhPca6mhdg==",
+        "resolved": "1.83.0",
+        "contentHash": "HZJ9xNwJs8aHrAvyMUpLwvV6fXax8rmf5+gxkx8eoW/dvaemU6BO6wP0WpDEXKhspMRB+l4IZe4zKwUm9OLWwg==",
         "dependencies": {
-          "Microsoft.SemanticKernel.Abstractions": "1.82.0",
+          "Microsoft.SemanticKernel.Abstractions": "1.83.0",
           "System.Numerics.Tensors": "10.0.10"
         }
       },
       "ModelContextProtocol": {
         "type": "Transitive",
-        "resolved": "2.4.0",
-        "contentHash": "3oMhK5W0G3H8+1SbMosV7meE6sKQfmzLKSNtjQ3dGZ+IJU5RomKTs/bKWHFyOJQNMWk//+iClQJfcMpHnwCFsg==",
+        "resolved": "2.4.1",
+        "contentHash": "12asNu6jYqePI7hYq6JaH4NkUhaX4PCYRPEzCTI7wb70NR85wTSlsVqyJVZ1meXgRyrliricRro9p4+QN9srMQ==",
         "dependencies": {
-          "ModelContextProtocol.Core": "[2.4.0]"
+          "ModelContextProtocol.Core": "[2.4.1]"
         }
       },
       "ModelContextProtocol.Core": {
         "type": "Transitive",
-        "resolved": "2.4.0",
-        "contentHash": "q98pZMlcxhsh0LpGXcT2ow7sGNveCPhDlJT3zJ7Cz5nNyPmPkm8P57dUIUpzv1w6qWbdSZcR/Z+RbZtNYjEmXQ==",
+        "resolved": "2.4.1",
+        "contentHash": "wo7SzY5Ro6+YEPFpONnODZVz5rQQ/mKw0NziJr0iM6fvMpmbUAvlVBdK8DlXDeQS93YS3EmYCt4UueCxPSYzBg==",
         "dependencies": {
           "Microsoft.Extensions.AI.Abstractions": "10.11.0"
         }
