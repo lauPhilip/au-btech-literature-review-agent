@@ -222,6 +222,18 @@ public class ThematicSynthesisTests
         Assert.Contains("grouped into 1 theme: Recovery (2 studies)", ThematicSynthesis.Overview(book, 3));
         Assert.Equal("The synthesis and discussion cite 2 of the 3 included studies. Not cited: [3] not coded.",
             ThematicSynthesis.CoverageSentence(2, 3, new[] { new UncodedStudy(3, "not coded.") }));
+
+        var covered = new ThematicCodebook
+        {
+            Themes = { new Theme { Id = "T1", Name = "Explainability" }, new Theme { Id = "T2", Name = "Recovery" } },
+            Coverage =
+            {
+                new ThemeCoverage { ThemeId = "T1", Studies = { 1, 2, 4, 5, 6 }, NotCited = { 6, 4 } },
+                new ThemeCoverage { ThemeId = "T2", Studies = { 1, 2 } },
+            },
+        };
+        Assert.EndsWith("Not cited: [3] not coded. Coded under a theme but not cited in its subsection: \"Explainability\", 2 of its 5: [4], [6].",
+            ThematicSynthesis.CoverageSentence(5, 6, new[] { new UncodedStudy(3, "not coded.") }, covered)); // #1166: every uncited study of a theme
     }
 
     [Fact]
