@@ -215,6 +215,11 @@ public class EvidenceCertaintyTests
         Assert.Contains("fewer than 2 studies, so a single study is never enough (adequacy of data)", method);
         Assert.Contains("certainty.json", method);
         Assert.Contains("fewer than 3 studies", EvidenceCertainty.Method(new CertaintyRule { FewestSources = 3 }));
+        // Issue #1186 (Kozak 460d00ba): "All seven studies are empirical" counted simulation and optimisation models with
+        // no word on why. The methods and the note under the table now say what the start counts as empirical.
+        Assert.Contains("A study counts as empirical when it has a research question and collects or analyses data to answer it", method);
+        Assert.Contains("a simulation or optimisation study that evaluates its own results meets it", method);
+        Assert.Contains(EvidenceCertainty.EmpiricalNote, CertaintyLatex.Table(new CertaintyFile()));
     }
 
     // Issue #963 (run b0ead76c): both answers rested on one study, yet the summary said none comes to rest on fewer than
