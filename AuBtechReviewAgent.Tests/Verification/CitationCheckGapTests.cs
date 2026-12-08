@@ -94,6 +94,17 @@ public class CitationCheckGapTests
     public void AMarkerAfterAWordThatNeedsANounIsNotDroppedAtAClauseEnd(string sentence, bool canDrop) =>
         Assert.Equal(canDrop, CitationRepairer.CanDrop(sentence, new[] { 1 }));
 
+    // #1194: a dropped marker takes with it the clause only it backed; when that clause cannot be cut, nothing is dropped.
+    [Theory]
+    [InlineData("Agents use proximal policy optimization [2], or a hybrid of policy optimization and ant colony search in air traffic systems [1].", "Agents use proximal policy optimization [2].")]
+    [InlineData("Loops recover from faults [1], and agents log calls [2].", "Agents log calls [2].")]
+    [InlineData("Loops recover from faults in production [1] and agents log calls [2].", null)]
+    [InlineData("Loops recover [1], as audits show [2].", "Loops recover, as audits show [2].")]
+    [InlineData("Loops recover from faults [1, 2].", "Loops recover from faults [2].")]
+    [InlineData("Loops recover from faults [1].", "Loops recover from faults.")]
+    public void ADroppedCitationTakesTheClauseItAloneBacked(string sentence, string? after) =>
+        Assert.Equal(after, CitationRepairer.DropCitations(sentence, new[] { 1 }));
+
     [Fact]
     public void TwoDroppedMarkersInARowAfterByAreNotDropped() =>
         Assert.False(CitationRepairer.CanDrop("It was studied by [1] [2].", new[] { 1, 2 }));
