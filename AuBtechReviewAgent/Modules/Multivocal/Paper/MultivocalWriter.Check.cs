@@ -17,7 +17,8 @@ namespace AuBtechReviewAgent;
 // such a source is unverifiable rather than judged on what was once read from it. The answers the model wrote come
 // first, as the paper prints them; the answers in code are counted, not written, so they are not checked. The check
 // cache is keyed on the model that answers the checks, so a verdict of the main model is not reused as the fast
-// model's. A failed check puts the run back to "Written".
+// model's. A failed check puts the run back to "Written". Once the check is saved, the paper checks itself in code
+// (MultivocalSelfCheck, self-check.json); a self-check that fails is logged and the run goes on.
 public sealed partial class MultivocalWriter
 {
     public async Task<MultivocalPaperFile> CheckAsync(Guid runId, string? editKey, IProgress<string>? progress = null)
@@ -39,6 +40,7 @@ public sealed partial class MultivocalWriter
             file.CheckModel = fast ? _checkModel : null;
             await SafeFile.WriteAllTextAsync(Path.Join(folder, AuditFile), JsonSerializer.Serialize(audit, Json));
             await SafeFile.WriteAllTextAsync(Path.Join(folder, PaperFile), JsonSerializer.Serialize(file, Json));
+            await SelfCheckAsync(runId, folder, input, file, audit);
             await RunHeader.WriteAsync(folder, header with { Stage = StageChecked });
             return file;
         }
@@ -51,6 +53,15 @@ public sealed partial class MultivocalWriter
         finally
         {
             Running.TryRemove(runId, out _);
+        }
+    }
+
+    private async Task SelfCheckAsync(Guid runId, string folder, MultivocalReportInput input, MultivocalPaperFile file, MultivocalCitationAudit audit)
+    {
+        try { await MultivocalSelfCheck.WriteAsync(folder, input, file, audit, page => _pages.ReadText(runId, page)); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or InvalidOperationException or ArgumentException)
+        {
+            _log.LogWarning("Run {RunId}: the self-check was not written: {Message}", runId, LogText.Sanitize(ex.Message));
         }
     }
 
