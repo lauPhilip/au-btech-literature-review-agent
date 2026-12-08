@@ -87,6 +87,7 @@ public class ApaCitationBuilderTests
     [InlineData("Computers & Education, Vol. 7", "*Computers & Education*, *7*.", "Computers & Education")]
     [InlineData("IEEE Transactions on Education, Volume 66, Issue 1", "*IEEE Transactions on Education*, *66*(1).", "IEEE Transactions on Education")]
     [InlineData("Journal of Volume Studies", "*Journal of Volume Studies*.", "Journal of Volume Studies")]
+    [InlineData("Materials Science &amp;amp; Engineering, Vol. 7", "*Materials Science & Engineering*, *7*.", "Materials Science & Engineering")]
     public void VolumeIssueAndPagesFollowTheItalicVenueAsInApa(string venue, string expectedPart, string expectedName)
     {
         var result = ApaCitationBuilder.Build(Paper(venue: venue, doi: "10.1016/j.epsr.2025.109876"));
