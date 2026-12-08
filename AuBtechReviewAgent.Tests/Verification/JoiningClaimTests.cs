@@ -32,6 +32,16 @@ public class JoiningClaimTests
     public void AListOrADashLeadInFramesEachLaterSource(string sentence, int reference, string expected) =>
         Assert.Equal(expected, CitationSupportChecker.AttributedClause(sentence, reference));
 
+    // #1148: each citation of a "respectively" list is judged on its own item.
+    [Theory]
+    [InlineData("Municipal sewage treatment, flexible job shop scheduling, and job shops with robots are reported [1], [2] and [3] respectively.", 2,
+        "flexible job shop scheduling (the item of the list \"Municipal sewage treatment, flexible job shop scheduling, and job shops with robots are reported\" that this paper is cited for, respectively)")]
+    [InlineData("Municipal sewage treatment and job shops with robots are reported [1] [3], respectively.", 1,
+        "Municipal sewage treatment (the item of the list \"Municipal sewage treatment and job shops with robots are reported\" that this paper is cited for, respectively)")]
+    [InlineData("Sewage treatment, scheduling and robots are reported [1], [2] respectively.", 2, "Sewage treatment, scheduling and robots are reported")] // three items, two markers
+    public void EachCitationOfARespectivelyListIsJudgedOnItsItem(string sentence, int reference, string expected) =>
+        Assert.Equal(expected, CitationSupportChecker.AttributedClause(sentence, reference));
+
     [Theory]
     [InlineData("Loops recover from faults [1] and agents log many calls [2].", 2, "agents log many calls")] // no lead-in
     [InlineData("In short: loops recover [1], and agents log many calls [2].", 2, "agents log many calls")] // lead-in under four words

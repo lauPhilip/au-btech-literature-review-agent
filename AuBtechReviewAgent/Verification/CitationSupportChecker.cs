@@ -20,7 +20,9 @@ namespace AuBtechReviewAgent;
 // clause (#984: in run 63e454a5 such a lead-in joined two sources under one claim, and the check passed a coverage figure
 // from a paper on hardware-in-the-loop testing under a claim about human oversight). The sentence split is the one the
 // Review Output page uses, so a clicked [n] in sentence i finds the verdict recorded for sentence i; ranges like [2-4] are
-// expanded.
+// expanded. A list whose citations follow it in a row with "respectively" ("A, B and C are reported [1], [2] and [3]
+// respectively") gives each citation its own item, when the items and the one-reference markers are as many, so each
+// paper is judged on its item and not on the whole list (#1148, Tasarsu 26fb8662).
 //
 // The quote match compares letters and digits only, lower case, after Unicode normalisation: PDF text has line-break
 // hyphens, ligatures, odd quotes and spacing that a model does not reproduce, so a faithful quote matches while a
@@ -50,6 +52,7 @@ public static partial class CitationSupportChecker
         string Plain(string t) => Regex.Replace(MarkerPattern.Replace(t, ""), @"\s{2,}", " ").Trim();
         int index = markers.FindIndex(m => ReferencesIn(m.Value).Contains(reference));
         if (index < 0) return Plain(sentence);
+        if (RespectiveItem(sentence, markers, index) is { } item) return item;
         int start = index == 0 ? 0 : markers[index - 1].Index + markers[index - 1].Length;
         string clause = sentence[start..markers[index].Index];
         clause = Regex.Replace(clause, @"^[\s,;:.\u2014\u2013-]*(and|or|while|whereas|but|yet|with|from|to|as well as)?\s+", "", RegexOptions.IgnoreCase);
@@ -59,6 +62,16 @@ public static partial class CitationSupportChecker
             clause = Plain(sentence[..markers[index].Index]).Trim(' ', ',', ';', ':');
         if (clause.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length < 4) clause = Plain(sentence);
         return clause;
+    }
+
+    private static string? RespectiveItem(string sentence, List<Match> markers, int index)
+    {
+        if (markers.Count < 2 || !Regex.IsMatch(sentence[(markers[^1].Index + markers[^1].Length)..], @"^[\s,]*respectively\b", RegexOptions.IgnoreCase)) return null;
+        if (markers.Any(m => ReferencesIn(m.Value).Count != 1)) return null;
+        if (markers.Zip(markers.Skip(1), (a, b) => sentence[(a.Index + a.Length)..b.Index]).Any(gap => !Regex.IsMatch(gap, @"^[\s,]*(?:and\s+)?$"))) return null;
+        string list = Regex.Replace(sentence[..markers[0].Index], @"\s{2,}", " ").Trim();
+        var items = Regex.Split(list, @",\s+and\s+|,\s+|\s+and\s+");
+        return items.Length == markers.Count ? $"{items[index].Trim()} (the item of the list \"{list}\" that this paper is cited for, respectively)" : null;
     }
 
     public static string? LeadIn(string sentence, int firstMarker)
