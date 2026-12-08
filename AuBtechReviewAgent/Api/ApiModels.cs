@@ -20,7 +20,8 @@ namespace AuBtechReviewAgent;
 // (issue #1135), kept the same way: it is only compared with the server's token and never printed. An ApiResult is a value or an ApiProblem: what went
 // wrong in plain English, with its HTTP status, sent as RFC 9457 problem details. A cancelled run ends in the stage
 // "Cancelled" at its next safe point; its status shows when. ReviewLinks always exist for a run; ReviewDownloads only
-// once it is finished. ReviewVerdicts are the citation checks as on the run's summary card. ReviewStatus.Step counts the
+// once it is finished. ReviewVerdicts are the citation checks as on the run's summary card; InsufficientEvidence is the
+// abstract-only verdict, so the five add up to Checked (#1281). ReviewStatus.Step counts the
 // seven steps the run view shows (ReviewSteps): 0 while the run waits for a slot, 1 to 7 while it works, 7 when it is done.
 public sealed class StartReviewBody
 {
@@ -82,7 +83,7 @@ public sealed record ReviewDownloads(string Archive, string BibTex, string Ris, 
 
 public sealed record ReviewCounts(int Identified, int Screened, int Excluded, int Included);
 
-public sealed record ReviewVerdicts(int Checked, int Supported, int PartlySupported, int NotSupported, int Unverifiable);
+public sealed record ReviewVerdicts(int Checked, int Supported, int PartlySupported, int NotSupported, int Unverifiable, int InsufficientEvidence = 0);
 
 public sealed record ReviewStatus(
     Guid Id,

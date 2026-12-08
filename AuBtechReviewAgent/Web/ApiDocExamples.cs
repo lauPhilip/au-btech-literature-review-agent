@@ -79,7 +79,7 @@ public static class ApiDocExamples
           "detail": "",
           "queuePosition": 0,
           "counts": { "identified": 48, "screened": 41, "excluded": 29, "included": 12 },
-          "verdicts": { "checked": 37, "supported": 31, "partlySupported": 4, "notSupported": 1, "unverifiable": 1 },
+          "verdicts": { "checked": 39, "supported": 31, "partlySupported": 4, "notSupported": 1, "unverifiable": 1, "insufficientEvidence": 2 },
           "failure": null,
           "startedUtc": "2026-11-22T09:14:03Z",
           "completedUtc": "2026-11-22T09:31:47Z",
