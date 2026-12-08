@@ -8,14 +8,15 @@ namespace AuBtechReviewAgent.Components.Pages;
 // API keys. It is saved after a change, so a closed tab or a crash does not lose it, but only when something changed
 // since the last save (compared without its timestamp). A fresh, empty form brings back the draft this browser kept, at
 // most 30 days old. A new review or a prefill from an earlier run opens the form for a new run with those settings, and
-// the shown run stays available at its own link; the reviewer still presses Start review.
+// the shown run stays available at its own link; the reviewer still presses Start review. The question frame (#1026)
+// is kept, restored and prefilled like the research questions.
 public partial class Home
 {
     internal sealed record Draft(
         string Query, string Objective, string Inclusion, string Exclusion, int YearFrom, int YearTo,
         string ArtifactKind, string Directive, List<string> Sources, bool Dual, bool Chaining, bool Check, bool PeerReviewed,
         int MaxResults, DateTime SavedUtc, List<string>? SearchStrings = null, string? ResearchQuestions = null,
-        string? ArxivCategories = null, string? ExtractionFields = null);
+        string? ArxivCategories = null, string? ExtractionFields = null, QuestionFrame? Frame = null);
 
     internal bool FormIsEmpty() =>
         string.IsNullOrWhiteSpace(searchQuery) && string.IsNullOrWhiteSpace(reviewObjective)
@@ -25,7 +26,7 @@ public partial class Home
     internal Draft CurrentDraft() => new(searchQuery, reviewObjective, inclusionCriteria, exclusionCriteria,
         yearFrom, yearTo, State.ArtifactKind, synthesisTargetDirective, State.SelectedSources.OrderBy(x => x, StringComparer.Ordinal).ToList(),
         State.DualScreening, State.CitationChaining, State.ReviewScreeningFirst, requirePeerReview, maxResults, DateTime.MinValue,
-        reviewedSearchStrings?.ToList(), researchQuestionsText, State.ArxivCategoriesText, State.ExtractionFields);
+        reviewedSearchStrings?.ToList(), researchQuestionsText, State.ArxivCategoriesText, State.ExtractionFields, State.QuestionFrame());
 
     internal string DraftFingerprint() => JsonSerializer.Serialize(CurrentDraft());
 
@@ -60,6 +61,7 @@ public partial class Home
             researchQuestionsText = draft.ResearchQuestions ?? "";
             State.ArxivCategoriesText = draft.ArxivCategories ?? "";
             State.ExtractionFields = draft.ExtractionFields ?? "";
+            State.SetFrame(draft.Frame);
             if (draft.YearFrom > 0) yearFrom = draft.YearFrom;
             if (draft.YearTo > 0) yearTo = draft.YearTo;
             State.ArtifactKind = AuBtechReviewAgent.ArtifactKinds.Normalize(draft.ArtifactKind);
@@ -86,6 +88,7 @@ public partial class Home
     internal async Task StartEmpty()
     {
         searchQuery = reviewObjective = inclusionCriteria = exclusionCriteria = researchQuestionsText = State.ArxivCategoriesText = State.ExtractionFields = "";
+        State.SetFrame(null);
         reviewedSearchStrings = null;
         synthesisTargetDirective = AuBtechReviewAgent.ArtifactKinds.DefaultInstruction(State.ArtifactKind);
         prefillNotice = null;
@@ -125,6 +128,7 @@ public partial class Home
         searchQuery = old.SearchQuery;
         if (!string.IsNullOrWhiteSpace(old.ReviewObjective)) reviewObjective = old.ReviewObjective;
         researchQuestionsText = string.Join("\n", old.ResearchQuestions ?? new List<string>());
+        State.SetFrame(old.Frame);
         if (!string.IsNullOrWhiteSpace(old.InclusionCriteria)) inclusionCriteria = old.InclusionCriteria;
         if (!string.IsNullOrWhiteSpace(old.ExclusionCriteria)) exclusionCriteria = old.ExclusionCriteria;
         if (!string.IsNullOrWhiteSpace(old.ArtifactKind)) State.ArtifactKind = AuBtechReviewAgent.ArtifactKinds.Normalize(old.ArtifactKind);

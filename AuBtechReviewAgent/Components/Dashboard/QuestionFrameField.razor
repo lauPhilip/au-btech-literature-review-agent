@@ -1,0 +1,56 @@
+@* The optional frame of the question on New review (issue #1026): a choice of no frame, PICOC or SPIDER, and one line
+   per element of the chosen frame, each with its own hint as a placeholder. The kind and the elements are kept in
+   UiStateContainer (FrameKind, FrameElements), so switching the kind back keeps what was typed; only the chosen
+   kind's elements are sent, by UiStateContainer.QuestionFrame. The input guard checks every element as a field of its
+   own and its errors start with the frame's label ("PICOC outcome ..."), so the element is marked. The fields use
+   the shared ui-* classes and stay square. *@
+
+<fieldset class="space-y-3">
+    <legend class="ui-label">Frame the question <span class="font-normal text-muted">(optional)</span></legend>
+    <div>
+        <label for="f-frame-kind" class="sr-only">Frame</label>
+        <select id="f-frame-kind" aria-describedby="h-frame-kind" disabled="@Busy" class="ui-input"
+                @bind="State.FrameKind" @bind:after="Changed">
+            <option value="@AuBtechReviewAgent.QuestionFrame.None">No frame</option>
+            <option value="@AuBtechReviewAgent.QuestionFrame.Picoc">PICOC: population, intervention, comparison, outcome, context</option>
+            <option value="@AuBtechReviewAgent.QuestionFrame.Spider">SPIDER: for qualitative questions</option>
+        </select>
+        <FieldHelp Id="h-frame-kind" Text="@HelpText" />
+    </div>
+    @if (AuBtechReviewAgent.QuestionFrame.Kinds.TryGetValue(State.FrameKind, out var parts))
+    {
+        string label = State.FrameKind.ToUpperInvariant();
+        <div class="grid gap-3 sm:grid-cols-2">
+            @foreach (var part in parts)
+            {
+                var element = part;
+                string id = $"f-frame-{element.Key}";
+                <div>
+                    <label for="@id" class="ui-label">@element.Name</label>
+                    <input id="@id" type="text" maxlength="@AuBtechReviewAgent.QuestionFrame.MaxElement" disabled="@Busy"
+                           aria-invalid="@FieldHelp.Invalid(InputCheck, $"{label} {element.Name.ToLowerInvariant()}")"
+                           value="@State.FrameElements.GetValueOrDefault(element.Key)" @oninput="e => SetAsync(element.Key, e.Value?.ToString())"
+                           placeholder="@element.Hint" class="ui-input" />
+                </div>
+            }
+        </div>
+    }
+</fieldset>
+
+@code {
+    [Inject] private UiStateContainer State { get; set; } = default!;
+
+    [Parameter] public AuBtechReviewAgent.InputCheck? InputCheck { get; set; }
+    [Parameter] public bool Busy { get; set; }
+    [Parameter] public EventCallback OnChanged { get; set; }
+
+    public const string HelpText = "Names the parts of the question. The protocol, the methods and the AMSTAR 2 table show them. Write \"none\" for a part that does not apply.";
+
+    private Task Changed() => OnChanged.InvokeAsync();
+
+    private Task SetAsync(string key, string? value)
+    {
+        State.FrameElements[key] = value ?? "";
+        return OnChanged.InvokeAsync();
+    }
+}
