@@ -19,6 +19,9 @@ namespace AuBtechReviewAgent;
 // are shared by every kind of review (ReviewWriter), and so is the citation repair of cited sentences the support check
 // rejects (Verification/CitationRepairer.cs).
 //
+// A study whose text shows no result where the inclusion criteria ask for an evaluation (EvaluationCheck, #1173) is not
+// coded: it joins the studies left out of every theme, with its reason, so no section cites it for a finding.
+//
 // The research questions go to every step from the coding on (issues #124 and #430); without them the prompts are as
 // before, and the codebook also gets the eligibility criteria as the reviewer typed them. Coding and codebook answers
 // are reused from an identical earlier prompt to the same model, so a rerun on the same studies gets the same themes;
@@ -55,17 +58,19 @@ public partial class PrismaReviewEngine
         var questions = state.ResearchQuestions ?? new List<string>();
         if (Cache.Enabled) book.Reuse = new SynthesisReuse();
 
+        var heldBack = EvaluationCheck.HeldBack(papers, extractions, state.InclusionCriteria);
+        var toCode = papers.Where(p => heldBack.All(h => h.Reference != p.ReferenceNumber)).ToList();
         List<ThematicCode> codes;
         using (LlmStage.Begin("thematic-coding"))
         {
-            ReportProgress(runId, state, RunProgress.Synthesis, RunProgress.Phase(RunProgress.SynthesisPhases, 1, 0), $"Coding {papers.Count} studies");
-            var (c, uncoded) = await ThematicSynthesis.CodeStudiesAsync(chat, goal, papers, extractions,
+            ReportProgress(runId, state, RunProgress.Synthesis, RunProgress.Phase(RunProgress.SynthesisPhases, 1, 0), $"Coding {toCode.Count} studies");
+            var (c, uncoded) = await ThematicSynthesis.CodeStudiesAsync(chat, goal, toCode, extractions,
                 Synthesis.CodingBatchSize, Llm.QualityParallelism,
                 (done, total) => ReportProgress(runId, state, RunProgress.Synthesis, RunProgress.Phase(RunProgress.SynthesisPhases, 1, (double)done / total), $"Coding studies: {Of(done, total, "batches")}"),
                 questions, CriteriaForCodebook(state), new SynthesisCache(Cache, Llm.ModelFor("thematic-coding")), book.Reuse);
             codes = c;
             book.Codes = codes;
-            book.Uncoded.AddRange(uncoded);
+            book.Uncoded.AddRange(heldBack.Concat(uncoded).OrderBy(u => u.Reference));
         }
         if (codes.Count == 0)
         {
