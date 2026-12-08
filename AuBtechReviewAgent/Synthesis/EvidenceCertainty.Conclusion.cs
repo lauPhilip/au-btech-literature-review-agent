@@ -11,7 +11,10 @@ namespace AuBtechReviewAgent;
 // "each answer", not "both answers", since the reasons that follow say "its studies", which needs one answer to refer
 // to. The reasons are what kept the rating below high; for one study everything is said of that study, and concerns
 // about the same studies share their subject ("both of its studies were read from the abstract only and have no code on
-// the question"). The text is empty when no answer is rated.
+// the question"). The share of studies that are not empirical is counted ("two of its seven studies are not empirical")
+// where certainty.json records which they are (issue #1342: run eba2ba51 said "some of its seven studies" beside an
+// answer line that said "two not empirical"); a file without that list keeps "most" or "some". The text is empty when
+// no answer is rated.
 public static partial class EvidenceCertainty
 {
     private static readonly string[] Ordinals = { "first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth" };
@@ -61,8 +64,7 @@ public static partial class EvidenceCertainty
         }
         var parts = new List<string>();
         if (serious.Any(d => d.Domain == Adequacy)) parts.Add($"{subject} rests on only {Count(n, words)}");
-        if (a.Start == "low") parts.Add(n == 2 ? $"neither of its two {words.Sources} is empirical" : $"most of its {Count(n, words)} are not empirical");
-        else if (a.Start == "moderate") parts.Add(n == 2 ? $"one of its two {words.Sources} is not empirical" : $"some of its {Count(n, words)} are not empirical");
+        if (notEmpirical) parts.Add(NotEmpiricalPart(a, n, words));
         foreach (var group in concerns.GroupBy(d => string.Join(",", d.Sources.OrderBy(r => r))))
         {
             int k = group.First().Sources.Count;
@@ -70,6 +72,16 @@ public static partial class EvidenceCertainty
             parts.Add($"{who} {Join(group.Select(d => k == 1 ? Singular(Of(d.Domain)) : Plural(Of(d.Domain))).ToList())}");
         }
         return parts.Count == 0 ? "" : ", because " + Join(parts);
+    }
+
+    private static string NotEmpiricalPart(CertaintyAssessment a, int n, CertaintyWords words)
+    {
+        int k = a.NotEmpirical.Count;
+        bool low = a.Start == "low";
+        if (n == 2) return low ? $"neither of its two {words.Sources} is empirical" : $"one of its two {words.Sources} is not empirical";
+        if (k == 0) return low ? $"most of its {Count(n, words)} are not empirical" : $"some of its {Count(n, words)} are not empirical";
+        if (k >= n) return $"none of its {Count(n, words)} is empirical";
+        return $"{Number(k)} of its {Count(n, words)} {(k == 1 ? "is" : "are")} not empirical";
     }
 
     private static string Singular(string s) => s.Replace("{s}", "s").Replace("{their}", "its").Replace("{was}", "was").Replace("{has}", "has");

@@ -74,6 +74,7 @@ public sealed class CertaintyAssessment
 
     public string? Start { get; init; }
     public string? StartReason { get; init; }
+    public List<int> NotEmpirical { get; init; } = new();
     public List<CertaintyDomain> Domains { get; init; } = new();
     public string? Overall { get; init; }
 
