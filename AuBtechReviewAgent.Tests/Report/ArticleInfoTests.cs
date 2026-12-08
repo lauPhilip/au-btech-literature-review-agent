@@ -27,7 +27,7 @@ public class ArticleInfoTests
             "AI-based automated algorithm discovery with reinforcement learning, large language models or evolutionary search",
             new[] { "AI-based automated algorithm discovery with reinforcement learning, large language models or evolutionary search" },
             new[] { "AI Algorithm Discovery Pipeline" },
-            new[] { "AI-based automated algorithm discovery", "large language models", "evolutionary search", "AI algorithm discovery pipeline" }
+            new[] { "AI-based automated algorithm discovery", "large language models", "evolutionary search", "AI algorithm discovery pipeline", "reinforcement learning" }
         },
         {
             "memory for LLM agents",
@@ -51,6 +51,23 @@ public class ArticleInfoTests
 
         Assert.Equal(expected, keywords);
         Assert.InRange(keywords.Count, ArticleKeywords.Min, ArticleKeywords.Max);
+    }
+
+    [Fact]
+    public void TheSubjectIsAlwaysAKeywordAndThemeNamesOfAnyReviewAreNot()
+    {
+        // Issue #1301, Kozak rerun 233c16bb: the keywords were three, two of them theme names, and none named the tractors.
+        const string topic = "economic feasibility and farmers' adoption of battery electric tractors";
+        var kozak = ArticleKeywords.From(topic, new[] { topic },
+            new[] { "Economic Feasibility", "Economic Competitiveness Conditions", "Adoption Barriers and Motivations" });
+        Assert.Contains("battery electric tractors", kozak);
+        Assert.DoesNotContain("economic competitiveness conditions", kozak);
+        Assert.DoesNotContain(kozak, k => k.Contains("barriers"));
+
+        // El-Attar: the search string's parts are concepts a reader can search on; a generic theme title is not.
+        var elAttar = ArticleKeywords.From("AI in SIEM and SOAR", new[] { "artificial intelligence in SIEM and SOAR for security operations centers" },
+            new[] { "Evaluation and Challenges of AI-SIEM-SOAR", "Alert Triage" });
+        Assert.Equal(new[] { "AI in SIEM and SOAR", "artificial intelligence", "security operations centers", "alert triage" }, elAttar);
     }
 
     [Fact]
