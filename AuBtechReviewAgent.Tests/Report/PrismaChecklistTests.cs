@@ -60,6 +60,20 @@ public class PrismaChecklistTests
         Assert.DoesNotContain("SWiM", none.Where); // a run with no synthesis has no SWiM subsection to point to
     }
 
+    [Theory]
+    [InlineData("Agent loops: a systematic review", true)]
+    [InlineData("Fault Diagnosis with Large Language Models: A Systematic Literature Review", true)]
+    [InlineData("Digital twins in farming: a systematic mapping study", true)]
+    [InlineData("Robots in care: a systematic scoping review", true)]
+    [InlineData("Agent loops: a pilot systematic search", false)]
+    [InlineData("A review of systematic errors", false)]
+    public void TheTitleCountsWhenItNamesAnyKindOfSystematicReview(string title, bool names)
+    {
+        var expected = names ? ChecklistStatus.Reported : ChecklistStatus.InPart;
+        Assert.Equal(expected, Row(PrismaChecklist.Rows(Full() with { Title = title }), "1").Status);
+        Assert.Equal(expected, Row(AbstractChecklist.Rows(new AbstractChecklistFacts { Title = title }), "1").Status);
+    }
+
     [Fact]
     public void AFullRunNamesItsSectionsAndTables()
     {
