@@ -54,13 +54,13 @@ public static class AbstractLookup
         ICitationGraph graph, List<AbstractFillRecord> ledger)
     {
         using var throttle = new SemaphoreSlim(Parallelism);
-        var work = candidates.Select(async c =>
+        var work = candidates.Select(async Task<((AcademicPaper Paper, string SourceName) c, string? text)> (c) =>
         {
             string? doi = Doi.Normalize(c.Paper.Doi);
-            if (doi == null || PlaceholderAbstract.Clean(c.Paper.Abstract).Trim().Length > 0) return (c, (string?)null);
+            if (doi == null || PlaceholderAbstract.Clean(c.Paper.Abstract).Trim().Length > 0) return (c, null);
             await throttle.WaitAsync();
             try { return (c, await graph.GetAbstractAsync(doi)); }
-            catch (Exception) { return (c, (string?)null); }
+            catch (Exception) { return (c, null); }
             finally { throttle.Release(); }
         }).ToList();
         var filled = new List<(AcademicPaper, string)>(candidates.Count);
