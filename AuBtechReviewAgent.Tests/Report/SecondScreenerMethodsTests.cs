@@ -58,11 +58,21 @@ public class SecondScreenerMethodsTests
         string Protocol(ReviewRequest request, string? second) =>
             ProtocolWriter.Write(Guid.Empty, request, new[] { "Crossref" }, "mistral-small-latest (Mistral API)", new RunsOptions(), DateTime.UnixEpoch, secondScreeningModel: second);
 
-        Assert.Contains("- Screening at temperature 0 on title, abstract and metadata, done twice with two independent prompts, first by mistral-small-latest (Mistral API) and then by a second model, open-mistral-nemo (Mistral API); disagreements",
+        Assert.Contains("- Screening at temperature 0 on title, abstract and metadata, done twice with two independent prompts, first by mistral-small-latest (Mistral API) and then by a second model, open-mistral-nemo (Mistral API); a disagreement is settled by a third reading against the criteria",
             Protocol(dual, "open-mistral-nemo (Mistral API)"));
         Assert.Equal(Protocol(dual, null), Protocol(dual, "mistral-small-latest (Mistral API)"));
         Assert.Contains("- Screening by mistral-small-latest (Mistral API) at temperature 0 on title, abstract and metadata, done twice", Protocol(dual, null));
         Assert.DoesNotContain("open-mistral-nemo", Protocol(dual with { DualScreening = false }, "open-mistral-nemo (Mistral API)"));
+    }
+
+    [Fact]
+    public void TheStatementOnAiUseSaysHowDisagreementsAreSettled()
+    {
+        var state = new ReviewState { DualScreeningRequested = true, RunSettings = new RunSettingsRecord { Model = "mistral-large-latest" }, Stats = new ReviewStats { DualScreened = 10 } };
+        Assert.Contains("disagreements were kept and flagged", AiUseStatement.Methods(state, Guid.Empty));
+
+        state.Stats.DisagreementsSettled = 1;
+        Assert.Contains("disagreements were settled by a third reading against the criteria and flagged", AiUseStatement.Methods(state, Guid.Empty));
     }
 
     [Fact]

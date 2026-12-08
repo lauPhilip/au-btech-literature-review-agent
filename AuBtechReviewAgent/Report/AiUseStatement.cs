@@ -58,7 +58,9 @@ public static class AiUseStatement
 
         if (state.DualScreeningRequested && s.DualScreened > 0)
         {
-            text.Append(inv, $"Every record was screened twice by independent prompts; disagreements were kept and flagged");
+            text.Append(s.DisagreementsSettled > 0
+                ? "Every record was screened twice by independent prompts; disagreements were settled by a third reading against the criteria and flagged"
+                : "Every record was screened twice by independent prompts; disagreements were kept and flagged");
             text.Append(s.ScreeningKappa is double k && calls == null ? string.Create(inv, $" (Cohen's kappa = {k:0.00}). ") : ". ");
         }
         if (state.HumanScreeningReviewRequested && s.HumanReviewed > 0)
