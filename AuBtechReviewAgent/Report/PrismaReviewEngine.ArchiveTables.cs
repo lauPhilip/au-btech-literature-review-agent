@@ -20,7 +20,8 @@ namespace AuBtechReviewAgent;
 // does not read a full stop inside a sentence, and the reference numbers in a cell are one braced \cite, which Build
 // resolves. The appendix is set in \small and each note returns to \small, so the tables match; the note explains the
 // dagger only when a value carries one (#168). A study with the reviewer's own extraction fields (#1028) has them in a
-// row under its own in Table A.2, so the table keeps its five columns and its width. A run made before protocols were written says so in its declarations.
+// row under its own in Table A.2, so the table keeps its five columns and its width. A value or a
+// study's findings that are missing read "not reported", never an empty cell or "(1) not reported" (#1167). A run made before protocols were written says so in its declarations.
 public partial class PrismaReviewEngine
 {
     public const string NoProtocolText = "No protocol was recorded for this run (it was made before protocols were written).";
@@ -142,7 +143,10 @@ public partial class PrismaReviewEngine
         static bool UnfoundField(ExtractedField f) => !f.QuoteVerified && f.Quote.Length > 0;
         static bool HasUnverifiedValue(StudyExtraction e) => e.Error == null && (new[] { e.Method, e.Sample }.Concat(e.KeyFindings).Any(Unverified) || (e.Fields ?? new()).Any(UnfoundField));
         string Fields(StudyExtraction e) => string.Join("; ", (e.Fields ?? new()).Select(f => $"\\textit{{{EscapeLatexText(f.Name)}}}: {EscapeLatexText(f.Value)}{(UnfoundField(f) ? "$^{\\dagger}$" : "")}"));
-        string V(EvidencedValue v) => EscapeLatexText(v.Value) + (Unverified(v) ? "$^{\\dagger}$" : "");
+        static bool Reported(EvidencedValue v) => !string.IsNullOrWhiteSpace(v.Value) && !v.Value.Trim().Equals(StudyExtractor.NotReported, StringComparison.OrdinalIgnoreCase);
+        string V(EvidencedValue v) => Reported(v) ? EscapeLatexText(v.Value) + (Unverified(v) ? "$^{\\dagger}$" : "") : StudyExtractor.NotReported;
+        string Findings(StudyExtraction e) => e.KeyFindings.Where(Reported).ToList() is { Count: > 0 } found
+            ? string.Join(" ", found.Select((f, i) => $"({i + 1}) {V(f)}")) : StudyExtractor.NotReported;
         var sb = new StringBuilder();
         sb.AppendLine(@"\begin{tabularx}{\textwidth}{>{\hsize=0.25\hsize}Y >{\hsize=0.8\hsize}Y >{\hsize=1.1\hsize}Y >{\hsize=0.9\hsize}Y >{\hsize=1.95\hsize}Y}");
         sb.Append(PaperLatex.TableHead("Extracted Study Data", "tab:A.2", @"\textbf{Ref.} & \textbf{Study type} & \textbf{Method} & \textbf{Sample} & \textbf{Key findings}"));
@@ -153,7 +157,7 @@ public partial class PrismaReviewEngine
                 sb.AppendLine($"{Cite(new[] { e.ReferenceNumber })} & \\multicolumn{{4}}{{l}}{{Extraction failed.}} \\\\ \\addlinespace");
                 continue;
             }
-            string findings = string.Join(" ", e.KeyFindings.Select((f, i) => $"({i + 1}) {V(f)}"));
+            string findings = Findings(e);
             string type = SecondaryStudy.KindOf(e) is { } kind ? $"{e.StudyType} (secondary study: {kind})" : e.StudyType;
             bool fields = e.Fields is { Count: > 0 };
             sb.AppendLine($"{Cite(new[] { e.ReferenceNumber })} & {EscapeLatexText(type)} & {V(e.Method)} & {V(e.Sample)} & {findings} \\\\{(fields ? "" : " \\addlinespace")}");
