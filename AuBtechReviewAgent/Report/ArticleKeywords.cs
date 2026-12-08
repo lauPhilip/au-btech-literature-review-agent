@@ -16,6 +16,12 @@ namespace AuBtechReviewAgent;
 // search string has fewer than Min, and the front page shows what there is rather than inventing more. A word keeps its capitals when it is an acronym or a name with a
 // digit (AI, LLMs, GPT-4, RTW-A); a capital at the start of each part of a hyphenated title-case word ("Agent-Level")
 // is not an acronym (#746).
+//
+// The topic's own subject is kept (#1191): a long topic phrase also offers each phrase of two to five words that follows
+// "for" or "in" up to the next qualifying word, so "large language models and knowledge graphs for fault diagnosis in
+// industry" keeps "fault diagnosis". A part split off at "and" or "or" that opens on a word that only modifies
+// ("few-shot", "zero-shot", "enhanced"), and so has lost the noun it shared with its neighbour, is not kept. A keyword
+// that a later one contains is dropped, and the later one takes its place.
 public static class ArticleKeywords
 {
     public const int Min = 4;
@@ -42,6 +48,20 @@ public static class ArticleKeywords
 
     private static readonly HashSet<string> Joins = new(StringComparer.OrdinalIgnoreCase) { "and", "or", "&" };
 
+    private static readonly HashSet<string> SubjectMarkers = new(StringComparer.OrdinalIgnoreCase) { "for", "in" };
+
+    private static readonly HashSet<string> ModifierOnly = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "enhanced", "improved", "novel", "emerging", "current", "recent", "potential", "various", "different", "few", "many", "several",
+    };
+
+    private static readonly HashSet<string> ModifierEnds = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "shot", "based", "driven", "level", "aware", "specific", "oriented", "scale", "free", "like", "wide", "centric", "enabled", "powered",
+    };
+
+    internal static bool OnlyModifies(string word) => ModifierOnly.Contains(word) || (word.Contains('-') && ModifierEnds.Contains(word.Split('-')[^1]));
+
     public static IReadOnlyList<string> From(string? topic, IEnumerable<string>? searchStrings, IEnumerable<string>? themes)
     {
         var kept = new List<string>();
@@ -53,11 +73,20 @@ public static class ArticleKeywords
             if (shown.Length == 0) return;
             string key = " " + Key(shown) + " ";
             if (keys.Any(k => k.Contains(key, StringComparison.Ordinal))) return;
+            int inside = keys.FindIndex(k => key.Contains(k, StringComparison.Ordinal));
+            if (inside >= 0)
+            {
+                kept[inside] = shown;
+                keys[inside] = key;
+                for (int j = keys.Count - 1; j > inside; j--)
+                    if (key.Contains(keys[j], StringComparison.Ordinal)) { kept.RemoveAt(j); keys.RemoveAt(j); }
+                return;
+            }
             kept.Add(shown);
             keys.Add(key);
         }
 
-        foreach (var phrase in Phrases(topic).SelectMany(KeyPhrases)) Offer(phrase, MaxWords);
+        foreach (var phrase in Phrases(topic).SelectMany(p => KeyPhrases(p).Concat(SubjectPhrases(p)))) Offer(phrase, MaxWords);
         var themeList = (themes ?? Array.Empty<string>()).Where(t => !string.IsNullOrWhiteSpace(t)).ToList();
         var stringPhrases = (searchStrings ?? Array.Empty<string>()).SelectMany(Phrases).ToList();
         for (int i = 0; i < Math.Max(themeList.Count, stringPhrases.Count) && kept.Count < Max; i++)
@@ -102,8 +131,20 @@ public static class ArticleKeywords
                 part.Add(word);
                 continue;
             }
-            if (part.Count > 0) yield return string.Join(' ', part);
+            if (part.Count > 0 && !OnlyModifies(part[0])) yield return string.Join(' ', part);
             part.Clear();
+        }
+    }
+
+    public static IEnumerable<string> SubjectPhrases(string phrase)
+    {
+        var words = Space.Split(Junk.Replace(phrase, " ").Trim()).Where(w => w.Length > 0).ToList();
+        if (words.Count <= MaxWords) yield break;
+        for (int i = 1; i < words.Count; i++)
+        {
+            if (!SubjectMarkers.Contains(words[i])) continue;
+            var after = words.Skip(i + 1).TakeWhile(w => !Qualifiers.Contains(w) && !Joins.Contains(w)).ToList();
+            if (after.Count is >= 2 and <= MaxWords && !after.Any(StopWords.Contains) && !OnlyModifies(after[0])) yield return string.Join(' ', after);
         }
     }
 
