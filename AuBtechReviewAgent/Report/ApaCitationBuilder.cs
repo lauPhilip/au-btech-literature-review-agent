@@ -81,7 +81,7 @@ public static partial class ApaCitationBuilder
         if (Comparable(venue) == Comparable(title)) venue = "";
         var parsed = new ReferenceDetails { ArxivId = ReferenceDetails.ArxivIdOf(paper.Doi, paper.Id, paper.Url, paper.JournalSource), Pages = venuePages };
         var volumeIssue = VolumeIssuePattern.Match(venue);
-        if (volumeIssue.Success && !ConferencePattern.IsMatch(venue))
+        if (volumeIssue.Success && (!ConferencePattern.IsMatch(venue) || IsJournalNamedProceedings(venue)))
         {
             venue = volumeIssue.Groups["name"].Value.Trim().TrimEnd(',');
             parsed.Volume = volumeIssue.Groups["vol"].Value;
@@ -95,7 +95,7 @@ public static partial class ApaCitationBuilder
             if (parsed.ArxivId != null) year = journalRef.Year;
         }
         string yearText = year > 0 ? year.ToString() : "n.d.";
-        var details = (known ?? new ReferenceDetails()).Or(parsed);
+        var details = (known ?? new ReferenceDetails()).Or(parsed).Tidied();
         string link = BuildLink(paper);
 
         if (details.Book != null) venue = CleanText(details.Book).TrimEnd('.');
@@ -113,7 +113,8 @@ public static partial class ApaCitationBuilder
             venueType = "Preprints";
             venuePart = details.ArxivId != null ? "arXiv." : "";
         }
-        else if (ConferencePattern.IsMatch(venue) && !venue.Contains("Transactions", StringComparison.OrdinalIgnoreCase))
+        else if (ConferencePattern.IsMatch(venue) && !venue.Contains("Transactions", StringComparison.OrdinalIgnoreCase)
+                 && !IsJournalNamedProceedings(venue))
         {
             venueType = "Conferences";
             var inParens = new List<string>();
@@ -190,6 +191,7 @@ public static partial class ApaCitationBuilder
         if (!string.IsNullOrWhiteSpace(paper.Doi))
         {
             string doi = Regex.Replace(paper.Doi.Trim(), @"^(https?://(dx\.)?doi\.org/|doi:)", "", RegexOptions.IgnoreCase);
+            doi = Regex.Replace(doi, @"^10\.48550/arxiv\.", "10.48550/arXiv.", RegexOptions.IgnoreCase);
             if (Regex.IsMatch(doi, @"^10\.\d{4,9}/\S+$")) return $"https://doi.org/{doi}";
         }
         if (WebAddress.IsHttp(paper.Url?.Trim()))
@@ -204,9 +206,9 @@ public static partial class ApaCitationBuilder
         if (PlaceholderVenues.Any(p => v.Equals(p, StringComparison.OrdinalIgnoreCase))) return "";
         if (v.StartsWith("arXiv Preprint Repository", StringComparison.OrdinalIgnoreCase)) return "";
         v = Regex.Replace(v, @",?\s*(19|20)\d{2}\s*$", "").Trim().TrimEnd(',');
-        return v;
+        return VenueName(v);
     }
 
     private static string CleanText(string? text) =>
-        Regex.Replace((text ?? "").Replace("*", ""), @"\s+", " ").Trim();
+        Regex.Replace(SourceText(text).Replace("*", ""), @"\s+", " ").Trim();
 }
