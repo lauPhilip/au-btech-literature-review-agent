@@ -144,9 +144,9 @@ public static partial class StudyExtractor
         foreach (var c in chunks.Concat(appraisalChunks)) evidence.AppendLine($"[page {c.PageNumber}] {c.Text}");
         string evidenceText = evidence.ToString();
         var canonical = CanonicalText.Of(evidenceText);
-        var (background, summary) = focus != null && paper.HasFullText
-            ? (CanonicalText.Of(FindingCheck.BackgroundText(paper.Chunks)), CanonicalText.Of(paper.Abstract))
-            : ((CanonicalText?)null, (CanonicalText?)null);
+        bool checkSections = focus != null && paper.HasFullText;
+        CanonicalText? background = checkSections ? CanonicalText.Of(FindingCheck.BackgroundText(paper.Chunks)) : null;
+        CanonicalText? summary = checkSections ? CanonicalText.Of(paper.Abstract) : null;
         string? FindingProblem(ExtractionAnswer a) => focus == null ? null : FindingCheck.Problem(a.KeyFindings, background, summary);
 
         string prompt = Prompt(paper.ReferenceNumber, paper.Title, evidenceText, focus);
