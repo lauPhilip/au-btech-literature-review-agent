@@ -5,7 +5,8 @@ namespace AuBtechReviewAgent;
 // Check 11 of the paper's self-check (issue #846): whether the themes compare their studies or only list them, as a run
 // of sentences that each report one different study. It is a note and never a fault: such a run can be the right way to
 // set out four separate designs, and the writer already sent such a theme back once before keeping it. The rule is the
-// writer's (ReviewWriter.OneStudyRuns), so the check and the send-back agree on what a list is.
+// writer's (ReviewWriter.OneStudyRuns), so the check and the send-back agree on what a list is; since #1185 that rule
+// also counts a sentence that only joins single-study summaries with "and" as its clauses.
 public static partial class PaperSelfCheck
 {
     public static PaperCheck SynthesisCheck(PaperCheckInput input)
@@ -16,7 +17,7 @@ public static partial class PaperSelfCheck
             Title = "Synthesis across studies",
             Explanation = $"A theme should tell a reader where the {input.Sources} agree, where they differ and what might explain it, not summarise one {input.Source} after another. " +
                 $"A theme is listed when {ReviewWriter.ListingRunSentences} or more sentences in a row each cite one {input.Source}, a different one from the sentence before. " +
-                $"A sentence with no citation, or one that cites two or more {input.Sources}, ends such a run. A list can be right for a few separate designs, so this is a note, not a fault.",
+                $"A sentence with no citation, or one that cites two or more {input.Sources}, ends such a run, unless it only joins one-{input.Source} summaries with \"and\" and compares nothing: then each part counts. A list can be right for a few separate designs, so this is a note, not a fault.",
         };
         var themes = input.Of(PaperPartKind.Theme).Where(p => !IsEmpty(p.Text)).ToList();
         foreach (var part in themes)
