@@ -26,6 +26,7 @@ The answers also go through these soft checks, inside the discussion call's budg
 |---|---|
 | `FigurePlacementProblem` | A result figure given in more than one place after the results (see below) |
 | `AnswerStrengthProblem` (`ReviewWriter.ClaimStrength.cs`) | Show, demonstrate, prove, establish or cause in an answer of low or very low certainty, and prove or establish in a moderate one. The certainty is the GRADE-CERQual-style rating, given to the writer as each answer's prior certainty (`ReviewEvidence.AnswerCertainty`). Sent back once, then kept with a note |
+| `CertaintyReasonProblem` (`ReviewWriter.CertaintyReason.cs`) | A sentence that names a certainty rating, or the rating, and then explains it in the model's own words ("low certainty, reflecting quantitative nonrandomized designs", "the rating reflects varied contexts", "because", "due to", "driven by"). The recorded reasons are in certainty.json and printed in code beside each rating, so the model may only state the level (#1151). The same check runs on the discussion, the conclusion, the limitations and the abstract, and the rule is in each prompt that lists the ratings. Sent back once, then kept with a note |
 | `UnquantifiedFindingProblem` | A vague size or comparative with no figure, as in the themes |
 | `OneSourceAnswerProblem` | An answer resting on one source that speaks for the field (see below) |
 | `MarkerSubjectProblem` (`ReviewWriter.MarkerSubject.cs`) | A sentence or clause whose subject is a bare marker ("[7] demonstrates"). It runs just before the citation-load check |
