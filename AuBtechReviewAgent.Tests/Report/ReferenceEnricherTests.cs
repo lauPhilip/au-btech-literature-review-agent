@@ -35,6 +35,8 @@ public class ReferenceEnricherTests : IDisposable
         var entry = Assert.Single(audit.References);
         Assert.Equal("Crossref", entry.Filled["authors"]);
         Assert.Equal("Crossref", logs[0].Details!.EnrichedFrom!["volume"]);
+        Assert.Equal(new[] { "1049-331X", "1557-7392" }, logs[0].Details!.Issns);
+        Assert.False(entry.Filled.ContainsKey("issn"));
         Assert.Equal("OLD", entry.Before);
         // The completed fields are on file, so the multivocal review can cite them without changing its ledger.
         Assert.Equal(logs[0].Authors, entry.Completed!.Authors);
@@ -166,6 +168,14 @@ public class ReferenceEnricherTests : IDisposable
         var crossref = new ReferenceAnswer { Service = "Crossref", Title = log.Title, Venue = "2025 5th International Conference on Computer Systems (ICCS)" };
 
         Assert.Same(log, ReferenceMerge.Merge(log, new[] { answer, crossref }, new Dictionary<string, string>()));
+
+        // Issue #1142: the journal's ISSNs are kept for the SJR quartile, and nothing printed changes.
+        crossref.Details.Issns = new() { "2076-3417" };
+        var filled = new Dictionary<string, string>();
+        var merged = ReferenceMerge.Merge(log, new[] { answer, crossref }, filled);
+        Assert.Equal(new[] { "2076-3417" }, merged.Details!.Issns);
+        Assert.Equal(log.ApaCitation, merged.ApaCitation);
+        Assert.Empty(filled);
     }
 
     [Fact]
