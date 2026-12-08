@@ -31,7 +31,8 @@ namespace AuBtechReviewAgent;
 // the ledger names that source (AbstractCopies); one still without is looked up by its DOI in the citation index
 // (AbstractLookup, #1300), which a test run with its own sources uses only when it sets CitationGraphFactory.
 // The search for earlier reviews (PriorReviewSearch, #1025) runs beside the screening; the reviews it keeps are
-// background on file in the state, never candidates.
+// background on file in the state, never candidates. Each search log keeps the total matches the database's first
+// answer named (SearchTotals, #1027).
 public partial class PrismaReviewEngine
 {
     public Func<ICitationGraph>? CitationGraphFactory { get; init; }
@@ -207,6 +208,7 @@ public partial class PrismaReviewEngine
             }
             log.Status = "Completed Successfully";
             log.PapersFound = papers.Count;
+            log.TotalHits = raw.Count > 0 ? SearchTotals.From(raw[0]) : null;
         }
         catch (Exception ex)
         {
