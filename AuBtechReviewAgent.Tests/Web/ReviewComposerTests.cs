@@ -90,6 +90,7 @@ public class ReviewComposerTests
         Assert.Contains("aria-invalid=\"true\"", rejected);
 
         Assert.Contains("Add extraction fields", withText);
+        Assert.Contains("px-3 text-left max-sm:hidden\"><span><span aria-hidden=\"true\">+ </span>Add extraction fields", withText);
         Assert.DoesNotContain("id=\"f-fields\"", withText);
         string fields = await RenderAsync<ReviewComposer>(new UiStateContainer { ExtractionFields = "Setting [industrial, laboratory]" }, new() { ["Method"] = ReviewMethods.Default });
         Assert.Contains("id=\"f-fields\"", fields);

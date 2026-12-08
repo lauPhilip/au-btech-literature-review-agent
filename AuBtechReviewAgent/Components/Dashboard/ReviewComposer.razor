@@ -7,7 +7,8 @@
    they depend on the criteria too. The questions field shows once asked for, when it has text, or when the check
    rejected it; its limit leaves room for each question's numbering ("RQ1: "), and the guard checks each question's
    own length. The reviewer's own extraction fields (#1028) fold the same way, one per line as
-   StudyExtractor.FieldLines reads them, with "setting or country" suggested in the placeholder. Class names are written out in full so the Tailwind build finds them. Under 640 px the eyebrow, help
+   StudyExtractor.FieldLines reads them, with "setting or country" suggested in the placeholder; under 640 px its button is
+   hidden so the form still fits the phone screen (a draft or rejected field still shows it). Class names are written out in full so the Tailwind build finds them. Under 640 px the eyebrow, help
    texts and free-tier badge are hidden so the screen fits 390 × 844. The decision to trust the tool with a question
    is made here, so the privacy page and the pages that answer it are one click away (issues #642 and #729); the
    numbers stay there, and the model card is in the footer. The seven steps a review takes show once the run starts
@@ -73,7 +74,7 @@
         }
         else
         {
-            <button type="button" @onclick="ShowFields" class="ui-btn-ghost -ml-3 min-h-[44px] justify-start px-3 text-left">
+            <button type="button" @onclick="ShowFields" class="ui-btn-ghost -ml-3 min-h-[44px] justify-start px-3 text-left max-sm:hidden">
                 <span><span aria-hidden="true">+ </span>Add extraction fields <span class="font-normal text-muted max-sm:hidden">(optional, such as setting or country)</span></span>
             </button>
         }
