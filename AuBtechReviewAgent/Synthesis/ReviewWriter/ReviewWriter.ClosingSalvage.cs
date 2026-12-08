@@ -14,12 +14,20 @@ namespace AuBtechReviewAgent;
 // own is replaced by a text, written in code, that says it could not be written. Each part is checked with the others
 // standing in as a filler that names nothing, cites nothing and has no number, so one part's fault is never charged to
 // another. When the conclusion or an answer fails, or the parts kept fail together, the paper goes without the closing,
-// as before, and says so. The closing parts repeat no result figure (issue #452): the future research and the
+// as before, and says so. A part left out is written again once, with the reason it failed (ReviewWriter.ClosingRetry.cs,
+// #1192). The closing parts repeat no result figure (issue #452): the future research and the
 // conclusion use none, and the others none that the answers, the discussion or an earlier part already gives.
 public static partial class ReviewWriter
 {
     public static string ClosingPartUnwrittenText(string name) =>
         $"The {name} could not be written: the language model's answer failed the checks in code on every try.";
+
+    private static readonly System.Text.RegularExpressions.Regex UnwrittenPart =
+        new(@"^The [a-z ]+ could not be written: the language model's answer failed the checks in code on every try\.$");
+
+    public static bool IsUnwrittenPart(string? text) => UnwrittenPart.IsMatch(text?.Trim() ?? "");
+
+    public static bool IsWrittenPart(string? text) => !string.IsNullOrWhiteSpace(text) && !IsUnwrittenPart(text);
 
     private const string Filler = "None.";
 
@@ -32,7 +40,8 @@ public static partial class ReviewWriter
         if (a.Answers != null) a.Answers = a.Answers.Select((t, i) => DropUncitedAttribution(t, facts, $"answer {i + 1}", notes)).ToList();
     }
 
-    private static ClosingAnswer? KeepPassingParts(ClosingAnswer a, Func<ClosingAnswer, string?> hard, List<string> notes)
+    private static ClosingAnswer? KeepPassingParts(ClosingAnswer a, Func<ClosingAnswer, string?> hard, List<string> notes,
+        List<(string Name, string Problem)>? failed = null)
     {
         ClosingAnswer With(string? limitations, string? implications, string? future, string? conclusion) => new()
         {
@@ -57,7 +66,10 @@ public static partial class ReviewWriter
             return null;
         }
         foreach (var (name, problem) in problems.Where(p => p.Problem != null))
+        {
             notes.Add($"The {name} failed its checks on the last try and was left out; the paper says so in its place: {problem}");
+            failed?.Add((name, problem!));
+        }
         string Or(int i, string? text) => Kept(i) ? text! : ClosingPartUnwrittenText(problems[i].Name);
         return new ClosingAnswer
         {

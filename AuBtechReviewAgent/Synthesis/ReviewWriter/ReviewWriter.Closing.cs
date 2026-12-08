@@ -104,7 +104,9 @@ public static partial class ReviewWriter
         catch (Exception ex)
         {
             var salvage = new List<string>();
-            var kept = ex is LlmOutputException && last != null ? KeepPassingParts(last, Hard, salvage) : null;
+            var failed = new List<(string Name, string Problem)>();
+            var kept = ex is LlmOutputException && last != null ? KeepPassingParts(last, Hard, salvage, failed) : null;
+            if (kept != null && failed.Count > 0) kept = await RetryFailedPartsAsync(chat, prompt, kept, failed, Hard, ownFacts, salvage);
             foreach (var note in salvage) warn?.Invoke(note);
             if (kept != null) return Build(kept, uncited.Concat(dropped.GetValueOrDefault(last!) ?? new()).ToList());
             warn?.Invoke($"The limitations, implications, future research and conclusion could not be written: {ex.Message}");
