@@ -83,6 +83,11 @@ public class CriterionAlternativesTests
         // Parts that only share words with the criterion, not one "X or Y" phrase, stay separate requirements.
         Assert.Equal(2, CriterionParts.Requirements(new[] { Part("evaluate an agent framework", "yes"), Part("with some form of evaluation", "yes") }, Inclusion).Count);
         Assert.Equal(2, CriterionParts.Requirements(new[] { Part("framework", "yes"), Part("loop", "yes") }, Inclusion).Count);
+
+        var kozak = new[] { Part("Inclusion Thresholds: give an empirical economic assessment of battery electric tractors in agriculture with a documented method", "no"),
+            Part("study farmers' attitudes, perceptions or willingness to adopt battery electric tractors", "yes") };
+        Assert.Single(CriterionParts.Requirements(kozak, CriterionPartsTests.Kozak));
+        Assert.Null(CriterionParts.Problem(Included(kozak), CriterionPartsTests.Kozak));
     }
 
     [Fact]
