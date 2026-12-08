@@ -22,6 +22,14 @@ namespace AuBtechReviewAgent;
 // industry" keeps "fault diagnosis". A part split off at "and" or "or" that opens on a word that only modifies
 // ("few-shot", "zero-shot", "enhanced"), and so has lost the noun it shared with its neighbour, is not kept. A keyword
 // that a later one contains is dropped, and the later one takes its place.
+//
+// The review's subject is always offered, and a reader can search on every keyword (#1301). "Of" marks a subject too, so
+// "economic feasibility and farmers' adoption of battery electric tractors" keeps "battery electric tractors". A theme
+// name made of the words of any review ("challenges and future directions", "adoption barriers and motivations",
+// "model performance and accuracy configurations") names no concept and is not offered. A search-string phrase of more
+// than three words gives its parts between qualifying and joining words, each of two or three words or an acronym
+// ("artificial intelligence in SIEM and SOAR" gives "artificial intelligence", "SIEM" and "SOAR", but "in industry"
+// gives nothing); a phrase with no such word is still left out.
 public static class ArticleKeywords
 {
     public const int Min = 4;
@@ -48,7 +56,18 @@ public static class ArticleKeywords
 
     private static readonly HashSet<string> Joins = new(StringComparer.OrdinalIgnoreCase) { "and", "or", "&" };
 
-    private static readonly HashSet<string> SubjectMarkers = new(StringComparer.OrdinalIgnoreCase) { "for", "in" };
+    private static readonly HashSet<string> SubjectMarkers = new(StringComparer.OrdinalIgnoreCase) { "for", "in", "of" };
+
+    private static readonly HashSet<string> GenericWords = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "challenge", "challenges", "direction", "directions", "future", "barrier", "barriers", "motivation", "motivations", "condition",
+        "conditions", "accuracy", "configuration", "configurations", "benefit", "benefits", "limitation",
+        "limitations", "trend", "trends", "issue", "issues", "overview", "factor", "factors", "approach", "approaches", "implication",
+        "implications", "opportunity", "opportunities", "outcome", "outcomes", "consideration", "considerations", "perspective",
+        "perspectives", "gap", "gaps",
+    };
+
+    internal static bool Generic(string phrase) => Space.Split(phrase.Trim()).Any(GenericWords.Contains);
 
     private static readonly HashSet<string> ModifierOnly = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -91,8 +110,8 @@ public static class ArticleKeywords
         var stringPhrases = (searchStrings ?? Array.Empty<string>()).SelectMany(Phrases).ToList();
         for (int i = 0; i < Math.Max(themeList.Count, stringPhrases.Count) && kept.Count < Max; i++)
         {
-            if (i < themeList.Count) foreach (var phrase in KeyPhrases(themeList[i])) Offer(phrase, MaxWords);
-            if (i < stringPhrases.Count) Offer(stringPhrases[i], MaxSearchWords);
+            if (i < themeList.Count) foreach (var phrase in KeyPhrases(themeList[i]).Where(p => !Generic(p))) Offer(phrase, MaxWords);
+            if (i < stringPhrases.Count) foreach (var phrase in SearchParts(stringPhrases[i])) Offer(phrase, MaxSearchWords);
         }
         return kept;
     }
@@ -132,6 +151,28 @@ public static class ArticleKeywords
                 continue;
             }
             if (part.Count > 0 && !OnlyModifies(part[0])) yield return string.Join(' ', part);
+            part.Clear();
+        }
+    }
+
+    public static IEnumerable<string> SearchParts(string phrase)
+    {
+        var words = Space.Split(Junk.Replace(phrase, " ").Trim()).Where(w => w.Length > 0).ToList();
+        if (words.Count <= MaxSearchWords)
+        {
+            yield return phrase;
+            yield break;
+        }
+        var part = new List<string>();
+        foreach (var word in words.Append("and"))
+        {
+            if (!Qualifiers.Contains(word) && !Joins.Contains(word) && !word.Equals("of", StringComparison.OrdinalIgnoreCase))
+            {
+                part.Add(word);
+                continue;
+            }
+            if (part.Count is > 0 and <= MaxSearchWords && (part.Count > 1 || part[0].All(c => !char.IsLower(c))) && !OnlyModifies(part[0]))
+                yield return string.Join(' ', part);
             part.Clear();
         }
     }
