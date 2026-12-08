@@ -231,17 +231,21 @@ public static class ProtocolWriter
 
     private static string GivenOrNone(string? value) => string.IsNullOrWhiteSpace(value) ? "none given" : value;
 
-    public static string Amendment(IReadOnlyList<string> searchStrings, DateTime utc, bool reviewedByReviewer = false)
+    public static string Amendment(IReadOnlyList<string> searchStrings, DateTime utc, bool reviewedByReviewer = false, string? query = null)
     {
         var sb = new StringBuilder();
         sb.AppendLine();
         sb.AppendLine($"## Amendment {utc:yyyy-MM-dd HH:mm:ss} UTC: search strings planned");
         sb.AppendLine();
+        bool queryFirst = searchStrings.Count > 0 && !string.IsNullOrWhiteSpace(query)
+            && string.Equals(searchStrings[0].Trim(), query.Trim(), StringComparison.OrdinalIgnoreCase);
+        string extra = queryFirst ? "the extra search strings, listed after the search query," : "the extra search strings";
         sb.AppendLine(reviewedByReviewer
-            ? "The person running the review saw the extra search strings before the run and approved or edited them."
-            : "The extra search strings were proposed by the language model during the run.");
+            ? $"The person running the review saw {extra} before the run and approved or edited them."
+            : $"T{extra[1..]} were proposed by the language model during the run.");
         sb.AppendLine();
-        foreach (var s in searchStrings) sb.AppendLine($"- \"{s}\"");
+        for (int i = 0; i < searchStrings.Count; i++)
+            sb.AppendLine($"- \"{searchStrings[i]}\"{(i == 0 && queryFirst ? " (the search query)" : "")}");
         sb.AppendLine();
         sb.AppendLine("The strings are run in this order. A source stops taking further strings once its cap is filled, so a later string may not be run against every source; the search log in the run ledger lists every search that was made.");
         return sb.ToString();

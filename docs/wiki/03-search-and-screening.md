@@ -29,7 +29,7 @@ flowchart LR
 
 ### Search strings
 
-`GenerateSearchPerspectivesAsync` asks the model for up to three other phrasings: a terminology variant, a narrower sub-topic and a methodology framing, after STORM's multi-perspective questioning. If the call fails, the run goes on with the query alone. The strings are added to `protocol.md` as a dated amendment. It is written before the search, so it lists them as planned, not as run.
+`GenerateSearchPerspectivesAsync` asks the model for up to three other phrasings: a terminology variant, a narrower sub-topic and a methodology framing, after STORM's multi-perspective questioning. If the call fails, the run goes on with the query alone. The strings are added to `protocol.md` as a dated amendment, with the search query, which comes first, marked "(the search query)" so a reader does not take it for a string the model proposed (#1288). It is written before the search, so it lists them as planned, not as run.
 
 The reviewer can see and edit the strings first. "Preview search strings" on the form calls `PreviewSearchStringsAsync`, the same model call with the run's key; a page gets five previews. The reviewer may change, remove or add strings, at most four besides the query, sent as `ReviewRequest.SearchStrings`. `ReviewInputGuard` cleans them like every field: normalised, at most 200 characters each, instruction-like phrases flagged, repeats of the query dropped. A run with `SearchStrings` set asks the model nothing. It searches the query and then those strings, sets `ReviewState.SearchStringsReviewed`, and the protocol amendment and the methods text (PRISMA item 7) say the reviewer approved them. An empty list means the query alone.
 

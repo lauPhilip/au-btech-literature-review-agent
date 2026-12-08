@@ -171,6 +171,15 @@ public class MethodsSectionWriterTests
         string bare = ProtocolWriter.Write(Guid.NewGuid(), request with { Objective = "", Exclusion = " " }, new[] { "arXiv" }, "m", new RunsOptions(), DateTime.UtcNow);
         Assert.Contains("- Review objective: none given", bare);
         Assert.Contains("- Exclusion: none given", bare);
+
+        // The amendment marks the person's own query, which the model did not propose (#1288).
+        string amendment = ProtocolWriter.Amendment(new[] { "Agent loops", "agent safety" }, DateTime.UtcNow, query: "agent loops");
+        Assert.Contains("The extra search strings, listed after the search query, were proposed by the language model during the run.", amendment);
+        Assert.Contains("- \"Agent loops\" (the search query)", amendment);
+        Assert.Contains("- \"agent safety\"\n", amendment.ReplaceLineEndings("\n"));
+        Assert.Contains("The extra search strings were proposed by the language model", ProtocolWriter.Amendment(new[] { "agent safety" }, DateTime.UtcNow, query: "agent loops"));
+        Assert.Contains("saw the extra search strings, listed after the search query, before the run and approved or edited them",
+            ProtocolWriter.Amendment(new[] { "agent loops", "agent safety" }, DateTime.UtcNow, reviewedByReviewer: true, query: "agent loops"));
     }
 
     [Theory]
