@@ -206,7 +206,10 @@ public class ThematicSynthesisTests
         };
         string text = ThematicSynthesis.MethodsText(book, "fake-model", repairEnabled: true);
         Assert.Contains("Thomas and Harden (2008)", text);
-        Assert.Contains("1 of 2 codes were anchored", text);
+        Assert.Contains("the findings it comes from (1 of 2 codes).", text);
+        Assert.DoesNotContain("quote the abstract", text);
+        string withQuote = ThematicSynthesis.AnchorSentences(new List<ThematicCode> { new() { Anchor = "verified finding" }, new() { Anchor = "verified quote" }, new() { Anchor = "unanchored" } });
+        Assert.EndsWith("(1 of 3 codes). For studies without verified findings, the code had to quote the abstract verbatim, which was checked in code (1 of 3 codes).", withQuote);
         Assert.Contains("Cohen's kappa = 0.80", text);
         Assert.Contains("rewritten once", text);
         Assert.Contains("the codes were grouped into 1 descriptive theme, and a study", text);
