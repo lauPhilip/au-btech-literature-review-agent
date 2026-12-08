@@ -18,6 +18,8 @@ namespace AuBtechReviewAgent;
 // reader can follow the reference. Item 1 counts a title as naming a systematic review when it says "systematic review",
 // "systematic literature review", "systematic scoping review" or "systematic mapping" (#1143); AbstractChecklist uses
 // the same test. Item 20d points to the certainty table, which prints the sensitivity check of each answer (#1165).
+// A closing part that could not be written, and whose place holds the sentence saying so, is not reported: item 23b is
+// then not done, and 23d is in part or not done, with the part named (#1192).
 public enum ChecklistStatus { Reported, InPart, NotDone, NotApplicable, Authors }
 
 public sealed record ChecklistRow(string Item, string Topic, string Where, ChecklistStatus Status, string Reason = "");
@@ -40,6 +42,9 @@ public sealed record PrismaChecklistFacts
     public bool HasReviewLimitations { get; init; }
     public bool HasImplications { get; init; }
     public bool HasFutureResearch { get; init; }
+    public bool EvidenceLimitationsUnwritten { get; init; }
+    public bool ImplicationsUnwritten { get; init; }
+    public bool FutureResearchUnwritten { get; init; }
     public string? AbstractTable { get; init; }
 }
 
@@ -129,10 +134,11 @@ public static class PrismaChecklist
             f.HasCertainty ? new("22", "Certainty of evidence", CertaintyTable + " (Results & Synthesis); Conclusion", R)
                            : new("22", "Certainty of evidence", "", ChecklistStatus.NotDone, "the run rated no answers"),
             new("23a", "Discussion: interpretation", Discussion("General Interpretation"), R),
-            Optional("23b", "Discussion: limitations of the evidence", Discussion("Limitations of the Evidence"), f.HasEvidenceLimitations),
+            Optional("23b", "Discussion: limitations of the evidence", Discussion("Limitations of the Evidence"), f.HasEvidenceLimitations,
+                f.EvidenceLimitationsUnwritten ? Unwritten("limitations of the evidence") : null),
             Optional("23c", "Discussion: limitations of the review", Discussion("Limitations of the Review Process"), f.HasReviewLimitations),
-            Optional("23d", "Discussion: implications", Tables(f.HasImplications ? Discussion("Implications for Practice and Policy") : null,
-                f.HasFutureResearch ? Discussion("Directions for Future Research") : null), f.HasImplications || f.HasFutureResearch),
+            Implications(f, Tables(f.HasImplications ? Discussion("Implications for Practice and Policy") : null,
+                f.HasFutureResearch ? Discussion("Directions for Future Research") : null)),
             new("24a", "Registration", Declaration("Registration and Protocol"), ChecklistStatus.Authors, "the tool does not register a review"),
             f.HasProtocol ? new("24b", "Protocol", Tables(Declaration("Registration and Protocol"), "protocol.md in the run archive"), R)
                           : new("24b", "Protocol", Declaration("Registration and Protocol"), ChecklistStatus.NotDone, "no protocol was recorded for this run"),
@@ -145,8 +151,22 @@ public static class PrismaChecklist
         };
     }
 
-    private static ChecklistRow Optional(string item, string topic, string where, bool present) =>
-        present ? new(item, topic, where, ChecklistStatus.Reported) : new(item, topic, "", ChecklistStatus.NotDone, "the run wrote no such section");
+    private static ChecklistRow Optional(string item, string topic, string where, bool present, string? missing = null) =>
+        present ? new(item, topic, where, ChecklistStatus.Reported) : new(item, topic, "", ChecklistStatus.NotDone, missing ?? "the run wrote no such section");
+
+    private static string Unwritten(string part) => $"the {part} could not be written, and the paper says so in its place";
+
+    private static ChecklistRow Implications(PrismaChecklistFacts f, string where)
+    {
+        const string Item = "23d", Topic = "Discussion: implications";
+        var gaps = new List<string>();
+        if (f.ImplicationsUnwritten) gaps.Add(Unwritten("implications for practice and policy"));
+        if (f.FutureResearchUnwritten) gaps.Add(Unwritten("directions for future research"));
+        if (gaps.Count == 0) return Optional(Item, Topic, where, f.HasImplications || f.HasFutureResearch);
+        return f.HasImplications || f.HasFutureResearch
+            ? new(Item, Topic, where, ChecklistStatus.InPart, string.Join("; ", gaps))
+            : new(Item, Topic, "", ChecklistStatus.NotDone, string.Join("; ", gaps));
+    }
 
     public static string StatusText(ChecklistRow row)
     {

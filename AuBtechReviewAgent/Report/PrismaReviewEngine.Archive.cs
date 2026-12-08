@@ -174,10 +174,13 @@ public partial class PrismaReviewEngine
             SearchTable = appendixTables.Search,
             HasProtocol = !string.IsNullOrWhiteSpace(report.ProtocolItem),
             FundingDeclared = PaperDeclarations.Funding(report.SupportItem) != PaperDeclarations.ToComplete,
-            HasEvidenceLimitations = !string.IsNullOrWhiteSpace(report.EvidenceLimitationsItem),
+            HasEvidenceLimitations = ReviewWriter.IsWrittenPart(report.EvidenceLimitationsItem),
             HasReviewLimitations = !string.IsNullOrWhiteSpace(report.ReviewLimitationsItem),
-            HasImplications = !string.IsNullOrWhiteSpace(report.ImplicationsItem),
-            HasFutureResearch = !string.IsNullOrWhiteSpace(report.FutureResearchItem),
+            HasImplications = ReviewWriter.IsWrittenPart(report.ImplicationsItem),
+            HasFutureResearch = ReviewWriter.IsWrittenPart(report.FutureResearchItem),
+            EvidenceLimitationsUnwritten = ReviewWriter.IsUnwrittenPart(report.EvidenceLimitationsItem),
+            ImplicationsUnwritten = ReviewWriter.IsUnwrittenPart(report.ImplicationsItem),
+            FutureResearchUnwritten = ReviewWriter.IsUnwrittenPart(report.FutureResearchItem),
         }), $"tab:A.{nextTable}", EscapeLatexText);
         string bibtex = BibliographyExporter.ToBibTeX(records);
         bool hasProtocol = File.Exists(Path.Join(GetWorkspaceFolderPath(sessionId), "protocol.md"));
