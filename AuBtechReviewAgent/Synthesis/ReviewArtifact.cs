@@ -23,7 +23,8 @@ namespace AuBtechReviewAgent;
 // by both boxes states the link, "reading" when none does and it is drawn dashed; LinksDropped counts the dashed links
 // left out by the cap. DroppedBoxes lists the concept-map boxes left out in code because they were still not short
 // concepts after the last try (issue #967), their links with them; DroppedLabels lists the link labels emptied because
-// they still pointed to where something is reported (issue #1202). ShownAsList says why a map is shown as a list of its
+// they still pointed to where something is reported (issue #1202), and FiguresTakenOut the result figures taken out of
+// boxes because the answers or the discussion already gave them (issue #1131), absent when there were none. ShownAsList says why a map is shown as a list of its
 // concepts (issue #986); then its texts are the bullets, and the nodes and links stay on file for the methods text.
 // After the repair pass an element whose sentence was deleted is removed (a node with its edges, a bullet) and an
 // emptied table cell shows a dash, so the table keeps its shape. A box the repair turned into something that is not a
@@ -60,6 +61,9 @@ public class ReviewArtifact
     public int LinksDropped { get; set; }
     public List<string> DroppedBoxes { get; set; } = new();
     public List<string> DroppedLabels { get; set; } = new();
+
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public List<string>? FiguresTakenOut { get; set; }
     public string? ShownAsList { get; set; }
     public List<string> BulletFields { get; set; } = new();
     public string Mermaid { get; set; } = "";

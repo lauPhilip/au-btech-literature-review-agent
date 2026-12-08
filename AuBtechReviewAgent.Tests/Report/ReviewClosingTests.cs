@@ -228,6 +228,15 @@ public class ReviewClosingTests : IDisposable
         int answers = tex.IndexOf(@"\subsection{Answers to the Research Questions}", StringComparison.Ordinal);
         int answer = tex.IndexOf(@"\textbf{RQ1. How do agent loops recover from faults?} Supervisor checks let agent loops recover from faults", StringComparison.Ordinal);
         Assert.True(answers >= 0 && answers < answer && answer < tex.IndexOf(@"\section{Discussion}", StringComparison.Ordinal));
+
+        // Issue #1146: a sentence of a full answer whose citation the check did not confirm carries its dagger where it is printed.
+        var auditNode = System.Text.Json.Nodes.JsonNode.Parse(audit)!;
+        auditNode["SupportChecks"]!.AsArray().First(c => c!["Field"]!.GetValue<string>() == "researchAnswer1")!["Verdict"] = CitationSupportChecker.NotSupported;
+        File.WriteAllText(Path.Join(folder, "citation-audit.json"), auditNode.ToJsonString());
+        string marked = engine.MainTexFromDisk(runId)!.Replace(LatexBreaks.Break, "");
+        int rq1 = marked.IndexOf(@"\textbf{RQ1. How do agent loops", StringComparison.Ordinal);
+        Assert.Contains(@"\footnote{" + CitationMarkers.UnconfirmedNote + "}", marked[rq1..marked.IndexOf(@"\section{Discussion}", StringComparison.Ordinal)]);
+        Assert.Contains("One sentence whose citation the check did not confirm", marked);
     }
 
     [Fact]

@@ -21,7 +21,9 @@ namespace AuBtechReviewAgent;
 // character (U+E000 or U+E001) placed before escaping and set as LaTeX by PaperLatex.Escape, and it counts only with
 // Key behind it, a string drawn at random when the program starts and never written out, so a source or the model
 // cannot forge one: a bare mark in their text is dropped (#818). Each mark's LaTeX starts with a brace, so LatexBreaks
-// never puts a line break between a full stop and its dagger. Mark and CountMarks are public for unit tests.
+// never puts a line break between a full stop and its dagger. The summary counts the marks set in the printed text, says
+// in plain words what an unconfirmed citation is, and says that a citation of a silent abstract (insufficient evidence)
+// is not marked, so the count matches the daggers a reader sees (#1146). Mark and CountMarks are public for unit tests.
 public static class CitationMarkers
 {
     public const string UnconfirmedNote = "The automated check could not confirm this citation.";
@@ -79,15 +81,24 @@ public static class CitationMarkers
             ReportEdits.SetField(copy, field, after);
         }
         if (marked == 0) return report;
-        copy.CitationCheckSummary = (copy.CitationCheckSummary + " " + MarkedSentence(marked)).Trim();
+        var all = checks.ToList();
+        int silent = all.Count(c => c.Verdict == CitationSupportChecker.InsufficientEvidence && ReportEdits.FieldText(copy, c.Field) != null);
+        copy.CitationCheckSummary = (copy.CitationCheckSummary + " " + MarkedSentence(marked) + " " + SilentAbstractSentence(silent)).Trim();
         return copy;
     }
+
+    public static string SilentAbstractSentence(int count) => count switch
+    {
+        0 => "",
+        1 => "One citation of a study read from its abstract alone, where the abstract is silent on the claim (insufficient evidence), is not marked, since a silent abstract is no evidence against it.",
+        _ => $"The {count} citations of studies read from their abstract alone, where the abstract is silent on the claim (insufficient evidence), are not marked, since a silent abstract is no evidence against them.",
+    };
 
     public static string MarkedSentence(int count) => count switch
     {
         0 => "No sentence is marked with a dagger (†): the check confirmed the citation of every sentence it judged.",
-        1 => "One sentence whose citation the check did not confirm (judged not supported, or not judged) is marked with a dagger (†) and a footnote.",
-        _ => $"A dagger (†) and a footnote mark the {count} sentences whose citation the check did not confirm (judged not supported, or not judged).",
+        1 => "One sentence whose citation the check did not confirm (judged not supported, or left unjudged because no quote from the paper backed the verdict) is marked with a dagger (†) and a footnote.",
+        _ => $"A dagger (†) and a footnote mark the {count} sentences whose citation the check did not confirm (judged not supported, or left unjudged because no quote from the paper backed the verdict).",
     };
 
     internal static string MarksToLatex(string escaped) =>
