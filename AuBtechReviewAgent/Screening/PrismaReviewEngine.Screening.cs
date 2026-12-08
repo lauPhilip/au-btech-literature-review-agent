@@ -16,7 +16,9 @@ namespace AuBtechReviewAgent;
 // dropped. Every injection hit is logged, but only a strong one marks the decision uncertain (#472). A disagreement is
 // settled by a third reading (ThirdReading, #1138), cached like the screenings, and flagged for a person; only when that
 // call fails is it resolved towards inclusion, as in human dual screening. A record without an abstract was
-// judged on its title alone, so its decision is low-confidence. Cohen's kappa is computed once all records are screened.
+// judged on its title alone, so its decision is low-confidence. A placeholder abstract ("No abstract metadata available",
+// PlaceholderAbstract) is emptied here for every origin, so records found by citation chaining, which skip AbstractCopies,
+// are screened as having none (#1235). Cohen's kappa is computed once all records are screened.
 public partial class PrismaReviewEngine
 {
     private sealed record ScreeningOutcome(
@@ -33,6 +35,7 @@ public partial class PrismaReviewEngine
     private async Task ScreenCandidatesAsync(RunContext ctx, List<(AcademicPaper Paper, string SourceName)> candidates, string origin)
     {
         if (candidates.Count == 0) return;
+        candidates = candidates.Select(c => (PlaceholderAbstract.IsPlaceholder(c.Paper.Abstract) ? c.Paper with { Abstract = "" } : c.Paper, c.SourceName)).ToList();
         foreach (var (paper, _) in candidates) ctx.Papers[paper.Id] = paper;
 
         using var throttle = new SemaphoreSlim(Llm.ParallelismFor("screening"));
