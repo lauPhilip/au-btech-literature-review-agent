@@ -23,6 +23,9 @@ namespace AuBtechReviewAgent;
 // than half of the MMAT criteria it was appraised on ("can't tell" counts as not met, since the study does not show it,
 // #1168); a study without an extraction is not judged. The rationale then does not open on such a study alone
 // as established fact.
+// When some studies have no text, the facts count the non-empirical studies among those with a text and say that
+// whether the others are empirical is not known (#1347: run 368c1e4c's discussion called all 35 studies empirical, one
+// with no text among them).
 public static class SystematicEvidence
 {
     public static ReviewEvidence Build(ThematicCodebook book, IReadOnlyList<IncludedPaperMetricRow> records,
@@ -105,10 +108,18 @@ public static class SystematicEvidence
         string perStudy = string.Join("; ", extractions.OrderBy(e => e.ReferenceNumber).Select(StudyFact));
         return $"{extractions.Count} studies; full text was read for {fullText} and only the abstract for {extractions.Count - fullText - noText}" +
                (noText > 0 ? $"; {noText} had neither an abstract nor a full text, so nothing was extracted from {(noText == 1 ? "it" : "them")}; " : "; ") +
-               $"{notEmpirical} are not empirical (position papers, system descriptions or reviews). " +
+               NotEmpiricalFact(notEmpirical, extractions.Count - noText, noText) +
                $"Study designs by MMAT category, the complete list from the data extraction (describe the designs only by these categories and counts): {categoryList}" +
                (noCategory > 0 && withCategory.Count > 0 ? $"; no category was extracted for {noCategory}." : ".") +
                $" Each study's design as its authors name it, its MMAT category and what it was read from (name the design of a cited study, or count the studies read from the abstract only, only as given here): {perStudy}.";
+    }
+
+    private static string NotEmpiricalFact(int notEmpirical, int withText, int noText)
+    {
+        string are = notEmpirical == 1 ? "is" : "are";
+        if (noText == 0) return $"{notEmpirical} {are} not empirical (position papers, system descriptions or reviews). ";
+        return $"{notEmpirical} of the {withText} with a text {are} not empirical (position papers, system descriptions or reviews), and whether the " +
+               (noText == 1 ? "one without a text is" : $"{noText} without a text are") + " empirical is not known. ";
     }
 
     public static string ThemeFacts(IReadOnlyCollection<int> studies, IReadOnlyDictionary<int, StudyExtraction> byExtraction)
