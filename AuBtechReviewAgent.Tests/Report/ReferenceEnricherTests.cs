@@ -124,6 +124,40 @@ public class ReferenceEnricherTests : IDisposable
         Assert.Equal(service, filled[field]);
     }
 
+    // Issue #1159: a title the source broke inside a word takes the registry's, and nothing else about a title changes.
+    [Theory]
+    [InlineData("Knowledge graph based d iagnostics for power grids", "Knowledge Graph Based Diagnostics for Power Grids", "Knowledge Graph Based Diagnostics for Power Grids")]
+    [InlineData("Knowledge graph based diagnostics for power grids", "Knowledge Graph Based Diagnostics for Power Grids", "Knowledge graph based diagnostics for power grids")]
+    [InlineData("Knowledge graph based d iagnostics", "Knowledge graph based diagnosis", "Knowledge graph based d iagnostics")]
+    [InlineData("Knowledge graph based diagnostics", "Knowledge graph based d iagnostics", "Knowledge graph based diagnostics")]
+    public void ARegistryTitleMendsOnlyAWordTheSourceBroke(string source, string registry, string expected)
+    {
+        var log = Log("S2_7", source, new() { "Ann Lee" }, "", "10.1109/X.2025.7");
+        var answer = new ReferenceAnswer { Service = "Crossref", Title = registry, Venue = "IEEE Access", Authors = new() { "Lee, Ann" }, StructuredNames = true };
+        var filled = new Dictionary<string, string>();
+
+        var merged = ReferenceMerge.Merge(log, new[] { answer }, filled);
+
+        Assert.Equal(expected, merged.Title);
+        Assert.Equal(expected != source, filled.ContainsKey("title"));
+        Assert.True(ReferenceAnswers.SameTitle(registry, source) || !ReferenceMerge.MendsBrokenWord(source, registry));
+    }
+
+    [Fact]
+    public async Task AMendedTitleIsKeptWithTheCompletedReference()
+    {
+        var get = Answers(new() { ["api.crossref.org"] = ReferenceAnswersTests.CrossrefJson });
+        var log = Log("S2_1", "Large Language Model-Based Agents for Software E ngineering: A Survey", new() { "Junwei Liu" }, "", "10.1145/3796507");
+
+        var (logs, audit) = await new ReferenceEnricher(get).EnrichAsync(new[] { log }, _run);
+
+        Assert.Equal("Large Language Model-Based Agents for Software Engineering: A Survey", logs[0].Title);
+        Assert.Equal(logs[0].Title, audit.References[0].Completed?.Title);
+        Assert.Equal(ReferenceAnswers.Crossref, audit.References[0].Filled["title"]);
+        var paper = new AcademicPaper("S2_1", log.Title, "", "Published: 2026", new() { "Junwei Liu" }, "", "10.1145/3796507", null);
+        Assert.Equal(logs[0].Title, GreyReferences.Completed(paper, audit).Paper.Title);
+    }
+
     [Fact]
     public void ARegistryNamingTheSameAuthorsAndAVenueThatHoldsTheSourcesChangesNothing()
     {

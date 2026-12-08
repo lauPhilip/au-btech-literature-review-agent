@@ -12,13 +12,15 @@ namespace AuBtechReviewAgent;
 // looked nothing up, gets no sentence. Studies with an identifier that were not looked up are named with the reason in
 // code (#566), using the same stored arXiv reason as ReferenceEnricher; one reason for all of them needs no count (run
 // b0ead76c read "1 because it came from arXiv", where the "1" looked like a stray number, #965), and more than one
-// study needs "they came", not "it came".
+// study needs "they came", not "it came". A title the source broke inside a word and the registry mended (#1159) is
+// counted and named as the one change to a title.
 public static class ReferenceEnrichmentText
 {
     private static readonly (string Key, string Words)[] Fields =
     {
         ("authors", "the full author list"),
         ("venue", "the journal or proceedings"),
+        ("title", "a mended title"),
         ("volume", "the volume"),
         ("issue", "the issue"),
         ("pages", "the pages"),
@@ -73,6 +75,7 @@ public static class ReferenceEnrichmentText
             "No language model was involved: an answer was used only when its title named the same work, it filled gaps without " +
             "changing the year, title or venue the source gave" + (published > 0 ? " (except for a published version, which replaces the preprint)" : "") +
             (looked.Any(r => r.Filled.ContainsKey("book") && r.Filled.ContainsKey("venue")) ? ", except that a chapter is cited in its book rather than in the book series around it" : "") +
+            (looked.Any(r => r.Filled.ContainsKey("title")) ? ", except that a word the source broke with a space is mended from the registry's title" : "") +
             $", and every lookup and filled field is listed in {ReferenceEnrichmentFile.FileName}.";
     }
 

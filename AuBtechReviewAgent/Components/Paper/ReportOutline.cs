@@ -11,6 +11,8 @@ namespace AuBtechReviewAgent;
 // each theme under section 4, numbered 4.2 on; declarations are section 7 with a conclusion and 6 without (older runs).
 // A multivocal paper has each result under section 4, numbered 4.1 on ("RQ1: heading" for a written theme), then the
 // summary for practitioners as section 6 when it has one, the conclusion after it (issue #461) and the declarations.
+// When the conclusion answers the questions as prose, the results close with the full cited answers, as main.tex does
+// (issues #1147, #1233): AnswersId, numbered after the last theme.
 // The self-check table sits under the citation summary and the Done card links to it. The appendix table of the
 // diagram's boxes that cite a study (issue #738) is Table A.2, or A.4 when the run has extracted data, and a line under
 // the figure points to it. The panel's filters are all, flagged (partly or not supported) and abstract only (the
@@ -43,6 +45,15 @@ public static class ReportOutline
 
     public static string ThemeId(int index) => $"s4-{index + 2}";
 
+    public const string AnswersId = "s4-answers";
+
+    public static IReadOnlyList<ResearchAnswer> ResultsAnswers(PrismaReport report) =>
+        report.ConclusionAnswersQuestions && HasConclusion(report)
+            ? (report.ResearchAnswers ?? new List<ResearchAnswer>()).Where(a => !string.IsNullOrWhiteSpace(a.Answer)).ToList()
+            : Array.Empty<ResearchAnswer>();
+
+    public static string AnswersNumber(PrismaReport report) => $"4.{report.SynthesisSections.Count + 2}";
+
     public static int DeclarationsNumber(PrismaReport report) => HasConclusion(report) ? 7 : 6;
 
     public static bool HasConclusion(PrismaReport report) => !string.IsNullOrWhiteSpace(report.ConclusionItem);
@@ -62,6 +73,7 @@ public static class ReportOutline
             string heading = report.SynthesisSections[k].Heading?.Trim() ?? "";
             list.Add(new(ThemeId(k), $"4.{k + 2} {(heading.Length == 0 ? "Theme " + (k + 1) : heading)}", 2));
         }
+        if (ResultsAnswers(report).Count > 0) list.Add(new(AnswersId, $"{AnswersNumber(report)} Answers to the research questions", 2));
         list.Add(new(DiscussionId, "5 Discussion", 1));
         if (HasConclusion(report)) list.Add(new(ConclusionId, "6 Conclusion", 1));
         list.Add(new(DeclarationsId, $"{DeclarationsNumber(report)} Declarations", 1));

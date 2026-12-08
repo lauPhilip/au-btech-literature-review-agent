@@ -115,8 +115,11 @@ public partial class SpecMatrix
 
     internal static string CiteId(string field, int sentence, int reference) => AuBtechReviewAgent.CitationView.CiteId(field, sentence, reference);
 
+    private int ReadingRank(string field) => AuBtechReviewAgent.CitationView.FieldRank(field,
+        report.SynthesisSections.Select(x => x.Field).ToList(), AuBtechReviewAgent.ReportOutline.ResultsAnswers(report).Count > 0);
+
     internal List<AuBtechReviewAgent.CitationSupportResult> AttentionList =>
-        AuBtechReviewAgent.CitationView.Attention(auditChecks, f => AuBtechReviewAgent.CitationView.FieldRank(f, report.SynthesisSections.Select(x => x.Field).ToList()));
+        AuBtechReviewAgent.CitationView.Attention(auditChecks, ReadingRank);
     internal int attentionIndex = -1;
 
     internal async Task StepAttention(int delta)
@@ -139,7 +142,7 @@ public partial class SpecMatrix
     internal async Task StepCheck()
     {
         var list = AuBtechReviewAgent.ReportOutline.InOrder(auditChecks, checkFilter,
-            f => AuBtechReviewAgent.CitationView.FieldRank(f, report.SynthesisSections.Select(x => x.Field).ToList()));
+            ReadingRank);
         if (list.Count == 0) return;
         checkIndex = (checkIndex + 1) % list.Count;
         await OpenAndScrollAsync(list[checkIndex]);

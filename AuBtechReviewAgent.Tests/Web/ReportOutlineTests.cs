@@ -31,6 +31,31 @@ public class ReportOutlineTests
         Assert.Equal(outline.Count, outline.Select(e => e.Id).Distinct().Count());
     }
 
+    [Theory]
+    [InlineData(true, true, true)]
+    [InlineData(false, true, false)]
+    [InlineData(true, false, false)]
+    public void TheFullAnswersCloseTheResultsWhenTheConclusionAnswersAsProse(bool prose, bool conclusion, bool listed)
+    {
+        var report = Report(conclusion, "Guardrails", "Recovery");
+        report.ConclusionAnswersQuestions = prose;
+        report.ResearchAnswers = new List<ResearchAnswer>
+        {
+            new() { Number = 1, Question = "Which guardrails?", Answer = "Supervisors stop unsafe actions [1]." },
+            new() { Number = 2, Question = "Unanswered?", Answer = " " },
+        };
+
+        var outline = ReportOutline.Systematic(report);
+
+        Assert.Equal(listed, outline.Any(e => e.Id == ReportOutline.AnswersId));
+        Assert.Equal(listed ? 1 : 0, ReportOutline.ResultsAnswers(report).Count);
+        if (listed)
+        {
+            var labels = outline.Select(e => e.Label).ToList();
+            Assert.Equal(labels.IndexOf("4.3 Recovery") + 1, labels.IndexOf("4.4 Answers to the research questions"));
+        }
+    }
+
     [Fact]
     public void AnOlderRunWithoutAConclusionHasDeclarationsAsSectionSix()
     {

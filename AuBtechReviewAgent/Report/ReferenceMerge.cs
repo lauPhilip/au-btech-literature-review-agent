@@ -13,8 +13,10 @@ namespace AuBtechReviewAgent;
 // The reference is then built again in code (ApaCitationBuilder), and every filled or replaced field is named in
 // ReferenceDetails.EnrichedFrom. A registry for the work's own identifier corrects what the source got wrong (#1140): a
 // list with a repeated name, or a list whose family names differ from Crossref's or arXiv's, is replaced by theirs, and
-// a venue that differs from Crossref's (neither holds the other) is replaced by Crossref's. The reference before and
-// after stays in reference-enrichment.json.
+// a venue that differs from Crossref's (neither holds the other) is replaced by Crossref's. A title the source broke
+// with a space inside a word ("d iagnostics" from IEEE, #1159) is replaced by the registry's: the same letters in fewer
+// words, so no other change to the title can come in this way. The reference before and after stays in
+// reference-enrichment.json.
 public static class ReferenceMerge
 {
     public static ScreeningLog Merge(ScreeningLog log, IReadOnlyList<ReferenceAnswer> answers, IDictionary<string, string> filled)
@@ -47,6 +49,12 @@ public static class ReferenceMerge
             venue = withBook.Details.Book!;
             filled["venue"] = withBook.Service;
         }
+        string title = log.Title;
+        if (answers.OrderBy(a => a.Service == ReferenceAnswers.Crossref ? 0 : 1).FirstOrDefault(a => MendsBrokenWord(log.Title, a.Title)) is { } mended)
+        {
+            title = mended.Title.Trim();
+            filled["title"] = mended.Service;
+        }
         foreach (var a in answers)
         {
             details.Volume ??= Take("volume", a.Details.Volume, a.Service, filled);
@@ -64,10 +72,11 @@ public static class ReferenceMerge
         if (filled.Count == 0) return log;
 
         details.EnrichedFrom = new Dictionary<string, string>(filled);
-        var paper = new AcademicPaper(log.PaperId, log.Title, "", log.Year > 0 ? $"Published: {log.Year}" : "Published: ", authors, venue, log.Doi, log.Url);
+        var paper = new AcademicPaper(log.PaperId, title, "", log.Year > 0 ? $"Published: {log.Year}" : "Published: ", authors, venue, log.Doi, log.Url);
         var apa = ApaCitationBuilder.Build(paper, details);
         return log with
         {
+            Title = title,
             Authors = authors,
             VenueName = apa.VenueName,
             VenueType = apa.VenueType,
@@ -122,6 +131,14 @@ public static class ReferenceMerge
     private static HashSet<string> Families(IEnumerable<string> authors) =>
         authors.Select(ApaCitationBuilder.FormatAuthor).Where(a => a.Length > 0 && a != ApaCitationBuilder.EtAl)
             .Select(a => a.Split(',')[0].Trim().ToLowerInvariant()).ToHashSet();
+
+    public static bool MendsBrokenWord(string? source, string? registry)
+    {
+        string s = Letters(source ?? ""), r = Letters(registry ?? "");
+        return s.Length > 0 && s == r && Words(source) > Words(registry);
+    }
+
+    private static int Words(string? title) => (title ?? "").Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Length;
 
     private static bool Holds(string outer, string inner)
     {

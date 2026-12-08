@@ -73,6 +73,8 @@ public sealed class PaperCheckInput
 
     public IReadOnlyDictionary<int, string> SecondaryStudies { get; init; } = new Dictionary<int, string>();
 
+    public string? SecondaryExcludedBy { get; init; }
+
     public List<int> Included { get; init; } = new();
 
     public Dictionary<int, string> NotCitedReasons { get; init; } = new();

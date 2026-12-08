@@ -44,6 +44,11 @@ public class ReferenceEnrichmentTextTests
         Assert.Contains("the reference of the one academic source with a DOI or arXiv number was looked up in code at Crossref by that identifier, and it gained the full author list and the pages.",
             ReferenceEnrichmentText.Sentence(one, "academic source", "academic sources"));
 
+        var mended = new ReferenceEnrichmentFile { References = { Entry(ReferenceAnswers.Crossref, "authors", "title") } };
+        string mendedSentence = ReferenceEnrichmentText.Sentence(mended, "included study", "included studies");
+        Assert.Contains("it gained the full author list and a mended title.", mendedSentence);
+        Assert.Contains("changing the year, title or venue the source gave, except that a word the source broke with a space is mended from the registry's title,", mendedSentence);
+
         var none = new ReferenceEnrichmentFile { References = { Entry(ReferenceAnswers.Crossref), Entry(ReferenceAnswers.Crossref) } };
         Assert.Contains("and none of them gained a field.", ReferenceEnrichmentText.Sentence(none, "included study", "included studies"));
 
