@@ -203,7 +203,8 @@ public static partial class ReviewWriter
                     (a => NumeralOpeningProblem(a.Text, "the subsection") ?? EmptyReportedByProblem(a.Text, "the subsection"), "a sentence that opens on a numeral or only says something is reported"),
                     (a => OtherThemeCaseProblem(a.Text, evidence.Themes.Where(t => t.Id != theme.Id).Select(t => t.Name)), "another theme named with its capitals"),
                     (a => PointerProblem(a.Text, "the subsection", evidence.Themes.Where(t => t.Id != theme.Id).Select<EvidenceTheme, (string, IReadOnlyCollection<int>)>(t => (t.Name, t.Sources)).ToList()), "a pointer to a theme that does not report the finding"),
-                    (a => OwnReadingCitedProblem(a.Text, "the subsection"), "the review's own reading cited to one study"),
+                    (a => OwnReadingCitedProblem(a.Text, "the subsection") ?? UncitedAgreementProblem(a.Text, "the subsection"),
+                        "the review's own reading cited to one study, or an uncited claim that the studies agree"),
                     (a => RepeatedNeighbourProblem(a.Text, "the subsection"), "a sentence that says the one before it again"),
                     (a => walksThrough(a.Text), "a walk through the studies one at a time"),
                     (a => causeFromSurveys(a.Text), "a cause claimed from cross-sectional, qualitative or case-study designs"),
@@ -219,6 +220,8 @@ public static partial class ReviewWriter
                     Note($"The subsection was kept although a sentence still reports a review's finding as its own: {stillReview}");
                 if (StockPhraseProblem(text, "the subsection") is { } stillStock)
                     Note($"The subsection was kept although a sentence still uses a stock phrase: {stillStock}");
+                text = WithoutUncitedAgreement(text, out string? agreement, "the subsection");
+                if (agreement != null) Note(agreement);
                 if (answer.LeftOut is { Count: > 0 } left)
                     coverage.LeftOut = left.Select(l => new UncodedStudy(l.Ref, l.Reason!.Trim())).ToList();
                 heading = theme.Name.Trim();

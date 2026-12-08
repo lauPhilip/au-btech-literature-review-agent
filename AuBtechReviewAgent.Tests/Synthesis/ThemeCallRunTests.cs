@@ -34,7 +34,7 @@ public class ThemeCallRunTests
         Assert.Contains("says again what the sentence before it says", model.Prompts[2]);
         Assert.EndsWith("Whether the two can be combined is not yet tested.", section!.Text);
         Assert.Collection(coverage.WritingNotes!,
-            n => Assert.StartsWith("The subsection was sent back for the review's own reading cited to one study (1 of 2)", n),
+            n => Assert.StartsWith("The subsection was sent back for the review's own reading cited to one study, or an uncited claim that the studies agree (1 of 2)", n),
             n => Assert.StartsWith("The subsection was sent back for a sentence that says the one before it again (2 of 2)", n));
     }
 
@@ -66,5 +66,21 @@ public class ThemeCallRunTests
 
         Assert.Equal(repeated, section!.Text);
         Assert.Contains(coverage.WritingNotes!, n => n.StartsWith("The subsection was kept after 2 send-backs with a sentence that says the one before it again"));
+    }
+
+    [Fact]
+    public async Task AnUncitedClaimThatTheStudiesAgreeIsSentBackThenLeftOutInCode()
+    {
+        // Issue #1174: the El-Attar rerun 983144f1 wrote such a sentence in a theme, with no citation.
+        const string agree = "These studies agree that combining model types addresses limitations of single-model approaches.";
+        string text = Opening + " " + agree + "\n\n" + Closing;
+        var model = new FakeChatService().Returns(Answer(text)).Returns(Answer(text)).Returns(Answer(text));
+
+        var (section, coverage) = await Write(model, RunEvidence(figureFor5: false));
+
+        Assert.Contains("claims that the studies agree but cites none of them", model.Prompts[1]);
+        Assert.DoesNotContain("These studies agree", section!.Text);
+        Assert.StartsWith(Opening, section.Text);
+        Assert.Contains(coverage.WritingNotes!, n => n.StartsWith("The subsection claimed agreement between results without a citation; the sentence was left out in code"));
     }
 }
