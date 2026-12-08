@@ -27,6 +27,9 @@ public sealed record StartReviewRequest
     public IReadOnlyList<string>? ArxivCategories { get; init; }
     public IReadOnlyList<string>? ResearchQuestions { get; init; }
 
+    /// <summary>Up to six fields of the reviewer's own for the extraction form, such as the setting or country.</summary>
+    public IReadOnlyList<ExtractionField>? ExtractionFields { get; init; }
+
     /// <summary>The optional PICOC or SPIDER frame of the question; the protocol, the methods and the AMSTAR 2 table name it.</summary>
     public QuestionFrame? Frame { get; init; }
     public string? VisualSummary { get; init; }
@@ -39,6 +42,10 @@ public sealed record StartReviewRequest
     /// <summary>True to start a run whose fields read like instructions to the model; the phrases go to the protocol.</summary>
     public bool AcceptFlaggedInput { get; init; }
 }
+
+/// <summary>A field of the reviewer's own on the extraction form: its name, what it asks, the values it may take (none for
+/// free text) and the research question it serves, such as "RQ1".</summary>
+public sealed record ExtractionField(string Name, string Description = "", IReadOnlyList<string>? Allowed = null, string? Question = null);
 
 /// <summary>A question frame: <see cref="Kind"/> is "picoc", "spider" or "none", and each element is keyed by its name,
 /// such as "population" or "phenomenon", with one line of at most 200 characters.</summary>
