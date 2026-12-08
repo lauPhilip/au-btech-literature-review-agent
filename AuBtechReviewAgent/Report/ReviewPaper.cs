@@ -17,7 +17,8 @@ namespace AuBtechReviewAgent;
 // open under a heading so the first theme gets the same number as on the report page (#169). The citation keys follow
 // the run's references.bib in reference-number order, so a reader can swap the typeset list for BibTeX and keep every
 // \cite; empty, or of another length, means "ref1", "ref2", and so on. The front page's facts follow #525. Its property
-// names are serialised and stay as they are.
+// names are serialised and stay as they are. Answers closes the results with the full cited answers to the research
+// questions when the conclusion answers them as prose, so the certainty table's brief answers have their whole text (#1147).
 public sealed record PaperSection(string Heading, string Text, string? Latex = null);
 
 public sealed class ReviewPaper
@@ -47,6 +48,7 @@ public sealed class ReviewPaper
     public string? ResultsOverviewHeading { get; init; }
     public List<PaperSection> Themes { get; init; } = new();
     public string? CoverageNote { get; init; }
+    public PaperSection? Answers { get; init; }
     public List<string> ResultsLatex { get; init; } = new();
 
     public string Discussion { get; init; } = "";
