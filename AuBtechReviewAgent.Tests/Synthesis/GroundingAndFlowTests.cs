@@ -100,7 +100,7 @@ public class GroundingAndFlowTests
         Assert.Equal(screened, int.Parse(of.Groups[1].Value));
         Assert.Equal(screened, int.Parse(of.Groups[2].Value) + int.Parse(of.Groups[3].Value));
         if (ExclusionReasons.Sentence(state.Phases.Screening) is { } reasons)
-            Assert.Equal(excluded - Optional(tikz, "Retracted"), LedgerGen.Number(reasons, @"at screening \((\d+) records?\)"));
+            Assert.Equal(excluded - Optional(tikz, "Retracted") - Optional(tikz, "Not peer reviewed"), LedgerGen.Number(reasons, @"at screening \((\d+) records?\)"));
     }
 
     [Fact]
