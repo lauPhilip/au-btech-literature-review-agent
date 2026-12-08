@@ -88,7 +88,7 @@ public static class SampleReport
             EligibilityItem = "Peer-reviewed studies and preprints from 2020 to 2026 that describe or evaluate a safety or recovery mechanism of an agent framework.",
             SourcesItem = "OpenAlex, Crossref, arXiv and Semantic Scholar, searched on 21 November 2026.",
             SearchStrategyItem = "One search string and two variants, run against each source with a cap of 100 records per source.",
-            SelectionProcessItem = "Every title and abstract was screened twice by independent prompts; disagreements were included and flagged.",
+            SelectionProcessItem = "Every title and abstract was screened twice by independent prompts; disagreements were settled by a third reading against the criteria and flagged.",
             BiasAssessmentItem = "Data were extracted with a verbatim quote for every value, and empirical studies were appraised with MMAT 2018.",
             SynthesisMethodsItem = "Findings were coded into themes, and each theme was written as one cited subsection.",
             SynthesisResultsItem = Overview,
