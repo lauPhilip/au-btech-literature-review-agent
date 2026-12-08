@@ -26,7 +26,8 @@ namespace AuBtechReviewAgent;
 // The theme prompt gets the theme's own counts (issue #146), the research questions it answers (issue #124), the design
 // of its sources (issue #847) and which of its sources are reviews (issue #988), each only when the module gives it, so
 // the prompt is otherwise as before. The checks share one soft budget, so a subsection is never lost to wording (issues
-// #746 and #945); a theme of several sources in one sentence (issue #1010), a theme that still lists (issue #846), a
+// #746 and #945), nor to the rule on references per sentence: on the last try a sentence over it is split at its
+// clauses or left out, with a note (#1299); a theme of several sources in one sentence (issue #1010), a theme that still lists (issue #846), a
 // cause stated from surveys (issue #847) and a review's finding reported as its own (issue #988) are sent back once and
 // then kept with a note. A source left out of the theme is on file with its reason, and no fill pass puts it back
 // (issue #675). The heading is always the theme's name from the codebook, set in code, so the subsection, the overview
@@ -189,14 +190,14 @@ public static partial class ReviewWriter
             using (LlmStage.Begin("theme-sections"))
             {
                 void Note(string message) => (coverage.WritingNotes ??= new()).Add(message);
-                var answer = await LlmJson.GetAsync<ThemeAnswer>(chat, prompt, LlmJson.JsonMode(0.3), WithSoftGuards<ThemeAnswer>(a =>
+                var answer = await LlmJson.GetAsync<ThemeAnswer>(chat, prompt, LlmJson.JsonMode(0.3), WithSoftGuards<ThemeAnswer>((a, lastTry) =>
                 {
                     if (string.IsNullOrWhiteSpace(a.Text)) return "text must not be empty.";
                     var cited = ThematicSynthesis.CitedIn(a.Text);
                     if (cited.Count == 0) return "the text must carry inline [n] citations.";
                     var outside = cited.Where(r => r < 1 || r > referenceCount).ToList();
                     if (outside.Count > 0) return $"citation numbers {string.Join(", ", outside)} are not in the reference list.";
-                    return LeftOutProblem(a.LeftOut, a.Text, theme.Sources) ?? CitationLoadSendBack(a.Text, "subsection", Note);
+                    return LeftOutProblem(a.LeftOut, a.Text, theme.Sources) ?? (lastTry ? null : CitationLoadSendBack(a.Text, "subsection", Note));
                 }, "subsection", Note, 2, (a => placed?.RepeatProblem(theme.Name.Trim(), a.Text, "the subsection"), "a result figure another theme already gives"),
                     (a => OneSentenceThemeProblem(a.Text, theme.Sources.Count, profile), "a theme of several sources in one sentence"),
                     (a => ListingProblem(a.Text!, theme.Sources.Count, profile), "a list of one-source summaries"),
@@ -214,7 +215,10 @@ public static partial class ReviewWriter
                     (a => reviewAsOwn(a.Text), "a review's finding reported as its own"),
                     (a => stockPhrase(a.Text), "a stock phrase of model-written text")),
                     repairAttempts: 3);
-                text = MethodsSectionWriter.StripMarkdownEmphasis(answer.Text!.Trim());
+                var splits = new List<string>();
+                text = SplitOverCited(MethodsSectionWriter.StripMarkdownEmphasis(answer.Text!.Trim()), "the subsection", splits, dropUnsplit: true);
+                splits.ForEach(Note);
+                if (ThematicSynthesis.CitedIn(text).Count == 0) throw new LlmOutputException("no cited sentence was left after the sentences over the rule on references per sentence were left out.");
                 if (AcrossStudiesProblem(text, profile) is { } stillLists)
                     Note($"The subsection was kept although it still walks through the {ss} one at a time: {stillLists}");
                 if (DesignClaimProblem(text, evidence.CannotShowCause, "the subsection") is { } stillCause)
@@ -231,7 +235,7 @@ public static partial class ReviewWriter
         catch (Exception ex)
         {
             warn?.Invoke($"Theme {theme.Id} could not be written: {ex.Message}");
-            coverage.FillPass = "subsection could not be written";
+            coverage.FillPass = ThematicSynthesis.UnwrittenTheme;
             coverage.NotCited = theme.Sources.ToList();
             return (null, coverage);
         }

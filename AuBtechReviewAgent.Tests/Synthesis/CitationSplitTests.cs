@@ -7,7 +7,8 @@ namespace AuBtechReviewAgent.Tests;
 /// <summary>
 /// Issue #742: run 866a897b lost its discussion and conclusion to the rule on references per sentence on every try. The
 /// send-back now names every sentence that breaks the rule, and a sentence still over it on the last try is split in code
-/// at its clauses; one that cannot be split is kept and noted, never the cause of a lost section.
+/// at its clauses; one that cannot be split is kept and noted, never the cause of a lost section. In a theme's
+/// subsection it is left out instead (#1299).
 /// </summary>
 public class CitationSplitTests
 {
@@ -63,6 +64,9 @@ public class CitationSplitTests
         Assert.Equal(OneClause, ReviewWriter.SplitOverCited(OneClause, "the conclusion", notes));
         Assert.All(notes, n => Assert.Contains("could not be split at its clauses, so it was kept", n));
         Assert.Equal(2, notes.Count);
+        Assert.Equal("Logs help [1]. Loops recover [5].", ReviewWriter.SplitOverCited($"Logs help [1]. {OneClause} Loops recover [5].", "the subsection", notes, dropUnsplit: true));
+        Assert.Contains("could not be split at its clauses, so it was left out", notes[^1]);
+        notes.RemoveAt(notes.Count - 1);
         FsFuzz.Check(nameof(AListOfMarkersOrAnOverCitedClauseIsKeptWithANote), LedgerGen.CitedTexts, t =>
         {
             string text = CitationValidator.ValidateAndStrip(t.Text, t.References, "field").CleanedText;

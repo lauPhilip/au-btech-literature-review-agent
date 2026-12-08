@@ -80,6 +80,20 @@ public class CitationLoadTests
         Assert.Contains(coverage.WritingNotes!, n => n.StartsWith("The subsection was sent back for citing too many references in one sentence"));
     }
 
+    [Fact]
+    public async Task ASubsectionStillOverTheRuleOnItsLastTryIsKeptWithoutThatSentence()
+    {
+        var evidence = ThemeShapeTests.Evidence(3);
+        const string OverCited = """{"heading":"Logs","text":"Agents log every tool call [1, 2, 3, 4]. They replay the calls to find faults [3], and audits sample them [1, 2]."}""";
+        var model = new FakeChatService().Returns(OverCited).Returns(OverCited).Returns(OverCited).Returns(OverCited);
+
+        var (section, coverage) = await ReviewWriter.WriteThemeAsync(model, WritingProfile.Systematic, "Map logging", evidence, evidence.Themes[0], 1, referenceCount: 4);
+
+        Assert.Equal("They replay the calls to find faults [3], and audits sample them [1, 2].", section!.Text);
+        Assert.NotEqual("subsection could not be written", coverage.FillPass);
+        Assert.Contains(coverage.WritingNotes!, n => n.StartsWith("In the subsection, a sentence still cites 4 references after every try, and it could not be split at its clauses, so it was left out"));
+    }
+
     [Theory]
     [InlineData("limitations")]
     [InlineData("answers")]
