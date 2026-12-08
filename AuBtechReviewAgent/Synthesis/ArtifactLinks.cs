@@ -141,7 +141,9 @@ public static class ArtifactLinks
         }
     }
 
-    public static string Field(int edgeIndex) => $"artifact-e{edgeIndex + 1}";
+    public const string FieldPrefix = "artifact-e";
+
+    public static string Field(int edgeIndex) => $"{FieldPrefix}{edgeIndex + 1}";
 
     public static string MethodsSentence(ReviewArtifact? artifact)
     {
