@@ -23,7 +23,7 @@ public class PipelineFeatureTests : PipelineFeatureRun
             };
             var forward = new List<AcademicPaper>
             {
-                new("OPENALEX_W3", "Wheat irrigation", "Agronomy.", "Published: 2026", new() { "Bo" }, "Field Crops Research", "10.1/fwd"),
+                new("OPENALEX_W3", "Wheat irrigation", "No abstract metadata available", "Published: 2026", new() { "Bo" }, "Field Crops Research", "10.1/fwd"),
             };
             return Task.FromResult(new CitationNeighbours(backward, forward, new[] { "{\"id\":\"W0\"}" }));
         }
@@ -33,7 +33,8 @@ public class PipelineFeatureTests : PipelineFeatureRun
     public async Task CitationChainingAddsScreenedRecordsFromOtherMethods()
     {
         var graph = new FakeGraph();
-        var engine = Engine(graph: graph);
+        var chat = new FakeChatService().RespondsWith(PipelineTests.Respond);
+        var engine = Engine(graph: graph, chat: chat);
         var runId = Guid.NewGuid();
         await engine.RunReviewAsync(runId, Request(chaining: true));
 
@@ -47,6 +48,10 @@ public class PipelineFeatureTests : PipelineFeatureRun
         Assert.Equal(2, chained.Count);
         Assert.Equal("Included", chained.Single(l => l.PaperId == "OPENALEX_W1").Decision);
         Assert.Equal("Excluded", chained.Single(l => l.PaperId == "OPENALEX_W3").Decision);
+        var wheatPrompts = chat.Prompts.Where(p => p.Contains("- Title: Wheat irrigation")).ToList();
+        Assert.NotEmpty(wheatPrompts);
+        Assert.All(wheatPrompts, p => Assert.Contains("(none: this record has no abstract)", p));
+        Assert.All(wheatPrompts, p => Assert.DoesNotContain("No abstract metadata available", p));
         Assert.True(PrismaFlowCounts.From(state).IsConsistent);
         Assert.Contains("citation chaining (n = 3)", PrismaFlowDiagram.ToTikz(PrismaFlowCounts.From(state)));
         Assert.Contains(state.SearchLogs, l => l.SourceName == "OpenAlex (citation chaining)" && l.RawResponseFile != null);
