@@ -25,6 +25,8 @@ namespace AuBtechReviewAgent;
 // writes is stripped, keeping the words, so no literal asterisks reach the page or break the LaTeX.
 // The included set counts records found by citation chaining under citation chaining, not under OpenAlex, and IEEE
 // and ACM Transactions as journals (#1163).
+// The limitations of the review count a study with neither an abstract nor a full text apart from those read from their
+// abstracts (#1183, ReadingBasisText).
 public static partial class MethodsSectionWriter
 {
     public static string DataAndAppraisal(IReadOnlyList<StudyExtraction> extractions, string? modelName = null)
@@ -75,13 +77,16 @@ public static partial class MethodsSectionWriter
             : ", and no human reviewer checked the decisions within the tool. ");
         if (s.Included > 0)
         {
-            int abstractOnly = Math.Clamp(s.Included - s.FullTextRetrieved, 0, s.Included);
-            sb.Append(abstractOnly == 0
+            int noText = PrismaFlowCounts.NoTextOf(state);
+            int abstractOnly = Math.Clamp(s.Included - s.FullTextRetrieved - noText, 0, s.Included);
+            sb.Append(abstractOnly == 0 && noText == 0
                 ? (s.Included == 1 ? "The included study was read in full text. " : $"All {s.Included} included studies were read in full text. ")
+                : abstractOnly == 0 ? ""
                 : abstractOnly == s.Included
                     ? (s.Included == 1 ? "No open-access full text was found for the included study, so it was read from its abstract only. "
                                        : $"No open-access full text was found for any of the {s.Included} included studies, so all were read from their abstracts only. ")
                     : $"Of the {s.Included} included studies, {abstractOnly} {(abstractOnly == 1 ? "was" : "were")} read from {(abstractOnly == 1 ? "its abstract" : "their abstracts")} only, because no open-access full text was found. ");
+            sb.Append(ReadingBasisText.NoTextSentence(noText));
         }
         if (state.MaxResultsPerSource > 0)
             sb.Append($"The search took at most {state.MaxResultsPerSource} record{(state.MaxResultsPerSource == 1 ? "" : "s")} per source");
