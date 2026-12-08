@@ -5,14 +5,17 @@ namespace AuBtechReviewAgent.Tests;
 
 // Issue #1035: the run timeline worked out from hand-made call lists. Times are seconds after 10:00:00 on one day, so
 // the expected spans, overlaps and the critical path can be read off the test. A log without end times gives an empty
-// timeline and no file.
+// timeline and no file. A call with a RetryForm is a send-back, counted per stage with the efforts each model was sent.
 public class RunTimelineTests
 {
     private static readonly DateTime Zero = new(2026, 12, 6, 10, 0, 0, DateTimeKind.Utc);
 
-    private static LlmCallRecord Call(string stage, double from, double to) => new()
+    private static LlmCallRecord Call(string stage, double from, double to, string? retry = null, string? effort = null) => new()
     {
         Stage = stage,
+        ModelRequested = "main",
+        ReasoningEffort = effort,
+        RetryForm = retry,
         StartedUtc = Zero.AddSeconds(from).ToString(LlmCallRecord.TimeFormat, System.Globalization.CultureInfo.InvariantCulture),
         EndedUtc = Zero.AddSeconds(to).ToString(LlmCallRecord.TimeFormat, System.Globalization.CultureInfo.InvariantCulture),
         DurationMs = (long)((to - from) * 1000),
@@ -24,7 +27,7 @@ public class RunTimelineTests
         Call("extraction", 20, 30), Call("extraction", 22, 26),
         Call("citation-check", 25, 27),
         Call("discussion", 31, 41),
-        Call("style", 41, 44), Call("style", 41, 43),
+        Call("style", 41, 44, effort: "low"), Call("style", 41, 43, "edit", "high"),
     };
 
     [Fact]
@@ -47,6 +50,9 @@ public class RunTimelineTests
         Assert.Equal((2, 20000L, 10000L, 10000L, 14000L, 2), (extraction.Calls, extraction.OffsetMs, extraction.WallMs, extraction.BusyMs, extraction.CallMs, extraction.MostAtOnce));
         Assert.Equal("2026-12-06T10:00:20.000Z", extraction.FirstStartUtc);
         Assert.Equal("2026-12-06T10:00:30.000Z", extraction.LastEndUtc);
+        Assert.Equal((0, "main: none"), (extraction.SendBacks, string.Join("; ", extraction.Efforts)));
+        var style = t.Stages[^1];
+        Assert.Equal((1, "main: high; main: low"), (style.SendBacks, string.Join("; ", style.Efforts)));
     }
 
     [Fact]
