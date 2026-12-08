@@ -88,6 +88,13 @@ public class ResultReadingTests
             "Orchestration and learning address different failure points, so a framework needs both. Neither has been tested in the field at scale.", RunThemes, RunEvidence()));
     }
 
+    [Theory]
+    [InlineData("These studies agree that combining model types addresses limitations of single-model approaches.", true)]
+    [InlineData("These studies agree that combining model types addresses limitations [1, 2].", false)] // cited: left to the support check
+    [InlineData("Combining model types addresses limitations of single-model approaches.", false)]
+    public void AnUncitedClaimThatTheStudiesAgreeIsNamed(string sentence, bool named) =>
+        Assert.Equal(named, ReviewWriter.UncitedAgreementProblem("Loops recover [1]. " + sentence, "the subsection") != null);
+
     [Fact]
     public void AnUncitedClaimOfAgreementIsLeftOutInCodeAndNoCitationIsLost()
     {

@@ -11,7 +11,9 @@ namespace AuBtechReviewAgent;
 // discussion then retold the two themes clause by clause and read "consistent directional benefits" into two results
 // that measure different things in different settings. The checks are soft (sent back at most twice, then kept with a
 // note on file), so a discussion is never lost to them; an uncited sentence that claims the results agree is then left
-// out in code, since it is the review's own reading and cites nothing.
+// out in code, since it is the review's own reading and cites nothing. A theme subsection gets the same rule (#1174: the
+// El-Attar rerun 983144f1 wrote "These studies agree that combining model types ... addresses limitations of
+// single-model approaches" with no citation): such a sentence is sent back, and one still there is left out in code.
 //
 // A result is vague when it has a vague size and no figure ("measurable gains", "significant improvements") or a
 // comparative on a measure ("high unsafe behavior rates", "lower latency", "coverage was higher"; issue #946: "high
@@ -115,7 +117,12 @@ public static partial class ReviewWriter
         return null;
     }
 
-    public static string WithoutUncitedAgreement(string discussion, out string? note)
+    public static string? UncitedAgreementProblem(string? text, string part) =>
+        CitationSupportChecker.SplitSentences(text ?? "").FirstOrDefault(s => ThematicSynthesis.CitedIn(s).Count == 0 && AgreementClaim.IsMatch(s)) is { } sentence
+            ? $"{part}: \"{sentence.Trim()}\" claims that the studies agree but cites none of them. Cite the studies that state it, each after its own claim, or leave the sentence out."
+            : null;
+
+    public static string WithoutUncitedAgreement(string discussion, out string? note, string part = "the discussion")
     {
         note = null;
         var dropped = new List<string>();
@@ -127,7 +134,7 @@ public static partial class ReviewWriter
             return keep.Count == sentences.Count ? p.Trim() : string.Join(" ", keep.Select(s => s.Trim()));
         }).Where(p => p.Length > 0).ToList();
         if (dropped.Count == 0) return discussion ?? "";
-        note = $"The discussion claimed agreement between results without a citation; {(dropped.Count == 1 ? "the sentence was" : "the sentences were")} left out in code: " +
+        note = $"{char.ToUpperInvariant(part[0])}{part[1..]} claimed agreement between results without a citation; {(dropped.Count == 1 ? "the sentence was" : "the sentences were")} left out in code: " +
                string.Join(" ", dropped.Select(d => $"\"{d.Trim()}\""));
         return string.Join("\n\n", paragraphs);
     }
