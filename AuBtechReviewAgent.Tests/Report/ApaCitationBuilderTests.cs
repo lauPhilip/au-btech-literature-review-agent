@@ -136,23 +136,33 @@ public class ApaCitationBuilderTests
     [InlineData("Gangadharan G R", "Gangadharan, G. R.")]
     [InlineData("Arunkumar .V", "Arunkumar, V.")]
     [InlineData("Van der Berg A.", "Van der Berg, A.")]
-    [InlineData("Jian LI", "LI, J.")]
+    [InlineData("Jian LI", "Li, J.")]
+    [InlineData("Niki van Stein", "van Stein, N.")]
+    [InlineData("Stein, Niki van", "van Stein, N.")]
+    [InlineData("Ludwig von Mises", "von Mises, L.")]
+    [InlineData("Juan de la Cruz", "de la Cruz, J.")]
+    [InlineData("LIU, P.", "Liu, P.")]
+    [InlineData("Sean O'BRIEN", "O'Brien, S.")]
+    [InlineData("Lakshmi Kiran Meesala, Lakshmi Kiran Meesala", "Meesala, L. K.")]
     [InlineData(" PSBC LLM Team", "PSBC LLM Team")]
     [InlineData("et al.", "et al.")]
     [InlineData("M, Siddarth", "Siddarth M.")]
     [InlineData("C M, Harshith", "Harshith C. M.")]
     [InlineData("V, Nagendra Kumar V", "Nagendra Kumar V. V.")]
     [InlineData("M, S.", "M, S.")]
-    [InlineData("LI, Wei", "LI, W.")]
+    [InlineData("LI, Wei", "Li, W.")]
     public void FormatsSingleAuthor(string raw, string expected)
     {
         Assert.Equal(expected, ApaCitationBuilder.FormatAuthor(raw));
     }
 
-    [Fact]
-    public void FormatsThreeAuthorsWithAmpersand()
+    [Theory]
+    [InlineData("A Ab|B Cd|C Ef", "Ab, A., Cd, B., & Ef, C.")]
+    [InlineData("Vladimir Glushkov|Victor Glushkov", "Glushkov, V. [Vladimir], & Glushkov, V. [Victor]")]
+    [InlineData("Glushkov, Vladimir|V. Glushkov", "Glushkov, V. [Vladimir], & Glushkov, V.")]
+    public void FormatsAListWithAmpersandAndTellsApartAuthorsWithTheSameInitials(string raw, string expected)
     {
-        Assert.Equal("Ab, A., Cd, B., & Ef, C.", ApaCitationBuilder.FormatAuthorList(new[] { "A Ab", "B Cd", "C Ef" }));
+        Assert.Equal(expected, ApaCitationBuilder.FormatAuthorList(raw.Split('|')));
     }
 
     [Fact]
