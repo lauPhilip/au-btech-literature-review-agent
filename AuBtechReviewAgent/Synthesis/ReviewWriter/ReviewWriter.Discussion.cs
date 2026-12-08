@@ -138,6 +138,8 @@ public static partial class ReviewWriter
                 (a => (a.Answers ?? new()).Select((t, i) => CertaintyReasonProblem(t, $"answer {i + 1}")).FirstOrDefault(p => p != null) ?? CertaintyReasonProblem(a.Text, "the discussion"),
                     "a reason of its own for a certainty rating"),
                 (a => causeFromSurveys(a.Text), "a cause claimed from cross-sectional, qualitative or case-study designs"),
+                (a => SaidEarlierProblem(OneLimitationsParagraph(a.Text ?? "", out _), "the discussion") ?? CopiedResultsProblem(a.Text, sections.Select(x => x.Text)) ?? SettledOpenQuestionProblem(a.Text, sections.Select(x => x.Text)),
+                    "a sentence said before, copied from the results, or settling what the results leave open"),
                 (a => stockPhrase(a.Text), "a stock phrase of model-written text")), Hard, a => asked.Count == 0 ? null : a.Answers, "discussion call", warn),
                 repairAttempts: FigureSendBacks + 1);
             var splits = new List<string>();
