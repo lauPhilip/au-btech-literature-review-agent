@@ -24,8 +24,8 @@ namespace AuBtechReviewAgent;
 // Every revision of a section (coverage fill, peer review) may not lose a study the section cited, may only cite
 // numbers in the reference list, and may add no sentence that cites more than ReviewWriter.MaxReferencesPerSentence
 // references. The overview paragraph, the sentence on how many included studies the text cites and PRISMA item 13d are
-// written from the codebook with no model; a sentence never opens on a numeral (#746), and the citation checks' model
-// is named only when it differs, so the text says which model did what. The coverage sentence lists, per theme, every
+// written from the codebook with no model; a sentence never opens on a numeral (#746), the overview names the count of
+// included studies once (#1340), and the citation checks' model is named only when it differs, so the text says which model did what. The coverage sentence lists, per theme, every
 // study coded under it that its subsection does not cite, as the methods promise for the larger themes (#1166).
 //
 // A code with no finding id whose quote is not in the study's text but is in its title is dropped (issue #1199): a title
@@ -226,14 +226,19 @@ public static partial class ThematicSynthesis
         var sb = new StringBuilder();
         int coded = book.CodedStudies.Count();
         sb.Append($"The findings of the {included} included {(included == 1 ? "study were" : "studies were")} synthesised thematically. ");
-        sb.Append($"{(included == 1 ? "The included study" : coded == included ? (included == 2 ? "Both included studies" : $"The {included} included studies") : $"Of the {included} included studies, {coded}")} yielded {book.Codes.Count} {(book.Codes.Count == 1 ? "code" : "codes")}, grouped into {book.Themes.Count} {(book.Themes.Count == 1 ? "theme" : "themes")}: ");
+        sb.Append($"{(included == 1 ? "The included study" : coded == included ? (included == 2 ? "Both included studies" : $"The {included} included studies") : $"Of these, {coded}")} yielded {book.Codes.Count} {(book.Codes.Count == 1 ? "code" : "codes")}, grouped into {book.Themes.Count} {(book.Themes.Count == 1 ? "theme" : "themes")}: ");
         sb.Append(string.Join("; ", book.Themes.Select(t => $"{t.Name} ({t.Studies.Count} {(t.Studies.Count == 1 ? "study" : "studies")})")));
         sb.Append(". ");
         if (book.Uncoded.Count > 0)
-            sb.Append($"{(included == 1 ? "The included study was" : $"Of the {included} included studies, {book.Uncoded.Count} {(book.Uncoded.Count == 1 ? "was" : "were")}")} not placed in a theme{SecondLookClause(book.Uncoded, included)}; the reasons are listed in the evidence map. ");
+            sb.Append($"{UncodedSubject(book.Uncoded.Count, coded, included)} not placed in a theme{SecondLookClause(book.Uncoded, included)}; the reasons are listed in the evidence map. ");
         sb.Append("Each theme is reported in its own subsection below, and the evidence map shows which studies contribute to which theme.");
         return sb.ToString();
     }
+
+    private static string UncodedSubject(int uncoded, int coded, int included) =>
+        included == 1 ? "The included study was"
+        : coded + uncoded == included ? (uncoded == 1 ? "The remaining study was" : $"The other {uncoded} were")
+        : $"Of the {included} included studies, {uncoded} {(uncoded == 1 ? "was" : "were")}";
 
     public static string CoverageSentence(int cited, int included, IReadOnlyList<UncodedStudy> notCited, ThematicCodebook? book = null)
     {
