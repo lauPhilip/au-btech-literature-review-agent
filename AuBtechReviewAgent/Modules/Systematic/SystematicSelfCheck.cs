@@ -23,7 +23,8 @@ namespace AuBtechReviewAgent;
 // structured abstract written in code (objectives, methods, the counts, funding, registration; AbstractFrame, #1030)
 // are code text, so the number check reads only the model's parts of it. "1 unscreenable record" names the records that
 // could not be screened, not the count before it (#1124). The exclusion criterion that leaves out secondary studies, if
-// any, goes to the earlier-reviews check (#1138).
+// any, goes to the earlier-reviews check (#1138). "Studies" alone names the included studies, as in "Forty studies formed
+// five themes" (#1155).
 public static class SystematicSelfCheck
 {
     private static readonly JsonSerializerOptions Read = new() { PropertyNameCaseInsensitive = true };
@@ -135,7 +136,7 @@ public static class SystematicSelfCheck
             new("records over the per-source cap", s.CappedBeyondMaxResults, @"cap\b", "per-source"),
             new("records screened", PrismaFlowCounts.ScreenedByModel(s), "screen"),
             new("records that could not be screened", s.ScreeningErrors, "could not (?:be )?screen", "not screened", @"unscreen(?:ed|able)"),
-            new("studies included", s.Included, "includ", "retain"),
+            new("studies included", s.Included, "includ", "retain", @"stud(?:y|ies)\b"),
             new("records excluded", s.Excluded, "exclud"),
             new("full texts read", s.FullTextRetrieved, "full[- ]?texts?"),
             new("studies read from the abstract", Math.Max(0, s.Included - s.FullTextRetrieved), "abstracts?"),
