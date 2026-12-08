@@ -205,6 +205,7 @@ public static partial class ReviewWriter
                     (a => PointerProblem(a.Text, "the subsection", evidence.Themes.Where(t => t.Id != theme.Id).Select<EvidenceTheme, (string, IReadOnlyCollection<int>)>(t => (t.Name, t.Sources)).ToList()), "a pointer to a theme that does not report the finding"),
                     (a => OwnReadingCitedProblem(a.Text, "the subsection") ?? ThemeAgreementProblem(a.Text), "the review's own reading cited to one study, or agreement read into the studies"),
                     (a => RepeatedNeighbourProblem(a.Text, "the subsection") ?? SaidEarlierProblem(a.Text, "the subsection"), "a sentence that says an earlier one again"),
+                    (a => OpeningOutcomeProblem(a.Text, evidence, "the subsection"), "an opening that claims a change its cited findings did not measure"),
                     (a => walksThrough(a.Text), "a walk through the studies one at a time"),
                     (a => causeFromSurveys(a.Text), "a cause claimed from cross-sectional, qualitative or case-study designs"),
                     (a => reviewAsOwn(a.Text), "a review's finding reported as its own"),
