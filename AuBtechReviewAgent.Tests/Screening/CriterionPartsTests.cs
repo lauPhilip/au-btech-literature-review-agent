@@ -122,6 +122,30 @@ public class CriterionPartsTests : IDisposable
         Assert.Null(answer.CriteriaParts[1].Quote);
     }
 
+    [Theory]
+    [InlineData("unclear", "yes", "Included", null)]
+    [InlineData("form", "yes", "Included", null)]
+    [InlineData("no", "yes", "Excluded", ExclusionReasons.InclusionNotMet)]
+    [InlineData("unclear", "no", "Excluded", ExclusionReasons.OffTopic)]
+    public async Task ARecordWithNoAbstractIsNotExcludedForAMissingQuote(string evaluation, string onSubject, string decision, string? reason)
+    {
+        var noAbstract = new AcademicPaper("id2", "Intelligent fault diagnosis for CNC through the integration of LLM agents", "No abstract metadata available", "Published: 2025", new() { "C. Author" }, "Journal");
+        string answerJson = $$"""
+            {"decision":"Included","reasoning":"The title names an agent framework.","briefSummary":"s","confidence":"low","recordSubject":"agents","onSubject":"{{onSubject}}",
+             "criteriaParts":[{"part":"describe or evaluate an agent framework or orchestration loop","met":"yes","quote":"LLM agents"},
+                              {"part":"with some form of evaluation","met":"{{evaluation}}"}]}
+            """;
+        var answer = await PrismaReviewEngine.ScreenPaperAsync(new FakeChatService().RespondsWith(_ => answerJson), noAbstract, Inclusion, Exclusion);
+
+        Assert.Equal(decision, answer.Decision);
+        Assert.Equal(reason, answer.ExclusionReason);
+        if (decision == "Included")
+        {
+            Assert.StartsWith("(Kept in code: the record has no abstract", answer.Reasoning);
+            Assert.Contains("it has no abstract, so a quote could not be found", answer.CriteriaParts![1].Note);
+        }
+    }
+
     [Fact]
     public async Task ThePartsOfBothScreeningsAreOnFile()
     {

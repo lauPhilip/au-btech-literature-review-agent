@@ -21,6 +21,9 @@ namespace AuBtechReviewAgent;
 // A part counts as copied from the criterion when its words appear there in order, within a short stretch, with at
 // most one word changed or left out (IsCopiedFrom). In benchmark run 663ec7b9 the screener wrote "measure or evaluate
 // their outcome" for "the outcome", and every such answer failed until 89 records went unscreened (#1113).
+// A record with no abstract has nothing to quote, so in benchmark runs 28a57554 and 26fb8662 on-topic studies were
+// excluded as "too little information" (#1157). Such a record stays Included when its parts are only unclear; a part the
+// record shows it does not meet still excludes it, and the subject check still rejects an off-topic title.
 public sealed class CriterionCheck
 {
     public string Part { get; set; } = "";
@@ -106,12 +109,23 @@ public static partial class CriterionParts
             }
         var unmet = groups.Where(g => !g.Any(p => p.Met is Yes or Form)).ToList();
         if (!answer.IsIncluded || unmet.Count == 0) return answer;
+        if (string.IsNullOrWhiteSpace(PlaceholderAbstract.Clean(paper.Abstract)) && !unmet.Any(g => g.All(p => p.Met == No)))
+            return KeepWithoutAbstract(answer, unmet);
 
         bool notMet = unmet.Any(g => g.All(p => p.Met == No));
         string names = string.Join("; ", unmet.Select(g => string.Join(" or ", g.Select(p => $"\"{p.Part}\""))));
         answer.Decision = "Excluded";
         answer.ExclusionReason = notMet ? ExclusionReasons.InclusionNotMet : ExclusionReasons.TooLittleInformation;
         answer.Reasoning = $"(Excluded in code: the record does not show this part of the inclusion criterion with a quote from its title or abstract: {names}. The screener had decided Included.) {answer.Reasoning}";
+        return answer;
+    }
+
+    private static ScreeningAnswer KeepWithoutAbstract(ScreeningAnswer answer, List<List<CriterionCheck>> unmet)
+    {
+        foreach (var part in unmet.SelectMany(g => g))
+            part.Note = $"{part.Note} Not held against the record in code: it has no abstract, so a quote could not be found.".Trim();
+        string names = string.Join("; ", unmet.Select(g => string.Join(" or ", g.Select(p => $"\"{p.Part}\""))));
+        answer.Reasoning = $"(Kept in code: the record has no abstract, so these parts could not be shown with a quote and are left to the full text: {names}.) {answer.Reasoning}";
         return answer;
     }
 
