@@ -18,6 +18,7 @@ The module lives in `Modules/Multivocal/`. It keeps one file per step in the sam
 | `reference-enrichment.json` | `MultivocalReferenceEnrichment` | Formal pool only: the completed references of the extracted academic sources, as in the systematic review ([page 4](04-evidence-and-report.md#reference-enrichment)) |
 | `reference-reality.json` | `MultivocalReferenceEnrichment` | Formal pool only: each completed reference compared in code with its record at Crossref, OpenAlex or arXiv, and the verdict ([page 16](16-citation-checks.md#reference-check)). Grey sources are not checked here |
 | `mlr-paper.json`, `grounded-outline.txt`, `peer-review-feedback.json`, `citation-audit.json` | `MultivocalWriter` | The written paper, its outline and peer review, and the citation check |
+| `self-check.json` | `MultivocalSelfCheck` | The paper's self-check in code, once the citations are checked ([page 15](15-paper-and-latex.md)) |
 | `multivocal-report.md` | the report page | The report written in code, when opened in the browser that planned the run |
 | `llm-calls.json` | `MultivocalRunner` | Every model call, labelled with its step and copied whole, reasoning effort included. Each start of the run adds its calls after the earlier ones (`MultivocalRunLog`) |
 | `run-timeline.json` | `MultivocalRunLog`, with `llm-calls.json` | Where the run's time went, from the whole call log: per stage, and the critical path ([page 5](05-ledger-and-archive.md#the-metrics-store)) |

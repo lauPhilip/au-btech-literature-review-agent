@@ -10,6 +10,7 @@ The report and the paper of a run, and their references. The report is written i
 | `MultivocalEvidence.cs` | The run's evidence in the shared shape, for the shared writing steps |
 | `MultivocalWriter.cs` | Writes the paper and checks every citation, with `.Paper.cs`, `.Answers.cs` and `.Check.cs` |
 | `MultivocalPaperFile.cs` | The written paper and its citation audit |
+| `MultivocalSelfCheck.cs` | The paper's self-check in code, saved as `self-check.json` |
 | `MultivocalPaperParts.cs` | The module's own parts of the paper, in code, with `.Data.cs`, `.Answers.cs` and `.Pools.cs` |
 | `MultivocalPaperLatex.cs` | The paper in the shared shape for `main.tex` (class `MultivocalPaper`), with `.Discussion.cs` |
 | `MultivocalFormalText.cs` | What the paper says about the formal pool, with `.Paper.cs` |
