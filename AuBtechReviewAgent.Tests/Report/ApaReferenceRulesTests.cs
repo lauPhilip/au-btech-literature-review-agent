@@ -67,13 +67,33 @@ public class ApaReferenceRulesTests
         Assert.Equal("6", result.Details!.Volume);
     }
 
-    [Fact]
-    public void AJournalThatNumbersArticlesGivesTheArticleNumber()
+    // Issues #1160 and #1175: self-descriptions, leading zeros, a lone page beside an article number, issue ranges,
+    // PNAS set as proceedings, a venue in lower case and a garbled ACL venue, from the benchmark reruns of 7 December.
+    [Theory]
+    [InlineData("IEEE Access", "13", null, null, "104512", "*IEEE Access*, *13*, Article 104512.")]
+    [InlineData("International Journal of Scientific Research in Computer Science", "9", "5", "995", "CSEIT23564538",
+        "*International Journal of Scientific Research in Computer Science*, *9*(5), Article CSEIT23564538.")]
+    [InlineData("Phoenix International Multidisciplinary Research Journal ( Peer reviewed High Impact Journal )", "07", "01", "01-13", null,
+        "*Phoenix International Multidisciplinary Research Journal*, *7*(1), 1–13.")]
+    [InlineData("Proceedings of the National Academy of Sciences", "121", "9-10", "1-5", null,
+        "*Proceedings of the National Academy of Sciences*, *121*(9–10), 1–5.")]
+    [InlineData("neural information processing systems", null, null, null, null, "*Neural Information Processing Systems*.")]
+    [InlineData("Proceedings of the conference. Association for Computational Linguistics. Meeting", null, null, null, null,
+        "In *Proceedings of the Annual Meeting of the Association for Computational Linguistics*.")]
+    public void AJournalReferenceTidiesItsVenueAndNumbers(string venue, string? volume, string? issue, string? pages, string? article, string expected)
     {
-        var result = ApaCitationBuilder.Build(Paper("Memory for agents", "IEEE Access", "10.1109/ACCESS.2025.1"),
-            new ReferenceDetails { Volume = "13", ArticleNumber = "104512" });
+        var result = ApaCitationBuilder.Build(Paper("Memory for agents", venue, "10.1109/ACCESS.2025.1"),
+            new ReferenceDetails { Volume = volume, Issue = issue, Pages = pages, ArticleNumber = article });
 
-        Assert.Contains("*IEEE Access*, *13*, Article 104512. https://doi.org/", result.Citation);
+        Assert.Contains("Memory for agents. " + expected + " https://doi.org/", result.Citation);
+    }
+
+    [Fact]
+    public void AnArxivDoiKeepsTheRegistrysCase()
+    {
+        var result = ApaCitationBuilder.Build(Paper("Memory for agents", "", "10.48550/arxiv.2503.02800"));
+
+        Assert.EndsWith("https://doi.org/10.48550/arXiv.2503.02800", result.Citation);
     }
 
     [Fact]
