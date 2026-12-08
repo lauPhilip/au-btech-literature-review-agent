@@ -64,6 +64,11 @@ public class EvidenceCertaintyTests
         var half = Rate(Q("A [1, 2].", new[] { 1, 2 }), S(1, fails: true), S(2));
         Assert.Equal(EvidenceCertainty.NoConcern, Domain(half, EvidenceCertainty.Limitations).Concern);
         Assert.Equal("high", half.Overall);
+
+        // Issue #1303: the concerns column counts the studies a domain touches, so it agrees with the reasons.
+        Assert.Contains("Limitations: serious (2 of 3)", CertaintyLatex.ConcernLines(a));
+        Assert.Contains("Limitations: not serious (1 of 2)", CertaintyLatex.ConcernLines(half));
+        Assert.Contains("Abstract only: none", CertaintyLatex.ConcernLines(half));
     }
 
     [Fact]
