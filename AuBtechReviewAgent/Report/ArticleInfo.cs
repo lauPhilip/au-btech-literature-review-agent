@@ -185,7 +185,7 @@ public sealed record ArticleInfo
             FoundLabel = "records found",
             Included = state?.Stats.Included ?? 0,
             IncludedLabel = state?.Stats.Included == 1 ? "study included" : "studies included",
-            Screened = state?.Stats.Screened,
+            Screened = state == null ? null : PrismaFlowCounts.ScreenedByModel(state.Stats),
             ReadInFull = state?.Stats.FullTextRetrieved,
             Citations = citations,
             SelfCheck = selfCheck,

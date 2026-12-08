@@ -17,11 +17,19 @@ public class SearchStrategyTableTests
     [Fact]
     public void EverySearchStringIsListedAsSentWithItsSourceDayRecordsAndStatus()
     {
-        string tex = SearchStrategyTable.Latex(Logs(), "tab:A.4", PaperLatex.Escape, maxResultsPerSource: 10, searchStrings: 2);
+        var logs = Logs();
+        logs.Add(new() { SourceName = "arXiv API", QueryUsed = "agent loops", Timestamp = "2026-11-20 10:00:20 UTC", PapersFound = 2, Status = "Completed Successfully" });
+        logs.Add(new() { SourceName = "ScienceDirect API", QueryUsed = "agent loops", Timestamp = "2026-11-20 10:00:30 UTC", PapersFound = 7, Status = "Completed Successfully" });
+        string tex = SearchStrategyTable.Latex(logs, "tab:A.4", PaperLatex.Escape, maxResultsPerSource: 10, searchStrings: 2);
 
         Assert.Contains(@"\caption{Search strategy per source}\label{tab:A.4}", tex);
-        Assert.Contains(@"arXiv API & agent loops & 2026-11-20 & 5 & Completed\\ \addlinespace", tex);
-        Assert.Contains(@"arXiv API & agentic workflows \& safety & 2026-11-20 & 3 & Completed (reused)\\ \addlinespace", tex);
+        Assert.Contains(@"arXiv & agent loops & 2026-11-20 & 5 & Completed\\ \addlinespace", tex);
+        Assert.Contains(@"arXiv & agentic workflows \& safety & 2026-11-20 & 3 & Completed (reused)\\ \addlinespace", tex);
+        // Issue #1164: the top-up pass of a string is marked, and Scopus is named as the reader knows it.
+        Assert.Contains(@"arXiv, second search & agent loops & 2026-11-20 & 2 & Completed\\ \addlinespace", tex);
+        Assert.Contains(@"Scopus & agent loops & 2026-11-20 & 7 & Completed\\ \addlinespace", tex);
+        Assert.DoesNotContain("API &", tex);
+        Assert.Contains("Such a search is marked second search in the table.", tex);
         Assert.Contains(@"Crossref & agent loops & 2026-11-20 & 0 & Failed\\ \addlinespace", tex);
         // Chaining is a look-up by DOI, not a search string: it is summarised in the note, not given a row.
         Assert.DoesNotContain("citation chaining) &", tex);
@@ -36,6 +44,7 @@ public class SearchStrategyTableTests
         Assert.Contains("limited to journal articles, proceedings articles and posted content", note);
         Assert.Contains("Each search asked a source for the records it still needed to reach 10", note);
         Assert.Contains("searched again, string by string, with larger limits", note);
+        Assert.DoesNotContain("marked second search", note);
         Assert.Contains("10 distinct records", note);
         Assert.Contains("records published outside 2020-2026 were removed after retrieval", note);
         Assert.Contains("not peer reviewed were removed before screening", note);
@@ -46,7 +55,7 @@ public class SearchStrategyTableTests
         var sent = Logs();
         sent[0].YearsSent = sent[1].YearsSent = true;
         string some = SearchStrategyTable.Note(sent, 10, 2, 2020, 2026);
-        Assert.Contains("The publication years 2020-2026 were sent as a filter to arXiv API, and not to Crossref.", some);
+        Assert.Contains("The publication years 2020-2026 were sent as a filter to arXiv, and not to Crossref.", some);
         Assert.Contains("Records outside 2020-2026 that still came back were removed after retrieval", some);
         Assert.DoesNotContain("No filter was sent", some);
 

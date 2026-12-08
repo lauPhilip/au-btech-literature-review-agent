@@ -138,5 +138,9 @@ public class SearchTopUpTests : IDisposable
 
         Assert.Equal(2, yields[0].New);
         Assert.Equal(0, yields[1].New);
+        Assert.Equal(0, yields[1].Failed);
+
+        var failed = SearchSaturation.Compute(new[] { "one", "two" }, new (int, IReadOnlyList<AcademicPaper>)[] { (0, first), (1, first), (1, new List<AcademicPaper>()) }, new[] { 1 });
+        Assert.Equal((2, 1), (failed[1].Searches, failed[1].Failed)); // #1164: a source whose search failed is not counted as run
     }
 }

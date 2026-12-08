@@ -14,13 +14,18 @@ public class AcronymTests
         var defined = Acronyms.DefinedIn(Devgan);
         Assert.Equal("hardware-in-the-loop", defined["HIL"]);
         Assert.Equal("multi-agent reinforcement learning", defined["MARL"]);
-        Assert.Equal("Large Language Models", defined["LLM"]);
+        Assert.Equal("Large Language Model", defined["LLM"]);
+        Assert.Equal("Proximal Policy Optimization", Acronyms.DefinedIn("trained with Proximal Policy Optimization (PPO).")["PPO"]);
     }
 
     [Theory]
     [InlineData("results (see Table 2) were stable")]
     [InlineData("the tool (GPT) was used")] // the letters are not in the words before it
     [InlineData("in the USA (US)")] // a long form of one word is not a definition
+    [InlineData("answers use retrieval-augmentedgeneration (RAG) here")] // PDF text without spaces (#1153)
+    [InlineData("HSEvoaimtopromotethediversityofthepopulation archEvolution (HSEvo)")]
+    [InlineData("Technique uses LG] 29 May 2026 tionandthecapabilities (TLG)")] // an arXiv margin stamp
+    [InlineData("the signi?cant graph learner (SGL)")] // a broken ligature
     public void TextThatIsNotADefinitionIsNotRead(string text) => Assert.Empty(Acronyms.DefinedIn(text));
 
     [Fact]
@@ -38,8 +43,18 @@ public class AcronymTests
         Assert.Equal("hardware-in-the-loop (HIL)-integrated agentic test pipelines gain coverage, and HIL rigs cost less.", value);
         Assert.Equal(new[] { "HIL" }, expanded);
 
-        var (plural, _) = Acronyms.Expand("LLMs write tests.", defined);
-        Assert.Equal("Large Language Models (LLMs) write tests.", plural);
+    }
+
+    [Theory]
+    [InlineData("LLMs write tests.", "Large Language Models (LLMs) write tests.")]
+    [InlineData("An LLM-based agent writes tests.", "A Large Language Model (LLM)-based agent writes tests.")]
+    [InlineData("KG-SR-LLMs beat LLMs.", "KG-SR-LLMs beat Large Language Models (LLMs).")]
+    [InlineData("CNNs beat a DML logic model.", "convolutional neural networks (CNNs) beat a Dynamic Master Logic (DML) model.")]
+    [InlineData("PPO trains faster; PPO is stable.", "Proximal Policy Optimization (PPO) trains faster; PPO is stable.")]
+    public void AnExpansionAgreesWithTheSentence(string finding, string expected)
+    {
+        var defined = Acronyms.DefinedIn(Devgan + " A convolutional neural network (CNN) and Dynamic Master Logic (DML) with Proximal Policy Optimization (PPO).");
+        Assert.Equal(expected, Acronyms.Expand(finding, defined).Value);
     }
 
     [Theory]

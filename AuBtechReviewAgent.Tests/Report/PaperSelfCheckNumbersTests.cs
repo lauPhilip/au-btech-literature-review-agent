@@ -204,16 +204,19 @@ public class PaperSelfCheckNumbersTests
     // The questions rated at each level of certainty are counts: three are moderate here, not two.
     [InlineData("The evidence is of moderate certainty for three questions and low for one.", CheckOutcome.Pass)]
     [InlineData("The evidence is of moderate certainty for two questions and low for one.", CheckOutcome.Fault)]
+    // Run 28a57554 (issue #1155): the words after "Ten" stop at "two", and "studies" names the included count.
+    [InlineData("Ten studies formed two themes.", CheckOutcome.Pass)]
+    [InlineData("Five studies formed two themes.", CheckOutcome.Fault)]
     public void ACountNamedBeforeItsNumberIsReadAsThatCount(string sentence, string outcome)
     {
-        var state = new ReviewState { Stats = new ReviewStats { OutsideDateRange = 7, ScreeningErrors = 1 }, ResearchQuestions = new() { "A?", "B?", "C?", "D?" } };
+        var state = new ReviewState { Stats = new ReviewStats { OutsideDateRange = 7, ScreeningErrors = 1, Included = 10 }, ResearchQuestions = new() { "A?", "B?", "C?", "D?" } };
         var facts = new List<PaperFact>(SelfCheckPaper.Facts)
         {
             new("full texts read", 5, "full[- ]?texts?"),
             new("studies read from the abstract", 5, "abstracts?"),
         };
-        facts.AddRange(SystematicSelfCheck.Facts(state).Where(f => f.Label is "records outside the year range" or "records that could not be screened" or "research questions"));
-        facts[facts.FindIndex(f => f.Label == "studies included")] = new("studies included", 10, "includ", "retain");
+        facts.RemoveAll(f => f.Label == "studies included");
+        facts.AddRange(SystematicSelfCheck.Facts(state).Where(f => f.Label is "records outside the year range" or "records that could not be screened" or "research questions" or "studies included"));
         var input = SelfCheckPaper.Input(sentence);
         var questions = new[] { "moderate", "moderate", "moderate", "low" }.Select((c, i) => new PaperQuestion($"RQ{i + 1}", state.ResearchQuestions[i], "", c)).ToList();
         var check = SelfCheckPaper.Check(new PaperCheckInput { Parts = input.Parts, Facts = facts, Questions = questions }, "numbers");

@@ -22,6 +22,7 @@ namespace AuBtechReviewAgent;
 // 663ec7b9 the findings opened by restating the records identified, removed and screened, so the reader met the same
 // sentence twice. RepeatedCountsProblem names findings that speak of records and give the number identified or screened
 // (Identified, Screened); the front-matter call sends them back once. A frame without these numbers checks nothing.
+// The records the peer-reviewed-only filter removed are a removal before screening, not part of the screened count (#1145).
 public sealed record AbstractFrame(string Objectives, string Methods, string Counts, string Funding, string Registration,
     int Identified = 0, int Screened = 0)
 {
@@ -109,7 +110,7 @@ public sealed record AbstractFrame(string Objectives, string Methods, string Cou
             CountsText(state.Stats, thematic ? state.ThematicSynthesis?.Themes.Count ?? 0 : 0, unplaced),
             FundingText(funding),
             RegistrationText(!string.IsNullOrWhiteSpace(state.ProtocolSha256)),
-            state.Stats.TotalIdentified, state.Stats.Screened);
+            state.Stats.TotalIdentified, PrismaFlowCounts.ScreenedByModel(state.Stats));
     }
 
     public static string ObjectivesText(string? objective, IReadOnlyList<string>? questions, string topic)
@@ -166,12 +167,14 @@ public sealed record AbstractFrame(string Objectives, string Methods, string Cou
         if (s.DuplicatesRemoved > 0) removals.Add(Number(s.DuplicatesRemoved, "duplicate", "duplicates"));
         if (s.OutsideDateRange > 0) removals.Add($"{Number(s.OutsideDateRange, "record", "records")} outside the year range");
         if (s.CappedBeyondMaxResults > 0) removals.Add($"{Number(s.CappedBeyondMaxResults, "record", "records")} over the per-source cap");
+        if (s.FailedPeerReviewCheck > 0) removals.Add($"{Number(s.FailedPeerReviewCheck, "record", "records")} not peer reviewed");
         if (s.ScreeningErrors > 0) removals.Add($"{Number(s.ScreeningErrors, "record", "records")} that could not be screened");
-        int removed = s.DuplicatesRemoved + s.OutsideDateRange + s.CappedBeyondMaxResults + s.ScreeningErrors;
+        int removed = s.DuplicatesRemoved + s.OutsideDateRange + s.CappedBeyondMaxResults + s.FailedPeerReviewCheck + s.ScreeningErrors;
         string identified = Number(s.TotalIdentified, "record", "records");
+        int screened = PrismaFlowCounts.ScreenedByModel(s);
         string screening = removals.Count == 0
-            ? $"Of {identified} identified, {(s.DuplicatesRemoved == 0 ? "no duplicates were found and " : "")}{s.Screened} {(s.Screened == 1 ? "was" : "were")} screened."
-            : $"Of {identified} identified, {Join(removals)} {(removed == 1 ? "was" : "were")} removed, and {s.Screened} {(s.Screened == 1 ? "was" : "were")} screened.";
+            ? $"Of {identified} identified, {(s.DuplicatesRemoved == 0 ? "no duplicates were found and " : "")}{screened} {(screened == 1 ? "was" : "were")} screened."
+            : $"Of {identified} identified, {Join(removals)} {(removed == 1 ? "was" : "were")} removed, and {screened} {(screened == 1 ? "was" : "were")} screened.";
         if (s.TotalIdentified == 0) screening = "The search identified no records.";
         if (s.Included == 0) return $"{screening} The review included no study.";
         string included = $"The review included {Number(s.Included, "study", "studies")}";

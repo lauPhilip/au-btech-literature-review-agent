@@ -119,9 +119,10 @@ public static partial class StudyExtractor
         var defined = AuBtechReviewAgent.Acronyms.DefinedIn(string.Join("\n", new[] { paper.Title, paper.Abstract }.Concat(paper.Chunks.Select(c => c.Text))));
         if (defined.Count == 0) return extraction;
         var written = new SortedDictionary<string, string>(extraction.Acronyms ?? new(), StringComparer.Ordinal);
+        var seen = new HashSet<string>(StringComparer.Ordinal);
         foreach (var finding in extraction.KeyFindings)
         {
-            var (value, expanded) = AuBtechReviewAgent.Acronyms.Expand(finding.Value, defined);
+            var (value, expanded) = AuBtechReviewAgent.Acronyms.Expand(finding.Value, defined, seen);
             finding.Value = value;
             foreach (var key in expanded) written[key] = defined[key];
         }

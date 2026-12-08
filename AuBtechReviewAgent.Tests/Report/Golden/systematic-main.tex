@@ -240,7 +240,7 @@ By venue type: 1 journal and 1 conference.
 Table~\ref{tab:A.1} in the appendix lists each included study.
 Table~\ref{tab:A.2} gives the data extracted from each study, and Table~\ref{tab:A.3} the quality appraisal of each study with MMAT 2018.
 
-Figure~\ref{fig:flow} shows the flow of records through the review, and Figure~\ref{fig:years} shows the included papers by year, Figure~\ref{fig:platforms} by the database that returned them and Figure~\ref{fig:venues} by venue.
+Figure~\ref{fig:flow} shows the flow of records through the review, and Figure~\ref{fig:years} shows the included papers by year, Figure~\ref{fig:platforms} by the source that returned them and Figure~\ref{fig:venues} by venue.
 
 \begin{figure}[H]
 \centering
@@ -298,8 +298,6 @@ Figure~\ref{fig:flow} shows the flow of records through the review, and Figure~\
 \draw[fill=customIndigo!50] (0,0) -- (180:1.2cm) arc (180:360:1.2cm) -- cycle; \node at (270:0.8cm) {\scriptsize 1};
 \matrix [draw,below,matrix of nodes,font=\tiny,at={(current bounding box.south)},yshift=-0.4cm] {
 \node[fill=blue!50,label=right:(1) Journals] {}; & \node[fill=customIndigo!50,label=right:(1) Conferences] {}; \\
-\node[fill=teal!50,label=right:(0) Transactions] {}; & \node[fill=orange!50,label=right:(0) Proceedings] {}; \\
-\node[fill=red!50,label=right:(0) Preprints] {}; & \\
 };
 \end{tikzpicture}
 \caption{Venue Share}\label{fig:venues}
@@ -460,7 +458,7 @@ Give each author's roles in the CRediT taxonomy, for example Conceptualization, 
 \bottomrule
 \end{tabularx}
 \vspace{4pt}\noindent Table~\ref{tab:A.1} lists each included study with a short summary, the reason it was included, the database it came from with its venue's rank, and its reference.\par
-\noindent{\small The rank is the venue's SCImago Journal Rank (SJR) quartile, matched on the exact title. A venue marked not in SJR was not found in the SJR data: it may be a conference, a preprint server or an unlisted journal, and its standing was not checked. The Directory of Open Access Journals (DOAJ) was not checked.\par}
+\noindent{\small The rank is the venue's SCImago Journal Rank (SJR) quartile, matched on the journal's ISSN where the reference enrichment found one, else on the exact title. A venue marked not in SJR was not found in the SJR data: it may be a conference, a preprint server or an unlisted journal, and its standing was not checked. The Directory of Open Access Journals (DOAJ) was not checked.\par}
 \vspace{10pt}
 \begin{tabularx}{\textwidth}{>{\hsize=0.25\hsize}Y >{\hsize=0.8\hsize}Y >{\hsize=1.1\hsize}Y >{\hsize=0.9\hsize}Y >{\hsize=1.95\hsize}Y}
 \caption{Extracted Study Data}\label{tab:A.2}\\

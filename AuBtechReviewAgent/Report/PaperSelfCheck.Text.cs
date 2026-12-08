@@ -12,7 +12,8 @@ namespace AuBtechReviewAgent;
 //
 // Check 9 looks for the theme names in the discussion, the answers or the conclusion, and the questions' own terms in
 // the answers or the conclusion; content words are cut to their first five letters, so "evaluation" and "evaluated"
-// meet. Check 10 gives the Flesch reading ease of each written part, without its citation markers and with syllables
+// meet. Words a question uses only to frame itself ("in what terms", "enable", "improve", "the extent") are not its
+// terms, so an answer need not repeat them (#1155). Check 10 gives the Flesch reading ease of each written part, without its citation markers and with syllables
 // counted by vowel groups, and lists the sentences longer than LongSentenceWords. A score below the floor is very hard
 // even for academic prose, which mostly scores 10 to 40.
 public static partial class PaperSelfCheck
@@ -27,6 +28,12 @@ public static partial class PaperSelfCheck
         "each", "from", "have", "having", "into", "more", "most", "other", "over", "same", "such", "than", "that", "their", "them", "then", "there",
         "these", "they", "this", "those", "through", "under", "used", "uses", "using", "were", "what", "when", "where", "which", "while", "with",
         "within", "would", "how", "why", "who", "whom", "whose", "approaches", "aspects", "factors", "role", "roles", "towards",
+    };
+
+    private static readonly HashSet<string> GeneralQuestionWords = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "terms", "enable", "enables", "enabled", "improve", "improves", "improved", "extent", "current", "currently", "existing", "different",
+        "various", "studies", "research", "literature", "reported", "address", "addressed", "kinds", "types", "manner", "means",
     };
 
     private static readonly Regex Word = new(@"\p{L}[\p{L}'’-]*", RegexOptions.Compiled);
@@ -58,7 +65,7 @@ public static partial class PaperSelfCheck
         var answered = Stems(string.Join(" ", input.Of(PaperPartKind.Answer, PaperPartKind.Conclusion).Select(p => p.Text)));
         foreach (var q in input.Questions)
         {
-            var words = Word.Matches(q.Question).Select(m => m.Value).Where(w => w.Length >= 5 && !StopWords.Contains(w))
+            var words = Word.Matches(q.Question).Select(m => m.Value).Where(w => w.Length >= 5 && !StopWords.Contains(w) && !GeneralQuestionWords.Contains(w))
                 .Where(w => !answered.Contains(Stems(w, 5).FirstOrDefault() ?? "")).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
             if (words.Count > 0)
                 check.Evidence.Add(new(q.Id, "", Short(q.Question), $"Not used in the answers or the conclusion: {string.Join(", ", words)}."));
