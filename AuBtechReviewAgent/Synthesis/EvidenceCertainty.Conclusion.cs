@@ -11,7 +11,10 @@ namespace AuBtechReviewAgent;
 // "each answer", not "both answers", since the reasons that follow say "its studies", which needs one answer to refer
 // to. The reasons are what kept the rating below high; for one study everything is said of that study, and concerns
 // about the same studies share their subject ("both of its studies were read from the abstract only and have no code on
-// the question"). The text is empty when no answer is rated.
+// the question"). The text is empty when no answer is rated. How many studies are not empirical is counted from the
+// assessment's NotEmpirical list (issue #1336: run eba2ba51 wrote "some of its four studies are not empirical" for one),
+// and a study whose design could not be read is not called non-empirical; a certainty.json written before the list
+// existed keeps the older "some" and "most".
 public static partial class EvidenceCertainty
 {
     private static readonly string[] Ordinals = { "first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth" };
@@ -54,15 +57,14 @@ public static partial class EvidenceCertainty
         if (n <= 1)
         {
             var said = new List<string>();
-            if (a.Start == "low") said.Add("is not empirical");
+            if (a.Start == "low") said.Add(a.NotEmpirical is { Count: 0 } ? "had no text its design could be read from" : "is not empirical");
             said.AddRange(concerns.Select(d => Singular(Of(d.Domain))));
             string rests = n == 0 ? $"{subject} rests on no {words.Source}" : $"{subject} rests on a single {words.Source}";
             return $", because {rests}{(said.Count == 0 || n == 0 ? "" : ", which " + Join(said))}";
         }
         var parts = new List<string>();
         if (serious.Any(d => d.Domain == Adequacy)) parts.Add($"{subject} rests on only {Count(n, words)}");
-        if (a.Start == "low") parts.Add(n == 2 ? $"neither of its two {words.Sources} is empirical" : $"most of its {Count(n, words)} are not empirical");
-        else if (a.Start == "moderate") parts.Add(n == 2 ? $"one of its two {words.Sources} is not empirical" : $"some of its {Count(n, words)} are not empirical");
+        if (Design(a, n, words) is { } design) parts.Add(design);
         foreach (var group in concerns.GroupBy(d => string.Join(",", d.Sources.OrderBy(r => r))))
         {
             int k = group.First().Sources.Count;
@@ -70,6 +72,19 @@ public static partial class EvidenceCertainty
             parts.Add($"{who} {Join(group.Select(d => k == 1 ? Singular(Of(d.Domain)) : Plural(Of(d.Domain))).ToList())}");
         }
         return parts.Count == 0 ? "" : ", because " + Join(parts);
+    }
+
+    private static string? Design(CertaintyAssessment a, int n, CertaintyWords words)
+    {
+        if (a.Start is not ("low" or "moderate")) return null;
+        if (a.NotEmpirical is not { } notEmpirical)
+            return a.Start == "low"
+                ? n == 2 ? $"neither of its two {words.Sources} is empirical" : $"most of its {Count(n, words)} are not empirical"
+                : n == 2 ? $"one of its two {words.Sources} is not empirical" : $"some of its {Count(n, words)} are not empirical";
+        int k = notEmpirical.Count;
+        if (k == 0) return n == 2 ? $"neither of its two {words.Sources} had a text its design could be read from" : $"none of its {Count(n, words)} had a text its design could be read from";
+        if (k >= n) return n == 2 ? $"neither of its two {words.Sources} is empirical" : $"none of its {Count(n, words)} is empirical";
+        return $"{Number(k)} of its {Count(n, words)} {(k == 1 ? "is" : "are")} not empirical";
     }
 
     private static string Singular(string s) => s.Replace("{s}", "s").Replace("{their}", "its").Replace("{was}", "was").Replace("{has}", "has");

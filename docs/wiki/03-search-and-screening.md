@@ -16,7 +16,7 @@ The frame is kept in `QuestionFrame` (`Pipeline/QuestionFrame.cs`) and travels o
 | Methods, eligibility item (PRISMA 5) | "The review question was framed with PICOC (...): population, "..."; ...", and which elements were not given |
 | AMSTAR 2 table, item 1 | Yes when every element is filled and the criteria are stated; Partial yes, naming the missing elements, otherwise |
 
-A run without a frame writes the same protocol, methods and AMSTAR 2 table as before. The frame does not yet feed the search strings or the screening's subject check; those are the companion issues on concept-block search (#1027) and the subject check (#962). The API takes the frame as `frame` (page 9).
+A run without a frame writes the same protocol, methods and AMSTAR 2 table as before. The frame does not yet feed the search strings or the screening's subject check; those are the companion issues on concept-block search (#1027) and the subject check (#962). On New review the frame sits under the research questions, folded behind "Frame the question" (`Components/Dashboard/QuestionFrameField.razor`); a draft and a rerun keep it. The API takes the frame as `frame` (page 9).
 
 ## From question to candidates
 
@@ -87,7 +87,7 @@ The cap is checked last, so it counts only records that go on to screening. A da
 
 ### Saturation
 
-`SearchSaturation.Compute` goes through the strings in the order they ran and counts, for each, the records no earlier string had found (by identifier, DOI or normalised title). The result is `ReviewState.SearchStringYields`; a top-up counts with the string's first search. `SearchSaturation.Hint` gives the dashboard funnel one sentence. When the last string adds at most a tenth of what it retrieved, the search is close to saturation; otherwise another phrasing or citation chaining may still find studies. A last string that retrieved one record, new, is never called saturated: the search is too small to tell (`SearchSaturation.TooSmall`), and the methods say the same. The hint is about phrasings, not about databases that were not searched.
+`SearchSaturation.Compute` goes through the strings in the order they ran and counts, for each, the records no earlier string had found (by identifier, DOI or normalised title). The result is `ReviewState.SearchStringYields`; a top-up counts with the string's first search. `SearchSaturation.Hint` gives the dashboard funnel one sentence. When the last string adds at most a tenth of what it retrieved, the search is close to saturation; otherwise another phrasing or citation chaining may still find studies. A last string that retrieved one record, new, is never called saturated: the search is too small to tell (`SearchSaturation.TooSmall`), and the methods say the same. The methods give the counts in one sentence written by `SearchYieldText.Sentence`: "The first search string found 87 records, and the next ones, in the order they were run, added 83, 87, and 87 not found by an earlier string" (#1338). The hint is about phrasings, not about databases that were not searched.
 
 The methods text (`MethodsSectionWriter.SearchStrategy`) is written from `SearchStringYields`. It names which extra strings ran against every database, which against only some because the others had filled their cap, and which did not run, then how many new records each added. With one database a string "was run against the one source". A string that never ran is shown with a dash and named.
 
