@@ -3,7 +3,7 @@ using Xunit;
 
 namespace AuBtechReviewAgent.Tests;
 
-/// <summary>Issues #746 and #747 (run 866a897b): the wording checks on model text, with the sentences from the issues.</summary>
+/// <summary>Issues #746 and #747 (run 866a897b) and #1342 (run eba2ba51): the wording checks on model text, with the sentences from the issues.</summary>
 public class WordingChecksTests
 {
     private static readonly WritingProfile Profile = WritingProfile.Systematic;
@@ -16,6 +16,24 @@ public class WordingChecksTests
         Assert.Null(ReviewWriter.NumeralOpeningProblem("Of the 16 studies, 12 yielded 36 codes. Two records were removed for publication year (2 in all).", "the abstract"));
         Assert.Null(ReviewWriter.NumeralOpeningProblem("Smith et al. 2020 report 12 cases. See Fig. 3 for 4 of them.", "the abstract"));
         Assert.Null(ReviewWriter.NumeralOpeningProblem("", "the abstract"));
+    }
+
+    [Theory]
+    [InlineData("Integrating large language models with knowledge graphs structures causal relationships, reduces false alarms.", true)]
+    [InlineData("Graphs help. The framework links sensor data to fault codes [2], cuts diagnosis time.", true)]
+    [InlineData("Challenges include hallucination and scarce corpora, addressed by data augmentation and tree-search frameworks.", false)]
+    [InlineData("Using ontology models, studies report fewer false alarms.", false)]
+    [InlineData("Across the twelve plants studied, results differ.", false)]
+    [InlineData("The review included 12 studies, grouped into 4 themes.", false)]
+    [InlineData("Recall rose in most plants, falls were rare.", false)]
+    [InlineData("The framework improves recall in plants, as two studies show.", false)]
+    [InlineData("The model, which reads sensor logs, flags faults early.", false)]
+    [InlineData("", false)]
+    public void AListOfTwoThatLostItsAndIsSentBack(string text, bool sentBack)
+    {
+        string? problem = ReviewWriter.LostAndProblem(text, "the abstract");
+        Assert.Equal(sentBack, problem != null);
+        if (sentBack) Assert.Contains("lost its \"and\"", problem);
     }
 
     [Fact]
