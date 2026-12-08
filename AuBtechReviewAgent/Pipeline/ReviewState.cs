@@ -25,7 +25,9 @@ namespace AuBtechReviewAgent;
 // stopped early (Failed, Interrupted or Cancelled).
 //
 // In ReviewStats, ScreeningErrors are records the model could not screen and are not counted as screened; HumanOverrides
-// are part of HumanReviewed, IdentifiedViaCitations part of TotalIdentified (PRISMA "other methods"), and
+// are part of HumanReviewed, DisagreementsSettled are the screening disagreements a third reading settled (#1138) and
+// DisagreementsExcluded those it excluded (the rest of ScreeningDisagreements were kept because the reading failed, and
+// a run from before the third reading has none settled), IdentifiedViaCitations part of TotalIdentified (PRISMA "other methods"), and
 // IdentifiedViaSeedChaining part of that. ScreeningKappa and CodingKappa are Cohen's kappa between the two screenings and
 // the two theme codings. CitationsRemoved are citations the second repair pass removed as still unsupported and are not
 // in CitationsChecked; CitationsInsufficientEvidence are abstract-only papers whose abstract does not mention the claim.
@@ -144,6 +146,8 @@ public class ReviewStats
     public int IdentifiedViaSeedChaining { get; set; }
     public int DualScreened { get; set; }
     public int ScreeningDisagreements { get; set; }
+    public int DisagreementsSettled { get; set; }
+    public int DisagreementsExcluded { get; set; }
     public double? ScreeningKappa { get; set; }
     public int UncertainDecisions { get; set; }
     public int InjectionSuspected { get; set; }

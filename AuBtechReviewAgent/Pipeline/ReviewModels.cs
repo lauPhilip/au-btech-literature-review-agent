@@ -23,7 +23,9 @@ namespace AuBtechReviewAgent;
 // disagreed, confidence was low, or the paper's text held instruction-like phrases. Origin is "database search" or
 // "citation chaining", ExclusionReason the group of reasons for PRISMA item 16a (ExclusionReasons), CriteriaParts each
 // part of the inclusion criterion as each screener judged it (#564), and RecordSubject and OnSubject what the record is
-// about and whether that is the subject of the research questions (#962). A PlatformSearchLog names the search-string
+// about and whether that is the subject of the research questions (#962). When the two screenings disagree, a third
+// reading settles it (#1138): ThirdDecision is its answer, ThirdReasoning its reason and ThirdCriterion the words of the
+// reviewer's criteria it applied; a record whose third reading failed has none and was kept. A PlatformSearchLog names the search-string
 // phrasing used, the file with the source's raw answer and its SHA-256, and whether the response came from the cache.
 //
 // In ReviewRequest, DualScreening screens every record twice with two independent prompts, CitationChaining adds the
@@ -107,7 +109,10 @@ public record ScreeningLog(
     string? RecordSubject = null,
     string? OnSubject = null,
     string? SecondRecordSubject = null,
-    string? SecondOnSubject = null
+    string? SecondOnSubject = null,
+    string? ThirdDecision = null,
+    string? ThirdReasoning = null,
+    string? ThirdCriterion = null
 );
 
 public class PlatformSearchLog
