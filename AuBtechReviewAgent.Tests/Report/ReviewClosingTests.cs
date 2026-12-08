@@ -152,6 +152,7 @@ public class ReviewClosingTests : IDisposable
         Assert.Equal("Governance layers need evaluation in production [2].", report.FutureResearchItem);
         Assert.StartsWith("Agent loops recover from faults through supervisor checks", report.ConclusionItem);
         Assert.StartsWith("This review has limits of its own.", report.ReviewLimitationsItem);
+        Assert.DoesNotContain("  ", report.ReviewLimitationsItem);
 
         // Every closing part went through the citation check like the discussion.
         string audit = File.ReadAllText(Path.Join(folder, "citation-audit.json"));
