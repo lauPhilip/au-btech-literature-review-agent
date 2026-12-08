@@ -50,8 +50,14 @@ public class MultivocalReferenceEnrichmentTests : IDisposable
 
         var audit = await MultivocalReferenceEnrichment.RunAsync(_run, ledger, extraction, Answers(Crossref("Context summaries for LLM agents")));
 
-        // One lookup: the formal source with a DOI. The one without, and the three grey sources, are not asked about.
-        Assert.Single(_asked);
+        // One enrichment lookup: the formal source with a DOI. The grey sources are never asked about. The reference check
+        // (issue #1097) reuses the saved Crossref answer and searches the one without a DOI by its title.
+        Assert.Single(_asked, u => u.Contains("api.crossref.org/works/10.1234"));
+        Assert.DoesNotContain(_asked, u => u.Contains("example.org") || u.Contains("grey"));
+        var reality = System.Text.Json.JsonSerializer.Deserialize<ReferenceRealityFile>(File.ReadAllText(Path.Join(_run, ReferenceRealityFile.FileName)))!;
+        Assert.Equal(new[] { ("DOI", "Context summaries for LLM agents"), ("title", "Memory hierarchies in agent frameworks") },
+            reality.References.Select(r => (r.By, r.Title)).OrderBy(r => r.By));
+        Assert.Equal(RealityStatus.NotFound, reality.References.Single(r => r.By == "title").Status);
         Assert.True(File.Exists(Path.Join(_run, ReferenceEnrichmentFile.FileName)));
         Assert.Equal(new[] { "authors", "issue", "pages", "volume" }, Assert.Single(audit!.References).Filled.Keys.Order());
 
@@ -75,7 +81,7 @@ public class MultivocalReferenceEnrichmentTests : IDisposable
         await MultivocalReferenceEnrichment.RunAsync(_run, ledger, extraction, Answers(Crossref("A different paper on agents")));
         var audit = await MultivocalReferenceEnrichment.RunAsync(_run, ledger, extraction, Answers(Crossref("A different paper on agents")));
 
-        Assert.Single(_asked);
+        Assert.Single(_asked, u => u.Contains("api.crossref.org/works/10.1234"));
         var entry = Assert.Single(audit!.References);
         Assert.Equal("saved answer reused", entry.Lookups[0].Status);
         Assert.Contains(entry.NotUsed, n => n.Contains("names another title"));
@@ -92,8 +98,10 @@ public class MultivocalReferenceEnrichmentTests : IDisposable
         using var zip = new System.IO.Compression.ZipArchive(new MemoryStream(run.Writer.Archive(run.RunId)));
         string Read(string name) { using var r = new StreamReader(zip.GetEntry(name)!.Open()); return r.ReadToEnd(); }
 
-        // Only the formal source with a DOI is asked about; the grey sources and the one with an address alone are not.
-        Assert.Single(_asked);
+        // Only the formal source with a DOI is looked up for the enrichment; the grey sources are never asked about, and the
+        // reference check is in the archive (issue #1097).
+        Assert.Single(_asked, u => u.Contains("api.crossref.org/works/10.1234"));
+        Assert.NotNull(zip.GetEntry(ReferenceRealityFile.FileName));
         var audit = System.Text.Json.JsonSerializer.Deserialize<ReferenceEnrichmentFile>(Read(ReferenceEnrichmentFile.FileName))!;
         Assert.NotNull(zip.GetEntry(Assert.Single(Assert.Single(audit.References).Lookups).RawFile!));
         string tex = Read(MultivocalPaper.MainTexFile);
