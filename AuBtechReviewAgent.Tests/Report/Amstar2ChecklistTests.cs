@@ -129,13 +129,22 @@ public class Amstar2ChecklistTests
     public void TheLimitationsNameTheCriticalWeaknessesPlainly()
     {
         string text = Amstar2Checklist.CriticalWeaknesses(Amstar2Checklist.Rows(Full));
-        Assert.Contains("No second person screened the records.", text);
+        Assert.Contains("no critical item of the review fails", text);
+        Assert.DoesNotContain("critical weakness", text);
         Assert.Contains("no grey literature", text);
         Assert.Contains("No meta-analysis was done", text);
         Assert.Contains("not registered or published", text);
-        Assert.DoesNotContain("only some of the screening", text);
-        Assert.Contains("only some of the screening decisions", Amstar2Checklist.CriticalWeaknesses(Amstar2Checklist.Rows(Full with { HumanReviewed = 3 })));
-        Assert.Contains("No protocol was recorded.", Amstar2Checklist.CriticalWeaknesses(Amstar2Checklist.Rows(Full with { HasProtocol = false })));
+        Assert.DoesNotContain("second person", text);
+        string noProtocol = Amstar2Checklist.CriticalWeaknesses(Amstar2Checklist.Rows(Full with { HasProtocol = false }));
+        Assert.Contains("the review has a critical weakness,", noProtocol);
+        Assert.Contains("Item 2 (protocol established before the review, deviations justified): no protocol was recorded for this run.", noProtocol);
+        Assert.DoesNotContain("not registered or published", noProtocol);
+        string twoFail = Amstar2Checklist.CriticalWeaknesses(Amstar2Checklist.Rows(Full with { Databases = 1, HasCertainty = false }));
+        Assert.Contains("the review has 2 critical weaknesses,", twoFail);
+        Assert.Contains("Item 4 (comprehensive literature search strategy): only 1 database was searched.", twoFail);
+        Assert.Contains("Item 13 ", twoFail);
+        Assert.DoesNotContain("Item 5 ", twoFail);
+        Assert.DoesNotContain("Item 11 ", twoFail);
     }
 
     [Fact]
