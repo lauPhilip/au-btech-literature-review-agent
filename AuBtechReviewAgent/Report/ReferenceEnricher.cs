@@ -24,7 +24,7 @@ namespace AuBtechReviewAgent;
 // address, and reused when the same run asks again, so the retraction check and the enrichment share one answer for the
 // same Crossref record. No model is called. An answer is used only when its title names the same work, and it fills
 // gaps: it never replaces the year, the title or a venue the source gave, except with the published version of a
-// preprint. reference-enrichment.json keeps every lookup (the address without the contact e-mail or key, which is sent
+// preprint found by title. An answer whose DOI is not the one asked for is not used (#1193). reference-enrichment.json keeps every lookup (the address without the contact e-mail or key, which is sent
 // only as Crossref's and OpenAlex's polite-pool mailto and OpenAlex key), every field filled and its service, why an
 // answer was not used, why a study with a DOI or arXiv number was not looked up (#566), and the completed reference, so
 // a review that keeps its records as the database gave them (the multivocal ledger) can cite it. A DOI keeps its slash
@@ -137,7 +137,9 @@ public sealed class ReferenceEnricher
         var usable = new List<ReferenceAnswer>();
         foreach (var a in answers)
         {
-            if (ReferenceAnswers.SameTitle(a.Title, log.Title)) usable.Add(a);
+            if (doi != null && a.Doi != null && !a.Doi.Equals(doi, StringComparison.OrdinalIgnoreCase))
+                entry.NotUsed.Add($"{a.Service} answered with another record ({a.Doi}), such as the published version of a preprint, so its answer was not used and the reference stays as the record gave it.");
+            else if (ReferenceAnswers.SameTitle(a.Title, log.Title)) usable.Add(a);
             else entry.NotUsed.Add($"{a.Service} names another title (\"{a.Title}\"), so its answer was not used.");
         }
         var merged = ReferenceMerge.Merge(log, usable, entry.Filled);
