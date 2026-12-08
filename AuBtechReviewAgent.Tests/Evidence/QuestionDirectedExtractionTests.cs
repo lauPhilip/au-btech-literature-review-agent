@@ -33,6 +33,8 @@ public class QuestionDirectedExtractionTests : IDisposable
     private static string Finding(string quote, string? question) =>
         $$"""{"value":"a finding","quote":"{{quote}}"{{(question == null ? "" : $",\"question\":\"{question}\"")}}}""";
 
+    private static string Value(string value, string quote) => $$"""{"value":"{{value}}","quote":"{{quote}}"}""";
+
     private static string Answer(params string[] findings) =>
         $$"""{"studyType":"experiment","method":{"value":"not reported","quote":""},"sample":{"value":"not reported","quote":""},"keyFindings":[{{string.Join(",", findings)}}],"limitations":{"value":"not reported","quote":""},"appraisalCategory":"not_empirical","appraisal":[]}""";
 
@@ -105,7 +107,8 @@ public class QuestionDirectedExtractionTests : IDisposable
         await StudyExtractor.ExtractAsync(chat, Paper(Fault, Audit), focus: focus with { Model = "model-b" });
         await StudyExtractor.ExtractAsync(chat, Paper(Fault, Audit), focus: focus with { Questions = new[] { Questions[0] } });
         await StudyExtractor.ExtractAsync(chat, Paper(Fault, Oversight), focus: focus);
-        Assert.Equal(4, chat.Prompts.Count);
+        await StudyExtractor.ExtractAsync(chat, Paper(Fault, Audit), focus: focus with { Fields = new[] { new ExtractionField("Setting") } });
+        Assert.Equal(5, chat.Prompts.Count);
     }
 
     [Fact]
@@ -120,6 +123,24 @@ public class QuestionDirectedExtractionTests : IDisposable
         string after = MethodsSectionWriter.DataAndAppraisal(new[] { directed });
         Assert.Contains("each key finding names the research question it bears on", after);
         Assert.Contains("For 1 study, the extraction was reused from an earlier identical one", after);
+    }
+
+    [Fact]
+    public async Task TheReviewersFieldsAreAskedForSentBackWhenOutsideTheirValuesAndKeptWithTheirQuotes()
+    {
+        var fields = new[] { new ExtractionField("Setting", "where the study was done", new[] { "industrial", "laboratory" }), new ExtractionField("Control") };
+        string Fields(string setting) => ",\"fields\":{\"F1\":" + Value(setting, Fault) + ",\"F2\":" + Value("audit logging", Audit) + "}";
+        string WithFields(string setting) => Answer(Finding(Fault, "RQ1")).Replace(",\"appraisalCategory\"", Fields(setting) + ",\"appraisalCategory\"");
+        var chat = new FakeChatService().Returns(WithFields("factory")).Returns(WithFields("Laboratory"));
+
+        var e = await StudyExtractor.ExtractAsync(chat, Paper(Fault, Audit), focus: new ExtractionFocus(Questions, Fields: fields));
+
+        Assert.Contains("F1 Setting: where the study was done (one of: industrial, laboratory)", chat.Prompts[0]);
+        Assert.Contains("\"fields\":{\"F1\":{\"value\":\"...\",\"quote\":\"...\"},\"F2\"", chat.Prompts[0]);
+        Assert.Contains("fields.F1.value must be one of: industrial, laboratory, or not reported.", chat.Prompts[1]);
+        Assert.Equal(new[] { "Setting: laboratory", "Control: audit logging" }, e.Fields!.Select(f => $"{f.Name}: {f.Value}"));
+        Assert.All(e.Fields!, f => Assert.True(f.QuoteVerified));
+        Assert.Null((await StudyExtractor.ExtractAsync(new FakeChatService().Returns(Answer(Finding(Fault, "RQ1"))), Paper(Fault), focus: new ExtractionFocus(Questions))).Fields);
     }
 
     private static string GoldenPath([CallerFilePath] string here = "") => Path.Join(Path.GetDirectoryName(here)!, "Golden", "extraction-prompt-no-questions.txt");

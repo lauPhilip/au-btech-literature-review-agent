@@ -37,6 +37,7 @@ The body of a start holds the New review form's fields as JSON (`StartReviewBody
 | `databases` | Keys from `SourceCatalog`: `arxiv`, `scopus`, `ieee`, `openalex`, `semanticscholar`, `crossref`; left out, every database the keys can reach |
 | `arxivCategories` | Up to eight arXiv categories, such as `cs.SE`; arXiv is then searched only in them, and the protocol says so. A code of another shape is refused |
 | `researchQuestions` | Up to four questions, answered one by one in the conclusion |
+| `extractionFields` | Up to six fields of the reviewer's own for the extraction form, each `{ "name", "description", "allowed": [...], "question": "RQ1" }`; only the name is required ([page 4](04-evidence-and-report.md#extraction-and-quality-appraisal)) |
 | `visualSummary`, `visualSummaryNote` | The artifact (`concept-map` by default, `flowchart`, `table`, `bullets`, `custom` or `none`) and what it should show |
 | `maxResultsPerSource` | 1 to 50, default 5 |
 | `peerReviewOnly`, `dualScreening`, `citationChaining` | The form's advanced options; `dualScreening` is on unless `false` |

@@ -26,6 +26,9 @@ public sealed record StartReviewRequest
     public IReadOnlyList<string>? Databases { get; init; }
     public IReadOnlyList<string>? ArxivCategories { get; init; }
     public IReadOnlyList<string>? ResearchQuestions { get; init; }
+
+    /// <summary>Up to six fields of the reviewer's own for the extraction form, such as the setting or country.</summary>
+    public IReadOnlyList<ExtractionField>? ExtractionFields { get; init; }
     public string? VisualSummary { get; init; }
     public string? VisualSummaryNote { get; init; }
     public int? MaxResultsPerSource { get; init; }
@@ -36,6 +39,10 @@ public sealed record StartReviewRequest
     /// <summary>True to start a run whose fields read like instructions to the model; the phrases go to the protocol.</summary>
     public bool AcceptFlaggedInput { get; init; }
 }
+
+/// <summary>A field of the reviewer's own on the extraction form: its name, what it asks, the values it may take (none for
+/// free text) and the research question it serves, such as "RQ1".</summary>
+public sealed record ExtractionField(string Name, string Description = "", IReadOnlyList<string>? Allowed = null, string? Question = null);
 
 /// <summary>The stages a review ends in, as the status names them.</summary>
 public static class ReviewStages

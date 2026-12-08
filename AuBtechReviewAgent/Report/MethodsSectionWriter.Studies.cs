@@ -26,7 +26,9 @@ namespace AuBtechReviewAgent;
 // The included set counts records found by citation chaining under citation chaining, not under OpenAlex, and IEEE
 // and ACM Transactions as journals (#1163).
 // The limitations of the review count a study with neither an abstract nor a full text apart from those read from their
-// abstracts (#1183, ReadingBasisText).
+// abstracts (#1183, ReadingBasisText). The appendix pointer ends with counts of the reviewer's own extraction fields
+// (#1028), such as "Setting: 5 industrial, 3 laboratory and 1 not reported.", for a field with at most
+// StudyExtractor.MaxAllowed different values, so a free-text field does not become a long list.
 public static partial class MethodsSectionWriter
 {
     public static string DataAndAppraisal(IReadOnlyList<StudyExtraction> extractions, string? modelName = null)
@@ -158,8 +160,23 @@ public static partial class MethodsSectionWriter
         if (extractions is not { Count: > 0 }) return text;
         return text + (extractions.Any(ShowInAppraisalTable)
             ? " Table A.2 gives the data extracted from each study, and Table A.3 the quality appraisal of each study with MMAT 2018."
-            : " Table A.2 gives the data extracted from each study.");
+            : " Table A.2 gives the data extracted from each study.") + FieldCounts(extractions);
     }
+
+    public static string FieldCounts(IEnumerable<StudyExtraction> extractions)
+    {
+        var values = extractions.Where(e => e.Error == null).SelectMany(e => e.Fields ?? new()).ToList();
+        var sentences = values.GroupBy(f => f.Name, StringComparer.Ordinal)
+            .Select(g => (Field: g.Key, Counts: g.GroupBy(f => f.Value, StringComparer.OrdinalIgnoreCase)
+                .Select(v => (Value: v.First().Value, N: v.Count()))
+                .OrderBy(v => v.Value == StudyExtractor.NotReported).ThenByDescending(v => v.N).ThenBy(v => v.Value, StringComparer.Ordinal).ToList()))
+            .Where(f => f.Counts.Count(c => c.Value != StudyExtractor.NotReported) <= StudyExtractor.MaxAllowed)
+            .Select(f => $" {f.Field}: {Natural(f.Counts.Select(c => $"{c.N} {c.Value}").ToList())}.");
+        return string.Concat(sentences);
+    }
+
+    private static string Natural(IReadOnlyList<string> items) =>
+        items.Count <= 1 ? string.Concat(items) : string.Join(", ", items.Take(items.Count - 1)) + " and " + items[^1];
 
     public static string StripMarkdownEmphasis(string? text)
     {
