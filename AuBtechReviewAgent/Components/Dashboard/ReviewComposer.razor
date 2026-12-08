@@ -10,7 +10,8 @@
    texts and free-tier badge are hidden so the screen fits 390 × 844. The decision to trust the tool with a question
    is made here, so the privacy page and the pages that answer it are one click away (issues #642 and #729); the
    numbers stay there, and the model card is in the footer. The seven steps a review takes show once the run starts
-   (RunProgressPanel), not here (issue #732). *@
+   (RunProgressPanel), not here (issue #732). The question frame (QuestionFrameField, #1026) folds the same way as the
+   questions, behind its own button. *@
 
 <div class="mx-auto w-full max-w-[760px] min-w-0">
     <p class="font-display text-xs font-semibold uppercase tracking-[0.14em] text-muted max-sm:hidden">
@@ -56,6 +57,17 @@
         {
             <button type="button" @onclick="ShowQuestions" class="ui-btn-ghost -ml-3 min-h-[44px] justify-start px-3 text-left">
                 <span><span aria-hidden="true">+ </span>Add research questions <span class="font-normal text-muted max-sm:hidden">(optional, up to @AuBtechReviewAgent.ReviewInputGuard.MaxResearchQuestions)</span></span>
+            </button>
+        }
+
+        @if (FrameShown)
+        {
+            <QuestionFrameField InputCheck="InputCheck" Busy="Busy" OnChanged="Changed" />
+        }
+        else
+        {
+            <button type="button" @onclick="ShowFrame" class="ui-btn-ghost -ml-3 min-h-[44px] justify-start px-3 text-left">
+                <span><span aria-hidden="true">+ </span>Frame the question <span class="font-normal text-muted max-sm:hidden">(optional, PICOC or SPIDER)</span></span>
             </button>
         }
 
@@ -113,6 +125,13 @@
         || FieldHelp.Invalid(InputCheck, "Research question") != null;
 
     private void ShowQuestions() => questionsOpened = true;
+
+    private bool frameOpened;
+
+    private bool FrameShown => frameOpened || State.FrameKind != AuBtechReviewAgent.QuestionFrame.None
+        || InputCheck is { IsValid: false } check && check.Errors.Any(e => e.StartsWith("PICOC", StringComparison.Ordinal) || e.StartsWith("SPIDER", StringComparison.Ordinal) || e.StartsWith("Question frame", StringComparison.Ordinal));
+
+    private void ShowFrame() => frameOpened = true;
 
     private Task Changed() => OnChanged.InvokeAsync();
 
