@@ -101,7 +101,7 @@ public sealed partial class MultivocalScreener
     {
         yield return "id:" + paper.Id;
         if (Doi.Normalize(paper.Doi) is { } doi) yield return "doi:" + doi;
-        if (PrismaReviewEngine.NormalizeTitle(paper.Title) is { Length: > 0 } title) yield return "title:" + title;
+        if (PaperTitle.Normalize(paper.Title) is { Length: > 0 } title) yield return "title:" + title;
         if (address.Length > 0) yield return "address:" + MultivocalSearcher.AddressKey(address);
     }
 

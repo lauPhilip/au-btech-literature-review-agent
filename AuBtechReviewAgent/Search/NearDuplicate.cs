@@ -41,5 +41,5 @@ public static class NearDuplicate
             .Select(a => a.Split(',')[0].Trim().ToLowerInvariant()).Where(f => f.Length > 1).Distinct().ToList();
 
     private static HashSet<string> Words(string? title) =>
-        PrismaReviewEngine.NormalizeTitle(title).Split(' ', StringSplitOptions.RemoveEmptyEntries).ToHashSet(StringComparer.Ordinal);
+        PaperTitle.Normalize(title).Split(' ', StringSplitOptions.RemoveEmptyEntries).ToHashSet(StringComparer.Ordinal);
 }
