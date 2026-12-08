@@ -131,7 +131,7 @@ public class Amstar2ChecklistTests
         string text = Amstar2Checklist.CriticalWeaknesses(Amstar2Checklist.Rows(Full));
         Assert.Contains("no critical item of the review fails", text);
         Assert.DoesNotContain("critical weakness", text);
-        Assert.Contains("no grey literature", text);
+        Assert.Contains("The search used bibliographic databases only: a systematic run searches no study registry and no grey literature, and it consults no expert.", text);
         Assert.Contains("No meta-analysis was done", text);
         Assert.Contains("not registered or published", text);
         Assert.DoesNotContain("second person", text);

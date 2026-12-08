@@ -8,7 +8,9 @@ namespace AuBtechReviewAgent;
 // How the in-text citations of main.tex are set: the numbers of one marker in ascending order, each number once, and a
 // run of three or more consecutive numbers as a range ("[3, 5, 4, 4]" gives "[3–5]"), as numbered styles such as
 // Vancouver do. Markers side by side, apart by spaces or a comma at most, become one marker ("[9][2][11]" gives "[2, 9,
-// 11]", #725); a group that holds anything but reference numbers is left as it is. Only the typeset paper changes: the
+// 11]", #725); a group that holds anything but reference numbers is left as it is. A list of three or more markers
+// joined by commas and a last "and" ("[1], [4] and [27]") is one marker in the typeset paper too, so a list is never
+// split into "[1, 4] and [27]" (#1167); "[2] and [5]" alone stays as written. Only the typeset paper changes: the
 // run's files, the page's citation chips and the citation check keep one number per reference, so every number can
 // still be traced to its verdict.
 //
@@ -96,9 +98,14 @@ public static class CitationMarkers
 
     private static readonly Regex Adjacent = new(@"\[\d[\d,\s\-–]*\](?:[ \t]*,?[ \t]*\[\d[\d,\s\-–]*\])+", RegexOptions.Compiled);
 
+    private static readonly Regex AndList = new(@"\[\d[\d,\s\-–]*\](?:, \[\d[\d,\s\-–]*\])+,? and \[\d[\d,\s\-–]*\]", RegexOptions.Compiled);
+
     public static string Tidy(string? text)
     {
         if (string.IsNullOrEmpty(text)) return text ?? "";
+        text = AndList.Replace(text, list => Marker.Matches(list.Value) is var marks && marks.Count == list.Value.Count(c => c == '[')
+            && marks.All(m => Numbers(m.Groups[1].Value) != null)
+            ? Regex.Replace(list.Value, @",? and \[", ", [") : list.Value);
         return Marker.Replace(MergeAdjacent(text), m => Numbers(m.Groups[1].Value) is { } numbers ? $"[{Compress(numbers)}]" : m.Value);
     }
 
