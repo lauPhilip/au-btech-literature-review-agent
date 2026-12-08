@@ -17,6 +17,19 @@ public class AcrossStudiesTests
         Assert.Contains("sources", ReviewWriter.AcrossStudiesProblem(Listing, new WritingProfile { Source = "source", Sources = "sources" })!);
     }
 
+    [Theory]
+    [InlineData("Smith found a loop [1], and Jones found a gate [2]. Lee reported a log [3]; Kim built a replay [4].", 4)]
+    [InlineData("A simulation found lower annual costs for robots [1], and a field survey found farmers valued saved labour time [2]. Lee reported a log [3], and Kim built a replay [4]. Park measured energy use [5].", 5)]
+    [InlineData("Smith found a loop [1], whereas Jones found a gate [2]. Lee reported a log [3], and Kim also built a replay [4].", 0)]
+    [InlineData("Smith found a loop [1], and Jones found a gate [1]. Lee reported a log [3].", 0)]
+    public void SentencesThatJoinSingleStudySummariesWithAndCountAsTheirClauses(string text, int run)
+    {
+        var runs = ReviewWriter.OneStudyRuns(text);
+        Assert.Equal(run, runs.Count == 0 ? 0 : runs[0].Count);
+        Assert.Equal(new[] { "Smith found a loop [1]", "Jones found a gate [2]." }, ReviewWriter.JoinedSummaries("Smith found a loop [1], and Jones found a gate [2]."));
+        Assert.Single(ReviewWriter.JoinedSummaries("Smith and Jones found a loop [1, 2]."));
+    }
+
     [Fact]
     public void ThreeSentencesOrAComparisonAmongThemAreNotARun()
     {

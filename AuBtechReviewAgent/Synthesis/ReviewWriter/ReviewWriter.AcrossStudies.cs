@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.RegularExpressions;
 
 namespace AuBtechReviewAgent;
 
@@ -15,6 +16,11 @@ namespace AuBtechReviewAgent;
 // study as the one before ends the run and starts a new one, so a study told in two sentences is not a list. The rule
 // is narrower than ListingProblem, which judges only large themes by a share of their sentences; this one judges any
 // theme by a run in a row.
+//
+// A sentence that joins two single-study summaries with "and" or a semicolon ("Smith found a loop [1], and Jones found a
+// gate [2].") is two summaries, not a comparison (issue #1185): in the Kozak rerun 460d00ba the themes merged pairs of
+// summaries this way after a send-back, and the self-check passed them. Such a sentence counts as its clauses, each
+// citing one study, unless it uses a word that compares (whereas, while, but, unlike, both, similarly, also, than ...).
 public static partial class ReviewWriter
 {
     public const int ListingRunSentences = 4;
@@ -35,7 +41,7 @@ public static partial class ReviewWriter
             if (current.Count >= ListingRunSentences) runs.Add(current);
             current = new List<string>();
         }
-        foreach (var sentence in CitationSupportChecker.SplitSentences(text ?? ""))
+        foreach (var sentence in CitationSupportChecker.SplitSentences(text ?? "").SelectMany(JoinedSummaries))
         {
             var refs = CitationSupportChecker.ReferencesIn(sentence);
             if (refs.Count != 1) { End(); last = null; continue; }
@@ -45,6 +51,22 @@ public static partial class ReviewWriter
         }
         End();
         return runs;
+    }
+
+    private static readonly Regex JoinAfterMarker = new(@"(?<=\[\d+\])\s*(?:,\s*and|;\s*(?:and\s+)?)\s+", RegexOptions.Compiled);
+
+    private static readonly Regex ComparingWord = new(
+        @"\b(?:whereas|while|but|unlike|both|similar(?:ly)?|likewise|also|too|than|compar\w*|contrast\w*|consistent\w*|agree\w*|differ\w*|however|same|confirm\w*|contradict\w*|in\s+line\s+with)\b",
+        RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+    public static IReadOnlyList<string> JoinedSummaries(string sentence)
+    {
+        if (ComparingWord.IsMatch(sentence)) return new[] { sentence };
+        var clauses = JoinAfterMarker.Split(sentence).Select(c => c.Trim()).Where(c => c.Length > 0).ToList();
+        if (clauses.Count < 2) return new[] { sentence };
+        var cited = clauses.Select(CitationSupportChecker.ReferencesIn).ToList();
+        bool summaries = cited.All(r => r.Count == 1) && cited.Select(r => r[0]).Distinct().Count() == clauses.Count;
+        return summaries ? clauses : new[] { sentence };
     }
 
     public static string? AcrossStudiesProblem(string? text, WritingProfile profile)
