@@ -13,6 +13,10 @@ script sends no token and reads none: a cloud session's network adds the header 
 so nobody pastes the token into a session (issue #1219). With --collect nothing is
 started and no token is needed: the script waits for the given runs and compares them. Each archive and its report
 go to the output folder, and a table of the runs ends the output. Standard library only.
+
+At most --at-once runs (default 3, the site's Runs:MaxConcurrentRuns) are started together; the next starts when one
+ends. A fourth run started beside three others waits for a slot before its search and again before its evidence, and
+on 8 December 2026 that wait made up to 32 minutes of a benchmark run's length (#1331).
 """
 import argparse
 import json
@@ -76,15 +80,17 @@ def start(site, token, run):
     return json.loads(text)["id"]
 
 
-def wait(site, run_ids, poll_seconds, timeout_seconds, sleep=time.sleep, clock=time.monotonic):
+def wait(site, run_ids, poll_seconds, timeout_seconds, sleep=time.sleep, clock=time.monotonic, refill=None):
     stages, until = {}, clock() + timeout_seconds
     while True:
-        for name, run_id in run_ids.items():
+        for name, run_id in list(run_ids.items()):
             if stages.get(name) in FINISHED:
                 continue
             status, text = request(f"{site}/api/v1/reviews/{run_id}")
             if status == 200:
                 stages[name] = json.loads(text).get("stage", "")
+        if refill is not None:
+            refill(stages)
         if all(stages.get(name) in FINISHED for name in run_ids) or clock() >= until:
             return stages
         sleep(poll_seconds)
@@ -124,6 +130,7 @@ def main(argv=None, environ=None, sleep=time.sleep):
     parser.add_argument("--out", default="benchmark-out")
     parser.add_argument("--poll", type=int, default=60, help="seconds between two looks at the runs")
     parser.add_argument("--timeout", type=int, default=4 * 3600, help="seconds to wait for every run")
+    parser.add_argument("--at-once", type=int, default=3, help="most runs started together (default 3)")
     args = parser.parse_args(argv)
     try:
         site = check_site(args.site)
@@ -138,13 +145,18 @@ def main(argv=None, environ=None, sleep=time.sleep):
             if token == "":
                 raise BenchmarkError(f"Set {TOKEN_VARIABLE} to the developer token; it is read from there only.")
             wanted = [n.strip() for n in args.only.split(",")] if args.only else list(runs)
-            run_ids = {}
-            for name in wanted:
-                if name not in runs:
-                    raise BenchmarkError(f"Unknown run name: {name}.")
-                run_ids[name] = start(site, token, runs[name])
-                print(f"Started {name}: {run_ids[name]}", flush=True)
-        stages = wait(site, run_ids, args.poll, args.timeout, sleep=sleep)
+            unknown = [name for name in wanted if name not in runs]
+            if unknown:
+                raise BenchmarkError(f"Unknown run name: {unknown[0]}.")
+            run_ids, queue = {}, list(wanted)
+
+            def refill(stages):
+                while queue and sum(stages.get(n) not in FINISHED for n in run_ids) < max(1, args.at_once):
+                    name = queue.pop(0)
+                    run_ids[name] = start(site, token, runs[name])
+                    print(f"Started {name}: {run_ids[name]}", flush=True)
+            refill({})
+        stages = wait(site, run_ids, args.poll, args.timeout, sleep=sleep, refill=None if args.collect else refill)
         out = Path(args.out)
         out.mkdir(parents=True, exist_ok=True)
         rows = []

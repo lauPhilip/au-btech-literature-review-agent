@@ -19,7 +19,7 @@ class FakeSite:
 
     def __init__(self, archive_bytes, stages=("Screening", "Complete")):
         self.archive_bytes, self.stages = archive_bytes, list(stages)
-        self.started, self.looks, self.headers = [], {}, []
+        self.started, self.looks, self.headers, self.events = [], {}, [], []
         site = self
 
         class Handler(BaseHTTPRequestHandler):
@@ -39,6 +39,7 @@ class FakeSite:
                     return self.answer(401, b'{"detail":"Send your own Mistral API key in the X-Mistral-Key header."}')
                 run_id = f"00000000-0000-0000-0000-{len(site.started):012d}"
                 site.started.append(body)
+                site.events.append(("start", run_id))
                 self.answer(202, json.dumps({"id": run_id}).encode())
 
             def do_GET(self):
@@ -48,6 +49,7 @@ class FakeSite:
                 run_id = self.path.rsplit("/", 1)[1]
                 look = site.looks[run_id] = site.looks.get(run_id, -1) + 1
                 stage = site.stages[min(look, len(site.stages) - 1)]
+                site.events.append((stage, run_id))
                 self.answer(200, json.dumps({"id": run_id, "stage": stage}).encode())
 
         self.server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
@@ -88,8 +90,11 @@ class RunBenchmarksTests(unittest.TestCase):
             self.assertLessEqual(len(run["body"]["researchQuestions"]), 4)
 
     def test_starts_waits_fetches_and_compares_with_the_token_in_the_header_only(self):
-        code, out, err = self.run_script("--only", "kozak,razaq", environ={run_benchmarks.TOKEN_VARIABLE: TOKEN})
+        code, out, err = self.run_script("--only", "kozak,razaq", "--at-once", "1",
+                                         environ={run_benchmarks.TOKEN_VARIABLE: TOKEN})
         self.assertEqual(0, code, err)
+        first, second = "00000000-0000-0000-0000-000000000000", "00000000-0000-0000-0000-000000000001"
+        self.assertLess(self.site.events.index(("Complete", first)), self.site.events.index(("start", second)))
         self.assertEqual(["economic feasibility and farmers' adoption of battery electric tractors",
                           "large language models and knowledge graphs for fault diagnosis in industry"],
                          [b["searchWords"] for b in self.site.started])
