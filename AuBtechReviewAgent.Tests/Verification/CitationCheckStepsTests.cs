@@ -62,8 +62,8 @@ public class CitationCheckStepsTests
 
         string text = steps.Paragraph(CitationSupportSummary.From(result.Checks, result.Removed.Count));
         Assert.Contains("The first check judged 4 citations: 1 was supported, 1 partly supported, 2 not supported, and 0 could not be verified.", text);
-        Assert.Contains("The 3 that were not fully supported went through a second, independent check with more of the paper's text, which raised the verdict for 1 of them.", text);
-        Assert.Contains("After both checks, 2 citations were still not fully supported and went to the repair.", text);
+        Assert.Contains("The 3 that were not fully supported went through a second, independent check with more of the paper's text, which raised the verdict to supported for 1 of them, and left 2 unchanged.", text);
+        Assert.Contains("After both checks, 2 citations were still not fully supported and went to the repair: the 2 the second check left unchanged.", text);
         Assert.Contains("The repair rewrote 1 cited sentence and dropped 1 citation, with the sentence when nothing else backed it, and the changed sentences were checked again.", text);
         Assert.Contains("After that, 1 citation that was still not supported was removed, with the claim when no other citation backed it.", text);
         Assert.Contains("So 2 of the 4 citations first checked left the text, and 2 remain.", text);
@@ -97,6 +97,28 @@ public class CitationCheckStepsTests
         Assert.Contains("So 2 of the 82 citations first checked left the text, and 80 remain.", text);
         Assert.Contains("Of the 80 citations in the final text, 68 were judged supported, 5 partly supported, 0 not supported, and 7 could not be verified.", text);
         Assert.DoesNotContain("Before this final count", text);
+    }
+
+    [Theory]
+    [InlineData(49, 36, 3, 0, 16, "raised the verdict to supported for 33 of them and only to partly supported for 3, and left 13 unchanged.",
+        "went to the repair: the 13 the second check left unchanged and the 3 it raised only to partly supported.")]
+    [InlineData(65, 31, 0, 1, 35, "raised the verdict to supported for 31 of them, and left 34 unchanged.",
+        "went to the repair: the 34 the second check left unchanged and 1 citation it could not judge.")]
+    [InlineData(10, 4, 1, 0, 9, "raised the verdict to supported for 3 of them and only to partly supported for 1, and left 6 unchanged.",
+        "went to the repair.")]
+    public void TheSecondCheckCountsAddUpToTheCitationsSentToTheRepair(int secondChecked, int raised, int toPartial, int unjudged, int toRepair, string second, string repair)
+    {
+        var steps = new CitationCheckSteps
+        {
+            FirstChecked = 100, FirstSupported = 100 - secondChecked, FirstNotSupported = secondChecked,
+            SecondChecked = secondChecked, SecondRaised = raised, SecondRaisedToPartial = toPartial, ToRepairUnjudged = unjudged,
+            ToRepair = toRepair, RepairRan = true, FinalChecked = 100,
+        };
+        string text = steps.Paragraph(new CitationSupportSummary { Checked = 100, Supported = 100 });
+
+        Assert.Contains(second, text);
+        Assert.Contains($"After both checks, {toRepair} citations were still not fully supported and " + repair, text);
+        Assert.Null(ReviewWriter.NumeralOpeningProblem(text, "the check paragraph"));
     }
 
     [Fact]
