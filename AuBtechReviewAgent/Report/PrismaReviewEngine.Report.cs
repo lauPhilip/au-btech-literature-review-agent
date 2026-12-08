@@ -196,6 +196,7 @@ public partial class PrismaReviewEngine
             Doi = log.Doi,
             Url = log.Url,
             Details = log.Details,
+            Origin = log.Origin is OriginCitations or OriginSeedChaining ? log.Origin : null,
         };
     }
 

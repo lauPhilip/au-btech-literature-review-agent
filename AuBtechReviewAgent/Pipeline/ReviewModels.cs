@@ -14,7 +14,8 @@ namespace AuBtechReviewAgent;
 // source counted them on the day of the search (null when it gives none). In IncludedPaperMetricRow, ReferenceNumber is
 // the 1-based place in the run's reference list that the [n] markers, the extraction table and the LaTeX bibliography
 // all use; IntegrityNote is a correction, an expression of concern or a published version for Table A.1, and
-// SummaryNote says what code left out of the summary because the full text did not support it.
+// SummaryNote says what code left out of the summary because the full text did not support it. Origin is the screening
+// log's origin when the record came from citation chaining, and left out for a database search (#1163).
 //
 // A ScreeningLog's venue, year, authors and DOI come straight from the source API, not from the model, so the citation
 // and the quartile lookup can be traced to what the database returned. When a human reviewer changes a decision, the
@@ -74,6 +75,9 @@ public class IncludedPaperMetricRow
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? SummaryNote { get; set; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Origin { get; set; }
 }
 
 public record ScreeningLog(

@@ -11,7 +11,8 @@ namespace AuBtechReviewAgent;
 // review's formal pool. A caller's key always wins over the server's. A run's sources are given its publication years,
 // so each database is asked for those years only (issue #1114); another module's search gets none. Titles are normalised (lower case, no punctuation)
 // for duplicate detection. A paper's chart category and platform come from the prefix of its source id; SCHOLAR_ and
-// RG_ ids are from runs made before OpenAlex.
+// RG_ ids are from runs made before OpenAlex. SourceLabel names an included record found by citation chaining as such,
+// not by the database whose id it carries (#1163).
 public partial class PrismaReviewEngine
 {
     public IReadOnlyDictionary<string, bool> GetSourceAvailability(UserApiKeys? userKeys)
@@ -71,6 +72,11 @@ public partial class PrismaReviewEngine
         _ when paperId.StartsWith("RG_") => ("ResearchGate", "ResearchGate API"),
         _ => ("Arxiv", "arXiv API"),
     };
+
+    public const string ChainingLabel = "Citation chaining";
+
+    public static string SourceLabel(IncludedPaperMetricRow row) =>
+        row.Origin is OriginCitations or OriginSeedChaining ? ChainingLabel : CategoryLabel(string.IsNullOrWhiteSpace(row.Category) ? "Other" : row.Category);
 
     public static string CategoryLabel(string category) => category switch
     {
