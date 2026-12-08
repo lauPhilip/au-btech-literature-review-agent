@@ -20,13 +20,13 @@ Built at the Department of Business Development and Technology (BTECH), Aarhus U
 
 ## What it does
 
-You type a research question and the rules for which studies count. TraceableAI writes the review protocol before it searches anything. It then searches open scholarly databases, screens every record twice, reads the open-access full texts, extracts and appraises each study, groups the findings into themes, and writes a PRISMA 2020 report. Last, it checks its own citations.
+You type a research question and the rules for which studies count. TraceableAI writes the review protocol before it searches anything. It then searches open scholarly databases, and Scopus and IEEE Xplore when keys for them are set. Two prompts screen every record independently, and when they disagree a third reading decides and the record is flagged for you, as a third reviewer would in human dual screening. TraceableAI then reads the open-access full texts, extracts and appraises each study, groups the findings into themes, and writes a PRISMA 2020 report. Last, it checks its own citations, and checks that every reference is real against Crossref and OpenAlex.
 
 ```mermaid
 flowchart LR
     Q[Your question<br/>and criteria] --> P[Protocol]
     P --> S[Search<br/>arXiv, OpenAlex,<br/>Semantic Scholar, ...]
-    S --> SC[Screening<br/>twice, independently]
+    S --> SC[Screening<br/>twice, independently,<br/>a third reading on disagreement]
     SC --> E[Full text, extraction<br/>and quality appraisal]
     E --> T[Thematic synthesis<br/>one section per theme]
     T --> A[Artifact<br/>diagram, table or list]
@@ -35,6 +35,8 @@ flowchart LR
 ```
 
 In the report, every citation number can be clicked. It shows what the check found (supported, partly supported or not supported), the quote from the paper, and where in the paper it is. A sentence that claims more than its paper is rewritten to fit the quote and checked again. A citation the paper does not back at all is removed. Every change is on file, and what is still only partly supported stays orange, so you know where to look. You can also ask for an artifact built from the findings, such as a concept map, a flowchart, a comparison table or a list of recommendations; its citations are checked like the text.
+
+TraceableAI has one module for each kind of review. The systematic review, which follows PRISMA 2020, is the one on the live site. A multivocal review, which also reads grey literature such as reports and blog posts (Garousi et al., 2019), is being built and stays hidden on the site until it is ready. Rapid and living reviews are planned. The [review modules roadmap](docs/roadmap/review-modules.md) sets out how the modules share their steps.
 
 TraceableAI is a co-pilot for a human reviewer, not a replacement. Its checks make errors findable, not impossible. **[Start here](docs/wiki/00-start-here.md)** explains, for every kind of reader, what a run produces, what you can trust in a paper it wrote, and what you should still check. The setup page is precise about [what the checks do and do not catch](docs/wiki/08-setup-and-configuration.md#what-the-checks-do-and-do-not-catch).
 
@@ -70,12 +72,15 @@ dotnet user-secrets set "OpenSources:ContactEmail" "you@example.org"
 dotnet watch
 ```
 
-Open the address shown in the terminal. A local model, Docker and every setting are described in [Setup and configuration](docs/wiki/08-setup-and-configuration.md). To build and test while you change the code:
+Open the address shown in the terminal. Keys go into .NET user secrets, so they never end up in git. Every release also publishes a ready-made Docker image, `ghcr.io/lauphilip/traceableai`, so you can run the tool without building it. A local model, Docker and every setting are described in [Setup and configuration](docs/wiki/08-setup-and-configuration.md). To build and test while you change the code:
 
 ```bash
 dotnet build
 dotnet test                                   # all tests are offline and use a scripted fake model
+tools/test-scope.sh --run                     # only the tests your branch's changes can affect
 ```
+
+The [tools folder](tools/README.md) holds what sits around the app: the checks CI runs, a screening evaluation against human decisions, and the benchmark scripts that compare a run with a published systematic review. Maintainers can start the benchmark runs through the API with the developer token, which lets a run use the server's own keys. The token is never sent in a URL or kept in the repository, and a Claude cloud session can use it without seeing it. [The API page](docs/wiki/09-api-and-mcp.md#starting-a-review-and-following-it) explains how.
 
 ## Learn more
 
@@ -85,10 +90,14 @@ The [wiki](docs/wiki/README.md), also on the site at [/docs](https://au-btech-li
 |---|---|
 | The steps of a review | [The review pipeline](docs/wiki/02-review-pipeline.md) |
 | How studies are found and chosen | [Search and screening](docs/wiki/03-search-and-screening.md) |
+| How the findings are grouped into themes | [Thematic synthesis](docs/wiki/12-thematic-synthesis.md) |
 | How the report is written and its citations checked | [Evidence and report](docs/wiki/04-evidence-and-report.md) and [Citation checks](docs/wiki/16-citation-checks.md) |
+| The paper a run writes, and its LaTeX source | [The paper and LaTeX](docs/wiki/15-paper-and-latex.md) |
 | What is saved and downloadable | [The ledger and the archive](docs/wiki/05-ledger-and-archive.md) |
 | Using the site | [The web app](docs/wiki/06-web-app-and-operations.md) |
-| Running the site | [Operations and deployment](docs/wiki/17-operations-and-deployment.md) |
+| Running the site | [Operations and deployment](docs/wiki/17-operations-and-deployment.md) and [Limits and abuse](docs/wiki/10-limits-and-abuse.md) |
+| The EU AI Act, personal data and accessibility | [Compliance](docs/wiki/11-compliance.md) |
+| The multivocal review being built | [Its run folder](docs/wiki/19-multivocal-run-folder.md) and [its screening](docs/wiki/20-multivocal-screening.md) |
 | Changing the code safely | [Extending and testing](docs/wiki/07-extending-and-testing.md) |
 | Using it from another tool | [The API and the MCP server](docs/wiki/09-api-and-mcp.md) |
 

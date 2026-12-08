@@ -125,7 +125,7 @@ public static partial class ReviewWriter
                 (a => ThinOverclaimProblem(a.Text, evidence, "the discussion"), "a claim stronger than one study carries"),
                 (a => FigurePlacementProblem(synthesis, evidence.BaseFacts,
                     (a.Answers ?? new()).Select((t, i) => ($"answer {i + 1}", t ?? "")).Append(("the discussion", a.Text!)).ToList()), "a repeated result figure"),
-                (a => DiscussionReadingProblem(a.Text!, sections.Select(x => x.Text), evidence) ?? (a.Answers ?? new()).Select(t => UnquantifiedFindingProblem(t, evidence)).FirstOrDefault(p => p != null),
+                (a => DiscussionReadingProblem(a.Text!, sections.Select(x => x.Text), evidence) ?? (a.Answers ?? new()).Select((t, i) => UnquantifiedFindingProblem(t, evidence, FigureKeys(string.Join("\n", (a.Answers ?? new()).Where((_, j) => j != i).Append(a.Text ?? "")), evidence.BaseFacts))).FirstOrDefault(p => p != null),
                     "a retold result, an agreement the results do not show or a result without its figures"),
                 (a => OwnReadingCitedProblem(a.Text, "the discussion") ?? UnknownThemeNamedProblem(a.Text, evidence.Themes.Select(t => t.Name), "the discussion"),
                     "the review's own reading cited to one study, or a theme that is not one of the review's"),

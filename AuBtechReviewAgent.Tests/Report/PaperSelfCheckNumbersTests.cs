@@ -181,7 +181,7 @@ public class PaperSelfCheckNumbersTests
         Assert.Equal("researchAnswer1", e.Field);
         Assert.Equal("Answer to RQ1, Conclusion", e.Part);
         Assert.Contains("Agents cut defects by 41%", e.Text);
-        Assert.Equal("41 from the results appears again in: Discussion, Answer to RQ1 and Conclusion. Conclusion should use none.", e.Detail);
+        Assert.Equal("41% from the results appears again in: Discussion, Answer to RQ1 and Conclusion. Conclusion should use none.", e.Detail);
     }
 
     [Fact]

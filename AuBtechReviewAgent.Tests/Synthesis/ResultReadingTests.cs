@@ -72,6 +72,10 @@ public class ResultReadingTests
 
         Assert.Null(ReviewWriter.UnquantifiedFindingProblem("One study reports a 38% productivity gain and a 41% defect reduction [1].", RunEvidence()));
         Assert.Null(ReviewWriter.UnquantifiedFindingProblem("One review reports measurable gains in coverage [4].", RunEvidence())); // [4] has no figure on file
+        // Issue #1184: after the results, an answer need not repeat figures another answer or the discussion already gives.
+        var given = ReviewWriter.FigureKeys("Gains of 38%, 41%, 47% and 35% were reported [1].");
+        Assert.Null(ReviewWriter.UnquantifiedFindingProblem(RunThemeSentence, RunEvidence(), given));
+        Assert.NotNull(ReviewWriter.UnquantifiedFindingProblem(RunThemeSentence, RunEvidence(), ReviewWriter.FigureKeys("Gains of 38 kWh were reported [1].")));
     }
 
     [Fact]
