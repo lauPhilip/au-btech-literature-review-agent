@@ -21,7 +21,8 @@ namespace AuBtechReviewAgent;
 // abstract was filled from another source's copy of the same DOI before screening, or looked up by its DOI in OpenAlex,
 // with that source (#1170, #1300). PriorReviews are the earlier reviews on the
 // same subject that the search for reviews kept as background, outside the flow (#1025; every record it found is in
-// prior-reviews.json). Extractions
+// prior-reviews.json), and BackgroundReferences the ones the
+// introduction cites, numbered after the included studies (BackgroundReferences). Extractions
 // hold the data extraction and MMAT appraisal (also extraction.json), ThematicSynthesis the codebook (also
 // thematic-codebook.json), RunSettings the model, app version, temperatures and prompt fingerprints (details in llm-calls.json), and InputFlags the instruction-like
 // phrases in the reviewer's own text that the reviewer confirmed (ReviewInputGuard). FailureMessage says why a run
@@ -98,6 +99,9 @@ public class ReviewState
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public List<PriorReview>? PriorReviews { get; set; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<IncludedPaperMetricRow>? BackgroundReferences { get; set; }
 
     public bool DualScreeningRequested { get; set; }
     public bool CitationChainingRequested { get; set; }
