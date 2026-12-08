@@ -11,6 +11,8 @@ namespace AuBtechReviewAgent;
 // references as GreyReferences builds them with each formal one's verdict from reference-reality.json, the themes and
 // sources from the paper's evidence, and the citation check from citation-audit.json. It runs once the citations are
 // checked, saves self-check.json for the archive, and never fails the run: a fault in it is logged and the paper stands.
+// The paper page shows the saved file under the references; a run checked before it existed shows none, and an
+// unreadable file is shown as none.
 //
 // The counts are given as text, not as named facts: the abstract's own check in code (MultivocalFrontMatter) already
 // ties each count to its pool, and words like "included" name different counts in a multivocal review (at screening,
@@ -82,6 +84,13 @@ public static class MultivocalSelfCheck
         var apa = ApaCitationBuilder.Build(r.Paper, r.Details);
         return new PaperReference(r.Number, GreyReferences.Line(r), apa.Year > 0 ? apa.Year : null, apa.VenueName, r.Paper.Doi, r.Paper.Title,
             r.Details?.EnrichedFrom?.Count ?? 0, reality?.References.FirstOrDefault(e => e.PaperId == r.Paper.Id));
+    }
+
+    public static PaperSelfCheckFile? Load(string folder)
+    {
+        string path = Path.Join(folder, PaperSelfCheckFile.FileName);
+        try { return File.Exists(path) ? JsonSerializer.Deserialize<PaperSelfCheckFile>(File.ReadAllText(path)) : null; }
+        catch (Exception ex) when (ex is JsonException or IOException) { return null; }
     }
 
     public static async Task<PaperSelfCheckFile> WriteAsync(string folder, MultivocalReportInput input, MultivocalPaperFile file,
