@@ -24,7 +24,7 @@ namespace AuBtechReviewAgent;
 // address, and reused when the same run asks again, so the retraction check and the enrichment share one answer for the
 // same Crossref record. No model is called. An answer is used only when its title names the same work, and it fills
 // gaps: it never replaces the year, the title or a venue the source gave, except with the published version of a
-// preprint found by title. An answer whose DOI is not the one asked for is not used (#1193). reference-enrichment.json keeps every lookup (the address without the contact e-mail or key, which is sent
+// preprint found by title, a title the source broke inside a word (#1159) and the corrections of ReferenceMerge. An answer whose DOI is not the one asked for is not used (#1193). reference-enrichment.json keeps every lookup (the address without the contact e-mail or key, which is sent
 // only as Crossref's and OpenAlex's polite-pool mailto and OpenAlex key), every field filled and its service, why an
 // answer was not used, why a study with a DOI or arXiv number was not looked up (#566), and the completed reference, so
 // a review that keeps its records as the database gave them (the multivocal ledger) can cite it. A DOI keeps its slash
@@ -58,6 +58,9 @@ public sealed class ReferenceEnrichmentEntry
 
 public sealed class CompletedReference
 {
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Title { get; set; }
+
     public List<string> Authors { get; set; } = new();
     public string Venue { get; set; } = "";
     public ReferenceDetails? Details { get; set; }
@@ -145,7 +148,8 @@ public sealed class ReferenceEnricher
         var merged = ReferenceMerge.Merge(log, usable, entry.Filled);
         entry.After = merged.ApaCitation;
         if (entry.Filled.Count > 0)
-            entry.Completed = new CompletedReference { Authors = merged.Authors?.ToList() ?? new(), Venue = merged.VenueName ?? "", Details = merged.Details };
+            entry.Completed = new CompletedReference { Authors = merged.Authors?.ToList() ?? new(), Venue = merged.VenueName ?? "", Details = merged.Details,
+                Title = entry.Filled.ContainsKey("title") ? merged.Title : null };
         return (merged, entry);
     }
 

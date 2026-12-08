@@ -9,7 +9,7 @@ namespace AuBtechReviewAgent;
 // A formal source's reference (block I-6), cited as the systematic review cites a study: its APA line from
 // ApaCitationBuilder, and its BibTeX and RIS records from BibliographyExporter, numbered as in the source repository
 // and in one key space with the grey entries. Each formal source is taken as the reference enrichment completed it
-// (reference-enrichment.json, its authors and venue), else as the database gave it. A source that rests on its abstract
+// (reference-enrichment.json, its authors and venue, and a title it mended, #1159), else as the database gave it. A source that rests on its abstract
 // alone says so in each of them (decision 8). A screened formal source in screened.ris is the systematic review's
 // record of it, then the same decision tags as a grey source.
 public static partial class GreyReferences
@@ -25,7 +25,7 @@ public static partial class GreyReferences
         var completed = references?.References.FirstOrDefault(r => r.PaperId == paper.Id)?.Completed;
         return completed == null
             ? (paper, null)
-            : (paper with { Authors = completed.Authors.ToList(), JournalSource = completed.Venue }, completed.Details);
+            : (paper with { Title = completed.Title ?? paper.Title, Authors = completed.Authors.ToList(), JournalSource = completed.Venue }, completed.Details);
     }
 
     public static bool AbstractOnly(GreyReference r) => r.Paper != null && r.TextBasis == MultivocalPages.AbstractBasis;

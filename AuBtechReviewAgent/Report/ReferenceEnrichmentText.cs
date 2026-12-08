@@ -19,6 +19,7 @@ public static class ReferenceEnrichmentText
     {
         ("authors", "the full author list"),
         ("venue", "the journal or proceedings"),
+        ("title", "the title, where the source broke a word"),
         ("volume", "the volume"),
         ("issue", "the issue"),
         ("pages", "the pages"),
