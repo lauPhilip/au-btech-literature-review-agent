@@ -20,7 +20,7 @@ namespace AuBtechReviewAgent;
 // peer reviewed: the filter is on only when the user asked for it.
 public partial class PrismaReviewEngine
 {
-    public const string ScreeningPromptVersion = "screening-v12";
+    public const string ScreeningPromptVersion = "screening-v13";
 
     public static async Task<ScreeningAnswer> ScreenPaperAsync(IChatCompletionService chatService, AcademicPaper paper, string inclusionCriteria, string exclusionCriteria, bool secondScreener = false,
         string? reviewSubject = null, string? thirdReading = null)
@@ -82,6 +82,7 @@ public partial class PrismaReviewEngine
             {{procedure}}
             {{CriterionParts.Procedure}}
             {{CriterionParts.AlternativesRule}}
+            {{CriterionParts.KeyTermRule}}
             (The reference string is built separately from the source metadata - do not write one.)
 
             {{ScreeningAnswerFormat}}
