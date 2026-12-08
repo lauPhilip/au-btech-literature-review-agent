@@ -216,7 +216,8 @@ public static partial class MethodsSectionWriter
         return "Kappa is low although most decisions agree, because nearly every record got the same decision, so most of that agreement could happen by chance. ";
     }
 
-    public static string SelectionProcess(bool peerReviewOnly, ReviewStats stats, bool humanReviewRequested = false, string? humanReviewOutcome = null, string? modelName = null, string? secondModelName = null)
+    public static string SelectionProcess(bool peerReviewOnly, ReviewStats stats, bool humanReviewRequested = false, string? humanReviewOutcome = null, string? modelName = null, string? secondModelName = null,
+        string? thirdModelName = null)
     {
         string model = string.IsNullOrWhiteSpace(modelName) ? ScreeningModelName : modelName;
         var sb = new StringBuilder();
@@ -230,9 +231,7 @@ public static partial class MethodsSectionWriter
             sb.Append(DualScreeningSentence(model, secondModelName));
             sb.Append($"The two screenings agreed on {agreed} of {stats.DualScreened} record{(stats.DualScreened == 1 ? "" : "s")}");
             sb.Append(stats.ScreeningKappa is double k ? $" (Cohen's kappa = {k.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)}); " : "; ");
-            sb.Append(stats.ScreeningDisagreements == 0
-                ? "there were no disagreements to resolve. "
-                : $"the {stats.ScreeningDisagreements} disagreement{(stats.ScreeningDisagreements == 1 ? " was" : "s were")} resolved by inclusion and flagged for human attention. ");
+            sb.Append(DisagreementSentence(stats, string.IsNullOrWhiteSpace(thirdModelName) ? model : thirdModelName));
             sb.Append(KappaNote(agreed, stats.DualScreened, stats.ScreeningKappa));
             sb.Append(Agreement.Sentence(agreed, stats.DualScreened));
             sb.Append(ScreenersSentence(model, secondModelName));

@@ -5,7 +5,8 @@ namespace AuBtechReviewAgent;
 // The sentences on who did the two screenings (#777): one model with two prompts, as before, or a second model for the
 // second screening (Llm:SecondScreenerModel). They say how each record was screened twice, what the agreement of the
 // two screenings measures, and who screened, for the limitations (PRISMA item 23c). Written from the models the stages
-// went to, never by the model; each sentence ends with a space.
+// went to, never by the model; each sentence ends with a space. A disagreement of the two is settled by a third reading
+// (#1138); a run from before it, with no third readings on file, keeps the sentence that it was resolved by inclusion.
 public static partial class MethodsSectionWriter
 {
     public static bool TwoScreeningModels(string model, string? secondModel) =>
@@ -24,4 +25,17 @@ public static partial class MethodsSectionWriter
         : TwoScreeningModels(model, secondModel)
             ? $"the language models {model} and {secondModel!.Trim()}, once each with independent prompts"
             : $"the language model {model}, twice with independent prompts";
+
+    public static string DisagreementSentence(ReviewStats stats, string thirdModel)
+    {
+        int disagreements = stats.ScreeningDisagreements, read = Math.Min(stats.ThirdReadings, disagreements);
+        int excluded = Math.Min(stats.ThirdReadingExclusions, read), failed = disagreements - read;
+        string were = disagreements == 1 ? " was" : "s were";
+        if (disagreements == 0) return "there were no disagreements to resolve. ";
+        if (read == 0) return $"the {disagreements} disagreement{were} resolved by inclusion and flagged for human attention. ";
+        string kept = failed == 0 ? "" : $" The third reading could not be made for {failed}, which {(failed == 1 ? "was" : "were")} kept.";
+        return $"the {disagreements} disagreement{were} settled by a third reading, in which a language model {ModelInBrackets(thirdModel, "temperature 0")} " +
+            $"saw the record, the criteria and both screenings' decisions and reasons and decided again: {read - excluded} included and {excluded} excluded.{kept} " +
+            "Every disagreement was flagged for human attention. ";
+    }
 }
