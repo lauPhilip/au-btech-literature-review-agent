@@ -140,7 +140,9 @@ public partial class PrismaReviewEngine
         var candidates = candidatesBySource.SelectMany(c => c).Select(c => KeptCopy(ctx, c)).ToList();
         reviewState.SearchStringYields = SearchSaturation.Compute(searchPerspectives,
             fetches.SelectMany(f => f.GroupBy(pass => pass.StringIndex))
-                .Select<IGrouping<int, SearchPass>, (int, IReadOnlyList<AcademicPaper>)>(g => (g.Key, g.SelectMany(pass => pass.Papers).ToList())));
+                .Select<IGrouping<int, SearchPass>, (int, IReadOnlyList<AcademicPaper>)>(g => (g.Key, g.SelectMany(pass => pass.Papers).ToList())),
+            fetches.SelectMany(f => f.GroupBy(pass => pass.StringIndex))
+                .Where(g => g.All(pass => !pass.Log.Status.StartsWith("Completed", StringComparison.Ordinal))).Select(g => g.Key));
         OnProgressUpdated?.Invoke(ctx.RunId, reviewState.Stats);
         await SaveStateAsync(ctx.RunId, reviewState);
 
