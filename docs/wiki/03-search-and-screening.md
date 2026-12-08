@@ -8,7 +8,7 @@ The code is in three folders. `Search/` holds the search (`PrismaReviewEngine.Se
 
 The run asks the model for other ways to phrase the question, then searches every chosen database with the question and those phrasings. Every record that comes back is a duplicate, outside the years, over the per-database cap, or a candidate for screening. Each removal is kept with its reason, so the PRISMA flow diagram adds up.
 
-Copies of one work from different databases (the same identifier, DOI or normalised title) are one slot, and the copy kept is the best one, not the first to arrive (issue #1188). A copy inside the years beats one outside them, so a work is never lost because one database dates it by its issue and another by its online year. Among copies inside the years, one with a real abstract beats one without, where an empty abstract or the placeholder "Document Classification: ..." that Scopus used to give counts as none, and then the earliest year wins. When a later copy takes the place of an earlier one in the first search, the earlier copy goes to the ledger as a duplicate of it, and duplicates already recorded are pointed at the copy that stayed, so every removal names the copy on file. Citation chaining and seed chaining do not swap a copy, since the earlier one has been screened by then.
+Copies of one work from different databases (the same identifier, DOI or normalised title) are one slot, and the copy kept is the best one, not the first to arrive (issue #1188). A copy inside the years beats one outside them, so a work is never lost because one database dates it by its issue and another by its online year. Among copies inside the years, one with a real abstract beats one without, where an empty abstract or the placeholder "Document Classification: ..." that Scopus used to give counts as none, then a published version beats a preprint (an arXiv number, or arXiv, Research Square, SSRN or another preprint server as the venue), and then the earliest year wins. A preprint and its published version often differ by a word in the title, so a record with no exact copy is also matched to an earlier record of the same study (`NearDuplicate.SameStudy`, #1139): both titles have at least four words and share at least 80 % of them, the years are at most one apart, and the records share the first author's family name or at least two family names, since a source can garble the first name. Such a record is found through the authors' family names, not by comparing every pair. When a later copy takes the place of an earlier one in the first search, the earlier copy goes to the ledger as a duplicate of it, and duplicates already recorded are pointed at the copy that stayed, so every removal names the copy on file. Citation chaining and seed chaining do not swap a copy, since the earlier one has been screened by then.
 
 ```mermaid
 flowchart LR
@@ -62,7 +62,7 @@ Every response is looked up in the `ReviewCache` first. The key is the source, t
 
 | Bucket | Rule |
 |---|---|
-| Duplicate | Same source id, DOI or normalised title as a record seen earlier |
+| Duplicate | Same source id, DOI or normalised title as a record seen earlier, or the same study under a title that differs by a word (`NearDuplicate`) |
 | Outside the year range | The year is outside the range; a record with no year is kept |
 | Over the per-source cap | The database has already filled its cap with candidates |
 | Candidate | Everything else; it goes on to screening |

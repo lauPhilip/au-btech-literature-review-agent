@@ -1,12 +1,16 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace AuBtechReviewAgent;
 
 // The checks every identified record passes before screening: duplicate, year range and cap (issues #562, #1188).
 // Rules: copies of one work (same identifier, DOI or normalised title) are one slot, and the copy kept is the best one,
 // not the first: a copy inside the years beats one outside them, one with a real abstract beats one without (an empty
-// abstract or placeholder text such as "Document Classification: ...", read by PlaceholderAbstract, #1170), and then the earliest online year wins.
+// abstract or placeholder text such as "Document Classification: ...", read by PlaceholderAbstract, #1170), then a
+// published version beats a preprint, and then the earliest online year wins. A record with no exact copy is matched to
+// an earlier record of the same study whose title differs by a word or two (NearDuplicate, #1139), found through the
+// authors' family names.
 // A work is therefore never lost because one copy carries a wrong issue year, and a copy that takes the place of a
 // worse one is kept while the worse one goes to the ledger as a duplicate of it, with its own identifier; earlier
 // duplicates are pointed at the new copy, so every removal names the copy that stayed. Only the first search may swap a
@@ -35,9 +39,15 @@ public partial class PrismaReviewEngine
     private static bool Preferred(AcademicPaper candidate, AcademicPaper current)
     {
         if (HasRealAbstract(candidate) != HasRealAbstract(current)) return HasRealAbstract(candidate);
+        if (NearDuplicate.IsPreprint(candidate) != NearDuplicate.IsPreprint(current)) return NearDuplicate.IsPreprint(current);
         int candidateYear = ApaCitationBuilder.ExtractYear(candidate.PublishedDate), currentYear = ApaCitationBuilder.ExtractYear(current.PublishedDate);
         return candidateYear > 0 && (currentYear == 0 || candidateYear < currentYear);
     }
+
+    private static string? SameStudySlot(RunContext ctx, AcademicPaper candidate) =>
+        NearDuplicate.Families(candidate.Authors)
+            .SelectMany(f => ctx.SeenFamilies.TryGetValue(f, out var slots) ? slots : Enumerable.Empty<string>())
+            .Distinct().FirstOrDefault(id => ctx.Slots.TryGetValue(id, out var slot) && NearDuplicate.SameStudy(candidate, slot.Best));
 
     private static (AcademicPaper Paper, string SourceName) KeptCopy(RunContext ctx, (AcademicPaper Paper, string SourceName) candidate) =>
         ctx.SeenIds.TryGetValue(candidate.Paper.Id, out var slotId) && ctx.Slots.TryGetValue(slotId, out var slot) && !ReferenceEquals(slot.Best, candidate.Paper)
@@ -57,12 +67,17 @@ public partial class PrismaReviewEngine
             ctx.SeenIds.TryGetValue(candidate.Id, out var byId) ? byId
             : doi != null && ctx.SeenDois.TryGetValue(doi, out var byDoi) ? byDoi
             : normalizedTitle.Length > 0 && ctx.SeenTitles.TryGetValue(normalizedTitle, out var byTitle) ? byTitle
-            : null;
+            : SameStudySlot(ctx, candidate);
         void See(string id)
         {
             ctx.SeenIds[candidate.Id] = id;
             if (doi != null) ctx.SeenDois[doi] = id;
             if (normalizedTitle.Length > 0) ctx.SeenTitles[normalizedTitle] = id;
+            foreach (var family in NearDuplicate.Families(candidate.Authors))
+            {
+                if (!ctx.SeenFamilies.TryGetValue(family, out var slots)) ctx.SeenFamilies[family] = slots = new HashSet<string>();
+                slots.Add(id);
+            }
         }
 
         if (slotId == null)

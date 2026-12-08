@@ -38,6 +38,7 @@ public partial class PrismaReviewEngine
         public Dictionary<string, string> SeenIds { get; } = new(StringComparer.OrdinalIgnoreCase);
         public Dictionary<string, string> SeenDois { get; } = new(StringComparer.OrdinalIgnoreCase);
         public Dictionary<string, string> SeenTitles { get; } = new(StringComparer.OrdinalIgnoreCase);
+        public Dictionary<string, HashSet<string>> SeenFamilies { get; } = new(StringComparer.Ordinal);
         public AbstractCopies AbstractCopies { get; } = new();
 
         public Dictionary<string, Slot> Slots { get; } = new(StringComparer.OrdinalIgnoreCase);
