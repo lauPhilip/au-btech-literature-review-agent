@@ -12,10 +12,14 @@ namespace AuBtechReviewAgent;
 // Step is the run's progress step (RunProgress). WorkingSetMb is the physical memory the process holds, which an
 // application pool's private memory limit is close to; GcHeapMb is the managed heap after the last garbage collection;
 // PeakWorkingSetMb is the largest working set since the process started. A reading is cheap: no collection is forced.
-// Append returns a new list, so a ledger being saved never sees the list change.
+// Append returns a new list, so a ledger being saved never sees the list change. Two marks are not progress steps but
+// waits with no model call, so a run's timeline can name them (#1331): Queued when the run waits for a slot, and
+// Retractions when the retraction check begins.
 public sealed record MemoryReading(string Step, DateTime Utc, long WorkingSetMb, long GcHeapMb, long PeakWorkingSetMb)
 {
     private const long Megabyte = 1024 * 1024;
+    public const string Queued = "queued";
+    public const string Retractions = "retractions";
 
     public static MemoryReading Now(string step, DateTime? utcNow = null)
     {
@@ -32,6 +36,8 @@ public sealed record MemoryReading(string Step, DateTime Utc, long WorkingSetMb,
         return new MemoryReading(step, utcNow ?? DateTime.UtcNow, Environment.WorkingSet / Megabyte,
             GC.GetGCMemoryInfo().HeapSizeBytes / Megabyte, peak / Megabyte);
     }
+
+    public static void Mark(ReviewState state, string step) => state.MemoryReadings = Append(state.MemoryReadings, Now(step));
 
     public static List<MemoryReading> Append(IEnumerable<MemoryReading>? readings, MemoryReading reading) =>
         (readings ?? Enumerable.Empty<MemoryReading>()).Append(reading).ToList();
