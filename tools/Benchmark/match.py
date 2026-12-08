@@ -11,6 +11,9 @@ Management (SIEM)" sits inside the title of Khayat et al. and is another work). 
 so the words around the found title up to a full stop, comma, semicolon or bracket stand for the rest of it: at most
 MAX_EXTRA_WORDS of them, or half as many as the title has words, may be there. The same holds for the stretch a
 match by similarity found, since a short title is also similar to part of a longer one.
+
+A title too short to match on its own ("Testing SOAR tools in use") still counts when it is found whole and is most of
+its stretch, and the record's year and its first author's surname are both in the reference (issue #1305).
 """
 import difflib
 import functools
@@ -21,6 +24,8 @@ FUZZY_THRESHOLD = 0.9
 # A title shorter than this (in letters and digits) or with fewer words is too common to match on.
 MIN_TITLE_CHARS = 25
 MIN_TITLE_WORDS = 4
+# A shorter title still matches when found whole with the year and first author's surname; this many words at least.
+MIN_SHORT_WORDS = 3
 # Share of the title's words that must be in the reference before the slower similarity is measured.
 PREFILTER = 0.7
 MAX_EXTRA_WORDS = 3
@@ -197,13 +202,25 @@ def _closest(title_words, ref):
     return (best, *where) if best >= FUZZY_THRESHOLD else (0.0, 0, 0)
 
 
+def _short(title_words, ref, year, authors):
+    """A short title counts only found whole, as most of its stretch, with both the year and the first author's
+    surname in the reference (issue #1305: "Testing SOAR tools in use" has 21 letters)."""
+    if len(title_words) < MIN_SHORT_WORDS or not year or str(year) not in ref.word_set:
+        return None
+    surname = _surname(authors[0]) if authors else []
+    for first, last in _contained(title_words, ref):
+        if surname and all(w in ref.words[:first] for w in surname) and covers(title_words, _extra(ref, first, last)):
+            return ("title", 1.0)
+    return None
+
+
 def match(title, doi, ref, year=0, authors=None):
     """How a run record matches a reference: ("doi" | "title" | "fuzzy", score), or None."""
     if doi and doi_in(doi, ref):
         return ("doi", 1.0)
-    if not long_enough(title):
-        return None
     title_words = words(title)
+    if not long_enough(title):
+        return _short(title_words, ref, year, authors)
     stretches = list(_contained(title_words, ref))
     if stretches:
         found, stretches = ("title", 1.0), [(_extra(ref, f, l), f) for f, l in stretches]
