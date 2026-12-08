@@ -85,6 +85,9 @@ public class ReviewComposerTests
         string withText = await RenderAsync<ReviewComposer>(state, new() { ["Method"] = ReviewMethods.Default });
         Assert.Contains("id=\"f-questions\"", withText);
         Assert.DoesNotContain("Add research questions", withText);
+        // With the questions open, the frame's button moves into their label row, so the form keeps its height.
+        int label = withText.IndexOf("<label for=\"f-questions\"", StringComparison.Ordinal), frame = withText.IndexOf("Frame the question", StringComparison.Ordinal);
+        Assert.True(label >= 0 && frame > label && frame < withText.IndexOf("id=\"f-questions\"", StringComparison.Ordinal));
 
         var check = new InputCheck(null!, new[] { "Research questions: there are 5; the limit is 4." }, Array.Empty<InputFlag>());
         string rejected = await RenderAsync<ReviewComposer>(new UiStateContainer(), new() { ["Method"] = ReviewMethods.Default, ["InputCheck"] = check });

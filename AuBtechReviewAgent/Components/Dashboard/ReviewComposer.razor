@@ -11,7 +11,8 @@
    is made here, so the privacy page and the pages that answer it are one click away (issues #642 and #729); the
    numbers stay there, and the model card is in the footer. The seven steps a review takes show once the run starts
    (RunProgressPanel), not here (issue #732). The question frame (QuestionFrameField, #1026) folds the same way as the
-   questions, behind its own button; the two buttons share one row, so a phone still fits the form on one screen. *@
+   questions, behind its own button: beside "Add research questions" while those are folded, and in the questions'
+   label row once they show, so the form keeps its height on a phone and on a 1366 × 768 laptop with the example. *@
 
 <div class="mx-auto w-full max-w-[760px] min-w-0">
     <p class="font-display text-xs font-semibold uppercase tracking-[0.14em] text-muted max-sm:hidden">
@@ -45,7 +46,15 @@
         @if (QuestionsShown)
         {
             <div>
-                <label for="f-questions" class="ui-label">Research questions <span class="font-normal text-muted">(optional)</span></label>
+                <div class="flex items-baseline justify-between gap-2">
+                    <label for="f-questions" class="ui-label">Research questions <span class="font-normal text-muted">(optional)</span></label>
+                    @if (!FrameShown)
+                    {
+                        <button type="button" @onclick="ShowFrame" class="py-1 text-sm font-semibold text-heading hover:underline">
+                            <span aria-hidden="true">+ </span>Frame the question
+                        </button>
+                    }
+                </div>
                 <textarea id="f-questions" rows="2" aria-describedby="h-questions" aria-invalid="@FieldHelp.Invalid(InputCheck, "Research question")"
                           maxlength="@ResearchQuestionsMaxLength"
                           @bind="State.ResearchQuestions" @bind:event="oninput" @bind:after="Changed"
@@ -59,15 +68,12 @@
             <QuestionFrameField InputCheck="InputCheck" Busy="Busy" OnChanged="Changed" />
         }
 
-        @if (!QuestionsShown || !FrameShown)
+        @if (!QuestionsShown)
         {
             <div class="-ml-3 flex flex-wrap gap-x-1">
-                @if (!QuestionsShown)
-                {
-                    <button type="button" @onclick="ShowQuestions" class="ui-btn-ghost min-h-[44px] justify-start px-3 text-left">
-                        <span><span aria-hidden="true">+ </span>Add research questions <span class="font-normal text-muted max-sm:hidden">(optional, up to @AuBtechReviewAgent.ReviewInputGuard.MaxResearchQuestions)</span></span>
-                    </button>
-                }
+                <button type="button" @onclick="ShowQuestions" class="ui-btn-ghost min-h-[44px] justify-start px-3 text-left">
+                    <span><span aria-hidden="true">+ </span>Add research questions <span class="font-normal text-muted max-sm:hidden">(optional, up to @AuBtechReviewAgent.ReviewInputGuard.MaxResearchQuestions)</span></span>
+                </button>
                 @if (!FrameShown)
                 {
                     <button type="button" @onclick="ShowFrame" class="ui-btn-ghost min-h-[44px] justify-start px-3 text-left">
