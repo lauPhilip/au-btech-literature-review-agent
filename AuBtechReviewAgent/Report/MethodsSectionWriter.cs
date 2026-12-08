@@ -210,8 +210,7 @@ public static partial class MethodsSectionWriter
             sb.Append($"The search for {Quoted(y)} failed at {(y.Failed == 1 ? "one" : y.Failed.ToString(System.Globalization.CultureInfo.InvariantCulture))} of the {Sources(y.Searches)} it was sent to; the search strategy table names {(y.Failed == 1 ? "it" : "them")}. ");
         var ran = yields.Where(y => y.Searches > 0).ToList();
         if (ran.Count >= 2 && SearchSaturation.Hint(yields) is { } hint)
-            sb.Append("Taken in the order they were run, the search strings added " + string.Join(", ", ran.Select(y => y.New)) +
-                      " records not found by an earlier string" + (hint.Contains("close to saturation", StringComparison.Ordinal)
+            sb.Append(SearchYieldText.Sentence(ran.Select(y => y.New).ToList()) + (hint.Contains("close to saturation", StringComparison.Ordinal)
                           ? ", so the search was close to saturation for these phrasings. "
                           : hint.Contains(SearchSaturation.TooSmall, StringComparison.Ordinal)
                               ? ", too few records to tell whether the search had settled for these phrasings. "
