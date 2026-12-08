@@ -23,7 +23,7 @@ public class EngineHelpersTests : IDisposable
     [InlineData("RG_1", "ResearchGate", "ResearchGate API")]
     [InlineData("http://arxiv.org/abs/1", "Arxiv", "arXiv API")]
     public void EverySourcePrefixHasItsCategoryAndPlatform(string id, string category, string platform) =>
-        Assert.Equal((category, platform), PrismaReviewEngine.SourceOfPaper(id));
+        Assert.Equal((category, platform), PaperSource.Of(id));
 
     [Theory]
     [InlineData("Arxiv", "arXiv")]
