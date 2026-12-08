@@ -24,6 +24,11 @@ public class VerificationAndMetricsTests : IDisposable
         "policy-aware controllers enforce governance rules")]
     [InlineData("Agent loops recover from faults through supervisor checks [1, 2].", 2, "Agent loops recover from faults through supervisor checks")]
     [InlineData("Studies [3] show that agents fail silently.", 3, "Studies show that agents fail silently.")]
+    // Issue #1148: a "respectively" list gives each citation its own item.
+    [InlineData("Sewage treatment, job shop scheduling and robot job shops are reported [14, 15, 13], respectively.", 15,
+        "job shop scheduling (one item of the list the sentence pairs with its citations respectively: \"Sewage treatment, job shop scheduling and robot job shops are reported, respectively.\")")]
+    [InlineData("Sewage treatment and job shop scheduling are reported in [14] and [15], respectively.", 14,
+        "Sewage treatment (one item of the list the sentence pairs with its citations respectively: \"Sewage treatment and job shop scheduling are reported in and, respectively.\")")]
     public void TheCheckJudgesOnlyThePartAttributedToTheReference(string sentence, int reference, string expected) =>
         Assert.Equal(expected, CitationSupportChecker.AttributedClause(sentence, reference));
 
