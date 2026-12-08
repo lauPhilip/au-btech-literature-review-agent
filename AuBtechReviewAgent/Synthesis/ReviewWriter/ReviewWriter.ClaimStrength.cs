@@ -14,7 +14,7 @@ namespace AuBtechReviewAgent;
 // not prove", "cannot establish", "no study showed") claims nothing; the noun ("the causes of failure", "a likely
 // cause") is not the verb; and quoted passages are blanked out, so a verb a source's words use is not the review's.
 // Each answer is held to the rating of its own question, and the conclusion, which reads all the answers together, to
-// the weakest rating. The prompt rule is left out when no answer is rated. The design half is in DesignClaimProblem.
+// the weakest rating. The prompt rule is left out when no answer is rated; it ends with CertaintyReasonRule (#1151). The design half is in DesignClaimProblem.
 public static partial class ReviewWriter
 {
     private static readonly Regex StrongVerbs = new(
@@ -94,5 +94,5 @@ public static partial class ReviewWriter
 
     public static string ClaimStrengthRule(IReadOnlyList<AnswerCertainty>? certainty, string part) =>
         certainty == null || !certainty.Any(c => c.Level != null) ? ""
-            : $" Where {part} rests on an answer rated low or very low certainty, it uses none of \"show\", \"demonstrate\", \"prove\", \"establish\" or \"cause\"; where the rating is moderate, it does not say \"prove\" or \"establish\". Code sends back a sentence that does, once.";
+            : $" Where {part} rests on an answer rated low or very low certainty, it uses none of \"show\", \"demonstrate\", \"prove\", \"establish\" or \"cause\"; where the rating is moderate, it does not say \"prove\" or \"establish\". Code sends back a sentence that does, once." + CertaintyReasonRule;
 }

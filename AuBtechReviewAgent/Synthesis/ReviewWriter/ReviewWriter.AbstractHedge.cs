@@ -14,7 +14,8 @@ namespace AuBtechReviewAgent;
 // or "could", and at most MaxHedgedAbstractSentences sentences hedge at all: a plain abstract hedges its reading of
 // what the findings mean and perhaps one more sentence. "Could not" states a fact ("the full text could not be
 // retrieved") and is no hedge. The prompt asks for the certainty sentence only when the answers are rated. Both checks
-// are soft: the abstract is sent back for them, then kept with a note on file.
+// are soft: the abstract is sent back for them, then kept with a note on file. The rule also forbids a reason of the
+// model's own for a rating (CertaintyReasonRule, #1151).
 public static partial class ReviewWriter
 {
     public const int MaxHedgedAbstractSentences = 2;
@@ -29,7 +30,7 @@ public static partial class ReviewWriter
         if (certainty == null || !certainty.Any(c => c.Level != null)) return figures;
         return figures + " Say how certain the evidence is once, in one sentence about the answer to the question (\"The evidence for these answers is of low certainty.\"), and never on each finding. " +
                "Only the review's reading of what the findings mean together is hedged, with \"suggest\" or \"point to\", never \"show that\", \"demonstrate\", \"prove\", \"establish\", \"confirm\", \"require\" or \"must\"" +
-               (NoHighCertainty(certainty) ? "" : ", unless it rests on an answer of high certainty") + ". " + ReportedFactRule;
+               (NoHighCertainty(certainty) ? "" : ", unless it rests on an answer of high certainty") + "." + CertaintyReasonRule + " " + ReportedFactRule;
     }
 
     public static string? AbstractHedgeProblem(string? text)

@@ -117,6 +117,8 @@ public class ClaimStrengthTests
         string rule = ReviewWriter.ClaimStrengthRule(new[] { new AnswerCertainty("RQ1", "low") }, "the conclusion");
         Assert.Contains("low or very low certainty", rule);
         Assert.Contains("moderate", rule);
+        Assert.Contains("Give no reason of your own for a certainty rating", rule); // #1151
+        Assert.Contains("Give no reason of your own for a certainty rating", ReviewWriter.AbstractHedgeRule(new[] { new AnswerCertainty("RQ1", "low") }));
     }
 
     // The design half.
