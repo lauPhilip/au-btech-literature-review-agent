@@ -107,7 +107,7 @@ public partial class Home
         var draft = new AuBtechReviewAgent.ReviewRequest(searchQuery, reviewObjective, inclusionCriteria, exclusionCriteria, maxResults,
             SynthesisDirective: synthesisTargetDirective, ArtifactKind: State.ArtifactKind, SearchStrings: reviewedSearchStrings,
             Method: ReviewMethod.Key, ResearchQuestions: AuBtechReviewAgent.ReviewInputGuard.ResearchQuestionLines(researchQuestionsText),
-            ArxivCategories: ArxivCategoriesSent());
+            ArxivCategories: ArxivCategoriesSent(), ExtractionFields: AuBtechReviewAgent.StudyExtractor.FieldLines(State.ExtractionFields));
         inputCheck = AuBtechReviewAgent.ReviewInputGuard.Check(draft);
         if (!inputCheck.IsValid)
         {
@@ -209,7 +209,7 @@ public partial class Home
                 requirePeerReview, draft.SynthesisDirective, sessionKeys, runSources, yearFrom, yearTo, State.ReviewScreeningFirst,
                 DualScreening: State.DualScreening, CitationChaining: State.CitationChaining, ArtifactKind: State.ArtifactKind,
                 SearchStrings: draft.SearchStrings, Method: ReviewMethod.Key,
-                ResearchQuestions: draft.ResearchQuestions, ArxivCategories: draft.ArxivCategories);
+                ResearchQuestions: draft.ResearchQuestions, ArxivCategories: draft.ArxivCategories, ExtractionFields: draft.ExtractionFields);
 
             Subscribe();
 
