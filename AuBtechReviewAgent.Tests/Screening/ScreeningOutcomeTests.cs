@@ -94,7 +94,9 @@ public class ScreeningOutcomeTests : IDisposable
 
         var governance = logs["SCHOLAR_c"];
         Assert.Equal("Included", governance.Decision);
-        Assert.Equal("The two independent screenings disagreed (first: Included, second: Excluded), so the record was kept and flagged for human attention. First screening: Yes.", governance.Reasoning);
+        Assert.Equal("The two independent screenings disagreed (first: Included, second: Excluded), and the third reading could not be completed, so the record was kept and flagged for human attention. First screening: Yes.", governance.Reasoning);
+        Assert.Null(governance.ThirdDecision);
+        Assert.Equal(0, state.Stats.DisagreementsSettled);
         Assert.True(governance.Uncertain);
         Assert.Null(governance.ExclusionReason);
 

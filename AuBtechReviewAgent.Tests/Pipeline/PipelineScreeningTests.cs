@@ -10,12 +10,21 @@ namespace AuBtechReviewAgent.Tests;
 /// </summary>
 public class PipelineScreeningTests : PipelineFeatureRun
 {
-    [Fact]
-    public async Task DisagreementIsIncludedAndFlaggedForHumanAttention()
+    private const string ThirdExcludes = """{"decision":"Excluded","reasoning":"Governance of crops, not agent loops.","criterion":"Agronomy","confidence":"high","exclusionReason":"exclusion-matched"}""";
+    private const string ThirdIncludes = """{"decision":"Included","reasoning":"About agent architecture.","criterion":"Agent architecture","confidence":"medium"}""";
+    private const string ThirdQuotesNothing = """{"decision":"Excluded","reasoning":"Off topic.","criterion":"words that are not in the criteria"}""";
+
+    [Theory]
+    [InlineData(ThirdExcludes, "Excluded", 1, 1, 1, "settled it as Excluded, on \"Agronomy\"")]
+    [InlineData(ThirdIncludes, "Included", 2, 1, 0, "settled it as Included, on \"Agent architecture\"")]
+    [InlineData(ThirdQuotesNothing, "Included", 2, 0, 0, "the third reading could not be completed, so the record was kept")]
+    [InlineData("not json", "Included", 2, 0, 0, "the third reading could not be completed, so the record was kept")]
+    public async Task ADisagreementIsSettledByAThirdReadingAndFlaggedForHumanAttention(string third, string decision, int included, int settled, int excluded, string reason)
     {
-        // The second screener excludes the governance paper; the first includes it.
+        var prompts = new List<string>();
         string Respond(string prompt)
         {
+            if (prompt.Contains("THIRD READING.") && prompt.Contains("- Title: Agent governance")) { prompts.Add(prompt); return third; }
             if (prompt.Contains("SECOND, INDEPENDENT screener") && prompt.Contains("- Title: Agent governance"))
                 return """{"decision":"Excluded","reasoning":"No loop.","briefSummary":"s","confidence":"medium"}""";
             return PipelineTests.Respond(prompt);
@@ -27,15 +36,23 @@ public class PipelineScreeningTests : PipelineFeatureRun
         var state = engine.LoadState(runId)!;
         Assert.Equal(3, state.Stats.DualScreened);
         Assert.Equal(1, state.Stats.ScreeningDisagreements);
-        Assert.Equal(2, state.Stats.Included);
+        Assert.Equal((included, settled, excluded), (state.Stats.Included, state.Stats.DisagreementsSettled, state.Stats.DisagreementsExcluded));
         Assert.True(state.Stats.ScreeningKappa < 1.0);
 
         var log = state.Phases.Screening.Single(l => l.Title.StartsWith("Agent governance"));
-        Assert.Equal("Included", log.Decision);
+        Assert.Equal(decision, log.Decision);
         Assert.Equal("Excluded", log.SecondDecision);
         Assert.True(log.Uncertain);
-        Assert.Contains("disagreed", log.Reasoning);
+        Assert.StartsWith("The two independent screenings disagreed (first: Included, second: Excluded)", log.Reasoning);
+        Assert.Contains(reason, log.Reasoning);
+        Assert.Equal(settled == 1 ? decision : null, log.ThirdDecision);
+        Assert.Equal(decision == "Excluded" ? ExclusionReasons.ExclusionMatched : null, log.ExclusionReason);
         Assert.True(PrismaFlowCounts.From(state).IsConsistent);
+
+        string prompt = prompts[0];
+        Assert.Contains("About agent architecture.", prompt);
+        Assert.Contains("No loop.", prompt);
+        Assert.Contains(PromptSafety.OpenTag, prompt);
     }
 
     /// <summary>Answers like PipelineTests.Respond, but holds each screening until the other screening of the same record has started.</summary>
