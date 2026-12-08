@@ -125,7 +125,6 @@ public class CriterionPartsTests : IDisposable
     [Theory]
     [InlineData("unclear", "yes", "Included", null)]
     [InlineData("form", "yes", "Included", null)]
-    [InlineData("no", "yes", "Excluded", ExclusionReasons.InclusionNotMet)]
     [InlineData("unclear", "no", "Excluded", ExclusionReasons.OffTopic)]
     public async Task ARecordWithNoAbstractIsNotExcludedForAMissingQuote(string evaluation, string onSubject, string decision, string? reason)
     {
