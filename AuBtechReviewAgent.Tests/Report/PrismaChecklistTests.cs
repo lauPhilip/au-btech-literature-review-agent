@@ -111,6 +111,28 @@ public class PrismaChecklistTests
         Assert.All(rows.Where(r => r.Status is not ChecklistStatus.Reported), r => Assert.NotEqual("", r.Reason));
     }
 
+    [Theory]
+    [InlineData(false, true, "23d", ChecklistStatus.InPart, "the directions for future research could not be written, and the paper says so in its place")]
+    [InlineData(true, false, "23d", ChecklistStatus.InPart, "the implications for practice and policy could not be written")]
+    [InlineData(true, true, "23d", ChecklistStatus.NotDone, "the implications for practice and policy could not be written, and the paper says so in its place; the directions for future research")]
+    [InlineData(false, false, "23b", ChecklistStatus.NotDone, "the limitations of the evidence could not be written")]
+    public void APartThatCouldNotBeWrittenIsNamedAndNotReported(bool implicationsUnwritten, bool futureUnwritten, string item, ChecklistStatus status, string reason)
+    {
+        var facts = Full() with
+        {
+            HasImplications = !implicationsUnwritten, ImplicationsUnwritten = implicationsUnwritten,
+            HasFutureResearch = !futureUnwritten, FutureResearchUnwritten = futureUnwritten,
+            HasEvidenceLimitations = item != "23b", EvidenceLimitationsUnwritten = item == "23b",
+        };
+        var row = Row(PrismaChecklist.Rows(facts), item);
+
+        Assert.Equal(status, row.Status);
+        Assert.Contains(reason, row.Reason);
+        Assert.True(ReviewWriter.IsUnwrittenPart(ReviewWriter.ClosingPartUnwrittenText("directions for future research")));
+        Assert.False(ReviewWriter.IsWrittenPart(ReviewWriter.ClosingPartUnwrittenText("implications")));
+        Assert.True(ReviewWriter.IsWrittenPart("Field trials should test certification."));
+    }
+
     [Fact]
     public void TheTableIsEscapedLinksWhatItNamesAndCarriesAStatusPerRow()
     {

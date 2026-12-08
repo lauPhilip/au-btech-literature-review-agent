@@ -174,10 +174,13 @@ public partial class PrismaReviewEngine
             SearchTable = appendixTables.Search,
             HasProtocol = !string.IsNullOrWhiteSpace(report.ProtocolItem),
             FundingDeclared = PaperDeclarations.Funding(report.SupportItem) != PaperDeclarations.ToComplete,
-            HasEvidenceLimitations = !string.IsNullOrWhiteSpace(report.EvidenceLimitationsItem),
+            HasEvidenceLimitations = ReviewWriter.IsWrittenPart(report.EvidenceLimitationsItem),
             HasReviewLimitations = !string.IsNullOrWhiteSpace(report.ReviewLimitationsItem),
-            HasImplications = !string.IsNullOrWhiteSpace(report.ImplicationsItem),
-            HasFutureResearch = !string.IsNullOrWhiteSpace(report.FutureResearchItem),
+            HasImplications = ReviewWriter.IsWrittenPart(report.ImplicationsItem),
+            HasFutureResearch = ReviewWriter.IsWrittenPart(report.FutureResearchItem),
+            EvidenceLimitationsUnwritten = ReviewWriter.IsUnwrittenPart(report.EvidenceLimitationsItem),
+            ImplicationsUnwritten = ReviewWriter.IsUnwrittenPart(report.ImplicationsItem),
+            FutureResearchUnwritten = ReviewWriter.IsUnwrittenPart(report.FutureResearchItem),
         }), $"tab:A.{nextTable}", EscapeLatexText);
         string bibtex = BibliographyExporter.ToBibTeX(records);
         bool hasProtocol = File.Exists(Path.Join(GetWorkspaceFolderPath(sessionId), "protocol.md"));
@@ -203,6 +206,7 @@ public partial class PrismaReviewEngine
             ResultsOverviewHeading = "Overview of the Synthesis",
             Themes = (report.SynthesisSections ?? new List<SynthesisSection>()).Select(x => new PaperSection(x.Heading, x.Text)).ToList(),
             CoverageNote = report.CoverageSummary,
+            Answers = AnswersSection(report, certainty),
             ResultsLatex = resultsLatex,
             Discussion = report.DiscussionItem ?? "",
             DiscussionOpeningHeading = "General Interpretation",
@@ -228,11 +232,10 @@ public partial class PrismaReviewEngine
         return generated;
     }
 
-    private PaperSection? ConclusionSection(PrismaReport report, CertaintyFile? certainty = null)
+    public const string AnswersHeading = "Answers to the Research Questions";
+
+    private static string AnswerLines(IEnumerable<ResearchAnswer> answers, CertaintyFile? certainty)
     {
-        if (string.IsNullOrWhiteSpace(report.ConclusionItem)) return null;
-        if (report.ConclusionAnswersQuestions) return new PaperSection("Conclusion", EvidenceCertainty.AfterConclusion(report.ConclusionItem, certainty));
-        if (report.ResearchAnswers is not { Count: > 0 } answers) return new PaperSection("Conclusion", report.ConclusionItem);
         var latex = new StringBuilder();
         foreach (var a in answers)
         {
@@ -240,6 +243,22 @@ public partial class PrismaReviewEngine
             latex.AppendLine($"\\noindent\\textbf{{RQ{a.Number}. {EscapeLatexText(a.Question)}}} {EscapeLatexText(a.Answer)}{phrase}\\par\\smallskip");
             if (!string.IsNullOrWhiteSpace(a.Note)) latex.AppendLine($"\\noindent{{\\small\\itshape {EscapeLatexText(a.Note)}}}\\par\\smallskip");
         }
+        return latex.ToString();
+    }
+
+    private static PaperSection? AnswersSection(PrismaReport report, CertaintyFile? certainty)
+    {
+        if (!report.ConclusionAnswersQuestions || string.IsNullOrWhiteSpace(report.ConclusionItem)) return null;
+        var answers = (report.ResearchAnswers ?? new List<ResearchAnswer>()).Where(a => !string.IsNullOrWhiteSpace(a.Answer)).ToList();
+        return answers.Count == 0 ? null : new PaperSection(AnswersHeading, "", AnswerLines(answers, certainty));
+    }
+
+    private PaperSection? ConclusionSection(PrismaReport report, CertaintyFile? certainty = null)
+    {
+        if (string.IsNullOrWhiteSpace(report.ConclusionItem)) return null;
+        if (report.ConclusionAnswersQuestions) return new PaperSection("Conclusion", EvidenceCertainty.AfterConclusion(report.ConclusionItem, certainty));
+        if (report.ResearchAnswers is not { Count: > 0 } answers) return new PaperSection("Conclusion", report.ConclusionItem);
+        var latex = new StringBuilder(AnswerLines(answers, certainty));
         bool eachNamesCertainty = certainty != null && answers.All(a => !string.IsNullOrEmpty(certainty.Answers.FirstOrDefault(c => c.Number == a.Number)?.Phrase));
         if (certainty != null && !eachNamesCertainty && EvidenceCertainty.Summary(certainty.Answers, certainty.Rule) is { Length: > 0 } held)
             latex.AppendLine($"\\noindent {EscapeLatexText(held)}\\par\\smallskip");

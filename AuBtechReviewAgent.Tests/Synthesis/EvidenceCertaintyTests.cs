@@ -256,6 +256,18 @@ public class EvidenceCertaintyTests
     }
 
     [Theory]
+    [InlineData("Loops recover through supervisor checks [1, 2]. They also retry [2].", "Loops recover through supervisor checks [1, 2].")]
+    [InlineData("Knowledge-graph retrieval answered fault questions more accurately than plain retrieval in two plant studies [3, 4], scoring 0.82 against 0.45 for a RAG baseline on the same maintenance logs [3].",
+        "Knowledge-graph retrieval answered fault questions more accurately than plain retrieval in two plant studies [3, 4] …")]
+    [InlineData("Network structured search spaces with typed nodes and shared operator libraries let evolutionary methods find compact programs faster than flat grammars do for the benchmark tasks of the studies [2].",
+        "Network structured search spaces with typed nodes and shared operator libraries let evolutionary methods find compact programs faster than flat grammars do …")]
+    public void TheBriefAnswerEndsAtAClauseOrWordBoundaryWithinTheLimit(string answer, string brief)
+    {
+        Assert.Equal(brief, EvidenceCertainty.AnswerInBrief(answer));
+        Assert.True(brief.Split(' ').Count(x => x != "…") <= EvidenceCertainty.BriefWords);
+    }
+
+    [Theory]
     [InlineData(1, 0, "The one study is empirical.")]
     [InlineData(2, 0, "Both studies are empirical.")]
     [InlineData(3, 0, "All three studies are empirical.")]

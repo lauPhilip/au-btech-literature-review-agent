@@ -16,7 +16,9 @@ namespace AuBtechReviewAgent;
 // the question the two codings disagree on does not fit the answer's evidence cleanly. Relevance comes from the
 // questions the codes name: a source none of whose codes bears on the question is indirect evidence for it. A
 // sensitivity check counts what an answer still rests on without the sources read from the abstract only and without
-// those that fail their appraisal. The table shows the answer's first sentence, at most 25 words.
+// those that fail their appraisal. The table shows the answer's first sentence, at most 25 words; a longer one ends at its
+// last clause boundary (a comma, semicolon, colon or dash) within the limit, or failing that before the last phrase that
+// opens with a small word ("for a RAG"), so it never stops mid-phrase (#1147). The full answers are printed in the results.
 public static partial class EvidenceCertainty
 {
     public const string Limitations = "Methodological limitations";
@@ -153,11 +155,26 @@ public static partial class EvidenceCertainty
         };
     }
 
+    public const int BriefWords = 25;
+
+    private static readonly HashSet<string> DanglingWords = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "a", "an", "the", "and", "or", "but", "of", "for", "to", "in", "on", "at", "by", "with", "from", "versus", "vs.",
+        "than", "as", "that", "which", "while", "whereas", "its", "their", "is", "are", "was", "were",
+    };
+
     public static string AnswerInBrief(string answer)
     {
         string first = CitationSupportChecker.SplitSentences(answer ?? "").FirstOrDefault()?.Trim() ?? "";
         var w = first.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        return w.Length <= 25 ? first : string.Join(" ", w.Take(25)).TrimEnd(',', ';', ':') + " …";
+        if (w.Length <= BriefWords) return first;
+        bool InMarker(int i) => w.Take(i + 1).Sum(x => x.Count(c => c == '[') - x.Count(c => c == ']')) > 0;
+        bool EndsClause(int i) => (w[i].EndsWith(',') || w[i].EndsWith(';') || w[i].EndsWith(':') || (i + 1 < w.Length && w[i + 1] is "—" or "–")) && !InMarker(i);
+        int clause = Enumerable.Range(0, BriefWords).LastOrDefault(i => i >= BriefWords / 3 && EndsClause(i), -1);
+        int phrase = Enumerable.Range(0, BriefWords).LastOrDefault(i => i >= BriefWords / 3 && DanglingWords.Contains(w[i]), -1);
+        int keep = clause >= 0 ? clause + 1 : phrase >= 0 ? phrase : BriefWords;
+        while (clause < 0 && keep > 1 && DanglingWords.Contains(w[keep - 1])) keep--;
+        return string.Join(" ", w.Take(keep)).TrimEnd(',', ';', ':') + " …";
     }
 
     public static string Word(CertaintyLevel level) => level switch

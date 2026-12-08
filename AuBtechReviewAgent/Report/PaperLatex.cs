@@ -91,6 +91,7 @@ public static partial class PaperLatex
         foreach (var theme in paper.Themes) Section(theme);
         if (!string.IsNullOrWhiteSpace(paper.CoverageNote))
             Paragraph(@"\par\smallskip\noindent\textit{" + Escape(paper.CoverageNote) + "}");
+        if (paper.Answers != null) Section(paper.Answers);
         if (paper.ResultsLatex.Count > 0)
         {
             sb.AppendLine(@"\end{multicols}");
