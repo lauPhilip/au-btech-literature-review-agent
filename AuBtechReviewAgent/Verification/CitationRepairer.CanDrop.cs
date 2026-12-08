@@ -13,6 +13,12 @@ namespace AuBtechReviewAgent;
 // "[1] and fail"), and so is a reference that shares its marker with one that stays ("[3, 5] show" without 3 keeps
 // "[5]"), or a marker followed by one that stays and takes its place. Markers just before it that are dropped too are
 // passed over when looking for the word before it ("by [1] [2]." without both).
+//
+// A drop that reads well can still change what the sentence says (#1148), and DropBreaks names why. A sentence that
+// pairs its citations with the items of a list ("A, B and C are reported [1], [2] and [3] respectively") would pair the
+// rest with the wrong items. A sentence about several sources ("Some studies relied on controlled experiments [1, 2]")
+// would rest its plural on one source, as in the El-Attar rerun 983144f1. Both passes then leave the sentence as it is,
+// with its verdict, and log the reason.
 public static partial class CitationRepairer
 {
     private static readonly HashSet<string> NounSlot = new(StringComparer.OrdinalIgnoreCase)
@@ -38,6 +44,23 @@ public static partial class CitationRepairer
             if (NounSlot.Contains(word) || (readsOn && (before.Length == 0 || before.EndsWith(',')))) return false;
         }
         return true;
+    }
+
+    private static readonly Regex Respectively = new(@"\brespectively\b", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+    private static readonly Regex SeveralSources = new(
+        @"^(?:studies|papers|sources|articles|reviews)\b|\b(?:some|several|many|multiple|two|three|four|both|these|those|other|most|all)\s+(?:of\s+the\s+)?(?:[\p{L}-]+\s+)?(?:studies|papers|sources|articles|reviews|works)\b",
+        RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+    public static string? DropBreaks(string sentence, IReadOnlyCollection<int> references)
+    {
+        var left = CitationSupportChecker.ReferencesIn(sentence).Where(r => !references.Contains(r)).ToList();
+        if (left.Count == 0) return null;
+        if (Respectively.IsMatch(sentence))
+            return "The sentence pairs its citations with the items of a list (\"respectively\"), so dropping one would pair the rest with the wrong items; the sentence is unchanged and keeps its verdict.";
+        if (left.Count == 1 && SeveralSources.IsMatch(Regex.Replace(sentence, "\"[^\"]*\"|“[^”]*”", "")))
+            return "The sentence speaks of several sources, and dropping the citation would leave that plural on one source; the sentence is unchanged and keeps its verdict.";
+        return null;
     }
 
     private static bool Dropped(string text, IReadOnlyCollection<int> references)
