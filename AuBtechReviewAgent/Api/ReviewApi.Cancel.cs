@@ -21,6 +21,6 @@ public sealed partial class ReviewApi
             string stage = _engine.LiveStats(runId)?.ProcessingStage ?? _engine.LoadState(runId)?.Stats.ProcessingStage ?? "";
             return ApiProblems.NotCancellable(stage);
         }
-        return ApiResult<ReviewCancelled>.Ok(new ReviewCancelled(runId, PrismaReviewEngine.CleanCancelReason(reason), LinksFor(runId, baseUrl)));
+        return ApiResult<ReviewCancelled>.Ok(new ReviewCancelled(runId, RunCancelReason.Clean(reason), LinksFor(runId, baseUrl)));
     }
 }
