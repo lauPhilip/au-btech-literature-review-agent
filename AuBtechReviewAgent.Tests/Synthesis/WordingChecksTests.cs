@@ -3,7 +3,7 @@ using Xunit;
 
 namespace AuBtechReviewAgent.Tests;
 
-/// <summary>Issues #746 and #747 (run 866a897b) #1342 (run eba2ba51) and #1167 (reruns 6f5b2587 and 983144f1): the wording checks on model text, with the sentences from the issues.</summary>
+/// <summary>Issues #746 and #747 (run 866a897b) #1342 (run eba2ba51) and #1167 (reruns 6f5b2587 and 983144f1, and a plural on one source): the wording checks on model text, with the sentences from the issues.</summary>
 public class WordingChecksTests
 {
     private static readonly WritingProfile Profile = WritingProfile.Systematic;
@@ -44,9 +44,21 @@ public class WordingChecksTests
     [InlineData("Costs fell [4]. Faults fell [4].", null)]
     [InlineData("Fault diagnosis improved [2], as the authors note: \"fault diagnosis improved\".", null)]
     [InlineData("", null)]
+    [InlineData("Earlier reviews of autonomous SOCs [5] call for human oversight.", "several reviews but cites one source")]
+    [InlineData("Other studies found lower costs [4].", "several studies but cites one source")]
+    [InlineData("Other studies found lower costs [4, 6].", null)]
+    [InlineData("Other studies found lower costs [4] [6].", null)]
+    [InlineData("Of the 12 included studies, one reports lower costs [4].", null)]
+    [InlineData("One of the studies reports lower costs [4].", null)]
+    [InlineData("Some studies, such as [4], report lower costs.", null)]
+    [InlineData("Studies such as [4] report lower costs.", null)]
+    [InlineData("Two user studies [4] found the tool easy to learn.", null)]
+    [InlineData("The study reports lower costs [4].", null)]
+    [InlineData("Some work stands out, with studies addressing vehicle routing [11], covering tour problems [27], and routing heuristics [28].", null)]
     public void ASourceOrAPhraseTwiceInOneSentenceIsSentBack(string text, string? quoted)
     {
-        string? problem = ReviewWriter.SameSourceTwiceProblem(text, "the subsection") ?? ReviewWriter.RepeatedPhraseProblem(text, "the subsection");
+        string? problem = ReviewWriter.SameSourceTwiceProblem(text, "the subsection") ?? ReviewWriter.RepeatedPhraseProblem(text, "the subsection")
+            ?? ReviewWriter.PluralOnOneSourceProblem(text, "the subsection");
         if (quoted == null) Assert.Null(problem);
         else Assert.Contains(quoted, problem);
     }
