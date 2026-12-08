@@ -7,7 +7,8 @@ namespace AuBtechReviewAgent.Tests;
 
 // The multivocal paper checks itself once its citations are checked (issue #1097): the kit's grey run and its run with
 // both pools each leave self-check.json in the archive, with every shared check, read as a multivocal paper reads: the
-// questions answered in code are left to that code, and a web page is not noted for lacking a DOI or a venue.
+// questions answered in code are left to that code, and a web page is not noted for lacking a DOI or a venue. The paper
+// page loads the saved file, and a folder without one has none.
 public class MultivocalSelfCheckTests
 {
     [Theory]
@@ -27,5 +28,7 @@ public class MultivocalSelfCheckTests
         Assert.Equal("All 1 question has a cited answer.", file.Checks.Single(c => c.Id == "answers").Summary);
         var references = file.Checks.Single(c => c.Id == "references");
         Assert.DoesNotContain(references.Evidence, e => e.Detail is "No DOI." or "No venue." && e.Text == "[1]");
+        Assert.Equal(file.SummaryLine, MultivocalSelfCheck.Load(run.Folder)?.SummaryLine);
+        Assert.Null(MultivocalSelfCheck.Load(System.IO.Path.GetTempPath()));
     }
 }
