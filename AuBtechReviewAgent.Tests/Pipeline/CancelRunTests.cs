@@ -106,6 +106,8 @@ public class CancelRunTests : IDisposable
         // The slot is free again: the run that waited in line finishes.
         await runB.WaitAsync(TimeSpan.FromSeconds(30));
         Assert.Equal(RunStages.StageComplete, engine.LoadState(b)!.Stats.ProcessingStage);
+        Assert.Equal(MemoryReading.Queued, engine.LoadState(b)!.MemoryReadings[0].Step);
+        Assert.DoesNotContain(engine.LoadState(a)!.MemoryReadings, r => r.Step == MemoryReading.Queued);
 
         Assert.True(quota.GiveBackAfter(lease!, ended, engine.LoadState(a)!.RunSettings!.LlmCalls));
         Assert.Equal(1, quota.GetStatus("1.2.3.4", QuotaTier.Free).Remaining);
