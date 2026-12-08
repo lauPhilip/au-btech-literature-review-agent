@@ -137,6 +137,13 @@ public class CriterionPartsTests : IDisposable
     [InlineData("apply a knowledge graph", "fault diagnosis with domain KGs", true)]
     [InlineData("apply large language models in manufacturing", "integration of LLMs", true)]
     [InlineData("measure or evaluate the outcome", "accuracy rose to 98% on the test set", true)]
+    [InlineData("report measurable outcomes or a documented evaluation", "demonstrating a Mean Time to Respond (MTTR) under 10 seconds", true)]
+    [InlineData("report measurable outcomes or a documented evaluation", "delivers stronger accuracy, precision, recall and AUC when compared to using these methods separately", true)]
+    [InlineData("report experimental results", "the discovered algorithms achieve competitive performance relative to established baselines", true)]
+    [InlineData("report experimental results", "we aim, in the future, to extend this technique to other distributed algorithms", false)]
+    [InlineData("report measurable outcomes or a documented evaluation", "full fine-tuning of GPT-2 under on-premise hardware constraints", false)]
+    [InlineData("measure or evaluate the outcome", "The paper details the framework's design and key technologies", false)]
+    [InlineData("apply a knowledge graph to fault diagnosis and evaluate it", "accuracy rose to 98% on the test set", false)]
     public void AYesQuoteMustHoldAWordOfThePartNotAStandIn(string part, string quote, bool shown)
     {
         var paper = new AcademicPaper("TASARSU_1", "A study", $"In short, {quote} here.", "2024", new() { "A. Author" }, "Journal");
@@ -149,7 +156,7 @@ public class CriterionPartsTests : IDisposable
         Assert.Equal(shown, KeyTermCheck.Names(quote, part));
         Assert.Equal(shown ? "Included" : "Excluded", answer.Decision);
         Assert.Equal(shown ? CriterionParts.Yes : CriterionParts.Unclear, answer.CriteriaParts![0].Met);
-        if (!shown) Assert.StartsWith("Marked unclear in code: the quote holds no word of the part", answer.CriteriaParts[0].Note);
+        if (!shown) Assert.StartsWith("Marked unclear in code: the quote", answer.CriteriaParts[0].Note);
     }
 
     [Fact]
