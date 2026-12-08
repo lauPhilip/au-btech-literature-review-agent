@@ -187,9 +187,11 @@ public class Amstar2ChecklistTests
             Stats = { HumanReviewed = 4, HumanOverrides = 1, DualScreened = 6, ScreeningKappa = 0.5 } };
         state.Phases.Screening.Add(new ScreeningLog("p1", "t", "Include", "because", "c", "s"));
         state.Phases.Screening.Add(new ScreeningLog("p2", "t", "Exclude", " ", "c", "s"));
+        state.Phases.Screening.Add(new ScreeningLog("p3", "t", "Error", "Not screened: the model call failed (timeout).", "c", "N/A"));
         var f = AmstarFacts.From(state, 2, true, true, false, null, null, null);
         Assert.True(f.HasQuestions && f.HasCriteria && f.HasProtocol);
-        Assert.Equal((2, 1, 4, 1), (f.ScreenedRecords, f.RecordsWithReason, f.HumanReviewed, f.HumanOverrides));
+        Assert.Equal((2, 1, 1, 4, 1), (f.ScreenedRecords, f.NotScreened, f.RecordsWithReason, f.HumanReviewed, f.HumanOverrides));
+        Assert.Contains("all 2 screened records with the decision, and 1 carry a reason; it also lists the 1 record that could not be screened", Amstar2Checklist.Rows(f).Single(r => r.Item == "7").Reason);
         Assert.Equal(0.5, f.ScreeningKappa);
         Assert.False(AmstarFacts.From(new ReviewState(), 0, true, false, false, null, null, null).HasProtocol);
     }

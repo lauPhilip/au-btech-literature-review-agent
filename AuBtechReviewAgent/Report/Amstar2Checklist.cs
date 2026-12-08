@@ -15,7 +15,8 @@ namespace AuBtechReviewAgent;
 //
 // AmstarFacts holds what the table needs to know of a run, filled in code from the ledger. Databases counts the
 // databases searched, not the look-ups of citation chaining; Appraised counts included studies with an MMAT appraisal
-// (a study that is not empirical has none); the table names ("Table A.2") are null when the paper has no such appendix
+// (a study that is not empirical has none); ScreenedRecords counts the records the model screened, as the flow diagram
+// does, and NotScreened the records whose screening call failed, which screened.ris lists as "not screened" (#1144); the table names ("Table A.2") are null when the paper has no such appendix
 // table.
 public enum AmstarStatus { Yes, PartialYes, No, NotApplicable }
 
@@ -29,6 +30,7 @@ public sealed record AmstarFacts
     public int Databases { get; init; }
     public bool ChainingDone { get; init; }
     public int ScreenedRecords { get; init; }
+    public int NotScreened { get; init; }
     public int RecordsWithReason { get; init; }
     public int DualScreened { get; init; }
     public double? ScreeningKappa { get; init; }
@@ -56,8 +58,9 @@ public sealed record AmstarFacts
             HasProtocol = hasProtocol && !string.IsNullOrWhiteSpace(state.ProtocolSha256),
             Databases = searches.Select(l => l.SourceName).Distinct(StringComparer.Ordinal).Count(),
             ChainingDone = state.SearchLogs.Any(SearchStrategyTable.IsChaining),
-            ScreenedRecords = state.Phases.Screening.Count,
-            RecordsWithReason = state.Phases.Screening.Count(l => !string.IsNullOrWhiteSpace(l.Reasoning)),
+            ScreenedRecords = state.Phases.Screening.Count(l => l.Decision != "Error"),
+            NotScreened = state.Phases.Screening.Count(l => l.Decision == "Error"),
+            RecordsWithReason = state.Phases.Screening.Count(l => l.Decision != "Error" && !string.IsNullOrWhiteSpace(l.Reasoning)),
             DualScreened = s.DualScreened,
             ScreeningKappa = s.DualScreened > 0 ? s.ScreeningKappa : null,
             HumanReviewed = AiUseOversight.HumanChecked(state) ? s.HumanReviewed : 0,
@@ -79,6 +82,13 @@ public static partial class Amstar2Checklist
 
     private const string NoMeta = "no meta-analysis was done; the findings were synthesised in words, as themes";
     private const string NoStudy = "no study was included";
+
+    private static string NotScreenedNote(int n) => n switch
+    {
+        0 => "",
+        1 => "; it also lists the 1 record that could not be screened, marked as not screened",
+        _ => string.Create(CultureInfo.InvariantCulture, $"; it also lists the {n} records that could not be screened, marked as not screened"),
+    };
 
     public static IReadOnlyList<AmstarRow> Rows(AmstarFacts f)
     {
@@ -117,7 +127,7 @@ public static partial class Amstar2Checklist
                 "one model extracted each study once and no person checked the values; the quote rule is a check in code, not a second extractor")),
             f.ScreenedRecords > 0
                 ? Row("7", "List of excluded studies with the reason for each exclusion", true, Where("screened.ris in the run archive"), AmstarStatus.PartialYes,
-                    string.Create(inv, $"screened.ris lists all {f.ScreenedRecords} screened records with the decision, and {f.RecordsWithReason} carry a reason; the studies excluded after the full text are not listed apart from the rest"))
+                    string.Create(inv, $"screened.ris lists all {f.ScreenedRecords} screened records with the decision, and {f.RecordsWithReason} carry a reason{NotScreenedNote(f.NotScreened)}; the studies excluded after the full text are not listed apart from the rest"))
                 : Row("7", "List of excluded studies with the reason for each exclusion", true, "", AmstarStatus.No, "no screening decision is on file"),
             !studies ? Row("8", "Included studies described in adequate detail", false, "", AmstarStatus.NotApplicable, NoStudy)
                 : f.Extracted > 0
