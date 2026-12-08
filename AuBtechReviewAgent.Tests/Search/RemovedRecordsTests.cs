@@ -137,6 +137,33 @@ public class RemovedRecordsTests : IDisposable
         Assert.True(PrismaFlowCounts.From(state).IsConsistent);
     }
 
+    [Fact]
+    public async Task APreprintAndItsPublishedVersionWithAnotherWordAreOneStudyAndThePublishedOneIsKept()
+    {
+        var arxiv = new ListSource("arXiv API", new() { new("http://arxiv.org/abs/2509.23113v1", "Exploring LLM-based frameworks for fault diagnosis",
+            "A preprint abstract.", "Published: 2025", new() { "Ahmed Farahat", "Linxia Vidyaratne", "Chetan Gupta" }, "arXiv") });
+        var openAlex = new ListSource("OpenAlex", new() { new("OPENALEX_W9", "Exploring LLM-based agentic frameworks for fault diagnosis",
+            "A published abstract.", "Published: 2025", new() { "Hyunjoon Lee", "Linxia Vidyaratne", "Ahmed Farahat", "Chetan Gupta" }, "Annual Conference of the PHM Society") });
+        var engine = new PrismaReviewEngine("test-key", "", null, null, null, new RunsOptions())
+        {
+            WorkspaceRoot = _root,
+            ChatFactory = _ => new FakeChatService().RespondsWith(prompt =>
+                prompt.Contains("Evaluate the following academic paper") ? """{"decision":"Included","reasoning":"ok","briefSummary":"s"}""" : "{}"),
+            SourceFactory = key => key == "arxiv" ? arxiv : openAlex,
+            FullTextFetcher = (_, _) => Task.FromResult(new FullTextResult(Array.Empty<DocumentChunk>(), "none (test)", null)),
+        };
+        var runId = Guid.NewGuid();
+
+        await engine.RunReviewAsync(runId, new ReviewRequest("fault diagnosis", "o", "i", "e", 5, SelectedSources: new[] { "arxiv", "openalex" },
+            DualScreening: false, YearFrom: 2020, YearTo: 2026, SearchStrings: Array.Empty<string>()));
+
+        var state = engine.LoadState(runId)!;
+        Assert.Equal("OPENALEX_W9", Assert.Single(state.Phases.Screening).PaperId);
+        var merged = Assert.Single(state.RemovedBeforeScreening);
+        Assert.Equal(("http://arxiv.org/abs/2509.23113v1", RemovedRecord.Duplicate, "OPENALEX_W9"), (merged.PaperId, merged.Reason, merged.DuplicateOf));
+        Assert.True(PrismaFlowCounts.From(state).IsConsistent);
+    }
+
     [Theory]
     [InlineData("https://doi.org/10.1000/ABC", "10.1000/abc")]
     [InlineData("doi:10.48550/arXiv.2607.02703", "10.48550/arxiv.2607.02703")]
