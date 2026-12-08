@@ -47,6 +47,20 @@ public class FuturePointsTests
         Assert.Contains("lists 5 points", ReviewWriter.FuturePointsProblem(Enumerable.Repeat(Good, 5).ToList()));
     }
 
+    [Theory]
+    [InlineData("Within Economic Competitiveness Conditions, whether the gap between modeled operational savings and farmer doubt reflects differences in farm scale across farm settings, and how this affects adoption willingness.", true)]
+    [InlineData("How farm scale changes adoption willingness across farm settings.", true)]
+    [InlineData("Farmer adoption on a larger farm scale.", true)]
+    [InlineData("Within Economic Competitiveness Conditions, research should test whether farm scale changes adoption willingness across farm settings.", false)]
+    [InlineData("How farm scale changes adoption willingness across farm settings remains untested.", false)]
+    [InlineData("Does farm scale change adoption willingness across farm settings?", false)]
+    public void AFuturePointMustBeAWholeSentence(string point, bool fragment)
+    {
+        Assert.Equal(fragment, ReviewWriter.QuestionFragment(point));
+        string? problem = ReviewWriter.FuturePointsProblem(new[] { Point(point, "farm settings", "adoption willingness") });
+        Assert.Equal(fragment, problem?.Contains("not a whole sentence") == true);
+    }
+
     [Fact]
     public void AProfileWithoutEpicotIsNeverHeldToIt()
     {

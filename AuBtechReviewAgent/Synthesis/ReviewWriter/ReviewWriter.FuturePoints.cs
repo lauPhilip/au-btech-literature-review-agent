@@ -15,7 +15,10 @@ namespace AuBtechReviewAgent;
 //
 // The paragraph is what was checked and what a reviewer may edit, so a point whose sentence it no longer holds word for
 // word (emphasis marks aside) is not kept as data either. Parts are trimmed, an empty part is null, and a point without
-// a sentence is left out. The checks are public for unit tests.
+// a sentence is left out. A point must be a whole sentence (issue #1304): one that opens on a question word, after an
+// optional "Within <theme>," ("Within X, whether the gap ... reflects ..."), is not itself a question and has no word
+// that could carry the main clause ("remains", "is", "should", "needs" and the like) has no main verb, nor has one
+// without any verb. The checks are public for unit tests.
 public static partial class ReviewWriter
 {
     private sealed class ClosingAnswer
@@ -95,10 +98,26 @@ public static partial class ReviewWriter
             if (string.IsNullOrWhiteSpace(p.Population)) missing.Add("the population or setting (\"population\")");
             if (string.IsNullOrWhiteSpace(p.Outcome)) missing.Add("the outcome (\"outcome\")");
             if (missing.Count > 0) return $"{name} does not name {string.Join(" or ", missing)}; each future-research point names at least a population or setting and an outcome (EPICOT).";
+            if (QuestionFragment(p.Point!))
+                return $"{name} is not a whole sentence: it opens on \"whether\", \"how\" or another question word and has no main verb. Write it as a sentence, such as \"Research should test whether ...\".";
             if (!ShareWord(p.Population!, p.Point!) || !ShareWord(p.Outcome!, p.Point!))
                 return $"{name} does not say its population or setting and its outcome in its own sentence; write them into \"point\" in the words you gave for \"population\" and \"outcome\".";
         }
         return null;
+    }
+
+    private static readonly Regex QuestionOpening = new(
+        @"^(?:(?:within|in|for|under|across|among|on|beyond|regarding)\b[^,]{0,160},\s*)?(?:and\s+)?(?:whether|how|why|the\s+extent\s+to\s+which|to\s+what\s+extent)\b",
+        RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+    private static readonly Regex MainVerb = new(
+        @"\b(?:remains?|is|are|was|were|should|must|needs?|requires?|deserves?|warrants?|merits?|calls\s+for|has|have)\b",
+        RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+    public static bool QuestionFragment(string point)
+    {
+        string text = point.Trim();
+        return QuestionOpening.IsMatch(text) && !text.EndsWith('?') && !MainVerb.IsMatch(text) || !FindingCheck.HasVerb(text);
     }
 
     private static Func<List<FuturePoint>?, string?> FuturePointsOnce(WritingProfile profile)

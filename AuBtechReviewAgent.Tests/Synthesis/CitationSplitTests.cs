@@ -43,6 +43,16 @@ public class CitationSplitTests
     }
 
     [Fact]
+    public void TheLastItemOfAListIsNotSplitOffAsASentence()
+    {
+        var notes = new List<string>();
+        const string Kozak = "Growers were uncertain about high infrastructure costs [1], established habits [2], and working time and range [3], with dairy farmers the most likely purchasers [4].";
+
+        Assert.Equal(Kozak, ReviewWriter.SplitOverCited(Kozak, "answer 2", notes));
+        Assert.Contains("could not be split at its clauses, so it was kept", Assert.Single(notes));
+    }
+
+    [Fact]
     public void AListOfMarkersOrAnOverCitedClauseIsKeptWithANote()
     {
         var notes = new List<string>();
