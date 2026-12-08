@@ -52,7 +52,12 @@ public static class ReferenceRealityText
             return $"Reference not confirmed: no record of this work was found at {Join(entry.Lookups.Select(l => l.Service).Distinct().ToList(), "or")}.";
         if (entry.Status != RealityStatus.Mismatch) return null;
         return $"Reference differs from {entry.Service}'s record: " +
-            string.Join("; ", entry.Differences.Select(d => d.Field == "title" ? $"the title there is \"{d.Registry}\"" : $"the {d.Field} there is {d.Registry}")) + ".";
+            string.Join("; ", entry.Differences.Select(d => d.Field switch
+            {
+                "title" => $"the title there is \"{d.Registry}\"",
+                ReferenceRealityCheck.RepeatedAuthor => $"the reference names {d.Reference} twice",
+                _ => $"the {d.Field} there is {d.Registry}",
+            })) + ".";
     }
 
     public static bool Serious(ReferenceRealityEntry entry) =>

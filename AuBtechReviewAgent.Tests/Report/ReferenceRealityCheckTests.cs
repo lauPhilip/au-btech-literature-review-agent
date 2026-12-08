@@ -197,4 +197,19 @@ public class ReferenceRealityCheckTests : IDisposable
         Assert.Null(ReferenceRealityText.Note(file, "C"));
         Assert.True(ReferenceRealityText.Serious(file.References[0]));
     }
+
+    // Issue #1140: an author named twice is a fault the reader is told about, whatever the registry's first author is.
+    [Fact]
+    public void AnAuthorNamedTwiceIsAFault()
+    {
+        var entry = new ReferenceRealityEntry { PaperId = "R", Service = ReferenceAnswers.Arxiv };
+        var log = Log("R", "Agent loops", null, "Farahat, A.", 2025) with { Authors = new() { "Ahmed Farahat", "Linxia Vidyaratne", "Ahmed Farahat" } };
+
+        ReferenceRealityCheck.Compare(entry, log, new RegistryRecord(ReferenceAnswers.Arxiv, "Agent loops", "Farahat, Ahmed", new[] { 2025 }));
+
+        Assert.Equal(RealityStatus.Mismatch, entry.Status);
+        Assert.Equal("Reference differs from arXiv's record: the reference names Farahat, A. twice.",
+            ReferenceRealityText.Note(new ReferenceRealityFile { References = { entry } }, "R"));
+        Assert.True(ReferenceRealityText.Serious(entry));
+    }
 }

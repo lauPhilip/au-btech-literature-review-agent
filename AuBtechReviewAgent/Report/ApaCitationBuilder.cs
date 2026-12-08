@@ -22,7 +22,8 @@ namespace AuBtechReviewAgent;
 // arXiv link says it is the preprint. The title is in sentence case without a closing full stop (#567): words with more
 // than one capital or with digits keep their case, a known proper noun keeps its capital, and a title in capitals keeps
 // short non-words such as "AI"; the original title stays in the ledger and in reference-enrichment.json. A trailing
-// year in a venue is dropped and asterisks are removed from every field, so the asterisks around italic runs always
+// year in a venue is dropped, and so are a link and braces that an arXiv journal reference can carry (#1140), and
+// asterisks are removed from every field, so the asterisks around italic runs always
 // pair up for ItalicSpans, which lets a page set them in italics (#128); an older reference with an unpaired asterisk
 // is shown plain.
 //
@@ -205,6 +206,8 @@ public static partial class ApaCitationBuilder
         if (v.Length == 0) return "";
         if (PlaceholderVenues.Any(p => v.Equals(p, StringComparison.OrdinalIgnoreCase))) return "";
         if (v.StartsWith("arXiv Preprint Repository", StringComparison.OrdinalIgnoreCase)) return "";
+        v = Regex.Replace(v, @"\\url\s*\{[^}]*\}|https?://\S+|[{}]", "");
+        v = Regex.Replace(v, @"(\s*,)+\s*$|^\s*,\s*", "").Replace(", ,", ",").Trim();
         v = Regex.Replace(v, @",?\s*(19|20)\d{2}\s*$", "").Trim().TrimEnd(',');
         return VenueName(v);
     }

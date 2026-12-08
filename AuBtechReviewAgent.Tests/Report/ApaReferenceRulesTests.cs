@@ -78,6 +78,8 @@ public class ApaReferenceRulesTests
     [InlineData("Proceedings of the National Academy of Sciences", "121", "9-10", "1-5", null,
         "*Proceedings of the National Academy of Sciences*, *121*(9–10), 1–5.")]
     [InlineData("neural information processing systems", null, null, null, null, "*Neural Information Processing Systems*.")]
+    [InlineData("IEEE Transactions on Evolutionary Computation, 2022, \\url{https://ieeexplore.ieee.org/document/9919314}", "28", "2", null, null,
+        "*IEEE Transactions on Evolutionary Computation*, *28*(2).")]
     [InlineData("Proceedings of the conference. Association for Computational Linguistics. Meeting", null, null, null, null,
         "In *Proceedings of the Annual Meeting of the Association for Computational Linguistics*.")]
     public void AJournalReferenceTidiesItsVenueAndNumbers(string venue, string? volume, string? issue, string? pages, string? article, string expected)

@@ -11,7 +11,10 @@ namespace AuBtechReviewAgent;
 // where a chapter was published; the book is (#678). The published version of an arXiv preprint is cited as APA 7 cites
 // the version of record (#566): its DOI, year, venue and details replace the preprint's and the arXiv number is kept.
 // The reference is then built again in code (ApaCitationBuilder), and every filled or replaced field is named in
-// ReferenceDetails.EnrichedFrom.
+// ReferenceDetails.EnrichedFrom. A registry for the work's own identifier corrects what the source got wrong (#1140): a
+// list with a repeated name, or a list whose family names differ from Crossref's or arXiv's, is replaced by theirs, and
+// a venue that differs from Crossref's (neither holds the other) is replaced by Crossref's. The reference before and
+// after stays in reference-enrichment.json.
 public static class ReferenceMerge
 {
     public static ScreeningLog Merge(ScreeningLog log, IReadOnlyList<ReferenceAnswer> answers, IDictionary<string, string> filled)
@@ -28,7 +31,13 @@ public static class ReferenceMerge
             authors = candidate.Authors.ToList();
             filled["authors"] = candidate.Service;
         }
-        if (venue.Length == 0 && answers.FirstOrDefault(a => a.Venue.Length > 0) is { } withVenue)
+        if (venue.Length > 0 && answers.FirstOrDefault(a => a.Service == ReferenceAnswers.Crossref && a.Venue.Length > 0) is { } registry
+            && !Holds(registry.Venue, venue) && !Holds(venue, registry.Venue))
+        {
+            venue = registry.Venue;
+            filled["venue"] = registry.Service;
+        }
+        else if (venue.Length == 0 && answers.FirstOrDefault(a => a.Venue.Length > 0) is { } withVenue)
         {
             venue = withVenue.Venue;
             filled["venue"] = withVenue.Service;
@@ -101,8 +110,26 @@ public static class ReferenceMerge
     {
         bool partial = current.Any(a => a.Trim().Equals(ApaCitationBuilder.EtAl, StringComparison.OrdinalIgnoreCase));
         int named = current.Count(a => !a.Trim().Equals(ApaCitationBuilder.EtAl, StringComparison.OrdinalIgnoreCase));
-        return named == 0 || partial || candidate.Authors.Count > named || (candidate.StructuredNames && candidate.Authors.Count == named);
+        return named == 0 || partial || candidate.Authors.Count > named || (candidate.StructuredNames && candidate.Authors.Count == named)
+            || HasRepeatedName(current) || (candidate.Service is ReferenceAnswers.Crossref or ReferenceAnswers.Arxiv
+                && !Families(current).SetEquals(Families(candidate.Authors)));
     }
+
+    public static bool HasRepeatedName(IEnumerable<string>? authors) =>
+        (authors ?? Enumerable.Empty<string>()).Select(ApaCitationBuilder.FormatAuthor).Where(a => a.Length > 0 && a != ApaCitationBuilder.EtAl)
+            .GroupBy(a => a, StringComparer.OrdinalIgnoreCase).Any(g => g.Count() > 1);
+
+    private static HashSet<string> Families(IEnumerable<string> authors) =>
+        authors.Select(ApaCitationBuilder.FormatAuthor).Where(a => a.Length > 0 && a != ApaCitationBuilder.EtAl)
+            .Select(a => a.Split(',')[0].Trim().ToLowerInvariant()).ToHashSet();
+
+    private static bool Holds(string outer, string inner)
+    {
+        string o = Letters(outer), i = Letters(inner);
+        return i.Length > 0 && o.Contains(i, StringComparison.Ordinal);
+    }
+
+    private static string Letters(string s) => new(s.ToLowerInvariant().Where(char.IsLetterOrDigit).ToArray());
 
     private static string? Take(string field, string? value, string service, IDictionary<string, string> filled)
     {
