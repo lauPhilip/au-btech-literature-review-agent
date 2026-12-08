@@ -34,6 +34,11 @@ CALLS = {"RunSettings": {}, "Calls": [
     {"Stage": "unfinished", "StartedUtc": "2026-12-08 10:01:30.000 UTC"},
 ]}
 
+LEDGER = {"MemoryReadings": [{"Step": "screening", "Utc": "2026-12-08T10:00:00.0000001Z"},
+                             {"Step": "chaining", "Utc": "2026-12-08T10:01:20Z"},
+                             {"Step": "extraction", "Utc": "2026-12-08T10:02:40Z"},
+                             {"Step": "extraction", "Utc": "2026-12-08T10:03:00Z"}]}
+
 
 class TimelineTests(unittest.TestCase):
     def archive(self, folder, files):
@@ -55,7 +60,8 @@ class TimelineTests(unittest.TestCase):
 
     def test_an_archive_prints_its_stages_critical_path_and_gaps(self):
         with tempfile.TemporaryDirectory() as folder:
-            path = self.archive(folder, {"run-timeline.json": TIMELINE, "llm-calls.json": CALLS})
+            path = self.archive(folder, {"run-timeline.json": TIMELINE, "llm-calls.json": CALLS,
+                                         "transparent-process.json": LEDGER})
             out = io.StringIO()
             with redirect_stdout(out):
                 self.assertEqual(timeline.main([str(path)]), 0)
@@ -64,10 +70,13 @@ class TimelineTests(unittest.TestCase):
         discussion = next(l for l in text.splitlines() if l.startswith("discussion") and "low" in l)
         self.assertEqual(discussion.split()[1:], ["2", "2:40", "2:20", "2:20", "2:20", "1", "2:20", "1",
                                                   "mistral-large:", "low"])
-        path_rows = text.split("set the run's length:")[1].split("Gaps")[0].split()
+        path_rows = text.split("set the run's length:")[1].split("Steps of")[0].split()
         self.assertEqual(path_rows[-8:], ["screening", "1", "1:00", "0:00", "discussion", "2", "2:20", "1:40"])
+        steps = text.split("timed from the first model call:")[1].split("Gaps")[0].split()
+        self.assertEqual(steps[-9:], ["screening", "0:00", "1:20", "chaining", "1:20", "1:20", "extraction", "2:40",
+                                      "2:20"])
         gap = text.splitlines()[-1].split()
-        self.assertEqual(gap, ["1:00", "1:40", "screening", "discussion"])
+        self.assertEqual(gap, ["1:00", "1:40", "screening", "discussion", "screening,", "chaining"])
 
     def test_a_run_folder_without_a_call_log_says_so(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -76,6 +85,7 @@ class TimelineTests(unittest.TestCase):
             with redirect_stdout(out):
                 self.assertEqual(timeline.main([folder]), 0)
         self.assertIn("no llm-calls.json", out.getvalue())
+        self.assertNotIn("Steps of the run", out.getvalue())
 
     def test_an_archive_without_a_timeline_fails_with_a_reason(self):
         with tempfile.TemporaryDirectory() as folder:
