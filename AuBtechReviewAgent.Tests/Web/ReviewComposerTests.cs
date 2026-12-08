@@ -36,6 +36,8 @@ public class ReviewComposerTests
         Assert.DoesNotContain("id=\"f-questions\"", html);
         Assert.Contains($"Add research questions <span class=\"font-normal text-muted max-sm:hidden\">(optional, up to {ReviewInputGuard.MaxResearchQuestions})", html);
         Assert.Contains("min-h-[44px] justify-start", html);
+        Assert.DoesNotContain("id=\"f-frame-kind\"", html);
+        Assert.Contains("Frame the question <span class=\"font-normal text-muted max-sm:hidden\">(optional, PICOC or SPIDER)", html);
     }
 
     [Fact]
@@ -77,7 +79,7 @@ public class ReviewComposerTests
     }
 
     [Fact]
-    public async Task TheResearchQuestionsShowWhenTheyHaveTextOrWereRejected()
+    public async Task TheResearchQuestionsAndTheFrameShowWhenTheyHaveTextOrWereRejected()
     {
         var state = new UiStateContainer { ResearchQuestions = "Which mechanisms are used?" };
         string withText = await RenderAsync<ReviewComposer>(state, new() { ["Method"] = ReviewMethods.Default });
@@ -88,6 +90,23 @@ public class ReviewComposerTests
         string rejected = await RenderAsync<ReviewComposer>(new UiStateContainer(), new() { ["Method"] = ReviewMethods.Default, ["InputCheck"] = check });
         Assert.Contains("id=\"f-questions\"", rejected);
         Assert.Contains("aria-invalid=\"true\"", rejected);
+
+        var framed = new UiStateContainer { FrameKind = QuestionFrame.Spider };
+        framed.FrameElements["sample"] = "nurses";
+        framed.FrameElements["population"] = "kept for PICOC";
+        string spider = await RenderAsync<ReviewComposer>(framed, new() { ["Method"] = ReviewMethods.Default });
+        Assert.Contains("id=\"f-frame-kind\"", spider);
+        Assert.DoesNotContain("(optional, PICOC or SPIDER)", spider);
+        foreach (var part in QuestionFrame.Kinds[QuestionFrame.Spider]) Assert.Contains($"<label for=\"f-frame-{part.Key}\" class=\"ui-label\">{part.Name}</label>", spider);
+        Assert.DoesNotContain("id=\"f-frame-population\"", spider);
+        Assert.Contains("value=\"nurses\"", spider);
+        Assert.Equal(new Dictionary<string, string> { ["sample"] = "nurses" }, framed.QuestionFrame()!.Elements);
+        framed.SetFrame(null);
+        Assert.Null(framed.QuestionFrame());
+
+        var badFrame = new InputCheck(null!, new[] { "PICOC outcome is 201 characters long; the limit is 200." }, Array.Empty<InputFlag>());
+        string picoc = await RenderAsync<ReviewComposer>(new UiStateContainer { FrameKind = QuestionFrame.Picoc }, new() { ["Method"] = ReviewMethods.Default, ["InputCheck"] = badFrame });
+        Assert.Contains("id=\"f-frame-outcome\" type=\"text\" maxlength=\"200\" aria-invalid=\"true\"", picoc);
     }
 
     [Fact]
