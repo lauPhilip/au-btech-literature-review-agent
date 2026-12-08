@@ -26,7 +26,8 @@ namespace AuBtechReviewAgent;
 // references. The overview paragraph, the sentence on how many included studies the text cites and PRISMA item 13d are
 // written from the codebook with no model; a sentence never opens on a numeral (#746), the overview names the count of
 // included studies once (#1340), and the citation checks' model is named only when it differs, so the text says which model did what. The coverage sentence lists, per theme, every
-// study coded under it that its subsection does not cite, as the methods promise for the larger themes (#1166).
+// study coded under it that its subsection does not cite, as the methods promise for the larger themes (#1166), and
+// names the studies not cited for the same reason in one marker with the reason once (#1341).
 //
 // A code with no finding id whose quote is not in the study's text but is in its title is dropped (issue #1199): a title
 // is not evidence, and in the Kozak rerun 6f5b2587 four such codes placed studies with no text in themes. A study whose
@@ -245,7 +246,8 @@ public static partial class ThematicSynthesis
         if (included == 0) return "";
         string s = $"The synthesis and discussion cite {cited} of the {included} included {(included == 1 ? "study" : "studies")}.";
         if (notCited.Count > 0)
-            s += $" Not cited: {string.Join("; ", notCited.Select(n => $"[{n.Reference}] {n.Reason.TrimEnd('.')}"))}.";
+            s += $" Not cited: {string.Join("; ", notCited.GroupBy(n => n.Reason.TrimEnd('.'))
+                .Select(g => $"[{string.Join(", ", g.Select(n => n.Reference).OrderBy(r => r))}] {g.Key}"))}.";
         var byTheme = (book?.Coverage ?? new()).Where(c => c.NotCited.Count > 0)
             .Select(c => (Name: book!.Themes.FirstOrDefault(t => t.Id == c.ThemeId)?.Name, c.NotCited, c.Studies.Count)).Where(t => t.Name != null).ToList();
         if (byTheme.Count > 0)
