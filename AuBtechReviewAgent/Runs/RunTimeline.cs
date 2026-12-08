@@ -18,7 +18,10 @@ namespace AuBtechReviewAgent;
 // downloads, enrichment). The critical path is the chain of calls that set the run's length: it starts at the call
 // that ended last and steps back each time to the call that ended latest before the current one started. Consecutive
 // calls of one stage on the chain form one step; a step's wait is the time on the chain before its calls started when
-// none of the chain's calls ran. Times are in milliseconds, instants in UTC with millisecond precision.
+// none of the chain's calls ran. Times are in milliseconds, instants in UTC with millisecond precision. A stage's
+// SendBacks counts its calls that sent a rejected answer back (RetryForm set, #1037), and Efforts lists each model with
+// the reasoning effort it was sent ("model: effort", or "model: none" when no effort was sent), so a stage that writes
+// one output shows how often it was sent back and what effort it ran at.
 public sealed class RunTimeline
 {
     public const string FileName = "run-timeline.json";
@@ -46,6 +49,8 @@ public sealed class RunTimeline
         public long CallMs { get; set; }
         public int MostAtOnce { get; set; }
         public long CriticalMs { get; set; }
+        public int SendBacks { get; set; }
+        public List<string> Efforts { get; set; } = new();
     }
 
     public sealed class CriticalStep
@@ -56,7 +61,7 @@ public sealed class RunTimeline
         public long WaitMs { get; set; }
     }
 
-    private sealed record Span(string Stage, DateTime Start, DateTime End)
+    private sealed record Span(string Stage, DateTime Start, DateTime End, bool SendBack = false, string Effort = "")
     {
         public long Ms => Millis(End - Start);
     }
@@ -92,6 +97,8 @@ public sealed class RunTimeline
                     Stage = g.Key, Calls = list.Count, FirstStartUtc = Format(start), LastEndUtc = Format(end),
                     OffsetMs = Millis(start - first), WallMs = Millis(end - start), BusyMs = Busy(list), CallMs = list.Sum(s => s.Ms),
                     MostAtOnce = MostAtOnceOf(list), CriticalMs = onPath.GetValueOrDefault(g.Key),
+                    SendBacks = list.Count(s => s.SendBack),
+                    Efforts = list.Select(s => s.Effort).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToList(),
                 };
             })
             .OrderBy(s => s.OffsetMs).ThenBy(s => s.Stage, StringComparer.Ordinal).ToList();
@@ -173,7 +180,8 @@ public sealed class RunTimeline
 
     private static Span? ToSpan(LlmCallRecord call) =>
         Parse(call.StartedUtc) is DateTime start && Parse(call.EndedUtc) is DateTime end && end >= start
-            ? new Span(string.IsNullOrEmpty(call.Stage) ? "unlabelled" : call.Stage, start, end)
+            ? new Span(string.IsNullOrEmpty(call.Stage) ? "unlabelled" : call.Stage, start, end,
+                !string.IsNullOrEmpty(call.RetryForm), $"{call.ModelRequested}: {call.ReasoningEffort ?? "none"}")
             : null;
 
     public static DateTime? Parse(string? text)

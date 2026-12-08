@@ -1,6 +1,6 @@
 @* The Metrics page's timeline of the newest run that has one (issue #1035): per stage, when its first model call
-   started, its wall time, the time at least one of its calls ran, the summed call time, its calls, the most that ran
-   at once and its time on the critical path, from the Timeline in run-metrics.json (Runs/RunTimeline.cs). A bar per
+   started, its wall time, the time at least one of its calls ran, the summed call time, its calls, its send-backs (calls
+   that sent a rejected answer back), the most that ran at once and its time on the critical path, from the Timeline in run-metrics.json (Runs/RunTimeline.cs). A bar per
    stage shows where in the run the stage lay; it is drawn as SVG attributes and hidden from screen readers, because
    the table cells hold the same figures. Runs whose call log has no end times have no timeline, and then nothing is
    shown. Only existing classes are used. *@
@@ -24,7 +24,7 @@
                 <thead>
                     <tr>
                         @Th("Stage") @Th("Starts after", true) @Th("Wall time", true) @Th("Busy time", true) @Th("Call time", true)
-                        @Th("Calls", true) @Th("Most at once", true) @Th("On critical path", true) @Th("When in the run")
+                        @Th("Calls", true) @Th("Sent back", true) @Th("Most at once", true) @Th("On critical path", true) @Th("When in the run")
                     </tr>
                 </thead>
                 <tbody>
@@ -38,6 +38,7 @@
                             <td class="@Metrics.TdNum">@Time(s.BusyMs)</td>
                             <td class="@Metrics.TdNum">@Time(s.CallMs)</td>
                             <td class="@Metrics.TdNum">@s.Calls.ToString("N0", Culture)</td>
+                            <td class="@Metrics.TdNum">@(s.SendBacks > 0 ? s.SendBacks.ToString("N0", Culture) : "–")</td>
                             <td class="@Metrics.TdNum">@s.MostAtOnce.ToString("N0", Culture)</td>
                             <td class="@Metrics.TdNum">@(s.CriticalMs > 0 ? Time(s.CriticalMs) : "–")</td>
                             <td class="@Metrics.Td">
