@@ -89,8 +89,11 @@ public class MultivocalStartPartsTests
         Assert.Contains("Grey and academic sources are screened with the same criteria and the same care: once each, and again when included, unsure or flagged, and for a random sample.", html);
         Assert.Contains("Each academic source is appraised with MMAT, as in the systematic review, on its open full text or else its abstract.", html);
         Assert.Contains("a tension between academic and grey sources is named as one between the state of the art and the state of the practice", html);
-        Assert.Equal(8, Count(html, ">built</span>")); // every step covers both pools once block I-6 is in
+        // A visitor sees no build status once the card is on (#1290).
+        Assert.Equal(0, Count(html, ">built</span>"));
         Assert.Equal(0, Count(html, ">not built yet</span>"));
+        string offCard = await RenderAsync<MultivocalPreviewTab>(new() { ["Plan"] = plan, ["CardOn"] = false });
+        Assert.Equal(8, Count(offCard, ">built</span>")); // every step covers both pools once block I-6 is in
     }
 
     [Fact]
