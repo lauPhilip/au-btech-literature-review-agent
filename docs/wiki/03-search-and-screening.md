@@ -16,7 +16,7 @@ The frame is kept in `QuestionFrame` (`Pipeline/QuestionFrame.cs`) and travels o
 | Methods, eligibility item (PRISMA 5) | "The review question was framed with PICOC (...): population, "..."; ...", and which elements were not given |
 | AMSTAR 2 table, item 1 | Yes when every element is filled and the criteria are stated; Partial yes, naming the missing elements, otherwise |
 
-A run without a frame writes the same protocol, methods and AMSTAR 2 table as before. The frame does not yet feed the search strings or the screening's subject check; those are the companion issues on concept-block search (#1027) and the subject check (#962). The API takes the frame as `frame` (page 9).
+A run without a frame writes the same protocol, methods and AMSTAR 2 table as before. The frame does not yet feed the search strings or the screening's subject check; those are the companion issues on concept-block search (#1027) and the subject check (#962). On New review the frame sits under the research questions, folded behind "Frame the question" (`Components/Dashboard/QuestionFrameField.razor`); a draft and a rerun keep it. The API takes the frame as `frame` (page 9).
 
 ## From question to candidates
 
