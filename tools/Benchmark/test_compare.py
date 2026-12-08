@@ -57,6 +57,7 @@ LEDGER = {
                  "inclusion-not-met", "No economic analysis."),
         screened("W7", "Electric tractors", "Included"),
         screened("W8", "Autonomous electric tractors for vineyards: a field trial", "Excluded", "off-topic"),
+        screened("W10", "Hydrogen fuel cells for forestry harvesters", "Error"),
     ]},
 }
 
@@ -89,7 +90,8 @@ class CompareTests(unittest.TestCase):
         self.assertEqual(self.the_run.run_id, "run-42")
         self.assertEqual(self.the_run.sources, ["OpenAlex", "arXiv"])
         self.assertEqual(len(self.the_run.removed), 1)
-        self.assertEqual(len(self.the_run.screened), 6)
+        self.assertEqual(len(self.the_run.screened), 7)
+        self.assertEqual([r.paper_id for r in self.the_run.not_screened], ["W10"])
         self.assertEqual(len(self.the_run.included), 3)
 
     def test_exact_match_is_included(self):
@@ -131,6 +133,8 @@ class CompareTests(unittest.TestCase):
         self.assertIn("The run searched OpenAlex and arXiv, for 2018 to 2025", text)
         self.assertIn("| Recall against the review | 40% |", text)
         self.assertIn("| Precision against the review | 67% |", text)
+        self.assertIn("| Records the run screened | 6 |", text)
+        self.assertIn("| Records the model could not screen | 1 |", text)
         self.assertIn("| [3] | Proctor KW.", text)
         self.assertIn("never found by the search", text)
         self.assertIn("Duplicate; the copy kept", text)

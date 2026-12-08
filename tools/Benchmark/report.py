@@ -82,7 +82,8 @@ def _summary(c):
         "| Measure | Value |", "|---|---|",
         f"| Studies the review included | {len(c.outcomes)} |",
         f"| Records the run found | {run.identified or len(run.records)} |",
-        f"| Records the run screened | {len(run.screened)} |",
+        f"| Records the run screened | {len(run.screened) - len(run.not_screened)} |",
+    ] + ([f"| Records the model could not screen | {len(run.not_screened)} |"] if run.not_screened else []) + [
         f"| Studies the run included | {len(run.included)} |",
         f"| Review studies the run also included | {len(c.found)} |",
         f"| Recall against the review | {percent(c.recall)} |",
