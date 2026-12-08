@@ -57,7 +57,7 @@ public partial class PrismaReviewEngine
         if (names.Seed != null)
             ab.Append(SeedStudiesTable.Latex(state!.SeedChaining, LabelOf(names.Seed), EscapeLatexText));
         if (names.Search != null) ab.Append(SearchStrategy(state!, LabelOf(names.Search)));
-        if (names.Counts != null) ab.Append(SourceCounts.Latex(SourceCounts.From(state!), LabelOf(names.Counts), EscapeLatexText));
+        if (names.Counts != null) ab.Append(SourceCounts.Latex(SourceCounts.From(state!), LabelOf(names.Counts), EscapeLatexText, state!.Stats.ScreeningErrors));
         return ab.ToString();
     }
 

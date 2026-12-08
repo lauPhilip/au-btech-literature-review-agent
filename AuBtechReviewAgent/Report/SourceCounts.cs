@@ -10,7 +10,9 @@ namespace AuBtechReviewAgent;
 // removed before screening: what each source returned, those removed with the reason, and those that went on. Every
 // identified record is in exactly one bucket (duplicate, outside the years, over the cap or sent on), so a source's row
 // adds up and the rows add up to the flow diagram. Rows follow the order in which a source first appears in the search
-// log; citation chaining is a source of its own. No source searched means no table.
+// log; citation chaining is a source of its own. No source searched means no table. "To screening" counts the records
+// sent on; when the model call failed for some of them, the note says how many, so the total meets the flow diagram's
+// screened count (#1144).
 public sealed record SourceCountRow(string Source, int Returned, int Duplicates, int OutsideYears, int OverCap)
 {
     public int Removed => Duplicates + OutsideYears + OverCap;
@@ -30,7 +32,7 @@ public static class SourceCounts
     private static int Removed(ReviewState state, string source, string reason) =>
         state.RemovedBeforeScreening.Count(r => r.Source == source && r.Reason == reason);
 
-    public static string Latex(IReadOnlyList<SourceCountRow> rows, string label, Func<string, string> escape)
+    public static string Latex(IReadOnlyList<SourceCountRow> rows, string label, Func<string, string> escape, int notScreened = 0)
     {
         if (rows.Count == 0) return "";
         string N(int n) => n.ToString(CultureInfo.InvariantCulture);
@@ -46,9 +48,19 @@ public static class SourceCounts
         sb.AppendLine(@"\end{tabularx}");
         string note = "Returned counts the records a source gave for all its strings, each once. A record was a duplicate when an earlier record, from this or another source, "
             + "had the same identifier, the same DOI or the same title with punctuation and capitals ignored; the first record was kept. "
-            + "Sources are taken in the order of the table. Each removed record is in the run ledger with its reason.";
+            + "Sources are taken in the order of the table. Each removed record is in the run ledger with its reason."
+            + NotScreenedNote(rows.Sum(r => r.WentOn), notScreened);
         sb.AppendLine(@"\vspace{2pt}\noindent{\scriptsize " + escape(note) + @"\par}");
         sb.AppendLine(@"\vspace{10pt}");
         return sb.ToString();
+    }
+
+    private static string NotScreenedNote(int toScreening, int notScreened)
+    {
+        if (notScreened <= 0) return "";
+        string n = notScreened.ToString(CultureInfo.InvariantCulture), screened = (toScreening - notScreened).ToString(CultureInfo.InvariantCulture);
+        return notScreened == 1
+            ? $" The model call failed for 1 of the records sent to screening, so it could not be screened, and {screened} records were screened."
+            : $" The model call failed for {n} of the records sent to screening, so they could not be screened, and {screened} records were screened.";
     }
 }
