@@ -140,7 +140,9 @@ public class ReviewApiTests
         Assert.Equal(7, status.GetProperty("step").GetInt32());
         Assert.Equal(7, status.GetProperty("steps").GetInt32());
         Assert.Equal(100, status.GetProperty("percent").GetInt32());
-        Assert.True(status.GetProperty("counts").GetProperty("included").GetInt32() > 0);
+        var counts = status.GetProperty("counts");
+        Assert.True(counts.GetProperty("included").GetInt32() > 0);
+        Assert.Equal(counts.GetProperty("screened").GetInt32(), counts.GetProperty("excluded").GetInt32() + counts.GetProperty("included").GetInt32());
         Assert.True(status.GetProperty("verdicts").GetProperty("checked").GetInt32() > 0);
         Assert.EndsWith($"/api/workspace/{id}/archive", status.GetProperty("downloads").GetProperty("archive").GetString());
         Assert.True(host.Engine.CanEdit(id, editKey));
