@@ -140,7 +140,9 @@ public class ReviewApiTests
         Assert.Equal(7, status.GetProperty("step").GetInt32());
         Assert.Equal(7, status.GetProperty("steps").GetInt32());
         Assert.Equal(100, status.GetProperty("percent").GetInt32());
-        Assert.True(status.GetProperty("counts").GetProperty("included").GetInt32() > 0);
+        var counts = status.GetProperty("counts");
+        Assert.True(counts.GetProperty("included").GetInt32() > 0);
+        Assert.Equal(counts.GetProperty("screened").GetInt32(), counts.GetProperty("excluded").GetInt32() + counts.GetProperty("included").GetInt32());
         var verdicts = status.GetProperty("verdicts");
         Assert.True(verdicts.GetProperty("checked").GetInt32() > 0);
         // Every verdict has its field, the abstract-only one too, so they add up to the citations checked (#1281).

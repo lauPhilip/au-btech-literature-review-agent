@@ -21,7 +21,9 @@ namespace AuBtechReviewAgent;
 // relation between its boxes; one that says where something is reported ("reported under", "described in", a word such
 // as "under" or "see") is a pointer turned into a link, as run 71a8ec8c drew "adoption factors reported under" (issue
 // #1202). It is sent back, and on the last try the label is emptied and recorded in DroppedLabels, so the link is checked
-// as a plain relation. If the artifact cannot be built, Error says so.
+// as a plain relation. A diagram box that cites more than ReviewWriter.MaxReferencesPerSentence studies, and a
+// concept-map box with no link, are sent back (issue #1161: boxes cited up to nine studies and four boxes stood alone);
+// on the last try they are kept, so no box and no citation is lost in code. If the artifact cannot be built, Error says so.
 public static class ArtifactBuilder
 {
     public const int MaxNodes = 16, MaxEdges = 24, MaxColumns = 6, MaxRows = 15, MaxBullets = 12;
@@ -93,7 +95,7 @@ public static class ArtifactBuilder
         try
         {
             var answer = await LlmJson.GetAsync<Answer>(chat, prompt, PrismaReviewEngine.JsonMode(0.2),
-                (a, lastTry) => Validate(a, requested, referenceCount) ?? (lastTry ? null : ConceptBoxesProblem(a, requested) ?? LinkLabelsProblem(a)));
+                (a, lastTry) => Validate(a, requested, referenceCount) ?? (lastTry ? null : ConceptBoxesProblem(a, requested) ?? LinkLabelsProblem(a) ?? BoxLoadProblem(a, requested) ?? UnlinkedBoxProblem(a, requested)));
             string kind = requested == ArtifactKinds.Custom ? Normalize(a: answer.Format) : requested;
             artifact.Kind = kind;
             artifact.Title = Clean(answer.Title, 120);
@@ -139,7 +141,7 @@ public static class ArtifactBuilder
     public const int MaxConceptWords = 8;
 
     public static readonly string ConceptBoxRule =
-        $"every box label is a short concept of at most {MaxConceptWords} words, a noun phrase and never a sentence, with no claim words such as \"demonstrates\" or \"significantly\"; every box ends with the [n] of the study it comes from, and no citation stands inside a label";
+        $"every box label is a short concept of at most {MaxConceptWords} words, a noun phrase and never a sentence, with no claim words such as \"demonstrates\" or \"significantly\"; every box ends with the [n] of the study it comes from, at most three studies, and no citation stands inside a label; every box has at least one link";
 
     private static readonly Regex Words = new(@"[\p{L}\d][\p{L}\d'’-]*", RegexOptions.Compiled, TimeSpan.FromSeconds(1));
     private static readonly Regex InnerMarker = new(@"\[\s*\d+(?:\s*[,–-]\s*\d+)*\s*\](?=.*\p{L})", RegexOptions.Compiled, TimeSpan.FromSeconds(1));
@@ -171,6 +173,26 @@ public static class ArtifactBuilder
         if (kind != ArtifactKinds.ConceptMap) return null;
         return (a.Nodes ?? new()).Select(n => ConceptBoxProblem(n.Label)).FirstOrDefault(p => p != null) is { } problem
             ? problem + ". Shorten every such box to the concept it names." : null;
+    }
+
+    private static string? BoxLoadProblem(Answer a, string requested)
+    {
+        string kind = requested == ArtifactKinds.Custom ? Normalize(a.Format) : requested;
+        if (kind is not (ArtifactKinds.ConceptMap or ArtifactKinds.Flowchart)) return null;
+        foreach (var node in a.Nodes ?? new())
+            if (CitationSupportChecker.ReferencesIn(node.Label ?? "").Distinct().Count() is var n && n > ReviewWriter.MaxReferencesPerSentence)
+                return $"the box \"{node.Label}\" cites {n} studies; a box cites at most {ReviewWriter.MaxReferencesPerSentence}: keep the studies it comes from most directly, or split it into two concepts.";
+        return null;
+    }
+
+    private static string? UnlinkedBoxProblem(Answer a, string requested)
+    {
+        string kind = requested == ArtifactKinds.Custom ? Normalize(a.Format) : requested;
+        if (kind != ArtifactKinds.ConceptMap || a.Nodes is not { Count: > 1 }) return null;
+        var linked = (a.Edges ?? new()).SelectMany(e => new[] { e.From?.Trim(), e.To?.Trim() }).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var alone = a.Nodes.Where(n => !linked.Contains(n.Id?.Trim())).Select(n => $"\"{n.Label}\"").ToList();
+        return alone.Count == 0 ? null
+            : $"{(alone.Count == 1 ? "the box" : "the boxes")} {string.Join(", ", alone)} {(alone.Count == 1 ? "has" : "have")} no link; link each box to a box it relates to, or leave it out of the map.";
     }
 
     private static string Normalize(string? a) => a?.Trim().ToLowerInvariant() switch

@@ -23,7 +23,7 @@ public class ReportPageTests
         string? page = ReportPageSource.Read();
         if (page == null) return; // not run from the repository (packaged tests)
 
-        foreach (string id in new[] { "AbstractId", "IntroductionId", "MethodologyId", "StudiesId", "ResultsId", "AnswersId", "DiscussionId", "ConclusionId", "DeclarationsId", "ReferencesId", "AppendixId" })
+        foreach (string id in new[] { "AbstractId", "IntroductionId", "MethodologyId", "StudiesId", "ResultsId", "OverviewId", "AnswersId", "DiscussionId", "ConclusionId", "DeclarationsId", "ReferencesId", "AppendixId" })
             Assert.Contains($"id=\"@AuBtechReviewAgent.ReportOutline.{id}\" data-report-section", page);
         Assert.Contains("id=\"@AuBtechReviewAgent.ReportOutline.ThemeId(k)\" data-report-section", page);
         Assert.Contains("<ReportContents Entries=\"Outline\"", page);
@@ -66,7 +66,7 @@ public class ReportPageTests
         foreach (string verdict in new[] { CitationSupportChecker.Supported, CitationSupportChecker.Partial, CitationSupportChecker.NotSupported,
                      CitationSupportChecker.InsufficientEvidence, CitationSupportChecker.Unverifiable })
             Assert.Contains(checks, c => c.Verdict == verdict);
-        Assert.Equal(report.SynthesisSections.Count + 1, ReportOutline.Systematic(report).Count(e => e.Level == 2));
+        Assert.Equal(report.SynthesisSections.Count + 2, ReportOutline.Systematic(report).Count(e => e.Level == 2)); // the overview, the themes, the answers
         Assert.Equal(ReportOutline.AnswersId, ReportOutline.Systematic(report).Last(e => e.Level == 2).Id);
     }
 

@@ -42,7 +42,7 @@ public sealed class GalleryTopicTests : IDisposable
         {
             Stats = new ReviewStats
             {
-                TotalIdentified = 120, DuplicatesRemoved = 10, Screened = 105, Included = 7,
+                TotalIdentified = 120, DuplicatesRemoved = 10, Screened = 105, FailedPeerReviewCheck = 5, Included = 7,
                 CitationsSupported = 20, CitationsPartiallySupported = 3, CitationsNotSupported = 1,
             },
             ThematicSynthesis = new ThematicCodebook
@@ -59,7 +59,7 @@ public sealed class GalleryTopicTests : IDisposable
 
         var summary = GalleryTopic.Read(_folder, new GalleryEntry { Identified = 999, Included = 999 });
 
-        Assert.Equal(new[] { ("Records found", 120), ("Duplicates removed", 10), ("Records screened", 105), ("Studies included", 7) }, summary.Counts);
+        Assert.Equal(new[] { ("Records found", 120), ("Duplicates removed", 10), ("Records screened", 100), ("Studies included", 7) }, summary.Counts); // the filter's 5 were not screened (#1264)
         Assert.Equal(2, summary.Themes.Count);
         Assert.Equal(new GalleryTopic.ThemeLine("Teacher workload", 3, "Teachers save time on marking."), summary.Themes[0]);
         Assert.Equal(new GalleryTopic.ThemeLine("Feedback", 1, ""), summary.Themes[1]);

@@ -46,6 +46,7 @@ public static partial class CitationSupportChecker
 
     public static string AttributedClause(string sentence, int reference)
     {
+        if (RespectivelyItem(sentence, reference) is { } item) return item;
         var markers = MarkerPattern.Matches(sentence).Cast<Match>().ToList();
         string Plain(string t) => Regex.Replace(MarkerPattern.Replace(t, ""), @"\s{2,}", " ").Trim();
         int index = markers.FindIndex(m => ReferencesIn(m.Value).Contains(reference));
