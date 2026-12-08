@@ -6,6 +6,7 @@ namespace AuBtechReviewAgent.Tests;
 /// <summary>
 /// Issue #950, run 07eda61c: the answer to RQ2 ended on "[7] demonstrates" after a semicolon and listed a systematic review
 /// among frameworks. A sentence or clause with a bare marker as its subject is sent back, and the answers name a review as one.
+/// Issue #1342, run eba2ba51: markers joined by "and" ("In contrast, [1] and [4] frame ...") are a subject too.
 /// </summary>
 public class MarkerSubjectTests
 {
@@ -15,6 +16,10 @@ public class MarkerSubjectTests
     [InlineData("Costs rose [2]. [3, 4] report fewer faults.", "[3, 4] report")]
     [InlineData("Two results stand out: [5] reported fewer faults.", "[5] reported")]
     [InlineData("Based on abstract-only evidence, [1] suggests a layered architecture.", "[1] suggests")]
+    [InlineData("In contrast, [1] and [4] frame the problem as the reliability of the knowledge.", "[1] and [4] frame")]
+    [InlineData("[2], [5] and [6] also report fewer faults.", "[2], [5] and [6] report")]
+    [InlineData("In short, [2] and [3] show more.", "[2] and [3] show")]
+    [InlineData("Costs rose [1]; [2] and [3] agree.", "[2] and [3] agree")]
     public void ABareMarkerAsTheSubjectIsSentBack(string text, string quoted)
     {
         string? problem = ReviewWriter.MarkerSubjectProblem(text, "answer 2");
@@ -30,10 +35,11 @@ public class MarkerSubjectTests
     [InlineData("A case study [4] identifies scenario generation.")]
     [InlineData("Smith et al. [7] show that budgets hold.")]
     [InlineData("Study [9] describes a remedy.")]
-    [InlineData("Costs rose [1]; [2] and [3] agree.")]
+    [InlineData("Costs rose [1] and [2] in both plants, as [3] and [4] in turn confirm in their trials.")]
     [InlineData("The sources are these: [1], [2] and [3].")]
     [InlineData("Costs rose. [9] Prices fell.")]
-    [InlineData("In short, [2] and [3] show more.")]
+    [InlineData("Faults fell in two plants [2] and [3] respectively.")]
+    [InlineData("Smith et al. [2] and [3] report fewer faults.")]
     [InlineData("")]
     public void AMarkerAfterItsClaimOrItsNamePasses(string text) =>
         Assert.Null(ReviewWriter.MarkerSubjectProblem(text, "the discussion"));

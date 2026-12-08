@@ -13,8 +13,10 @@ namespace AuBtechReviewAgent;
 // review as a review and asks for claims, not studies listed by kind, and that rule is empty when the run included no
 // review, so the prompt is as before. A bare marker is a subject at the start of a sentence before any word, or after a
 // semicolon, a colon or an opening clause before a verb. "Smith et al. [7] show" and "a case study [7] shows" name the
-// source and pass; the sentence split breaks after "al.", so a marker there follows a name. The check is public for
-// unit tests.
+// source and pass; the sentence split breaks after "al.", so a marker there follows a name. Markers joined by "and"
+// ("In contrast, [1] and [4] frame the problem as ...", Razaq run eba2ba51, issue #1342) are a subject too when a word
+// other than a preposition or conjunction follows them; the theme subsections run the check as well. The check is
+// public for unit tests.
 public static partial class ReviewWriter
 {
     public static string MarkerSubjectRule(WritingProfile profile) =>
@@ -26,6 +28,11 @@ public static partial class ReviewWriter
     private static readonly Regex ClauseMarkerSubject = new(
         @"(?:[;:]|(?<=[^\]\s]),)[ \t]+(\[\d+(?:\s*[,–-]\s*\d+)*\])[ \t]+(?!(?:as|thus|this|its|plus|across|us|is)\b)(\p{Ll}+(?:s|ed))\b", RegexOptions.Compiled);
 
+    private const string JoinedMarkers = @"(\[\d+(?:\s*[,–-]\s*\d+)*\](?:\s*,\s*\[\d+(?:\s*[,–-]\s*\d+)*\])*\s*,?\s+and\s+\[\d+(?:\s*[,–-]\s*\d+)*\])";
+    private const string JoinedVerb = @"[ \t]+(?:also[ \t]+|both[ \t]+)?(?!(?:as|in|on|at|for|with|of|to|by|from|and|or|but|while|whereas|which|that|respectively|together|alone|each)\b)(\p{Ll}+)\b";
+    private static readonly Regex OpeningJoinedSubject = new(@"^\s*" + JoinedMarkers + JoinedVerb, RegexOptions.Compiled);
+    private static readonly Regex ClauseJoinedSubject = new(@"(?:[;:]|(?<=[^\]\s]),)[ \t]+" + JoinedMarkers + JoinedVerb, RegexOptions.Compiled);
+
     private static readonly Regex AbbreviationEnd = new(@"\b(?:al|e\.g|i\.e)\.$", RegexOptions.Compiled);
 
     public static string? MarkerSubjectProblem(string? text, string part, WritingProfile? profile = null)
@@ -35,7 +42,10 @@ public static partial class ReviewWriter
         for (int i = 0; i < sentences.Count; i++)
         {
             string sentence = sentences[i];
-            var m = i > 0 && AbbreviationEnd.IsMatch(sentences[i - 1]) ? Match.Empty : OpeningMarkerSubject.Match(sentence);
+            bool afterName = i > 0 && AbbreviationEnd.IsMatch(sentences[i - 1]);
+            var m = afterName ? Match.Empty : OpeningJoinedSubject.Match(sentence);
+            if (!m.Success && !afterName) m = OpeningMarkerSubject.Match(sentence);
+            if (!m.Success) m = ClauseJoinedSubject.Match(sentence);
             if (!m.Success) m = ClauseMarkerSubject.Match(sentence);
             if (!m.Success) continue;
             return $"{part}: \"{sentence.Trim()}\" makes the marker its subject (\"{m.Groups[1].Value} {m.Groups[2].Value}\"), so it reads as a fragment. " +
