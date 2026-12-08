@@ -17,6 +17,7 @@ namespace AuBtechReviewAgent;
 // the ones that are normal in eligibility criteria ("should be included if ..."); a hit is a flag the reviewer must
 // confirm, written to protocol.md and the ledger. Fourth, the prompts carry PromptSafety.ReviewerInputNotice, and every
 // model answer is still checked against a fixed structure in code, which is what actually bounds what a prompt can do.
+// The reviewer's own extraction fields (#1028) go through the same steps: name, description and each allowed value.
 //
 // Normalising keeps these rules. Lone surrogates and U+FFFE, which Normalize throws on (#485, #623), are dropped first;
 // whole pairs stay. Control and format characters that HiddenText does not count go before it, by code point, so its
@@ -164,6 +165,17 @@ public static class ReviewInputGuard
                 .ToList();
             if (questions.Count > MaxResearchQuestions) errors.Add($"Research questions: there are {questions.Count}; the limit is {MaxResearchQuestions}.");
             cleaned = cleaned with { ResearchQuestions = questions };
+        }
+
+        if (request.ExtractionFields != null)
+        {
+            var fields = request.ExtractionFields.Where(f => !string.IsNullOrWhiteSpace(f?.Name)).Select((f, i) => new ExtractionField(
+                Field($"Extraction field {i + 1}", f!.Name, StudyExtractor.FieldNameChars, singleLine: true, required: false),
+                Field($"Extraction field {i + 1} description", f.Description, StudyExtractor.FieldTextChars, singleLine: true, required: false),
+                f.Allowed?.Select(v => Field($"Extraction field {i + 1} value", v, StudyExtractor.FieldNameChars, singleLine: true, required: false)).ToList(),
+                f.Question)).ToList();
+            if (fields.Count > StudyExtractor.MaxFields) errors.Add($"Extraction fields: there are {fields.Count}; the limit is {StudyExtractor.MaxFields}.");
+            cleaned = cleaned with { ExtractionFields = StudyExtractor.CleanFields(fields) };
         }
 
         if (request.ArxivCategories != null)

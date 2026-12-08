@@ -151,7 +151,8 @@ public record ReviewRequest(
     IReadOnlyList<string>? SearchStrings = null,
     string Method = "systematic",
     IReadOnlyList<string>? ResearchQuestions = null,
-    IReadOnlyList<string>? ArxivCategories = null
+    IReadOnlyList<string>? ArxivCategories = null,
+    IReadOnlyList<ExtractionField>? ExtractionFields = null
 );
 
 public record RemovedRecord(
