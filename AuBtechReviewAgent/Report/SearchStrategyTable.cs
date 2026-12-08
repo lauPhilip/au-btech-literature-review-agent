@@ -14,7 +14,8 @@ namespace AuBtechReviewAgent;
 // filter and the arXiv categories, #774, which ArxivSource.QueryUrl
 // writes into the query as (all:string) AND (cat:a OR cat:b)), and where the answers are saved. Citation chaining is
 // summarised in the note, since its look-ups are by DOI rather than by search string. No database searched means no
-// table.
+// table. A source is named as a reader knows it (Scopus, not "ScienceDirect API"), and when a source still short after
+// the last string was searched again, a Round column marks those repeated rows 2 and the note says why (#1164).
 public static class SearchStrategyTable
 {
     public static readonly IReadOnlyDictionary<string, string> HowSent = new Dictionary<string, string>(StringComparer.Ordinal)
@@ -27,6 +28,21 @@ public static class SearchStrategyTable
         ["Crossref"] = "Crossref received the string as a bibliographic query (query.bibliographic), limited to journal articles, proceedings articles and posted content",
     };
 
+    public static readonly IReadOnlyDictionary<string, string> Printed = new Dictionary<string, string>(StringComparer.Ordinal)
+    {
+        ["arXiv API"] = "arXiv",
+        ["ScienceDirect API"] = "Scopus",
+        ["IEEE Xplore API"] = "IEEE Xplore",
+    };
+
+    public static string PrintedName(string source) => Printed.TryGetValue(source, out var name) ? name : source;
+
+    public static IReadOnlyList<int> Rounds(IReadOnlyList<PlatformSearchLog> searches)
+    {
+        var seen = new Dictionary<(string, string), int>();
+        return searches.Select(l => seen[(l.SourceName, l.QueryUsed.Trim())] = seen.GetValueOrDefault((l.SourceName, l.QueryUsed.Trim())) + 1).ToList();
+    }
+
     public static bool IsChaining(PlatformSearchLog log) =>
         log.SourceName.EndsWith("(citation chaining)", StringComparison.Ordinal) || log.SourceName.EndsWith("(seed chaining)", StringComparison.Ordinal);
 
@@ -36,11 +52,19 @@ public static class SearchStrategyTable
     {
         var searches = logs.Where(l => !IsChaining(l)).ToList();
         if (searches.Count == 0) return "";
+        var rounds = Rounds(searches);
+        bool repeated = rounds.Any(r => r > 1);
         var sb = new StringBuilder();
-        sb.AppendLine(@"\begin{tabularx}{\textwidth}{>{\hsize=0.6\hsize}Y >{\hsize=1.9\hsize}Y c r >{\hsize=0.5\hsize}Y}");
-        sb.Append(PaperLatex.TableHead("Search strategy per source", label, @"\textbf{Source} & \textbf{Search string as sent} & \textbf{Searched} & \textbf{Records} & \textbf{Status}"));
-        foreach (var log in searches)
-            sb.AppendLine($"{escape(log.SourceName)} & {escape(log.QueryUsed)} & {Day(log.Timestamp)} & {log.PapersFound.ToString(CultureInfo.InvariantCulture)} & {Status(log)}\\\\ \\addlinespace");
+        sb.AppendLine(repeated
+            ? @"\begin{tabularx}{\textwidth}{>{\hsize=0.6\hsize}Y >{\hsize=1.9\hsize}Y c c r >{\hsize=0.5\hsize}Y}"
+            : @"\begin{tabularx}{\textwidth}{>{\hsize=0.6\hsize}Y >{\hsize=1.9\hsize}Y c r >{\hsize=0.5\hsize}Y}");
+        sb.Append(PaperLatex.TableHead("Search strategy per source", label, @"\textbf{Source} & \textbf{Search string as sent} & " + (repeated ? @"\textbf{Round} & " : "") + @"\textbf{Searched} & \textbf{Records} & \textbf{Status}"));
+        for (int i = 0; i < searches.Count; i++)
+        {
+            var log = searches[i];
+            string round = repeated ? rounds[i].ToString(CultureInfo.InvariantCulture) + " & " : "";
+            sb.AppendLine($"{escape(PrintedName(log.SourceName))} & {escape(log.QueryUsed)} & {round}{Day(log.Timestamp)} & {log.PapersFound.ToString(CultureInfo.InvariantCulture)} & {Status(log)}\\\\ \\addlinespace");
+        }
         sb.AppendLine(@"\bottomrule");
         sb.AppendLine(@"\end{tabularx}");
         sb.AppendLine(@"\vspace{2pt}\noindent{\scriptsize " + escape(Note(logs, maxResultsPerSource, searchStrings, yearFrom, yearTo, peerReviewOnly, arxivCategories)) + @"\par}");
@@ -65,6 +89,7 @@ public static class SearchStrategyTable
         {
             parts.Add(string.Create(inv, $"Each search asked a source for the records it still needed to reach {maxResultsPerSource}, shared over the strings left. A source still short after the last string was searched again, string by string, with larger limits, and a record a source had already returned for a string was not counted again. A source was not searched once it had returned {maxResultsPerSource} distinct records that went on to screening. "));
         }
+        if (Rounds(searches).Any(r => r > 1)) parts.Add("Round 2 marks those repeated searches. ");
         parts.Add(YearNote(searches, yearFrom, yearTo));
         if (peerReviewOnly) parts.Add("Records classified as not peer reviewed were removed before screening. ");
         if (searches.Any(l => l.FromCache)) parts.Add("Reused marks an answer taken from an earlier identical search. ");
@@ -83,7 +108,7 @@ public static class SearchStrategyTable
         var notAsked = searches.Where(l => !l.YearsSent).Select(l => l.SourceName).Distinct().Except(asked).ToList();
         string range = string.Create(CultureInfo.InvariantCulture, $"{yearFrom}-{yearTo}");
         if (asked.Count == 0) return $"No filter was sent to the databases; records published outside {range} were removed after retrieval. ";
-        string sent = notAsked.Count == 0 ? "every database searched" : string.Join(", ", asked) + ", and not to " + string.Join(", ", notAsked);
+        string sent = notAsked.Count == 0 ? "every database searched" : string.Join(", ", asked.Select(PrintedName)) + ", and not to " + string.Join(", ", notAsked.Select(PrintedName));
         string scopus = asked.Contains("ScienceDirect API") ? " Scopus was asked for one year more, as it filters on the issue date." : "";
         return $"The publication years {range} were sent as a filter to {sent}.{scopus} Records outside {range} that still came back were removed after retrieval. ";
     }

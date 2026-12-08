@@ -20,11 +20,23 @@ public class SearchStrategyTableTests
         string tex = SearchStrategyTable.Latex(Logs(), "tab:A.4", PaperLatex.Escape, maxResultsPerSource: 10, searchStrings: 2);
 
         Assert.Contains(@"\caption{Search strategy per source}\label{tab:A.4}", tex);
-        Assert.Contains(@"arXiv API & agent loops & 2026-11-20 & 5 & Completed\\ \addlinespace", tex);
-        Assert.Contains(@"arXiv API & agentic workflows \& safety & 2026-11-20 & 3 & Completed (reused)\\ \addlinespace", tex);
+        Assert.Contains(@"arXiv & agent loops & 2026-11-20 & 5 & Completed\\ \addlinespace", tex);
+        Assert.Contains(@"arXiv & agentic workflows \& safety & 2026-11-20 & 3 & Completed (reused)\\ \addlinespace", tex);
         Assert.Contains(@"Crossref & agent loops & 2026-11-20 & 0 & Failed\\ \addlinespace", tex);
         // Chaining is a look-up by DOI, not a search string: it is summarised in the note, not given a row.
         Assert.DoesNotContain("citation chaining) &", tex);
+        Assert.DoesNotContain("Round", tex);
+
+        var again = Logs();
+        again.Add(new() { SourceName = "ScienceDirect API", QueryUsed = "agent loops", Timestamp = "2026-11-20 10:00:10 UTC", PapersFound = 7, Status = "Completed Successfully" });
+        again.Add(new() { SourceName = "ScienceDirect API", QueryUsed = "agent loops", Timestamp = "2026-11-20 10:00:20 UTC", PapersFound = 2, Status = "Completed Successfully" });
+        string rounds = SearchStrategyTable.Latex(again, "tab:A.4", PaperLatex.Escape, maxResultsPerSource: 10, searchStrings: 2);
+        Assert.Contains(@"\textbf{Round} & \textbf{Searched}", rounds);
+        Assert.Contains(@"arXiv & agent loops & 1 & 2026-11-20 & 5", rounds);
+        Assert.Contains(@"Scopus & agent loops & 1 & 2026-11-20 & 7", rounds);
+        Assert.Contains(@"Scopus & agent loops & 2 & 2026-11-20 & 2", rounds);
+        Assert.Contains("Round 2 marks those repeated searches.", rounds);
+        Assert.DoesNotContain("ScienceDirect", rounds);
     }
 
     [Fact]
@@ -46,7 +58,7 @@ public class SearchStrategyTableTests
         var sent = Logs();
         sent[0].YearsSent = sent[1].YearsSent = true;
         string some = SearchStrategyTable.Note(sent, 10, 2, 2020, 2026);
-        Assert.Contains("The publication years 2020-2026 were sent as a filter to arXiv API, and not to Crossref.", some);
+        Assert.Contains("The publication years 2020-2026 were sent as a filter to arXiv, and not to Crossref.", some);
         Assert.Contains("Records outside 2020-2026 that still came back were removed after retrieval", some);
         Assert.DoesNotContain("No filter was sent", some);
 
