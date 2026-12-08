@@ -72,7 +72,7 @@ public class LlmOptions
     {
         "artifact", "automated-peer-review", "citation-check", "citation-recheck", "citation-repair", "citation-repair-sense",
         "cited-sections", "closing", "coverage-fill", "discussion", "extraction", "extraction-support", "front-matter", "outline",
-        "peer-review-filter", "practitioner-summary", "report-draft", "screening", "screening-second", "search-perspectives",
+        "peer-review-filter", "practitioner-summary", "report-draft", "screening", "screening-second", "screening-third", "search-perspectives",
         "style", "thematic-codebook", "thematic-coding", "thematic-coding-second", "theme-repeats", "theme-sections",
         "search", "quality", "map", "synthesis", "writing", "checking",
     };

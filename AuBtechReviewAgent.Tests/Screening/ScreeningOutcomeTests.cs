@@ -6,8 +6,8 @@ namespace AuBtechReviewAgent.Tests;
 
 /// <summary>
 /// Pins down the screening stage as it is: the exact cache keys of a search answer and of both screenings, how
-/// two screenings are combined into one ledger line, the peer-review filter, a failed screening call, and the
-/// parts of the screening prompt.
+/// two screenings are combined into one ledger line, the third reading that settles a disagreement (#1138), the
+/// peer-review filter, a failed screening call, and the parts of the screening prompt.
 /// </summary>
 public class ScreeningOutcomeTests : IDisposable
 {
@@ -72,6 +72,8 @@ public class ScreeningOutcomeTests : IDisposable
         string Respond(string prompt)
         {
             if (!prompt.Contains("Evaluate the following academic paper")) return PipelineTests.Respond(prompt);
+            if (prompt.Contains("THIRD READING"))
+                return """{"decision":"Excluded","reasoning":"A review of other studies.","briefSummary":"G3","confidence":"medium","exclusionReason":"exclusion-matched"}""";
             bool second = Second(prompt);
             return Title(prompt) switch
             {
@@ -93,12 +95,15 @@ public class ScreeningOutcomeTests : IDisposable
         Assert.Equal(("Excluded", ExclusionReasons.Unspecified, "C"), (crops.Decision, crops.ExclusionReason, crops.BriefSummary));
 
         var governance = logs["SCHOLAR_c"];
-        Assert.Equal("Included", governance.Decision);
-        Assert.Equal("The two independent screenings disagreed (first: Included, second: Excluded), so the record was kept and flagged for human attention. First screening: Yes.", governance.Reasoning);
+        Assert.Equal("Excluded", governance.Decision);
+        Assert.Equal("The two independent screenings disagreed (first: Included, second: Excluded); a third reading against the criteria decided Excluded, and the record is flagged for human attention. Third reading: A review of other studies.", governance.Reasoning);
+        Assert.Equal(("Excluded", "A review of other studies.", "medium"), (governance.ThirdDecision, governance.ThirdReasoning, governance.Confidence));
         Assert.True(governance.Uncertain);
-        Assert.Null(governance.ExclusionReason);
+        Assert.Equal(ExclusionReasons.ExclusionMatched, governance.ExclusionReason);
+        Assert.Null(loops.ThirdDecision);
 
-        Assert.Equal((3, 2, 1, 3, 1, 1), (state.Stats.Screened, state.Stats.Included, state.Stats.Excluded, state.Stats.DualScreened, state.Stats.ScreeningDisagreements, state.Stats.UncertainDecisions));
+        Assert.Equal((3, 1, 2, 3, 1, 1), (state.Stats.Screened, state.Stats.Included, state.Stats.Excluded, state.Stats.DualScreened, state.Stats.ScreeningDisagreements, state.Stats.UncertainDecisions));
+        Assert.Equal((1, 1), (state.Stats.ThirdReadings, state.Stats.ThirdReadingExclusions));
         Assert.All(state.Phases.Screening, l => Assert.Equal(PrismaReviewEngine.OriginDatabase, l.Origin));
     }
 
@@ -142,6 +147,9 @@ public class ScreeningOutcomeTests : IDisposable
 
         var answer = await PrismaReviewEngine.ScreenPaperAsync(chat, paper, "inc", "exc");
         await PrismaReviewEngine.ScreenPaperAsync(chat, paper with { Abstract = "About agents." }, "inc", "exc", secondScreener: true);
+        string thirdReading = ThirdReading.Block(new ScreeningAnswer { Decision = "Included", Reasoning = "Yes." },
+            new ScreeningAnswer { Decision = "Excluded", Reasoning = "A review.", ExclusionReason = ExclusionReasons.ExclusionMatched });
+        await PrismaReviewEngine.ScreenPaperAsync(chat, paper with { Abstract = "About agents." }, "inc", "exc", thirdReading: thirdReading);
 
         Assert.Equal(("Included", "r", "s"), (answer.Decision, answer.Reasoning, answer.BriefSummary));
         string first = prompts[0], second = prompts[1];
@@ -158,5 +166,11 @@ public class ScreeningOutcomeTests : IDisposable
         Assert.Contains("- Abstract: About agents.", second);
         Assert.DoesNotContain("THIS RECORD HAS NO ABSTRACT", second);
         Assert.Contains(PrismaReviewEngine.ScreeningProcedure(true).Trim(), second);
+
+        string third = prompts[2];
+        Assert.DoesNotContain("THIRD READING", first);
+        Assert.StartsWith(PrismaReviewEngine.ScreeningPrompt(paper with { Abstract = "About agents." }, "inc", "exc", false), third);
+        Assert.EndsWith(thirdReading, third);
+        Assert.Contains("First screening: Included. Yes.\nSecond screening: Excluded (exclusion-matched). A review.", third);
     }
 }

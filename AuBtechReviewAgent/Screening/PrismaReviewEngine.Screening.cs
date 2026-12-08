@@ -14,7 +14,8 @@ namespace AuBtechReviewAgent;
 // prompt fingerprint, screener, model and record, and is never reused under another model or an edited prompt; the
 // screener first checks the record's subject (#962). A failed model call is logged as not screened and counted, never
 // dropped. Every injection hit is logged, but only a strong one marks the decision uncertain (#472). A disagreement is
-// resolved towards inclusion, as in human dual screening, and flagged for a person. A record without an abstract was
+// settled by a third reading (ThirdReading, #1138), cached like the screenings, and flagged for a person; only when that
+// call fails is it resolved towards inclusion, as in human dual screening. A record without an abstract was
 // judged on its title alone, so its decision is low-confidence. Cohen's kappa is computed once all records are screened.
 public partial class PrismaReviewEngine
 {
@@ -26,7 +27,8 @@ public partial class PrismaReviewEngine
         ScreeningAnswer? Second,
         int CacheHits,
         IReadOnlyList<string> Flags,
-        string? Error);
+        string? Error,
+        ScreeningAnswer? Third = null);
 
     private async Task ScreenCandidatesAsync(RunContext ctx, List<(AcademicPaper Paper, string SourceName)> candidates, string origin)
     {
@@ -84,7 +86,8 @@ public partial class PrismaReviewEngine
             await Task.WhenAll(firstTask, secondTask);
             var (first, firstHit) = await firstTask;
             var (second, secondHit) = await secondTask;
-            return new ScreeningOutcome(paper, sourceName, false, first, second, (firstHit ? 1 : 0) + (secondHit ? 1 : 0), flags, null);
+            var third = first.IsIncluded == second.IsIncluded ? null : await ThirdReadingAsync(ctx, paper, first, second);
+            return new ScreeningOutcome(paper, sourceName, false, first, second, (firstHit ? 1 : 0) + (secondHit ? 1 : 0), flags, null, third);
         }
         catch (Exception ex)
         {
@@ -105,6 +108,30 @@ public partial class PrismaReviewEngine
         var answer = await ScreenPaperAsync(ctx.Chat, paper, r.Inclusion, r.Exclusion, secondScreener, subject);
         Cache.Set("screening", key, answer);
         return (answer, false);
+    }
+
+    private async Task<ScreeningAnswer?> ThirdReadingAsync(RunContext ctx, AcademicPaper paper, ScreeningAnswer first, ScreeningAnswer second)
+    {
+        var r = ctx.Request;
+        string subject = SubjectCheck.ReviewSubject(r.ResearchQuestions, r.Query);
+        string block = ThirdReading.Block(first, second);
+        string key = ReviewCache.Key(ScreeningPromptVersion, ScreeningTemplateSha256(false), ThirdReading.Version, Llm.ModelFor(ThirdReading.Stage),
+            r.Inclusion, r.Exclusion, subject, paper.Title, paper.Abstract, paper.JournalSource, paper.PublishedDate, string.Join(";", paper.Authors ?? new()), block);
+        if (Cache.TryGet<ScreeningAnswer>("screening", key, out var cached) && cached != null && ScreeningAnswer.Validate(cached) == null)
+            return cached.Normalized();
+        try
+        {
+            ScreeningAnswer answer;
+            using (LlmStage.Begin("screening-third"))
+                answer = await ScreenPaperAsync(ctx.Chat, paper, r.Inclusion, r.Exclusion, false, subject, block);
+            Cache.Set("screening", key, answer);
+            return answer;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _log.LogWarning("Run {RunId}: the third reading failed for '{Title}': {Message}", ctx.RunId, paper.Title, LogText.Sanitize(ex.Message));
+            return null;
+        }
     }
 
     private void ApplyOutcome(RunContext ctx, ScreeningOutcome o, string origin)
@@ -143,12 +170,13 @@ public partial class PrismaReviewEngine
 
         var first = o.First!;
         var second = o.Second;
+        var third = o.Third;
         bool agree = second == null || second.IsIncluded == first.IsIncluded;
-        string decision = agree ? first.Decision : "Included";
-        string reasoning = agree
-            ? first.Reasoning
-            : $"The two independent screenings disagreed (first: {first.Decision}, second: {second!.Decision}), so the record was kept and flagged for human attention. First screening: {first.Reasoning}";
-        string? confidence = LowestConfidence(first.Confidence, second?.Confidence);
+        string decision = agree ? first.Decision : third?.Decision ?? "Included";
+        string reasoning = agree ? first.Reasoning
+            : third != null ? ThirdReading.Reasoning(first, second!, third)
+            : ThirdReading.FailedReasoning(first, second!);
+        string? confidence = LowestConfidence(first.Confidence, second?.Confidence, agree ? null : third?.Confidence);
         bool noAbstract = string.IsNullOrWhiteSpace(paper.Abstract);
         if (noAbstract)
         {
@@ -164,6 +192,11 @@ public partial class PrismaReviewEngine
             stats.DualScreened++;
             ctx.DualPairs.Add((first.IsIncluded, second.IsIncluded));
             if (!agree) stats.ScreeningDisagreements++;
+            if (!agree && third != null)
+            {
+                stats.ThirdReadings++;
+                if (!third.IsIncluded) stats.ThirdReadingExclusions++;
+            }
         }
         if (uncertain) stats.UncertainDecisions++;
 
@@ -174,13 +207,15 @@ public partial class PrismaReviewEngine
             Confidence = confidence,
             Uncertain = uncertain,
             FromCache = o.CacheHits > 0 && o.CacheHits == (second == null ? 1 : 2),
-            ExclusionReason = decision == "Excluded" ? first.ExclusionReason ?? second?.ExclusionReason ?? ExclusionReasons.Unspecified : null,
+            ExclusionReason = decision == "Excluded" ? (agree ? null : third?.ExclusionReason) ?? first.ExclusionReason ?? second?.ExclusionReason ?? ExclusionReasons.Unspecified : null,
             CriteriaParts = first.CriteriaParts,
             SecondCriteriaParts = second?.CriteriaParts,
             RecordSubject = first.RecordSubject,
             OnSubject = first.OnSubject,
             SecondRecordSubject = second?.RecordSubject,
             SecondOnSubject = second?.OnSubject,
+            ThirdDecision = agree ? null : third?.Decision,
+            ThirdReasoning = agree ? null : third?.Reasoning,
         });
     }
 

@@ -155,7 +155,7 @@
                             <span class="hidden text-[11px] text-muted group-open:inline">@AdvancedSummary()</span>
                         </summary>
                         <div class="px-3 pb-3 space-y-3 border-t border-line pt-3">
-                            @Option("o-dual", "dual-screening", "Screen every record twice", "Two independent screening prompts; disagreements are kept and flagged, and the agreement (Cohen's kappa) is reported.", State.DualScreening, v => State.DualScreening = v)
+                            @Option("o-dual", "dual-screening", "Screen every record twice", "Two independent screening prompts; a third reading settles disagreements, which are flagged, and the agreement (Cohen's kappa) is reported.", State.DualScreening, v => State.DualScreening = v)
                             @Option("o-chaining", "citation-chaining", "Citation chaining", "Also screen the papers the included studies cite and the papers citing them (one round, via OpenAlex).", State.CitationChaining, v => State.CitationChaining = v)
                             @Option("o-check", "screening", "Let me check the screening decisions", "The run pauses after screening so you can include or exclude papers yourself.", State.ReviewScreeningFirst, v => State.ReviewScreeningFirst = v)
                             @Option("o-peer", null, "Peer-reviewed only", "Leave out preprints and working papers before screening.", requirePeerReview, v => requirePeerReview = v)

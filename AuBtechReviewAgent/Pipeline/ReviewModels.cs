@@ -19,7 +19,8 @@ namespace AuBtechReviewAgent;
 // A ScreeningLog's venue, year, authors and DOI come straight from the source API, not from the model, so the citation
 // and the quartile lookup can be traced to what the database returned. When a human reviewer changes a decision, the
 // model's is kept in ModelDecision. The second screening prompt's answer is kept beside the first (dual screening), with
-// the model's confidence (high, medium or low). Uncertain marks a decision for human attention first: the screenings
+// the model's confidence (high, medium or low), and ThirdDecision and ThirdReasoning hold the third reading that settled a
+// disagreement of the two (#1138). Uncertain marks a decision for human attention first: the screenings
 // disagreed, confidence was low, or the paper's text held instruction-like phrases. Origin is "database search" or
 // "citation chaining", ExclusionReason the group of reasons for PRISMA item 16a (ExclusionReasons), CriteriaParts each
 // part of the inclusion criterion as each screener judged it (#564), and RecordSubject and OnSubject what the record is
@@ -107,7 +108,9 @@ public record ScreeningLog(
     string? RecordSubject = null,
     string? OnSubject = null,
     string? SecondRecordSubject = null,
-    string? SecondOnSubject = null
+    string? SecondOnSubject = null,
+    string? ThirdDecision = null,
+    string? ThirdReasoning = null
 );
 
 public class PlatformSearchLog

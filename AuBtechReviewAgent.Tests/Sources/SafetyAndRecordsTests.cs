@@ -118,6 +118,15 @@ public class SafetyAndRecordsTests : IDisposable
         Assert.Contains("2 disagreements were resolved by inclusion", text);
         Assert.Contains("1 record contained instruction-like phrases", text);
         Assert.Contains("llama3.1", text);
+
+        stats.ThirdReadings = 2;
+        stats.ThirdReadingExclusions = 1;
+        string settled = MethodsSectionWriter.SelectionProcess(false, stats, modelName: "mistral-small-latest (Mistral API)", thirdModelName: "mistral-large-latest (Mistral API)");
+        Assert.Contains("the 2 disagreements were settled by a third reading, in which a language model (mistral-large-latest, Mistral API, temperature 0) saw the record, the criteria and both screenings' decisions and reasons and decided again: 1 included and 1 excluded. Every disagreement was flagged for human attention. ", settled);
+        Assert.DoesNotContain("resolved by inclusion", settled);
+        stats.ThirdReadings = 1;
+        stats.ThirdReadingExclusions = 0;
+        Assert.Contains("1 included and 0 excluded. The third reading could not be made for 1, which was kept.", MethodsSectionWriter.SelectionProcess(false, stats));
     }
 
     [Fact]
