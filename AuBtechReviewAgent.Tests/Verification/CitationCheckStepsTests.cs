@@ -54,6 +54,9 @@ public class CitationCheckStepsTests
         var steps = Assert.IsType<CitationCheckSteps>(result.Steps);
         Assert.Equal((4, 1, 1, 2), (steps.FirstChecked, steps.FirstSupported, steps.FirstPartiallySupported, steps.FirstNotSupported));
         Assert.Equal((3, 1), (steps.SecondChecked, steps.SecondRaised));
+        var first = steps.FirstSummary(result.BeforeRepair);
+        Assert.Equal((4, 1, 1, 2, 3), (first.Checked, first.Supported, first.PartiallySupported, first.NotSupported, first.SecondChecked));
+        Assert.Equal(2, result.BeforeRepair.Supported);
         Assert.Equal((true, 2, 1, 1, 1, 2), (steps.RepairRan, steps.ToRepair, steps.Rewritten, steps.Dropped, steps.Removed, steps.FinalChecked));
         // The first count, less what left the text, is the final count, and the final text holds exactly those citations.
         Assert.Equal(steps.FirstChecked - steps.Dropped - steps.Removed - steps.LostInSenseCheck, steps.FinalChecked);
@@ -89,7 +92,7 @@ public class CitationCheckStepsTests
         Assert.Equal(80, final.Supported + final.PartiallySupported + final.NotSupported + final.Unverifiable);
         Assert.Equal(82 - steps.Dropped - steps.Removed, steps.FinalChecked);
         Assert.Contains("The first check judged 82 citations: 64 were supported, 9 partly supported, 3 not supported, and 6 could not be verified.", text);
-        Assert.Contains("The 12 that were not fully supported went through a second, independent check", text);
+        Assert.Contains("Of the 18 that were not fully supported, 12 went through a second, independent check", text);
         Assert.Contains("raised the verdict for 5 of them", text);
         Assert.Contains("After both checks, 7 citations were still not fully supported and went to the repair.", text);
         Assert.Contains("The repair rewrote 5 cited sentences and dropped 1 citation", text);

@@ -95,7 +95,7 @@ public partial class PrismaReviewEngine
                 $"Repairing {count} citations and checking them again"));
         fields = grounding.Fields;
         var supportChecks = grounding.Checks;
-        var initialSummary = grounding.BeforeRepair;
+        var initialSummary = grounding.Steps?.FirstSummary(grounding.BeforeRepair) ?? grounding.BeforeRepair;
         var repairs = grounding.Repairs;
         finalState.Stats.CitationsRepaired = repairs.Count(r => r.Pass == 1 && r.Action is ("rewrite" or "drop_citation" or "delete"));
 
