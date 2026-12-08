@@ -31,6 +31,8 @@ namespace AuBtechReviewAgent;
 // (#679); items 9 to 11 come from the extraction and appraisal the run produced, with the reference completion as part
 // of data collection; a pilot search is not called a systematic review in its title (#554); and the conclusion answers
 // the questions (#968).
+// The rationale may also cite the earlier reviews, numbered after the included studies and checked against their
+// abstracts; only the ones it still cites after the check stay in the list (BackgroundReferences, #1025).
 public partial class PrismaReviewEngine
 {
     public static string OutsideThemeSentence(int count) => count switch
@@ -77,7 +79,7 @@ public partial class PrismaReviewEngine
         var citationStrips = new List<StrippedCitation>();
         for (int i = 0; i < fields.Count; i++)
         {
-            var validation = CitationValidator.ValidateAndStrip(fields[i].Text, referenceCount, fields[i].Field);
+            var validation = CitationValidator.ValidateAndStrip(fields[i].Text, BackgroundReferences.CitableIn(fields[i].Field, referenceCount, run.Background.Count), fields[i].Field);
             fields[i] = (fields[i].Field, validation.CleanedText);
             citationStrips.AddRange(validation.Stripped);
         }
@@ -85,7 +87,7 @@ public partial class PrismaReviewEngine
 
         var verifiedFindings = (finalState.Extractions ?? new List<StudyExtraction>())
             .ToDictionary(e => e.ReferenceNumber, e => (IReadOnlyList<string>)ThematicSynthesis.VerifiedFindings(e).Select(f => f.Finding.Quote).ToList());
-        var grounding = await Grounding.CheckAndRepairAsync(chat, fields, papersForCheck, verifiedFindings, referenceCount,
+        var grounding = await Grounding.CheckAndRepairAsync(chat, fields, papersForCheck.Concat(run.BackgroundPapers).ToList(), verifiedFindings, referenceCount + run.Background.Count,
             new GroundingOptions(Llm.ParallelismFor("citation-check"), Synthesis.SecondCitationCheck, Synthesis.RepairCitations),
             checking: count => ReportProgress(sessionId, finalState, RunProgress.Checking, 0, $"Checking {count} citations"),
             checkProgress: (second, done, total) => ReportProgress(sessionId, finalState, RunProgress.Checking,
@@ -95,6 +97,7 @@ public partial class PrismaReviewEngine
                 $"Repairing {count} citations and checking them again"));
         fields = grounding.Fields;
         var supportChecks = grounding.Checks;
+        finalState.BackgroundReferences = run.Background.Count == 0 ? null : BackgroundReferences.KeepCited(fields, run.Background, referenceCount, supportChecks);
         var initialSummary = grounding.Steps?.FirstSummary(grounding.BeforeRepair) ?? grounding.BeforeRepair;
         var repairs = grounding.Repairs;
         finalState.Stats.CitationsRepaired = repairs.Count(r => r.Pass == 1 && r.Action is ("rewrite" or "drop_citation" or "delete"));
@@ -231,7 +234,7 @@ public partial class PrismaReviewEngine
             RationaleItem = textOf["rationaleItem"],
             ObjectivesItem = run.Objectives,
             EligibilityItem = run.Methods.Eligibility,
-            SourcesItem = run.Methods.Sources,
+            SourcesItem = string.Join(" ", new[] { run.Methods.Sources, BackgroundReferences.MethodsSentence(finalState.PriorReviews, finalState.BackgroundReferences ?? new()) }.Where(s => !string.IsNullOrEmpty(s))),
             SearchStrategyItem = run.Methods.Search,
             SelectionProcessItem = run.Methods.Selection,
             SynthesisResultsItem = fullSynthesisField,

@@ -79,4 +79,20 @@ public class ExtractionFieldsTests
         Assert.Equal("", MethodsSectionWriter.FieldCounts(new[] { new StudyExtraction() }));
         Assert.DoesNotContain("Country", MethodsSectionWriter.FieldCounts(Enumerable.Range(0, 9).Select(i => Study("x", $"Country {i}"))));
     }
+
+    [Theory]
+    [InlineData(StudyExtractor.FieldLineExample, "Setting|where the study was done|industrial, laboratory, other|RQ1")]
+    [InlineData("  Country  ", "Country|||")]
+    [InlineData("Outcome measured: the main outcome (rq 2)", "Outcome measured|the main outcome||RQ2")]
+    [InlineData("Design: e.g. a case study: or not [survey, , experiment]", "Design|e.g. a case study: or not|survey, experiment|")]
+    [InlineData(": no name [a]", "")]
+    public void AFormLineIsReadAsAFieldAndWrittenBackTheSameWay(string line, string expected)
+    {
+        static string Show(IEnumerable<ExtractionField> fields) =>
+            string.Join("", fields.Select(f => $"{f.Name}|{f.Description}|{string.Join(", ", f.Allowed ?? Array.Empty<string>())}|{f.Question}"));
+        var fields = StudyExtractor.FieldLines("\n" + line + "\n\n");
+
+        Assert.Equal(expected, Show(fields));
+        Assert.Equal(expected, Show(StudyExtractor.FieldLines(StudyExtractor.FieldText(fields))));
+    }
 }

@@ -5,7 +5,7 @@ using System.Linq;
 namespace AuBtechReviewAgent;
 
 // The state of the review form and the dashboard, kept across tab switches and page navigation within one circuit:
-// the session ID, the fields as typed (research questions one per line, arXiv categories as typed and split with
+// the session ID, the fields as typed (research questions and the reviewer's extraction fields one per line, arXiv categories as typed and split with
 // ArxivCategories.Split, sent only when arXiv is ticked), the run's latest counters that drive the PRISMA funnel, and
 // the ticked sources (keys from SourceCatalog; all ticked by default, those without an API key greyed out and skipped).
 // The text fields start empty: the form shows examples as placeholders, and "Try an example" fills them in. Honeypot is
@@ -20,6 +20,7 @@ public class UiStateContainer
     public string ExclusionCriteria { get; set; } = "";
     public string ReviewObjective { get; set; } = "";
     public string ResearchQuestions { get; set; } = "";
+    public string ExtractionFields { get; set; } = "";
     public DateTime DateFrom { get; set; } = new DateTime(2020, 01, 01);
     public DateTime DateTo { get; set; } = DateTime.Today;
     public bool RequirePeerReview { get; set; } = false;

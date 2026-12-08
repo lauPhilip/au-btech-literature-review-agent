@@ -166,6 +166,7 @@
                                 <input id="f-max" type="number" min="1" max="@maxResultsCeiling" @bind="maxResults" class="@InputClass w-20 text-center" />
                             </div>
                             <ArxivCategoriesField Available="@sourceAvailability.GetValueOrDefault("arxiv")" InputCheck="inputCheck" Busy="isSearching" OnChanged="FormChanged" />
+                            <ExtractionFieldsField InputCheck="inputCheck" Busy="isSearching" OnChanged="FormChanged" />
                         </div>
                     </details>
                         </div>

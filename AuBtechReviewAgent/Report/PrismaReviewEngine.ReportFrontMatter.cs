@@ -95,7 +95,7 @@ public partial class PrismaReviewEngine
             var closing = await closingTask;
             var written = await ReviewWriter.WriteFrontMatterAsync(chat, WritingProfile.Systematic, query, explicitObjective,
                 FrontMatterFacts(finalState, useThematic ? thematic!.Codebook : null, includedFacts, screeningFacts) + EvidenceBaseFacts(useThematic ? thematic!.Evidence : null),
-                resultSections, discussionText, referenceListMapping, referenceCount, message =>
+                resultSections, discussionText, referenceListMapping + BackgroundReferences.PromptBlock(run.Background, run.BackgroundPapers), referenceCount + run.Background.Count, message =>
                 {
                     _log.LogWarning("{Message}", LogText.Sanitize(message));
                     if (thematic != null) lock (thematic.Codebook) (thematic.Codebook.WritingNotes ??= new()).Add(message);

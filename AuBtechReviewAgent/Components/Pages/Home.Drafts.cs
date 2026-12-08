@@ -16,17 +16,17 @@ public partial class Home
         string Query, string Objective, string Inclusion, string Exclusion, int YearFrom, int YearTo,
         string ArtifactKind, string Directive, List<string> Sources, bool Dual, bool Chaining, bool Check, bool PeerReviewed,
         int MaxResults, DateTime SavedUtc, List<string>? SearchStrings = null, string? ResearchQuestions = null,
-        string? ArxivCategories = null, QuestionFrame? Frame = null);
+        string? ArxivCategories = null, string? ExtractionFields = null, QuestionFrame? Frame = null);
 
     internal bool FormIsEmpty() =>
         string.IsNullOrWhiteSpace(searchQuery) && string.IsNullOrWhiteSpace(reviewObjective)
         && string.IsNullOrWhiteSpace(inclusionCriteria) && string.IsNullOrWhiteSpace(exclusionCriteria)
-        && string.IsNullOrWhiteSpace(researchQuestionsText);
+        && string.IsNullOrWhiteSpace(researchQuestionsText) && string.IsNullOrWhiteSpace(State.ExtractionFields);
 
     internal Draft CurrentDraft() => new(searchQuery, reviewObjective, inclusionCriteria, exclusionCriteria,
         yearFrom, yearTo, State.ArtifactKind, synthesisTargetDirective, State.SelectedSources.OrderBy(x => x, StringComparer.Ordinal).ToList(),
         State.DualScreening, State.CitationChaining, State.ReviewScreeningFirst, requirePeerReview, maxResults, DateTime.MinValue,
-        reviewedSearchStrings?.ToList(), researchQuestionsText, State.ArxivCategoriesText, State.QuestionFrame());
+        reviewedSearchStrings?.ToList(), researchQuestionsText, State.ArxivCategoriesText, State.ExtractionFields, State.QuestionFrame());
 
     internal string DraftFingerprint() => JsonSerializer.Serialize(CurrentDraft());
 
@@ -60,6 +60,7 @@ public partial class Home
             inclusionCriteria = draft.Inclusion; exclusionCriteria = draft.Exclusion;
             researchQuestionsText = draft.ResearchQuestions ?? "";
             State.ArxivCategoriesText = draft.ArxivCategories ?? "";
+            State.ExtractionFields = draft.ExtractionFields ?? "";
             State.SetFrame(draft.Frame);
             if (draft.YearFrom > 0) yearFrom = draft.YearFrom;
             if (draft.YearTo > 0) yearTo = draft.YearTo;
@@ -86,7 +87,7 @@ public partial class Home
 
     internal async Task StartEmpty()
     {
-        searchQuery = reviewObjective = inclusionCriteria = exclusionCriteria = researchQuestionsText = State.ArxivCategoriesText = "";
+        searchQuery = reviewObjective = inclusionCriteria = exclusionCriteria = researchQuestionsText = State.ArxivCategoriesText = State.ExtractionFields = "";
         State.SetFrame(null);
         reviewedSearchStrings = null;
         synthesisTargetDirective = AuBtechReviewAgent.ArtifactKinds.DefaultInstruction(State.ArtifactKind);

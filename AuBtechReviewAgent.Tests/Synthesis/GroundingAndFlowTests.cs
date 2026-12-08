@@ -1,5 +1,7 @@
 using System.Text.RegularExpressions;
 using AuBtechReviewAgent;
+using FsCheck;
+using FsCheck.Fluent;
 using Xunit;
 
 namespace AuBtechReviewAgent.Tests;
@@ -206,6 +208,24 @@ public class GroundingAndFlowTests
         Assert.Empty(PrismaFlowCounts.From(state).NotRetrievedLines());
         Assert.Matches(@"assessed on the abstract \(n = \d+\)\};", PrismaFlowDiagram.ToTikz(PrismaFlowCounts.From(state)));
         Assert.Equal(new[] { ("Download failed", 1), ("No open-access copy known", 1) }, PrismaFlowCounts.NotRetrievedReasons(state.FullTextSources.Values));
+        FsFuzz.Check(nameof(ReportsNotRetrievedGiveTheirReasonsOnlyWhenTheReasonsAddUp), FullTextSourceLists, ReasonsAddUp, Ledgers, s => string.Join(" | ", s));
+    }
+
+    private static readonly string[] FullTextSources =
+    {
+        "none (download failed: 403)", "none (download failed: 404)", "none (paywall)", "none", "none ()", "none (no open-access copy known)",
+        "arXiv PDF", "unpaywall", "publisher HTML",
+    };
+
+    private static readonly Arbitrary<List<string>> FullTextSourceLists = Arb.From(Gen.ListOf(Gen.Elements(FullTextSources)).Select(l => l.ToList()));
+
+    private static void ReasonsAddUp(List<string> sources)
+    {
+        var reasons = PrismaFlowCounts.NotRetrievedReasons(sources);
+        Assert.Equal(sources.Count(s => s.StartsWith("none", StringComparison.Ordinal)), reasons.Sum(r => r.Count));
+        Assert.Equal(reasons.Select(r => r.Reason).Distinct().Count(), reasons.Count);
+        Assert.Equal(reasons.Select(r => r.Count).OrderByDescending(n => n), reasons.Select(r => r.Count));
+        Assert.All(reasons, r => Assert.True(r.Count > 0 && char.IsUpper(r.Reason[0])));
     }
 
     [Fact]

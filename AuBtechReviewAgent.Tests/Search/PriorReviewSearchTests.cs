@@ -8,10 +8,10 @@ namespace AuBtechReviewAgent.Tests;
 // sees, what code keeps, and that every record is on file in prior-reviews.json with the raw answer's SHA-256.
 public class PriorReviewSearchTests : IDisposable
 {
-    private readonly string _folder = Path.Combine(Path.GetTempPath(), "prior-reviews-" + Guid.NewGuid().ToString("N"));
+    private readonly string _folder = Path.Join(Path.GetTempPath(), "prior-reviews-" + Guid.NewGuid().ToString("N"));
 
     public PriorReviewSearchTests() => Directory.CreateDirectory(_folder);
-    public void Dispose() { try { Directory.Delete(_folder, true); } catch (IOException) { } }
+    public void Dispose() => TestFolders.TryDelete(_folder);
 
     private static AcademicPaper Paper(string id, string title, string abstractText, int year = 2024) =>
         new(id, title, abstractText, $"Published: {year}", new() { "Jane Doe" }, "Computers and Electronics in Agriculture", "https://doi.org/10.1000/" + id);
@@ -50,16 +50,16 @@ public class PriorReviewSearchTests : IDisposable
         Assert.Equal(("Electric tractors: a systematic review", 2023, "10.1000/r1"), (kept.Title, kept.Year, kept.Doi));
         Assert.Equal(new[] { "kept: a review of the same subject", "left out: the screener's subject answer was \"no\"", "not screened: the record has no abstract to quote" },
             file.Records.Select(r => r.Reason));
-        var saved = JsonSerializer.Deserialize<PriorReviewFile>(File.ReadAllText(Path.Combine(_folder, PriorReviewFile.FileName)))!;
+        var saved = JsonSerializer.Deserialize<PriorReviewFile>(File.ReadAllText(Path.Join(_folder, PriorReviewFile.FileName)))!;
         Assert.Equal(3, saved.Records.Count);
-        Assert.Equal(RunManifest.Sha256(File.ReadAllBytes(Path.Combine(_folder, RunArchive.RawResponsesFolder, PriorReviewSearch.RawFile))), saved.RawResponseSha256);
+        Assert.Equal(RunManifest.Sha256(File.ReadAllBytes(Path.Join(_folder, RunArchive.RawResponsesFolder, PriorReviewSearch.RawFile))), saved.RawResponseSha256);
     }
 
     [Fact]
     public async Task AnIndexWithoutASearchForReviewsWritesNothingAndAFailedSearchIsOnFile()
     {
         Assert.Null(await PriorReviewSearch.RunAsync(new FakeChatService(), new ReviewIndex(null), "electric tractors", null, 2025, _folder));
-        Assert.False(File.Exists(Path.Combine(_folder, PriorReviewFile.FileName)));
+        Assert.False(File.Exists(Path.Join(_folder, PriorReviewFile.FileName)));
 
         var failing = new FakeChatService();
         var file = await PriorReviewSearch.RunAsync(failing, new ThrowingIndex(), "electric tractors", null, 2025, _folder);

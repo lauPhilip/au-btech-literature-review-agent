@@ -31,6 +31,7 @@ namespace AuBtechReviewAgent;
 // string), and the results and discussion (items 20a and 23a) skip the generic refiner, which drops [n] markers: the
 // thematic synthesis writes them, or a single citation-mandatory pass when it is off or fails, and both are peer
 // reviewed. Checked theme subsections are kept when the discussion was not written, and the paper says so (#723).
+// The earlier reviews the search kept are background references after the included studies (BackgroundReferences, #1025).
 // Diagram labels such as "Recovery (+20%) [4]" are quoted so Mermaid can read them, and the draft's first complete JSON
 // object is taken with hidden control characters cleaned and line breaks inside quotes kept (LlmJson.ExtractObject).
 public partial class PrismaReviewEngine
@@ -46,6 +47,8 @@ public partial class PrismaReviewEngine
         public int ReferenceCount { get; init; }
         public string GroundedChunks { get; init; } = "";
         public IReadOnlyList<ReferencedPaper> Papers { get; init; } = Array.Empty<ReferencedPaper>();
+        public IReadOnlyList<IncludedPaperMetricRow> Background { get; init; } = Array.Empty<IncludedPaperMetricRow>();
+        public IReadOnlyList<ReferencedPaper> BackgroundPapers { get; init; } = Array.Empty<ReferencedPaper>();
         public string IncludedFacts { get; init; } = "";
         public string ScreeningFacts { get; init; } = "";
 
@@ -122,8 +125,10 @@ public partial class PrismaReviewEngine
             if (thematic != null && !useThematic && thematic.Codebook.FallbackReason == null)
                 thematic.Codebook.FallbackReason = "no theme subsection could be written";
 
+            var (backgroundRows, backgroundPapers) = BackgroundReferences.Build(finalState.PriorReviews, finalState.SynthesizedRecords);
             var run = new ReportRun
             {
+                Background = backgroundRows, BackgroundPapers = backgroundPapers,
                 SessionId = sessionId, Chat = chat, Query = query, Objective = explicitObjective, State = finalState,
                 ReferenceList = referenceListMapping, ReferenceCount = referenceCount, GroundedChunks = groundedChunksText,
                 Papers = papersForCheck, IncludedFacts = includedFacts, ScreeningFacts = screeningFacts,
