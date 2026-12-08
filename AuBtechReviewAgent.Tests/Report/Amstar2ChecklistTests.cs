@@ -199,14 +199,19 @@ public class Amstar2ChecklistTests
     }
 
     [Theory]
-    [InlineData(false, true, "No: the run holds no research question")]
-    [InlineData(true, false, "No: the run holds no inclusion criteria")]
-    [InlineData(false, false, "No: the run holds no research question and no inclusion criteria")]
-    public void ItemOneNamesWhichOfTheTwoPartsIsMissing(bool questions, bool criteria, string expected)
+    [InlineData(false, true, "", "No: the run holds no research question")]
+    [InlineData(true, false, "", "No: the run holds no inclusion criteria")]
+    [InlineData(false, false, "", "No: the run holds no research question and no inclusion criteria")]
+    [InlineData(false, false, "full", "No: the run holds no inclusion criteria")]
+    [InlineData(false, true, "full", "Yes: the question was framed with PICOC and the inclusion and exclusion criteria are stated; every element of PICOC is given")]
+    [InlineData(true, true, "partial", "Partial yes: the question was framed with SPIDER and the inclusion and exclusion criteria are stated; no design, evaluation or research type were given")]
+    public void ItemOneNamesWhichPartIsMissingAndIsYesOnlyForAFullFrame(bool questions, bool criteria, string frame, string expected)
     {
-        var row = Row(Full with { HasQuestions = questions, HasCriteria = criteria }, "1");
+        var picoc = new QuestionFrame("picoc", new[] { "population", "intervention", "comparison", "outcome", "context" }.ToDictionary(k => k, k => "x"));
+        var spider = new QuestionFrame("spider", new Dictionary<string, string> { ["sample"] = "nurses", ["phenomenon"] = "alarms" });
+        var row = Row(Full with { HasQuestions = questions, HasCriteria = criteria, Frame = frame switch { "full" => picoc, "partial" => spider, _ => null } }, "1");
         Assert.Equal(expected, Amstar2Checklist.StatusText(row));
-        Assert.DoesNotContain(" or ", row.Reason);
+        if (frame == "") Assert.DoesNotContain(" or ", row.Reason);
     }
 
     [Theory]
