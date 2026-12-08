@@ -7,14 +7,17 @@ namespace AuBtechReviewAgent;
 
 // Included studies that are themselves reviews (a systematic review, a meta-analysis, a scoping review, a literature
 // survey) are secondary studies: they summarise other studies and add no new evidence of their own. In a real run a
-// systematic review alone carried the answer to RQ1. The class is decided in code and only from the paper's own words
-// (AGENTS.md rule 1): its title, or a verified quote of its method when the model's study type also names a review design,
-// so a primary study whose method mentions an earlier review is not counted. A review's method quote may name no design,
-// so a verified sample or finding quote that names the "primary sources" or "primary studies" it reads also counts, again
-// only with a review design in the study type ("primary sources" in history or law names documents). "Survey" alone also
+// systematic review alone carried the answer to RQ1. The class is decided in code (AGENTS.md rule 1): from the paper's
+// title, or a verified quote of its method when the model's study type also names a review design, so a primary study
+// whose method mentions an earlier review is not counted. A review's method quote may name no design, so a verified
+// sample or finding quote that names the "primary sources" or "primary studies" it reads also counts, again only with a
+// review design in the study type ("primary sources" in history or law names documents). A study type that names a
+// review design also counts on its own when the appraisal found the study not empirical, the two answers agreeing
+// (#1172: three reviews the paper called reviews were missed). A study whose verified quote says its own proposal was
+// evaluated ("the proposed framework is evaluated") is primary unless its title names a review. "Survey" alone also
 // names a questionnaire study: a title such as "A survey of agent memory" is a literature survey, but a bare study type
-// of "survey" is not. Table A.2 labels them, the methods name them, the article info counts every study whose study type
-// names a review design, and an answer that rests on them is marked. ExcludingCriterion finds the part of the protocol's
+// of "survey" is not. Table A.2 labels them, the methods name them, the article info and self-check 13 count the same
+// set, and an answer that rests on them is marked. ExcludingCriterion finds the part of the protocol's
 // exclusion criteria that leaves out secondary studies ("not primary research", "secondary studies", "reviews",
 // "literature surveys", "meta-analyses"; a peer review is not one), so the self-check can fault an included one (#1138).
 public static class SecondaryStudy
@@ -45,14 +48,23 @@ public static class SecondaryStudy
     {
         if (e.Error != null) return null;
         if (KindInTitle(e.Title) is { } fromTitle) return (fromTitle, "title", e.Title);
-        if (KindIn(e.StudyType) == null) return null;
+        if (KindIn(e.StudyType) is not { } typed || EvaluatesItsOwnProposal(e)) return null;
         if (e.Method is { QuoteVerified: true } method && KindIn(method.Quote) is { } fromQuote)
             return (fromQuote, "method quote", method.Quote);
         if (e.Sample is { QuoteVerified: true } sample && PrimaryStudies.IsMatch(sample.Quote)) return (KindIn(e.StudyType)!, "sample quote", sample.Quote);
         foreach (var finding in e.KeyFindings)
             if (finding.QuoteVerified && PrimaryStudies.IsMatch(finding.Quote)) return (KindIn(e.StudyType)!, "quote", finding.Quote);
+        if (e.AppraisalCategory == "not_empirical") return (typed, "study type", e.StudyType);
         return null;
     }
+
+    private static readonly Regex OwnProposalEvaluated = new(
+        @"\b(?:the|our)\s+proposed\b[^.]{0,60}?\b(?:is|was|are|were|has been|have been)\s+(?:evaluated|tested|validated|trained|implemented|deployed)\b" +
+        @"|\b(?:the|our)\s+proposed\b[^.]{0,60}?\b(?:outperforms|achieves|achieved|demonstrates|reduces|improves)\b",
+        RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+    public static bool EvaluatesItsOwnProposal(StudyExtraction e) =>
+        new[] { e.Method, e.Sample }.Concat(e.KeyFindings).Any(v => v is { QuoteVerified: true } && OwnProposalEvaluated.IsMatch(v.Quote));
 
     private static readonly Regex PrimaryStudies = new(@"\bprimary (?:sources|studies|papers|articles)\b", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
@@ -66,18 +78,14 @@ public static class SecondaryStudy
         return result;
     }
 
-    public static int ReviewCount(IEnumerable<StudyExtraction>? extractions)
-    {
-        var all = (extractions ?? Enumerable.Empty<StudyExtraction>()).Where(e => e.Error == null).ToList();
-        return all.Where(e => KindOf(e) != null || KindIn(e.StudyType) != null).Select(e => e.ReferenceNumber).Distinct().Count();
-    }
+    public static int ReviewCount(IEnumerable<StudyExtraction>? extractions) => In(extractions).Count;
 
     public static string MethodsSentence(IReadOnlyDictionary<int, string> secondary)
     {
         if (secondary.Count == 0) return "";
         string list = string.Join(", ", secondary.Select(s => $"{Article(s.Value)} {s.Value} [{s.Key}]"));
         bool one = secondary.Count == 1;
-        return $"{(one ? "One included study is a secondary study, a review of other studies" : $"{Words(secondary.Count)} included studies are secondary studies, reviews of other studies")} ({list}), decided in code from {(one ? "its" : "each")} title or from a quote of {(one ? "its" : "the")} method, sample or findings, found word for word in {(one ? "its" : "the study's")} text, that names a review design or the primary studies it reviews, together with a study type that names a review design. " +
+        return $"{(one ? "One included study is a secondary study, a review of other studies" : $"{Words(secondary.Count)} included studies are secondary studies, reviews of other studies")} ({list}), decided in code from {(one ? "its" : "each")} title or from a quote of {(one ? "its" : "the")} method, sample or findings, found word for word in {(one ? "its" : "the study's")} text, that names a review design or the primary studies it reviews, together with a study type that names a review design, or from a study type that names a review design when the appraisal found the study not empirical. " +
                $"{(one ? "It summarises" : "They summarise")} the work of others and add{(one ? "s" : "")} no new evidence, so {(one ? "it is" : "they are")} labelled as secondary in Table A.2, and an answer to a research question that cites {(one ? "it" : "them")} is marked as resting on a secondary study.";
     }
 

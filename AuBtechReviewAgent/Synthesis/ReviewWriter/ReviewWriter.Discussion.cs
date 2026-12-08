@@ -12,6 +12,7 @@ namespace AuBtechReviewAgent;
 // are null; a question no evidence bears on ("RQ2") is answered in code. The answers get the checks the closing step
 // makes on them, are held to the certainty rated for them and claim no cause from designs that cannot show it (issue
 // #847). Earlier reviews in the run are compared with and cited as reviews, never as primary evidence (issue #850), and
+// an earlier review that is a source of a theme is not set against that theme, its own source (#1172), and
 // an answer does not state one source's result as true of the field (issues #950 and #962).
 //
 // A finding ends with its citation; an uncited sentence is the review's own reading. The soft checks share the figure
@@ -241,6 +242,12 @@ public static partial class ReviewWriter
     {
         if (evidence.SecondaryStudies.Count == 0) return "";
         string list = string.Join(", ", evidence.SecondaryStudies.OrderBy(s => s.Key).Select(s => $"[{s.Key}] ({s.Value})"));
-        return $" Some of the studies are themselves reviews of other studies, earlier reviews: {list}. Say in one or two sentences how this review's findings agree or disagree with them, from what the results above report of them, and name each as an earlier review (for example \"an earlier systematic review [n] reached the same view\"); never cite one as primary evidence for a finding of this review. Keep to the rule on references per sentence.";
+        var feeds = evidence.SecondaryStudies.Keys.OrderBy(r => r)
+            .Select(r => (Ref: r, Themes: evidence.Themes.Where(t => t.Sources.Contains(r)).Select(t => $"\"{t.Name}\"").ToList()))
+            .Where(x => x.Themes.Count > 0)
+            .Select(x => $"[{x.Ref}] is a source of {string.Join(" and ", x.Themes)}, so it cannot confirm {(x.Themes.Count == 1 ? "that theme" : "those themes")}; set it only against themes it does not feed")
+            .ToList();
+        string circular = feeds.Count == 0 ? "" : $" {string.Join("; ", feeds)}.";
+        return $" Some of the studies are themselves reviews of other studies, earlier reviews: {list}. Say in one or two sentences how this review's findings agree or disagree with them, from what the results above report of them, and name each as an earlier review (for example \"an earlier systematic review [n] reached the same view\"); never cite one as primary evidence for a finding of this review.{circular} Keep to the rule on references per sentence.";
     }
 }
