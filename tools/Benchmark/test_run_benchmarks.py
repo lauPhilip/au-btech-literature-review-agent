@@ -105,6 +105,15 @@ class RunBenchmarksTests(unittest.TestCase):
         self.assertIn(run_benchmarks.TOKEN_VARIABLE, err)
         self.assertEqual([], self.site.headers)
 
+    def test_with_the_token_from_the_network_the_script_sends_and_reads_none(self):
+        code, _, err = self.run_script("--only", "kozak", "--token-from-network",
+                                       environ={run_benchmarks.TOKEN_VARIABLE: TOKEN})
+        self.assertEqual(2, code)
+        self.assertIn("network secret", err)
+        self.assertEqual(1, len(self.site.headers))
+        self.assertNotIn("X-Dev-Token", self.site.headers[0])
+        self.assertNotIn(TOKEN, err)
+
     def test_a_refused_token_stops_with_the_sites_reason_and_never_prints_the_token(self):
         code, _, err = self.run_script("--only", "kozak", environ={run_benchmarks.TOKEN_VARIABLE: "wrong"})
         self.assertEqual(2, code)

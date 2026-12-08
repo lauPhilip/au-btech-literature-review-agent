@@ -3,11 +3,14 @@ with its published review (issues #1135, #1137).
 
 Usage:
     TRACEABLEAI_DEV_TOKEN=... python3 -I tools/Benchmark/run_benchmarks.py [--only tasarsu,kozak] [--out benchmark-out]
+    python3 -I tools/Benchmark/run_benchmarks.py --token-from-network [--only tasarsu,kozak]
     python3 -I tools/Benchmark/run_benchmarks.py --collect tasarsu=<run id> kozak=<run id> [--out benchmark-out]
 
 The inputs are docs/benchmark/run-inputs.json, the start bodies that run-inputs.md explains. The developer token is
 read from the environment variable TRACEABLEAI_DEV_TOKEN only, never from an argument or a file, and is sent in the
-X-Dev-Token header over HTTPS only (or to a loopback test server); it is never printed. With --collect nothing is
+X-Dev-Token header over HTTPS only (or to a loopback test server); it is never printed. With --token-from-network the
+script sends no token and reads none: a cloud session's network adds the header from a secret the script never sees,
+so nobody pastes the token into a session (issue #1219). With --collect nothing is
 started and no token is needed: the script waits for the given runs and compares them. Each archive and its report
 go to the output folder, and a table of the runs ends the output. Standard library only.
 """
@@ -61,9 +64,14 @@ def request(url, data=None, headers=None, timeout=60):
 
 def start(site, token, run):
     body = json.dumps(run["body"]).encode("utf-8")
-    status, text = request(f"{site}/api/v1/reviews", body, {"Content-Type": "application/json", "X-Dev-Token": token})
+    headers = {"Content-Type": "application/json"}
+    if token is not None:
+        headers["X-Dev-Token"] = token
+    status, text = request(f"{site}/api/v1/reviews", body, headers)
     if status != 202:
         detail = json.loads(text or b"{}").get("detail", "") if text.startswith(b"{") else ""
+        if token is None and status == 401:
+            detail = "The network added no valid X-Dev-Token: check the environment's network secret for this site."
         raise BenchmarkError(f"{run['name']}: the start was refused with {status}. {detail}".strip())
     return json.loads(text)["id"]
 
@@ -111,6 +119,8 @@ def main(argv=None, environ=None, sleep=time.sleep):
     parser.add_argument("--site", default=SITE)
     parser.add_argument("--only", help="comma-separated run names, such as tasarsu,kozak")
     parser.add_argument("--collect", nargs="+", metavar="NAME=ID", help="compare runs already started; starts nothing")
+    parser.add_argument("--token-from-network", action="store_true",
+                        help="send no token; the session's network adds X-Dev-Token from a secret")
     parser.add_argument("--out", default="benchmark-out")
     parser.add_argument("--poll", type=int, default=60, help="seconds between two looks at the runs")
     parser.add_argument("--timeout", type=int, default=4 * 3600, help="seconds to wait for every run")
@@ -124,8 +134,8 @@ def main(argv=None, environ=None, sleep=time.sleep):
             if unknown:
                 raise BenchmarkError(f"Unknown run names: {', '.join(unknown)}.")
         else:
-            token = environ.get(TOKEN_VARIABLE, "").strip()
-            if not token:
+            token = None if args.token_from_network else environ.get(TOKEN_VARIABLE, "").strip()
+            if token == "":
                 raise BenchmarkError(f"Set {TOKEN_VARIABLE} to the developer token; it is read from there only.")
             wanted = [n.strip() for n in args.only.split(",")] if args.only else list(runs)
             run_ids = {}
