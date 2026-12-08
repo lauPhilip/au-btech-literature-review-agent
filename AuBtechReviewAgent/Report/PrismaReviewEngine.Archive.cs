@@ -40,7 +40,7 @@ namespace AuBtechReviewAgent;
 // certainty.json (#987), with a certainty phrase after each answer and a sentence when it cites a secondary study; the
 // sensitivity sentences are repeated only when an answer names no certainty of its own, since the results already print
 // them (#811). A run that was interrupted, failed or was cancelled opens main.tex with a notice naming the step it
-// stopped at (#981).
+// stopped at (#981). The reference list and its exports end with the earlier reviews the introduction cites (#1025).
 public partial class PrismaReviewEngine
 {
     private static string EscapeLatexText(string input) => PaperLatex.Escape(input);
@@ -51,10 +51,10 @@ public partial class PrismaReviewEngine
         if (state == null) return null;
         return format switch
         {
-            "ris" => BibliographyExporter.ToRis(state.SynthesizedRecords),
+            "ris" => BibliographyExporter.ToRis(state.SynthesizedRecords.Concat(state.BackgroundReferences ?? new())),
             "screened" => BibliographyExporter.ToScreenedRis(state.Phases.Screening,
                 state.SynthesizedRecords.GroupBy(r => r.PaperId).ToDictionary(g => g.Key, g => g.First().ReferenceNumber)),
-            _ => BibliographyExporter.ToBibTeX(state.SynthesizedRecords),
+            _ => BibliographyExporter.ToBibTeX(state.SynthesizedRecords.Concat(state.BackgroundReferences ?? new())),
         };
     }
 
@@ -182,7 +182,8 @@ public partial class PrismaReviewEngine
             ImplicationsUnwritten = ReviewWriter.IsUnwrittenPart(report.ImplicationsItem),
             FutureResearchUnwritten = ReviewWriter.IsUnwrittenPart(report.FutureResearchItem),
         }), $"tab:A.{nextTable}", EscapeLatexText);
-        string bibtex = BibliographyExporter.ToBibTeX(records);
+        var listed = records.Concat(state?.BackgroundReferences ?? new()).ToList();
+        string bibtex = BibliographyExporter.ToBibTeX(listed);
         bool hasProtocol = File.Exists(Path.Join(GetWorkspaceFolderPath(sessionId), "protocol.md"));
         var paper = new ReviewPaper
         {
@@ -213,7 +214,7 @@ public partial class PrismaReviewEngine
             DiscussionNotes = discussionNotes,
             Summary = ConclusionSection(report, certainty),
             Declarations = declarations,
-            References = records.Select(r => r.ApaCitation).ToList(),
+            References = listed.Select(r => r.ApaCitation).ToList(),
             AppendixLatex = appendixLatex,
             ReferenceKeys = PaperLatex.BibKeys(bibtex),
             Article = ArticleInfo.ForSystematic(sessionId, state, report, title, report.AbstractItem ?? "", hasProtocol),
@@ -225,7 +226,7 @@ public partial class PrismaReviewEngine
         AddText("main.tex", PaperLatex.Build(paper));
         AddText("references.bib", bibtex);
         if (certainty != null) AddText(CertaintyFile.FileName, JsonSerializer.Serialize(certainty, new JsonSerializerOptions { WriteIndented = true }));
-        AddText("references.ris", BibliographyExporter.ToRis(records));
+        AddText("references.ris", BibliographyExporter.ToRis(listed));
         if (state != null)
             AddText("screened.ris", BibliographyExporter.ToScreenedRis(state.Phases.Screening,
                 records.GroupBy(r => r.PaperId).ToDictionary(g => g.Key, g => g.First().ReferenceNumber)));
