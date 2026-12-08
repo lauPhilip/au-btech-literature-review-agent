@@ -30,7 +30,8 @@ Everything a run hands over: the report and its paper, the methods text and the 
 | `SourceCounts.cs` | The records per source (PRISMA-S items 15 and 16) |
 | `SeedStudiesTable.cs` | The seed studies of citation chaining |
 | `SearchAdequacy.cs` | The guard that marks a too-small search as a pilot |
-| `SummaryAgainstExtraction.cs` | Table A.1's summary of a study, checked against its extraction |
+| `SummaryAgainstExtraction.cs` | Table A.1's summary of a study, checked against its extraction or abstract |
+| `InclusionRationaleText.cs` | Table A.1's inclusion rationale in plain words, without code messages |
 | `AnswersFromEvidence.cs` | An answer to each question from the verified findings, when the model's failed |
 | `CertaintyLatex.cs` | The certainty of the evidence in `main.tex` |
 | `AiUseStatement.cs` | The statement on AI use, with `AiUseSteps.cs` and `AiUseOversight.cs` (RAISE 8a to 8e) |
