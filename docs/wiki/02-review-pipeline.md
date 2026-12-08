@@ -80,7 +80,7 @@ The stage names below are what `llm-calls.json` records for each call and what t
 | `citation-repair-sense` | `RepairSense.CheckAsync` | `RepairSense.cs` | Whether a repaired paragraph still reads well, and a rewrite when it does not |
 | `citation-recheck` | `Grounding.RecheckAsync` | `Grounding.cs` | After the run: one citation checked again when the reviewer asks |
 
-The multivocal review also uses `extraction-support` and `practitioner-summary`, which a systematic run does not call. Not everything in the report comes from the model. The methods sections (eligibility, sources, search strategy, selection, data collection and appraisal, protocol) are written in code by `MethodsSectionWriter` from the run's own numbers, so they cannot disagree with what happened.
+A stage can make more calls than the table suggests. When code rejects a written answer, the stage sends it back once or more, under the same stage name, and the call records how in `RetryForm` (`resend` by default, `edit` with `Llm:RetryAsEdit`, [page 1](01-system-overview.md#the-model-boundary)). The run timeline counts these send-backs per stage, with the reasoning effort each model was sent ([page 5](05-ledger-and-archive.md#the-metrics-store)), so the cost of a send-back can be measured before the edit form is switched on. The multivocal review also uses `extraction-support` and `practitioner-summary`, which a systematic run does not call. Not everything in the report comes from the model. The methods sections (eligibility, sources, search strategy, selection, data collection and appraisal, protocol) are written in code by `MethodsSectionWriter` from the run's own numbers, so they cannot disagree with what happened.
 
 ## Why the run is built this way
 
