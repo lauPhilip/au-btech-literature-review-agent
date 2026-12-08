@@ -34,6 +34,17 @@ public class OverviewWordingTests
     }
 
     [Theory]
+    [InlineData(2, "Both included studies yielded 6 codes")]
+    [InlineData(5, "The 5 included studies yielded 6 codes")]
+    public void EveryStudyCodedIsNotCountedTwice(int studies, string expected)
+    {
+        string text = ThematicSynthesis.Overview(Book(studies, 6, 0), studies);
+
+        Assert.Contains(expected, text);
+        Assert.DoesNotContain($"Of the {studies} included studies, {studies}", text);
+    }
+
+    [Theory]
     [InlineData(1, 1, 0, 3)]
     [InlineData(2, 5, 1, 3)]
     [InlineData(12, 36, 4, 16)]

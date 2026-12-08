@@ -226,7 +226,7 @@ public static partial class ThematicSynthesis
         var sb = new StringBuilder();
         int coded = book.CodedStudies.Count();
         sb.Append($"The findings of the {included} included {(included == 1 ? "study were" : "studies were")} synthesised thematically. ");
-        sb.Append($"{(included == 1 ? "The included study" : $"Of the {included} included studies, {coded}")} yielded {book.Codes.Count} {(book.Codes.Count == 1 ? "code" : "codes")}, grouped into {book.Themes.Count} {(book.Themes.Count == 1 ? "theme" : "themes")}: ");
+        sb.Append($"{(included == 1 ? "The included study" : coded == included ? (included == 2 ? "Both included studies" : $"The {included} included studies") : $"Of the {included} included studies, {coded}")} yielded {book.Codes.Count} {(book.Codes.Count == 1 ? "code" : "codes")}, grouped into {book.Themes.Count} {(book.Themes.Count == 1 ? "theme" : "themes")}: ");
         sb.Append(string.Join("; ", book.Themes.Select(t => $"{t.Name} ({t.Studies.Count} {(t.Studies.Count == 1 ? "study" : "studies")})")));
         sb.Append(". ");
         if (book.Uncoded.Count > 0)
