@@ -27,6 +27,30 @@ public class PipelineFeatureTests : PipelineFeatureRun
             };
             return Task.FromResult(new CitationNeighbours(backward, forward, new[] { "{\"id\":\"W0\"}" }));
         }
+
+        public Task<PriorReviewHits?> FindReviewsAsync(string query, int limit, int toYear) => Task.FromResult<PriorReviewHits?>(new(new()
+        {
+            new("OPENALEX_R1", "Agent loop safety: a systematic review", "We review 30 studies of agent loop safety.", "Published: 2024", new() { "Kim Lee" }, "ACM Computing Surveys", "10.1/review"),
+        }, "{\"results\":[]}"));
+    }
+
+    [Fact]
+    public async Task EarlierReviewsAreSearchedBesideTheScreeningAndKeptOutOfTheFlowAndTheCounts()
+    {
+        var chat = new FakeChatService().RespondsWith(p => p.Contains("This record is a review of other studies")
+            ? "{\"recordSubject\":\"agent loop safety\",\"onSubject\":\"yes\"}" : PipelineTests.Respond(p));
+        var engine = Engine(graph: new FakeGraph(), chat: chat);
+        var runId = Guid.NewGuid();
+        await engine.RunReviewAsync(runId, Request());
+
+        var state = engine.LoadState(runId)!;
+        Assert.Equal("OPENALEX_R1", Assert.Single(state.PriorReviews!).PaperId);
+        Assert.DoesNotContain(state.Phases.Screening, l => l.PaperId == "OPENALEX_R1");
+        Assert.True(PrismaFlowCounts.From(state).IsConsistent);
+        Assert.Empty(state.BackgroundReferences ?? new());
+        Assert.True(File.Exists(Path.Join(_root, runId.ToString("N"), PriorReviewFile.FileName)));
+        string report = File.ReadAllText(Path.Join(_root, runId.ToString("N"), "prisma-report.json"));
+        Assert.Contains("A separate search of OpenAlex for earlier reviews kept 1 on the same subject", report);
     }
 
     [Fact]
