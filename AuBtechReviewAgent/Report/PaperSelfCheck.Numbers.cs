@@ -29,7 +29,8 @@ namespace AuBtechReviewAgent;
 // Check 5: a result figure appears in one theme, in the abstract and in one place after the results (one answer, the
 // discussion, one closing part or the concept map), and never in a second theme, the directions for future research or
 // the conclusion (the figure guard's rule, #452; the second theme, #673). The guard sends an answer back twice and then
-// keeps it; this says what was kept.
+// keeps it; this says what was kept. A figure is compared with its percent sign, so "14 kWh" and "14 percent" are not one
+// figure repeated (#1184).
 public static partial class PaperSelfCheck
 {
     private static readonly Regex Number = new(@"(?<![\p{L}\d.,])(?<!\p{L}-)(?:" + ReviewWriter.DigitsPattern + ")", RegexOptions.Compiled);
@@ -167,7 +168,7 @@ public static partial class PaperSelfCheck
     }
 
     private static string SentenceWith(string text, string figure, string facts) =>
-        CitationSupportChecker.SplitSentences(text).FirstOrDefault(s => ReviewWriter.ResultFigures(Plain(s), facts).Contains(figure)) ?? "";
+        CitationSupportChecker.SplitSentences(text).FirstOrDefault(s => ReviewWriter.FigureKeys(Plain(s), facts).Contains(figure)) ?? "";
 
     internal static PaperCheck FiguresCheck(PaperCheckInput input)
     {
@@ -181,14 +182,14 @@ public static partial class PaperSelfCheck
         var themes = input.Of(PaperPartKind.Theme).ToList();
         var results = themes.Count > 0 ? themes : input.Of(PaperPartKind.Overview).ToList();
         string facts = string.Join(" ", input.Facts.Select(f => f.Value)) + "\n" + input.FactsText + $"\n{input.Questions.Count}";
-        var figures = ReviewWriter.ResultFigures(Plain(string.Join("\n", results.Select(p => p.Text))), facts);
+        var figures = ReviewWriter.FigureKeys(Plain(string.Join("\n", results.Select(p => p.Text))), facts);
         var after = input.Of(PaperPartKind.Discussion, PaperPartKind.Answer, PaperPartKind.Limitations, PaperPartKind.Implications, PaperPartKind.ConceptMap).ToList();
         var none = input.Of(PaperPartKind.FutureResearch, PaperPartKind.Conclusion).ToList();
         var repeated = new HashSet<string>();
         static string Names(IReadOnlyList<string> names) => names.Count == 1 ? names[0] : string.Join(", ", names.Take(names.Count - 1)) + " and " + names[^1];
         foreach (var figure in figures.OrderBy(f => f, StringComparer.Ordinal))
         {
-            bool Has(PaperPart p) => ReviewWriter.ResultFigures(Plain(p.Text), facts).Contains(figure);
+            bool Has(PaperPart p) => ReviewWriter.FigureKeys(Plain(p.Text), facts).Contains(figure);
             var inThemes = themes.Where(Has).ToList();
             if (inThemes.Count > 1)
             {
