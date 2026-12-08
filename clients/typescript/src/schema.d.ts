@@ -333,6 +333,13 @@ export interface components {
             meaning: string;
             excerpt: string;
         };
+        ExtractionField: {
+            name: string;
+            /** @default  */
+            description: string;
+            allowed?: null | string[];
+            question?: null | string;
+        };
         FuturePoint: {
             point?: null | string;
             evidence?: null | string;
@@ -438,6 +445,7 @@ export interface components {
             databases?: null | string[];
             arxivCategories?: null | string[];
             researchQuestions?: null | string[];
+            extractionFields?: null | components["schemas"]["ExtractionField"][];
             visualSummary?: null | string;
             visualSummaryNote?: null | string;
             /** Format: int32 */
