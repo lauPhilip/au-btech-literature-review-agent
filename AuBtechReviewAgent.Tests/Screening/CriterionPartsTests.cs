@@ -129,6 +129,29 @@ public class CriterionPartsTests : IDisposable
         Assert.Null(answer.CriteriaParts[1].Quote);
     }
 
+    [Theory]
+    [InlineData("generate new algorithms", "We find Pareto solutions of the trade-off.", false)]
+    [InlineData("generate new algorithms", "crossover and mutation operations for molecule search", false)]
+    [InlineData("use a large language model", "a transformer-based classifier labels each report", false)]
+    [InlineData("generate new algorithms", "discovers faster matrix multiplication algorithms", true)]
+    [InlineData("apply a knowledge graph", "fault diagnosis with domain KGs", true)]
+    [InlineData("apply large language models in manufacturing", "integration of LLMs", true)]
+    [InlineData("measure or evaluate the outcome", "accuracy rose to 98% on the test set", true)]
+    public void AYesQuoteMustHoldAWordOfThePartNotAStandIn(string part, string quote, bool shown)
+    {
+        var paper = new AcademicPaper("TASARSU_1", "A study", $"In short, {quote} here.", "2024", new() { "A. Author" }, "Journal");
+        var answer = CriterionParts.Apply(new ScreeningAnswer
+        {
+            Decision = "Included", Reasoning = "r",
+            CriteriaParts = new() { new CriterionCheck { Part = part, Met = "yes", Quote = quote } },
+        }, paper, $"Studies that {part}.");
+
+        Assert.Equal(shown, KeyTermCheck.Names(quote, part));
+        Assert.Equal(shown ? "Included" : "Excluded", answer.Decision);
+        Assert.Equal(shown ? CriterionParts.Yes : CriterionParts.Unclear, answer.CriteriaParts![0].Met);
+        if (!shown) Assert.StartsWith("Marked unclear in code: the quote holds no word of the part", answer.CriteriaParts[0].Note);
+    }
+
     [Fact]
     public async Task ThePartsOfBothScreeningsAreOnFile()
     {

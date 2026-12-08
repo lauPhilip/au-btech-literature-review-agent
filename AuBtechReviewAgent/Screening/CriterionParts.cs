@@ -32,6 +32,9 @@ namespace AuBtechReviewAgent;
 // requirement that is only unclear no longer excludes it: the screener's Included stands, the reasoning says which
 // parts the title could not show, and the record goes on, low confidence and flagged, to its full text. A "no" still
 // excludes it.
+// The screener stretched key terms to fit: any graph became a knowledge graph, any output an algorithm (#1189). The
+// procedure now defines those terms and asks for a quote that holds the key term, and a "yes" whose quote holds no word
+// of the part (KeyTermCheck) becomes unclear, with a note.
 public sealed class CriterionCheck
 {
     public string Part { get; set; } = "";
@@ -58,6 +61,10 @@ public static partial class CriterionParts
 
     public const string AlternativesRule = """
         Alternatives joined by "or" are one requirement, for example "an agent framework or orchestration loop": either alternative is enough. Keep them in one part, or give each alternative as its own part right after the other. An alternative may be "no" or "unclear" when another alternative of the same requirement is "yes"; that requirement is then shown.
+        """;
+
+    public const string KeyTermRule = """
+        Hold each part to its key term as the criterion means it, not to something like it: first name what the study itself produces or uses, then check that this is what the key term names. A knowledge graph is a graph of entities and their relations, not any neural network that works on graphs; an algorithm is a procedure, heuristic or program, not a solution, a design or a molecule that one finds. A quote for "yes" must contain the key term itself or its usual abbreviation, such as "LLM" for "large language model".
         """;
 
     public const string AnswerField = """
@@ -96,6 +103,11 @@ public static partial class CriterionParts
                 part.Note = part.Quote == null
                     ? "Marked unclear in code: no quote from the record was given."
                     : "Marked unclear in code: the quote was not found in the title or abstract.";
+            }
+            else if (part.Met == Yes && !KeyTermCheck.Names(part.Quote, part.Part))
+            {
+                part.Met = Unclear;
+                part.Note = "Marked unclear in code: the quote holds no word of the part, so it shows something like the part rather than the part itself.";
             }
             else if (part.Met == Form)
             {
