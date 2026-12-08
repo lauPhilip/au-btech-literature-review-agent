@@ -31,7 +31,7 @@ public class ReferenceEnrichmentTextTests
 
         Assert.Equal(
             "Before the references were numbered, the references of the 4 included studies with a DOI or arXiv number were looked up " +
-            "in code at Crossref, OpenAlex and arXiv by that identifier, and 3 of them gained at least one field (2 the full author list, " +
+            "in code at Crossref, OpenAlex and arXiv by that identifier, and 3 of the 4 gained at least one field (2 the full author list, " +
             "2 the volume, 1 the issue, 1 the pages, 1 the publisher). No language model was involved: an answer was used only when its " +
             "title named the same work, it filled gaps without changing the year, title or venue the source gave, and every lookup and " +
             "filled field is listed in reference-enrichment.json.", sentence);
@@ -50,7 +50,7 @@ public class ReferenceEnrichmentTextTests
         Assert.Contains("changing the year, title or venue the source gave, except that a word the source broke with a space is mended from the registry's title,", mendedSentence);
 
         var none = new ReferenceEnrichmentFile { References = { Entry(ReferenceAnswers.Crossref), Entry(ReferenceAnswers.Crossref) } };
-        Assert.Contains("and none of them gained a field.", ReferenceEnrichmentText.Sentence(none, "included study", "included studies"));
+        Assert.Contains("and none of the 2 gained a field.", ReferenceEnrichmentText.Sentence(none, "included study", "included studies"));
 
         Assert.Equal("", ReferenceEnrichmentText.Sentence(new ReferenceEnrichmentFile(), "included study", "included studies"));
         Assert.Equal("", ReferenceEnrichmentText.Sentence(null, "included study", "included studies"));
