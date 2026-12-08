@@ -61,6 +61,8 @@ public class ThemeCallChecksTests
     [InlineData(ReportedBy)]
     [InlineData("Latency costs are described in one study [2].")]
     [InlineData("Cost and quality are reported [3].")]
+    [InlineData("Diagnostic accuracy in manufacturing settings is reported [2, 9, 21].")]
+    [InlineData("Autonomous chemical research [4] and fine-tuned LLM molecule generation [6] are reported.")]
     public void ASentenceThatOnlySaysWhoReportedWhatIsSentBack(string sentence)
     {
         string? problem = ReviewWriter.EmptyReportedByProblem("Agents log their actions [1]. " + sentence, "the subsection");
@@ -91,6 +93,7 @@ public class ThemeCallChecksTests
     [InlineData("The scheduling layer of the clinical agent is reported under AI integration [9].", false)]
     [InlineData("The false-alarm rate of rule-based diagnosis is reported under limitations of existing diagnostic approaches [2, 7].", false)]
     [InlineData("Diagnostic accuracy was reported under laboratory conditions only [2].", false)]
+    [InlineData("The 87.7% accuracy of the diagnosis agent is detailed under limitations of existing diagnostic approaches [2].", true)]
     public void APointerMustNameAThemeThatReportsItsFinding(string sentence, bool sentBack)
     {
         string? problem = ReviewWriter.PointerProblem("Rule-based diagnosis misses rare faults [2]. " + sentence, "the subsection", OtherThemes);

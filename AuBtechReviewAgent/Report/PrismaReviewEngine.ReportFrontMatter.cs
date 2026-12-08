@@ -211,8 +211,7 @@ public partial class PrismaReviewEngine
             RecordCountsFact(state),
             $"Included set: {includedFacts}",
             $"Screening: {screeningFacts}",
-            s.FullTextRetrieved > 0 ? $"Full text was read for {s.FullTextRetrieved} of the {s.Included} included studies; the others were read from their abstracts."
-                : "No included study was read in full text; all were read from their abstracts.",
+            ReadingBasisText.FrontMatterFact(state),
         };
         if (SearchAdequacy.AbstractFact(state) is { Length: > 0 } pilot) lines.Add(pilot);
         if (book != null) lines.Add($"Thematic synthesis: {book.Themes.Count} theme{(book.Themes.Count == 1 ? "" : "s")} from {book.Codes.Count} code{(book.Codes.Count == 1 ? "" : "s")}.");

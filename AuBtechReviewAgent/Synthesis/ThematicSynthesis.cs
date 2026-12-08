@@ -30,7 +30,10 @@ namespace AuBtechReviewAgent;
 //
 // A code with no finding id whose quote is not in the study's text but is in its title is dropped (issue #1199): a title
 // is not evidence, and in the Kozak rerun 6f5b2587 four such codes placed studies with no text in themes. A study whose
-// codes are all dropped this way is not placed, with TitleOnlyReason, as a study without text.
+// codes are all dropped this way is not placed, with TitleOnlyReason, as a study without text. A study with no text at
+// all (the extraction's "no text", or no verified finding, no chunk and a blank or placeholder abstract) is not sent to
+// the coding: it is placed in no theme with NoTextReason (#1183), since the Kozak reruns reported such studies as bearing
+// on no research question, which hid the real cause. Neither reason goes to the second look.
 public static partial class ThematicSynthesis
 {
     public static string FindingId(int reference, int index) => $"F{reference}.{index + 1}";
@@ -63,7 +66,8 @@ public static partial class ThematicSynthesis
     {
         questions ??= Array.Empty<string>();
         var byRef = extractions.ToDictionary(e => e.ReferenceNumber);
-        var batches = papers.OrderBy(p => p.ReferenceNumber).Chunk(Math.Max(1, batchSize)).ToList();
+        var textless = papers.Where(p => HasNoText(p, byRef.GetValueOrDefault(p.ReferenceNumber))).ToList();
+        var batches = papers.Except(textless).OrderBy(p => p.ReferenceNumber).Chunk(Math.Max(1, batchSize)).ToList();
         using var throttle = new SemaphoreSlim(Math.Max(1, parallelism));
         int finished = 0;
         var work = batches.Select(async batch =>
@@ -79,7 +83,7 @@ public static partial class ThematicSynthesis
         }).ToList();
 
         var codes = new List<ThematicCode>();
-        var uncoded = new List<UncodedStudy>();
+        var uncoded = textless.Select(p => new UncodedStudy(p.ReferenceNumber, NoTextReason)).ToList();
         foreach (var task in work)
         {
             var (c, u, reused) = await task;
@@ -192,6 +196,12 @@ public static partial class ThematicSynthesis
         }
         return (codes, uncoded, fromCache);
     }
+
+    public const string NoTextReason = "It had neither an abstract nor a full text, so nothing could be coded";
+
+    public static bool HasNoText(ReferencedPaper p, StudyExtraction? e) =>
+        e?.EvidenceBasis == StudyExtractor.NoText
+        || (p.Chunks.Count == 0 && VerifiedFindings(e).Count == 0 && (string.IsNullOrWhiteSpace(p.Abstract) || PlaceholderAbstract.IsPlaceholder(p.Abstract)));
 
     public const string TitleOnlyReason = "Its codes quoted only its title; it has no abstract or text a code could quote";
 

@@ -31,7 +31,8 @@ public static partial class ThematicSynthesis
     {
         var codes = new List<ThematicCode>();
         if (questions.Count == 0) return (codes, uncoded);
-        var leftOut = uncoded.Where(u => !u.Reason.StartsWith(CodingFailedReason, StringComparison.Ordinal)).Select(u => u.Reference).ToHashSet();
+        var leftOut = uncoded.Where(u => !u.Reason.StartsWith(CodingFailedReason, StringComparison.Ordinal) && u.Reason is not (NoTextReason or TitleOnlyReason))
+            .Select(u => u.Reference).ToHashSet();
         var again = papers.Where(p => leftOut.Contains(p.ReferenceNumber)).OrderBy(p => p.ReferenceNumber).ToList();
         if (again.Count == 0) return (codes, uncoded);
 

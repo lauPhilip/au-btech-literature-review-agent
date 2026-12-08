@@ -1,6 +1,6 @@
 # Guide for AI coding assistants
 
-This file tells AI coding assistants (and people in a hurry) how to work in this repository. Read [ARCHITECTURE.md](ARCHITECTURE.md) first for the map of the code. Every folder of the app that holds C# or Razor code also has its own `README.md`, with a table of its main files; keep it up to date when you add, rename or move a file, and give a new code folder one. `AuBtechReviewAgent` is the code name of TraceableAI.
+This file tells AI coding assistants (and people in a hurry) how to work in this repository. Read [ARCHITECTURE.md](ARCHITECTURE.md) first for the map of the code. Then read the decision log in [docs/decisions/](docs/decisions/README.md): one short file per choice made on purpose, so you do not undo one. When a choice is made in a session (by the maintainer, or one a session must hold to), add a file there in the same pull request. Every folder of the app that holds C# or Razor code also has its own `README.md`, with a table of its main files; keep it up to date when you add, rename or move a file, and give a new code folder one. `AuBtechReviewAgent` is the code name of TraceableAI.
 
 ## Build, test and run
 
