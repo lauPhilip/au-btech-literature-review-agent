@@ -23,7 +23,8 @@ namespace AuBtechReviewAgent;
 //
 // The same file holds protocol.md: the review plan written before the search starts (query, objective, criteria,
 // sources, limits, screening setup, models, citation chaining). PRISMA 2020 asks where a protocol can be accessed; this
-// is it, with a timestamp and fingerprint that predate every result. The second screening's model (#777) is named only
+// is it, with a timestamp and fingerprint that predate every result. A PICOC or SPIDER frame of the question (#1026) is
+// listed under the question, every element of its kind, with "not given" for an empty one. The second screening's model (#777) is named only
 // when it is another model. Written before the search, it cannot say which strings ran; the search log does (#562), and
 // the search strings the model adds are appended afterwards as a dated amendment. Serialised member names stay as they
 // are.
@@ -187,6 +188,8 @@ public static class ProtocolWriter
         sb.AppendLine($"- Review objective: {GivenOrNone(request.Objective)}");
         if (request.ResearchQuestions is { Count: > 0 } questions)
             for (int i = 0; i < questions.Count; i++) sb.AppendLine($"- Research question {i + 1} (RQ{i + 1}): {questions[i]}");
+        if (request.Frame != null)
+            foreach (string line in request.Frame.ProtocolLines()) sb.AppendLine(line);
         sb.AppendLine();
         sb.AppendLine("## Eligibility");
         sb.AppendLine();

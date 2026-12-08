@@ -22,7 +22,8 @@ namespace AuBtechReviewAgent;
 // hold the data extraction and MMAT appraisal (also extraction.json), ThematicSynthesis the codebook (also
 // thematic-codebook.json), RunSettings the model, app version, temperatures and prompt fingerprints (details in llm-calls.json), and InputFlags the instruction-like
 // phrases in the reviewer's own text that the reviewer confirmed (ReviewInputGuard). FailureMessage says why a run
-// stopped early (Failed, Interrupted or Cancelled).
+// stopped early (Failed, Interrupted or Cancelled). Frame is the PICOC or SPIDER frame the reviewer gave the question
+// (QuestionFrame, #1026), left out of the ledger when there is none.
 //
 // In ReviewStats, ScreeningErrors are records the model could not screen and are not counted as screened; HumanOverrides
 // are part of HumanReviewed, IdentifiedViaCitations part of TotalIdentified (PRISMA "other methods"), and
@@ -45,6 +46,8 @@ public class ReviewState
 
     public string ReviewObjective { get; set; } = "";
     public List<string> ResearchQuestions { get; set; } = new();
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public QuestionFrame? Frame { get; set; }
     public string InclusionCriteria { get; set; } = "";
     public string ExclusionCriteria { get; set; } = "";
     public string ArtifactKind { get; set; } = "";
