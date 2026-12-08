@@ -95,11 +95,15 @@
             ("searchWords", "The search words. They are the main search query.", NoValues),
             ("inclusion", "What a study must be about to be included.", NoValues),
         }),
-        ("What to look for", new[]
+        ("The question", new[]
         {
             ("objective", "What the review should find out.", NoValues),
-            ("exclusion", "What leaves a study out.", NoValues),
             ("researchQuestions", "Up to four questions. Each is answered in the conclusion.", NoValues),
+            ("frame", "The parts of the question: a kind, one of these, and its elements, such as population and outcome. One line each, at most 200 characters.", new[] { AuBtechReviewAgent.QuestionFrame.Picoc, AuBtechReviewAgent.QuestionFrame.Spider, AuBtechReviewAgent.QuestionFrame.None }),
+        }),
+        ("What to look for", new[]
+        {
+            ("exclusion", "What leaves a study out.", NoValues),
             ("searchStrings", "Up to four more search strings. Left out, the model proposes them.", NoValues),
             ("yearFrom, yearTo", "The first and last year of publication. 0 means no limit.", NoValues),
             ("databases", "The databases to search. Left out, every one your keys can reach.", AuBtechReviewAgent.SourceCatalog.AllKeys.ToArray()),
