@@ -173,6 +173,9 @@ jobs:
     needs: changes
     if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
+    # The apt install of TeX Live takes a few minutes; twice on 8 December 2026 it hung for over 20 (#1310). Without a
+    # limit the job waits six hours and blocks the merge, so it fails after 20 minutes and can be re-run.
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Install TeX Live
