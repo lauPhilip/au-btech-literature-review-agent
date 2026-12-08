@@ -7,7 +7,8 @@ namespace AuBtechReviewAgent.Tests;
 /// Screening against each part of the inclusion criterion (issue #564), with the records and the criterion of real
 /// run 289a0d3e, where a design paper was let in because its abstract "suggests" an evaluation. A part about the
 /// record's form needs no quote (issue #1111, benchmark run 90122856); a content part marked "form" still does. A part
-/// copied with one word changed or left out still counts as copied (#1113, the real parts of run 663ec7b9).
+/// copied with one word changed or left out still counts as copied (#1113, the real parts of run 663ec7b9), and so does a
+/// part that names the topic for the criterion's "them" or starts with the prompt's label (#1177, the Kozak reruns).
 /// </summary>
 public class CriterionPartsTests : IDisposable
 {
@@ -99,7 +100,13 @@ public class CriterionPartsTests : IDisposable
         Assert.Null(CriterionParts.Problem(With("Excluded", "apply a knowledge graph or a large language model to fault diagnosis", "no"), Razaq));
         Assert.Contains("is not in the inclusion thresholds", CriterionParts.Problem(With("Excluded", "evaluate a digital twin", "no"), Razaq));
         Assert.Contains("is not in the inclusion thresholds", CriterionParts.Problem(With("Excluded", "a case of outcome", "no"), Razaq));
+        Assert.Null(CriterionParts.Problem(With("Excluded", "study farmers' attitudes, perceptions or willingness to adopt battery electric tractors", "no"), Kozak));
+        Assert.Null(CriterionParts.Problem(With("Excluded", "Inclusion Thresholds: give an empirical economic assessment of battery electric tractors in agriculture", "no"), Kozak));
+        Assert.Contains("is not in the inclusion thresholds", CriterionParts.Problem(With("Excluded", "adopt battery electric tractors in Denmark", "no"), Kozak));
+        Assert.Contains("is not in the inclusion thresholds", CriterionParts.Problem(With("Excluded", "Inclusion Thresholds: a case of outcome", "no"), Razaq));
     }
+
+    internal const string Kozak = "give an empirical economic assessment of battery electric tractors in agriculture with a documented method (such as cost analysis or total cost of ownership), or study farmers' attitudes, perceptions or willingness to adopt them.";
 
     [Theory]
     [InlineData("are full papers in English", "Included", "form", "Accepted in code as a part about the record's form")]

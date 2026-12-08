@@ -21,6 +21,12 @@ namespace AuBtechReviewAgent;
 // A part counts as copied from the criterion when its words appear there in order, within a short stretch, with at
 // most one word changed or left out (IsCopiedFrom). In benchmark run 663ec7b9 the screener wrote "measure or evaluate
 // their outcome" for "the outcome", and every such answer failed until 89 records went unscreened (#1113).
+// In the Kozak reruns 460d00ba and 6f5b2587 (#1177) 32 to 39 records still failed: the screener wrote the topic where the
+// criterion says "them", or began the part with the prompt's label "Inclusion Thresholds:". A pronoun of the criterion
+// now stands for up to MaxPronounWords words of the part, as long as half the part's words are copied, and a short leading label
+// ending in a colon is left out. Two parts are the sides of one "X or Y" when each is such a near copy of its side and
+// meets the "or" with its own end word, read without any words in brackets, so a near-copied alternative is no longer
+// a requirement of its own.
 public sealed class CriterionCheck
 {
     public string Part { get; set; } = "";
@@ -115,32 +121,42 @@ public static partial class CriterionParts
         return answer;
     }
 
-    public static bool IsCopiedFrom(string? part, string? criterion)
+    public const int MaxPronounWords = 6;
+
+    public static bool IsCopiedFrom(string? part, string? criterion) => CopiedFrom(PartWords(part), Words(criterion));
+
+    private static bool CopiedFrom(string[] words, string[] source)
     {
-        string[] words = Canonical(part).Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        string[] source = Canonical(criterion).Split(' ', StringSplitOptions.RemoveEmptyEntries);
         if (words.Length == 0) return false;
         int allowedMisses = words.Length >= 3 ? 1 : 0, window = words.Length + 3;
         for (int start = 0; start < source.Length; start++)
-            if (CommonInOrder(words, source.AsSpan(start, Math.Min(window, source.Length - start))) >= words.Length - allowedMisses) return true;
+        {
+            var (matched, literal) = Align(words, source.AsSpan(start, Math.Min(window, source.Length - start)));
+            if (literal * 2 >= words.Length && matched >= words.Length - allowedMisses) return true;
+        }
         return false;
     }
 
-    private static int CommonInOrder(string[] a, ReadOnlySpan<string> b)
+    private static (int Matched, int Literal) Align(string[] a, ReadOnlySpan<string> b)
     {
-        var row = new int[b.Length + 1];
-        foreach (string word in a)
-        {
-            int diagonal = 0;
+        var best = new (int Matched, int Literal)[a.Length + 1, b.Length + 1];
+        for (int i = 1; i <= a.Length; i++)
             for (int j = 1; j <= b.Length; j++)
             {
-                int above = row[j];
-                row[j] = word == b[j - 1] ? diagonal + 1 : Math.Max(row[j], row[j - 1]);
-                diagonal = above;
+                var cell = Max(best[i - 1, j], best[i, j - 1]);
+                if (a[i - 1] == b[j - 1]) cell = Max(cell, (best[i - 1, j - 1].Matched + 1, best[i - 1, j - 1].Literal + 1));
+                if (Pronouns.Contains(b[j - 1]))
+                    for (int k = 1; k <= Math.Min(MaxPronounWords, i); k++)
+                        cell = Max(cell, (best[i - k, j - 1].Matched + k, best[i - k, j - 1].Literal));
+                best[i, j] = cell;
             }
-        }
-        return row[b.Length];
+        return best[a.Length, b.Length];
     }
+
+    private static (int Matched, int Literal) Max((int Matched, int Literal) x, (int Matched, int Literal) y) =>
+        x.Matched != y.Matched ? (x.Matched > y.Matched ? x : y) : (x.Literal >= y.Literal ? x : y);
+
+    private static readonly HashSet<string> Pronouns = new(StringComparer.Ordinal) { "it", "its", "they", "them", "their", "this", "these", "those" };
 
     public static bool IsFormPart(string? part)
     {
@@ -150,16 +166,16 @@ public static partial class CriterionParts
 
     public static List<List<CriterionCheck>> Requirements(IReadOnlyList<CriterionCheck> parts, string? inclusionCriteria)
     {
-        string criterion = $" {Canonical(inclusionCriteria)} ";
+        string[] criterion = Words(Parenthesis().Replace(inclusionCriteria ?? "", " "));
         var groups = new List<List<CriterionCheck>>();
         var groupOf = new Dictionary<CriterionCheck, List<CriterionCheck>>();
         foreach (var part in parts)
         {
-            string text = Canonical(part.Part);
+            string[] text = SideWords(part.Part);
             List<CriterionCheck>? joins = null;
             if (groups.Count > 0 && LeadingOr().IsMatch(part.Part ?? "")) joins = groups[^1];
             else if (text.Length > 0)
-                joins = groupOf.Where(e => Sides(Canonical(e.Key.Part), text, criterion)).Select(e => e.Value).FirstOrDefault();
+                joins = groupOf.Where(e => Sides(SideWords(e.Key.Part), text, criterion)).Select(e => e.Value).FirstOrDefault();
             if (joins == null) groups.Add(joins = new List<CriterionCheck>());
             joins.Add(part);
             groupOf[part] = joins;
@@ -167,15 +183,39 @@ public static partial class CriterionParts
         return groups;
     }
 
-    private static bool Sides(string a, string b, string criterion) =>
-        a.Length > 0 && a != b && new[] { " or ", " and or " }.Any(joint =>
-            criterion.Contains($" {a}{joint}{b} ", StringComparison.Ordinal) || criterion.Contains($" {b}{joint}{a} ", StringComparison.Ordinal));
+    private static bool Sides(string[] a, string[] b, string[] criterion) =>
+        a.Length > 0 && !a.SequenceEqual(b) && (Joined(a, b, criterion) || Joined(b, a, criterion));
+
+    private static bool Joined(string[] left, string[] right, string[] criterion)
+    {
+        for (int j = 1; j < criterion.Length - 1; j++)
+        {
+            if (criterion[j] != "or") continue;
+            int end = criterion[j - 1] == "and" && j >= 2 ? j - 1 : j;
+            if (left[^1] != criterion[end - 1] || right[0] != criterion[j + 1]) continue;
+            int from = Math.Max(0, end - left.Length - 3);
+            if (CopiedFrom(left, criterion[from..end]) && CopiedFrom(right, criterion[(j + 1)..Math.Min(criterion.Length, j + 1 + right.Length + 3)])) return true;
+        }
+        return false;
+    }
 
     [GeneratedRegex(@" (english|language|languages|full papers?|full texts?|full length|peer reviewed|peer review|journals?|conferences?|proceedings|publication types?|preprints?|book chapters?|written in) ")]
     private static partial Regex FormWords();
 
     [GeneratedRegex(@"^\s*(and\s*/\s*or|or)\b", RegexOptions.IgnoreCase)]
     private static partial Regex LeadingOr();
+
+    [GeneratedRegex(@"^\s*\p{L}+(?:[ \-]\p{L}+){0,2}\s*:\s*(?=\S)")]
+    private static partial Regex LeadingLabel();
+
+    [GeneratedRegex(@"\([^()]*\)")]
+    private static partial Regex Parenthesis();
+
+    private static string[] SideWords(string? part) => PartWords(Parenthesis().Replace(part ?? "", " "));
+
+    private static string[] PartWords(string? part) => Words(LeadingLabel().Replace(part ?? "", ""));
+
+    private static string[] Words(string? text) => Canonical(text).Split(' ', StringSplitOptions.RemoveEmptyEntries);
 
     private static string Canonical(string? text) =>
         Regex.Replace((text ?? "").ToLowerInvariant(), @"[^\p{L}\p{N}]+", " ").Trim();
