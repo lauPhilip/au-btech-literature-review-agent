@@ -62,7 +62,7 @@ public class OneStudySynthesisRunTests
         {
             new() { Field = "synthesis-1", Heading = "Adaptive planning", Text = "Adaptive policies found more faults than fixed schedules [1, 2]." },
         };
-        string reply = "Adaptive policies found more faults than fixed schedules [1, 2]. Human oversight is essential for safe testing.";
+        string reply = "Adaptive policies suit systems whose faults shift over time [1, 2]. Human oversight is essential for safe testing.";
         var model = new FakeChatService().RespondsWith(_ => Json(reply));
 
         string discussion = await ReviewWriter.WriteDiscussionAsync(model, WritingProfile.Systematic, "fault tolerance", "Map adaptive testing",

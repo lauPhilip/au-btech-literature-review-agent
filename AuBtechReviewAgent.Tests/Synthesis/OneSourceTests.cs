@@ -101,7 +101,7 @@ public class OneSourceTests
     private static readonly string[] Questions = { "Which safety mechanisms do agentic AI frameworks use?" };
     private const string Wide = "Agentic AI frameworks employ closed-loop planning that cuts test cost [1].";
     private const string Named = "One study, on semiconductor test planning, found that closed-loop planning cuts test cost [1].";
-    private const string Discussion = "Closed-loop planning cuts test cost in one simulation study [1].";
+    private const string Discussion = "Closed-loop planning was tested only in simulation, so its cost benefit in practice is unknown [1].";
 
     private static string Json(string text, string answer) => System.Text.Json.JsonSerializer.Serialize(new { answers = new[] { answer }, text });
 
