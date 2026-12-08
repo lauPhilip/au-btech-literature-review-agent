@@ -26,6 +26,9 @@ public sealed record StartReviewRequest
     public IReadOnlyList<string>? Databases { get; init; }
     public IReadOnlyList<string>? ArxivCategories { get; init; }
     public IReadOnlyList<string>? ResearchQuestions { get; init; }
+
+    /// <summary>The optional PICOC or SPIDER frame of the question; the protocol, the methods and the AMSTAR 2 table name it.</summary>
+    public QuestionFrame? Frame { get; init; }
     public string? VisualSummary { get; init; }
     public string? VisualSummaryNote { get; init; }
     public int? MaxResultsPerSource { get; init; }
@@ -35,6 +38,14 @@ public sealed record StartReviewRequest
 
     /// <summary>True to start a run whose fields read like instructions to the model; the phrases go to the protocol.</summary>
     public bool AcceptFlaggedInput { get; init; }
+}
+
+/// <summary>A question frame: <see cref="Kind"/> is "picoc", "spider" or "none", and each element is keyed by its name,
+/// such as "population" or "phenomenon", with one line of at most 200 characters.</summary>
+public sealed record QuestionFrame
+{
+    public string? Kind { get; init; }
+    public IReadOnlyDictionary<string, string>? Elements { get; init; }
 }
 
 /// <summary>The stages a review ends in, as the status names them.</summary>
