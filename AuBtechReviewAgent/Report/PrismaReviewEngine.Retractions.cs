@@ -12,7 +12,8 @@ namespace AuBtechReviewAgent;
 // ledger ("Excluded after screening: Crossref lists a retraction of this DOI (notice ..., Retraction Watch, date)."); a
 // correction, an expression of concern or a registered published version of a preprint is kept for Table A.1. It uses
 // the reference enrichment's fetch, so a run with fake sources checks nothing unless a test sets ReferenceLookup. A
-// failure leaves the studies as they are and the run goes on.
+// failure leaves the studies as they are and the run goes on. The ledger marks when the check began (#1331), since it
+// calls no model and would otherwise hide in the run's timeline.
 public partial class PrismaReviewEngine
 {
     private async Task CheckRetractionsAsync(RunContext ctx)
@@ -21,6 +22,7 @@ public partial class PrismaReviewEngine
         var screening = ctx.State.Phases.Screening;
         var included = screening.Where(p => p.Decision.Equals("Included", StringComparison.OrdinalIgnoreCase)).ToList();
         if (included.Count == 0) return;
+        MemoryReading.Mark(ctx.State, MemoryReading.Retractions);
         try
         {
             var check = await RetractionCheck.CheckAsync(included, ctx.Workspace, ReferenceLookup ?? DefaultReferenceLookup,
