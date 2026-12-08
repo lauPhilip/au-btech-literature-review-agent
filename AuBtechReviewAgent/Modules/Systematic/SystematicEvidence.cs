@@ -19,9 +19,9 @@ namespace AuBtechReviewAgent;
 // counted on their own (#148), and a failed extraction is named as such. A theme's facts say how many of its studies
 // were read in full and from the abstract only.
 //
-// A study is weak evidence on its own when nothing was extracted, it had no text, it is not empirical, or it fails more
-// than half of the MMAT criteria it was appraised on ("can't tell", which mostly means the abstract does not say, is
-// not a failure); a study without an extraction is not judged. The rationale then does not open on such a study alone
+// A study is weak evidence on its own when nothing was extracted, it had no text, it is not empirical, or it meets fewer
+// than half of the MMAT criteria it was appraised on ("can't tell" counts as not met, since the study does not show it,
+// #1168); a study without an extraction is not judged. The rationale then does not open on such a study alone
 // as established fact.
 public static class SystematicEvidence
 {
@@ -141,8 +141,8 @@ public static class SystematicEvidence
         if (e.Error != null) return "nothing was extracted from it";
         if (e.AppraisalCategory == StudyExtractor.NotAppraised) return "it had neither an abstract nor a full text";
         if (e.AppraisalCategory == "not_empirical") return "it is not empirical (a position paper, system description or review)";
-        int no = e.Appraisal.Count(a => a.Answer == "no");
-        if (e.Appraisal.Count > 0 && no * 2 > e.Appraisal.Count) return $"it fails {no} of the {e.Appraisal.Count} MMAT criteria";
+        int met = e.Appraisal.Count(a => a.Answer == "yes");
+        if (e.Appraisal.Count > 0 && (e.Appraisal.Count - met) * 2 > e.Appraisal.Count) return met == 0 ? $"it meets none of the {e.Appraisal.Count} MMAT criteria" : $"it meets only {met} of the {e.Appraisal.Count} MMAT criteria";
         return null;
     }
 

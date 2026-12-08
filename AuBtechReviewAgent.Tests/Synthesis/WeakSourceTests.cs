@@ -24,9 +24,10 @@ public class WeakSourceTests
         Assert.Equal("it is not empirical (a position paper, system description or review)", SystematicEvidence.WeakBecause(Study(1, "not_empirical")));
         Assert.Equal("it had neither an abstract nor a full text", SystematicEvidence.WeakBecause(Study(2, StudyExtractor.NotAppraised)));
         Assert.Equal("nothing was extracted from it", SystematicEvidence.WeakBecause(new StudyExtraction { ReferenceNumber = 3, Error = "down" }));
-        Assert.Equal("it fails 3 of the 5 MMAT criteria", SystematicEvidence.WeakBecause(Study(4, "qualitative", "no", "no", "no", "yes", "cant_tell")));
-        // "Can't tell" mostly means the abstract does not say; it is not a failure.
-        Assert.Null(SystematicEvidence.WeakBecause(Study(5, "qualitative", "cant_tell", "cant_tell", "cant_tell", "no", "yes")));
+        Assert.Equal("it meets only 1 of the 5 MMAT criteria", SystematicEvidence.WeakBecause(Study(4, "qualitative", "no", "no", "no", "yes", "cant_tell")));
+        // "Can't tell" counts as not met (#1168), so a study that shows only one criterion is weak.
+        Assert.Equal("it meets only 1 of the 5 MMAT criteria", SystematicEvidence.WeakBecause(Study(5, "qualitative", "cant_tell", "cant_tell", "cant_tell", "no", "yes")));
+        Assert.Null(SystematicEvidence.WeakBecause(Study(6, "qualitative", "yes", "yes", "yes", "cant_tell", "no")));
         Assert.Null(SystematicEvidence.WeakBecause(null));
         var weak = SystematicEvidence.WeakSources(new[] { Study(1, "not_empirical"), Study(5, "qualitative", "yes", "yes", "yes", "yes", "yes") });
         Assert.Equal(new[] { 1 }, weak.Keys);
