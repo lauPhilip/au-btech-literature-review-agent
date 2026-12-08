@@ -35,7 +35,7 @@ public class ThemeCallRunTests
         Assert.EndsWith("Whether the two can be combined is not yet tested.", section!.Text);
         Assert.Collection(coverage.WritingNotes!,
             n => Assert.StartsWith("The subsection was sent back for the review's own reading cited to one study (1 of 2)", n),
-            n => Assert.StartsWith("The subsection was sent back for a sentence that says the one before it again (2 of 2)", n));
+            n => Assert.StartsWith("The subsection was sent back for a sentence that says an earlier one again (2 of 2)", n));
     }
 
     [Fact]
@@ -65,6 +65,6 @@ public class ThemeCallRunTests
         var (section, coverage) = await Write(model, RunEvidence(figureFor5: false));
 
         Assert.Equal(repeated, section!.Text);
-        Assert.Contains(coverage.WritingNotes!, n => n.StartsWith("The subsection was kept after 2 send-backs with a sentence that says the one before it again"));
+        Assert.Contains(coverage.WritingNotes!, n => n.StartsWith("The subsection was kept after 2 send-backs with a sentence that says an earlier one again"));
     }
 }
