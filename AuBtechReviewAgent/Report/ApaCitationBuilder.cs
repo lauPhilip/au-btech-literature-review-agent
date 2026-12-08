@@ -17,7 +17,8 @@ namespace AuBtechReviewAgent;
 // for the quartile lookup. A venue that repeats the title means the work stands alone, with its title in italics.
 // arXiv's journal reference is cited with that version's year, not the preprint's (#566), and a chapter whose book the
 // enrichment named is cited in that book, not its series (#678). An arXiv record without a journal reference is a
-// preprint cited with its identifier (APA 7, 10.8), a proceedings paper is a chapter (10.5), volume and issue sit
+// preprint cited with its identifier (APA 7, 10.8), a proceedings paper is a chapter (10.5), and so is a meeting
+// abstract ("ECS Meeting Abstracts", which Crossref types as a journal article, #1186), volume and issue sit
 // outside the italic journal name (#151), a reference with no author starts with its title, and a venue with only the
 // arXiv link says it is the preprint. The title is in sentence case without a closing full stop (#567): words with more
 // than one capital or with digits keep their case, a known proper noun keeps its capital, and a title in capitals keeps
@@ -65,7 +66,7 @@ public static partial class ApaCitationBuilder
         RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
     private static readonly Regex ConferencePattern =
-        new(@"\b(conference|proceedings|symposium|workshop|congress)\b", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+        new(@"\b(conference|proceedings|symposium|workshop|congress|meeting)\b", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
     public const string BookChapters = "Book chapters";
 

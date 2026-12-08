@@ -14,7 +14,8 @@ namespace AuBtechReviewAgent;
 // address or a record id in the new style ("10.48550/arXiv.2607.02703", "http://arxiv.org/abs/2607.02703v1",
 // "arXiv:2607.02703"). Tidied for print (#1160, #1175), a volume, issue or page loses its leading zeros ("07" gives
 // "7", "01–13" gives "1–13"), an issue range takes the en dash like a page range, and a lone page gives way to the
-// article number when the record has one, since such a journal numbers its articles instead of its pages.
+// article number when the record has one, since such a journal numbers its articles instead of its pages. A range that
+// starts and ends on the same page ("515-515", Crossref for a meeting abstract, #1186) is that one page.
 public sealed class ReferenceDetails
 {
     public string? Volume { get; set; }
@@ -69,6 +70,7 @@ public sealed class ReferenceDetails
     public static string? PageRange(string? pages)
     {
         string p = Regex.Replace((pages ?? "").Trim(), @"\s*[-‐-—]+\s*", "–");
+        if (Regex.Match(p, @"^(?<page>[^–]+)–(?<end>[^–]+)$") is { Success: true } m && m.Groups["page"].Value == m.Groups["end"].Value) p = m.Groups["page"].Value;
         return p.Length == 0 ? null : p;
     }
 
