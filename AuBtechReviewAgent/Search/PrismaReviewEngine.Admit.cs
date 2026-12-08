@@ -61,7 +61,7 @@ public partial class PrismaReviewEngine
         RemovedRecord Removed(string reason, string? duplicateOf = null) => new(
             candidate.Id, candidate.Title ?? "", sourceName, queryUsed, candidateYear, reason, duplicateOf, Doi.Normalize(candidate.Doi));
 
-        string normalizedTitle = NormalizeTitle(candidate.Title);
+        string normalizedTitle = PaperTitle.Normalize(candidate.Title);
         string? doi = Doi.Normalize(candidate.Doi);
         string? slotId =
             ctx.SeenIds.TryGetValue(candidate.Id, out var byId) ? byId
