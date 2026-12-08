@@ -16,10 +16,14 @@ namespace AuBtechReviewAgent;
 // an older prompt are never reused; it sits beside the prompt it versions, so both change in one commit, and the
 // fingerprint of each screener's fixed text is in the cache key as well. The screening steps and answer format are
 // shared with the multivocal review (Garousi et al. G10). A peer-review status the filter cannot learn counts as not
-// peer reviewed: the filter is on only when the user asked for it.
+// peer reviewed: the filter is on only when the user asked for it. Both screeners name what the study produces or uses
+// and test it against the criterion's key term as the field defines it, and accept no stand-in (KeyTermRule, #1189: in
+// benchmark reruns b8722494 and 8a46657a a neural network on graphs counted as a knowledge graph, and a solution or a
+// molecule as an algorithm). The quote check does not require the key term itself, because code cannot tell which word
+// of a criterion is its key term without risking recall.
 public partial class PrismaReviewEngine
 {
-    public const string ScreeningPromptVersion = "screening-v11";
+    public const string ScreeningPromptVersion = "screening-v12";
 
     public static async Task<ScreeningAnswer> ScreenPaperAsync(IChatCompletionService chatService, AcademicPaper paper, string inclusionCriteria, string exclusionCriteria, bool secondScreener = false,
         string? reviewSubject = null)
@@ -80,6 +84,7 @@ public partial class PrismaReviewEngine
             {{procedure}}
             {{CriterionParts.Procedure}}
             {{CriterionParts.AlternativesRule}}
+            {{KeyTermRule}}
             (The reference string is built separately from the source metadata - do not write one.)
 
             {{ScreeningAnswerFormat}}
@@ -102,6 +107,11 @@ public partial class PrismaReviewEngine
     }
 
     private static string TemplateOf(bool secondScreener) => PromptTemplate.Hash(ScreeningTemplate(secondScreener));
+
+    public const string KeyTermRule = """
+        KEY TERM CHECK:
+        For a part that names a thing, say in the reasoning what the study produces or uses, and test that thing against the part's key term as the field defines it. Do not accept a stand-in that only resembles the term: a knowledge graph is a graph of entities and relations, not a neural network on graphs; an algorithm is an algorithm, heuristic or program, not a solution or a molecule. When the thing is only a stand-in, the part is "no", or "unclear" when the abstract does not say. The quote for a "yes" must show the key term itself.
+        """;
 
     public const string AbstractClaimWarning = "(Warning: this reason mentions an abstract, but the record has none, so that part was not read from the record.)";
 
