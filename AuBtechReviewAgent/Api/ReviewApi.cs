@@ -109,7 +109,7 @@ public sealed partial class ReviewApi
             body.PeerReviewOnly, body.VisualSummaryNote ?? "", userKeys, sources, body.YearFrom, body.YearTo,
             HumanScreeningReview: false, DualScreening: body.DualScreening ?? true, CitationChaining: body.CitationChaining,
             ArtifactKind: kind, SearchStrings: body.SearchStrings, Method: ReviewMethod.SystematicKey,
-            ResearchQuestions: body.ResearchQuestions, ArxivCategories: body.ArxivCategories);
+            ResearchQuestions: body.ResearchQuestions, ArxivCategories: body.ArxivCategories, ExtractionFields: body.ExtractionFields);
         var check = ReviewInputGuard.Check(request);
         problems.AddRange(check.Errors);
         return (request, check, problems);
