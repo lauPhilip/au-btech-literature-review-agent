@@ -99,7 +99,7 @@ public class FigureGuardTests
             notes.Add, new[] { "What do testing agents find?" }, null);
 
         Assert.Contains("A figure from the results (a number, percentage or effect size) is given in at most one answer", model.Prompts[0]);
-        Assert.Contains("RESULT FIGURES THE THEMES GIVE (each may be given once more after the results: in one answer or in the discussion, never in both and never in two answers):\n- Testing: 34, 40, 90", model.Prompts[0]);
+        Assert.Contains("RESULT FIGURES THE THEMES GIVE (each may be given once more after the results: in one answer or in the discussion, never in both and never in two answers):\n- Testing: 34%, 40%, 90%", model.Prompts[0]);
         Assert.Equal(3, model.Prompts.Count);
         Assert.Contains("the discussion uses 34%, a result figure answer 1 already gives", model.Prompts[1]);
         Assert.Equal(repeating, result.Text);
@@ -150,7 +150,7 @@ public class FigureGuardTests
             "Agents add coverage [2], and in 2026 agents found 34 % more rare scenarios [1].", Evidence(), 2, notes.Add);
 
         Assert.Contains(ReviewWriter.FigureRule, model.Prompts[0]);
-        Assert.Contains("RESULT FIGURES ALREADY GIVEN AFTER THE RESULTS (give none of them again: leave the figure out of the sentence and keep the sentence, so every research question keeps its answer):\n- the discussion: 34\n", model.Prompts[0]);
+        Assert.Contains("RESULT FIGURES ALREADY GIVEN AFTER THE RESULTS (give none of them again: leave the figure out of the sentence and keep the sentence, so every research question keeps its answer):\n- the discussion: 34%\n", model.Prompts[0]);
         Assert.Contains("the conclusion uses 90%, a result figure", model.Prompts[1]);
         Assert.Equal("Testing agents are worth adopting, with care.", closing!.Conclusion);
         Assert.StartsWith("The closing call was sent back for a repeated result figure (1 of 2): the conclusion uses 90%", Assert.Single(notes));
@@ -181,8 +181,8 @@ public class FigureGuardTests
 
         Assert.Equal(3, model.Prompts.Count);
         Assert.DoesNotContain("RESULT FIGURES OTHER THEMES ALREADY GIVE", model.Prompts[0]);
-        Assert.Contains("RESULT FIGURES OTHER THEMES ALREADY GIVE (a figure from the results belongs in one theme; do not give these again: state the finding without the figure, and never point to that theme in its place):\n- Safety tests: 75", model.Prompts[1]);
-        Assert.Contains("the subsection gives a result figure another theme already gives: 75 (given under \"Safety tests\")", model.Prompts[2]);
+        Assert.Contains("RESULT FIGURES OTHER THEMES ALREADY GIVE (a figure from the results belongs in one theme; do not give these again: state the finding without the figure, and never point to that theme in its place):\n- Safety tests: 75%", model.Prompts[1]);
+        Assert.Contains("the subsection gives a result figure another theme already gives: 75% (given under \"Safety tests\")", model.Prompts[2]);
         Assert.Contains("leave it out here and state the finding without it. Never point to that theme in its place", model.Prompts[2]);
         Assert.Equal(new[] { "Agents passed 75 % of the safety tests [1].", clean }, sections.Select(x => x.Text));
         Assert.Null(coverage[0].WritingNotes);

@@ -46,7 +46,7 @@ public static partial class ReviewWriter
         string checkedText = given == null ? results : results + "\n\n### Answers to the research questions\n" + AnswerLines(given, profile);
         string ownFacts = facts + "\n" + evidence.BaseFacts;
         string placed = PlacedFigures.Of(ownFacts, (given ?? Array.Empty<string>()).Select((t, i) => ($"answer {i + 1}", t ?? "")).Append(("the discussion", discussion ?? "")))
-            .Block("RESULT FIGURES ALREADY GIVEN AFTER THE RESULTS (give none of them again: leave the figure out of the sentence and keep the sentence, so every research question keeps its answer)", within: ResultFigures(string.Join("\n\n", sections.Select(x => x.Text)), ownFacts));
+            .Block("RESULT FIGURES ALREADY GIVEN AFTER THE RESULTS (give none of them again: leave the figure out of the sentence and keep the sentence, so every research question keeps its answer)", within: FigureKeys(string.Join("\n\n", sections.Select(x => x.Text)), ownFacts));
         string prompt = ClosingPrompt(profile, topic, goal, facts, results + placed, evidence, all, questions, given, certainty);
         var strongVerb = SendBackOnce(t => StrongVerbProblem(t, LowestLevel(certainty), "the conclusion"));
         var thinPoints = FuturePointsOnce(profile);
