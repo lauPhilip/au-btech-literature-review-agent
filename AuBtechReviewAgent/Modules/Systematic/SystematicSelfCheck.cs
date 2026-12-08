@@ -138,8 +138,9 @@ public static class SystematicSelfCheck
             new("records that could not be screened", s.ScreeningErrors, "could not (?:be )?screen", "not screened", @"unscreen(?:ed|able)"),
             new("studies included", s.Included, "includ", "retain", @"stud(?:y|ies)\b"),
             new("records excluded", s.Excluded, "exclud"),
-            new("full texts read", s.FullTextRetrieved, "full[- ]?texts?"),
-            new("studies read from the abstract", Math.Max(0, s.Included - s.FullTextRetrieved), "abstracts?"),
+            new(PaperSelfCheck.ReadInFull, s.FullTextRetrieved, "full[- ]?texts?"),
+            new(PaperSelfCheck.ReadFromAbstract, Math.Max(0, s.Included - s.FullTextRetrieved - PrismaFlowCounts.NoTextOf(state)), "abstracts?"),
+            new("studies with no text", PrismaFlowCounts.NoTextOf(state), "no text", "neither an abstract"),
             new("research questions", (state.ResearchQuestions ?? new()).Count, "questions?"),
             new("citations checked", s.CitationsChecked, "citations?"),
         };

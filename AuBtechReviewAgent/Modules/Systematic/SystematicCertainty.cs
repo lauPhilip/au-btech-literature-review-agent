@@ -16,7 +16,8 @@ namespace AuBtechReviewAgent;
 // the second coding's lines ("Study 3, T1 (Name): first coding only", ThematicSynthesis.CompareCodings); without a
 // usable second coding coherence is reported as not assessed. A secondary study is marked as such, since the table
 // marks it (#988). A study with no text (not appraised) is marked as one whose design was not read, so the start of the
-// rating leaves it out instead of counting it as not empirical (#1198).
+// rating leaves it out instead of counting it as not empirical (#1198). A criterion answered "can't tell" counts as not
+// met, so a study that meets fewer than half of its criteria fails its appraisal (#1168).
 public static class SystematicCertainty
 {
     public static CertaintyFile? Assess(PrismaReport report, ThematicCodebook? book, IReadOnlyList<StudyExtraction>? extractions, CertaintyRule? rule = null)
@@ -65,8 +66,8 @@ public static class SystematicCertainty
             bool usable = e.Error == null;
             bool empirical = usable && !string.IsNullOrWhiteSpace(e.AppraisalCategory)
                 && e.AppraisalCategory is not ("not_empirical" or StudyExtractor.NotAppraised);
-            int no = e.Appraisal.Count(a => a.Answer == "no");
-            bool fails = usable && e.Appraisal.Count > 0 && no > rule.FailShare * e.Appraisal.Count;
+            int notMet = e.Appraisal.Count(a => a.Answer != "yes");
+            bool fails = usable && e.Appraisal.Count > 0 && notMet > rule.FailShare * e.Appraisal.Count;
             var tags = book?.Codes.Where(c => c.Reference == e.ReferenceNumber && c.Questions != null).ToList();
             IReadOnlyCollection<string>? questions = tags is { Count: > 0 } ? tags.SelectMany(c => c.Questions!).Distinct(StringComparer.OrdinalIgnoreCase).ToList() : null;
             return new CertaintySource(e.ReferenceNumber, empirical, e.EvidenceBasis is "abstract only" or StudyExtractor.NoText, fails, questions,
