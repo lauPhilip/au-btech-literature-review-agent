@@ -13,7 +13,7 @@
     var flow = new AuBtechReviewAgent.PrismaFlowCounts
     {
         Identified = s.TotalIdentified, DuplicatesRemoved = s.DuplicatesRemoved, OutsideDateRange = s.OutsideDateRange,
-        CappedBeyondMax = s.CappedBeyondMaxResults, ScreeningErrors = s.ScreeningErrors, Screened = s.Screened,
+        CappedBeyondMax = s.CappedBeyondMaxResults, ScreeningErrors = s.ScreeningErrors, Screened = PrismaFlowCounts.ScreenedByModel(s),
         ExcludedPeerReview = s.FailedPeerReviewCheck, ExcludedAtScreening = s.Excluded, Included = s.Included,
     };
 }

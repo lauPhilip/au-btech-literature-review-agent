@@ -12,22 +12,23 @@ namespace AuBtechReviewAgent;
 // renders as a line. The year axis is built from the included papers themselves (it used to be fixed at 2023-2026, so
 // papers from other years or with no year disappeared), plotted at x = 1..n with the years as tick labels because
 // pgfplots symbolic coordinates cannot hold "n.d.". The \small that came with the tables of the studies stays with
-// them, so the rest of the paper keeps its text size.
+// them, so the rest of the paper keeps its text size. Records found by citation chaining are their own slice of the
+// platform pie, not the database whose id they carry; IEEE and ACM Transactions are journals; and a pie's legend leaves
+// out a group with no studies (#1163).
 public partial class PrismaReviewEngine
 {
     private static string DataFiguresLatex(List<IncludedPaperMetricRow> records, ReviewState? state)
     {
-        int journalCount = records.Count(r => r.VenueType.Equals("Journals", StringComparison.OrdinalIgnoreCase));
+        int journalCount = records.Count(r => r.VenueType.Equals("Journals", StringComparison.OrdinalIgnoreCase) || r.VenueType.Equals("Transactions", StringComparison.OrdinalIgnoreCase));
         int conferenceCount = records.Count(r => r.VenueType.Equals("Conferences", StringComparison.OrdinalIgnoreCase));
-        int transactionsCount = records.Count(r => r.VenueType.Equals("Transactions", StringComparison.OrdinalIgnoreCase));
         int proceedingsCount = records.Count(r => r.VenueType.Equals("Proceedings", StringComparison.OrdinalIgnoreCase));
         int preprintCount = records.Count(r => r.VenueType.Equals("Preprints", StringComparison.OrdinalIgnoreCase) || r.VenueType.Equals("Other", StringComparison.OrdinalIgnoreCase));
         int bookCount = records.Count(r => r.VenueType.Equals(ApaCitationBuilder.BookChapters, StringComparison.OrdinalIgnoreCase));
 
         var platformSlices = records
-            .GroupBy(r => string.IsNullOrWhiteSpace(r.Category) ? "Other" : r.Category)
+            .GroupBy(SourceLabel)
             .OrderByDescending(g => g.Count()).ThenBy(g => g.Key, StringComparer.Ordinal)
-            .Select((g, i) => (Label: CategoryLabel(g.Key), Count: g.Count(), Color: PieColors[i % PieColors.Length]))
+            .Select((g, i) => (Label: g.Key, Count: g.Count(), Color: PieColors[i % PieColors.Length]))
             .ToList();
 
         var publicationsByYear = records
@@ -43,7 +44,7 @@ public partial class PrismaReviewEngine
 
         var sb = new StringBuilder();
         sb.AppendLine((state != null ? @"Figure~\ref{fig:flow} shows the flow of records through the review, and " : "")
-            + @"Figure~\ref{fig:years} shows the included papers by year, Figure~\ref{fig:platforms} by the database that returned them and Figure~\ref{fig:venues} by venue.");
+            + @"Figure~\ref{fig:years} shows the included papers by year, Figure~\ref{fig:platforms} by the source that returned them and Figure~\ref{fig:venues} by venue.");
         sb.AppendLine();
         if (state != null)
         {
@@ -83,7 +84,7 @@ public partial class PrismaReviewEngine
         sb.Append(LatexPie(new List<(string, int, string)>
         {
             ("Journals", journalCount, "blue!50"), ("Conferences", conferenceCount, "customIndigo!50"),
-            ("Transactions", transactionsCount, "teal!50"), ("Proceedings", proceedingsCount, "orange!50"),
+            ("Proceedings", proceedingsCount, "orange!50"),
             ("Preprints", preprintCount, "red!50"),
         }.Concat(bookCount > 0 ? new[] { ("Book chapters", bookCount, "green!40") } : Array.Empty<(string, int, string)>()).ToList()));
         sb.AppendLine(@"\end{tikzpicture}");
@@ -118,7 +119,7 @@ public partial class PrismaReviewEngine
             start += d;
         }
         sb.AppendLine(@"\matrix [draw,below,matrix of nodes,font=\tiny,at={(current bounding box.south)},yshift=-0.4cm] {");
-        var cells = slices.Select(x => $"\\node[fill={x.Color},label=right:({x.Count}) {PaperLatex.Escape(x.Label)}] {{}};").ToList();
+        var cells = slices.Where(x => x.Count > 0).Select(x => $"\\node[fill={x.Color},label=right:({x.Count}) {PaperLatex.Escape(x.Label)}] {{}};").ToList();
         for (int i = 0; i < cells.Count; i += 2)
             sb.AppendLine(i + 1 < cells.Count ? $"{cells[i]} & {cells[i + 1]} \\\\" : $"{cells[i]} & \\\\");
         sb.AppendLine(@"};");

@@ -30,6 +30,8 @@ The harder part is text that runs into the right margin. TeX breaks a line only 
 
 Every main.tex is written in code by `PaperLatex.Build`. Every piece of text from a source, the model or a user goes through one escape, `PaperLatex.Escape`, with `Prose`, `Heading` and `EscapeReference` built on it. A backslash, a brace, `%`, `#`, `^` and `~` therefore print as characters and never run as LaTeX. The source names and exclusion reasons of the PRISMA flow diagram and the labels of the pie charts use the same escape.
 
+The platform pie and the sentence "By the source that first returned them" give studies found by citation chaining as their own source, not as the database whose id they carry (`PrismaReviewEngine.SourceLabel`, from the row's `Origin`; runs made before #1163 have no origin and keep the database). The venue pie counts Transactions among the journals, and a pie's legend leaves out a group with no studies.
+
 ```mermaid
 flowchart LR
     T["Text from sources,<br/>the model or a user"] --> E["PaperLatex.Escape<br/>then LatexBreaks.Allow"]
@@ -62,7 +64,7 @@ Every finished systematic run checks its own paper once the report files are wri
 
 | # | Check | Fault when | Note when |
 |---|---|---|---|
-| 1 | Numbers in the abstract and conclusion | a number is neither a run count nor in the results, or a count names the wrong thing ("34 included" when 34 were screened) | |
+| 1 | Numbers in the abstract and conclusion | a number is neither a run count nor in the results, or a count names the wrong thing ("34 included" when 34 were screened). The words that name a count stop at the next number, in digits or words, and "studies" alone names the included studies, so "Forty studies formed five themes" reads as 40 studies and 5 themes (#1155) | |
 | 2 | Every research question answered | an answer is missing, or cites nothing and does not say why; or the answers are not printed and the conclusion that stands in for them leaves a question out (`UnansweredQuestions`, two or more questions, issue #1201) | the evidence cannot answer a question and the answer says so |
 | 3 | Discussion and closing parts present | the discussion, limitations, implications, future research or conclusion is empty and the paper does not say so; the conclusion is missing, even when the paper says why. A Conclusion section that holds only the notice that the closing parts could not be written counts as missing, as does a discussion that holds only its own such notice | a part other than the conclusion is missing and the paper says so, or a part has under 15 words |
 | 4 | At most 3 references per sentence | a written sentence cites more than three (lists written in code are left out); the summary gives the share of cited sentences that cite one or two | |
@@ -70,7 +72,7 @@ Every finished systematic run checks its own paper once the report files are wri
 | 6 | Included studies cited | a study is not cited in the results or discussion with no reason on file, or a theme rests on one study with no reason | the same, with a reason on file |
 | 7 | Citations backed by their sources | a citation is still not supported after repair, none was checked, or the run page gives other counts of the check than the report | partly supported, not checkable or removed citations; more than half of the diagram's links are the review's own reading; or the concept map was shown as a list of its concepts (`PaperCheckInput.MapShownAsList`, with the methods sentence that says why) |
 | 8 | References complete and consistent | a cited number is not in the list, or a work is listed twice; an entry's title or first author differs from its record at Crossref, OpenAlex or arXiv; the text names an author with a year ("Smith et al. (2023)") that is not an entry's first author with that year | an entry is cited nowhere, or lacks a year, venue or DOI; an entry's year differs from its record, it was not found, or its check failed |
-| 9 | Key terms used consistently | never | a theme is not named in the discussion, answers or conclusion, or a question's words are not in the answers |
+| 9 | Key terms used consistently | never | a theme is not named in the discussion, answers or conclusion, or a question's words are not in the answers. Words that only frame a question, such as "terms", "extent", "enable" and "improve", are left out (#1155) |
 | 10 | Readability | never | a part's Flesch reading ease is below 10, or a sentence has more than 40 words. Every part also gives its mean sentence length, its share of sentences over 25 words and its share in the passive voice |
 | 11 | Synthesis across studies | never | a theme has 4 or more sentences in a row that each cite one study, a different one from the sentence before (`ReviewWriter.OneStudyRuns`) |
 | 12 | Claim strength | never | an answer or the conclusion uses a verb stronger than the certainty of its evidence |

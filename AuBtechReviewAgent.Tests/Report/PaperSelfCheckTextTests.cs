@@ -6,11 +6,15 @@ namespace AuBtechReviewAgent.Tests;
 /// <summary>Checks 9 and 10 of the self-check, and the whole check on a hand-built paper.</summary>
 public class PaperSelfCheckTextTests
 {
-    [Fact]
-    public void ThemesNamedInTheDiscussionAndQuestionTermsInTheAnswersPass()
+    [Theory]
+    [InlineData("Do agents reduce defects?")]
+    // Run 983144f1 (issue #1155): words that only frame the question are not terms the answer must repeat.
+    [InlineData("In what terms, and to what extent, do agents enable or improve defect reduction?")]
+    public void ThemesNamedInTheDiscussionAndQuestionTermsInTheAnswersPass(string question)
     {
-        var check = SelfCheckPaper.Check(SelfCheckPaper.Input(discussion: "Defect reduction and governance go together [1, 3].",
-            answer1: "Agents reduce defects in these studies [1]."), "terms");
+        var input = SelfCheckPaper.Input(discussion: "Defect reduction and governance go together [1, 3].", answer1: "Agents reduce defects in these studies [1].");
+        input.Questions[0] = new("RQ1", question, "Agents reduce defects in these studies [1].");
+        var check = SelfCheckPaper.Check(input, "terms");
 
         Assert.Equal(CheckOutcome.Pass, check.Outcome);
         Assert.Equal("2 of 2 themes are named again after the results; 1 of 1 question keep their terms in the answers.", check.Summary);

@@ -12,7 +12,7 @@ namespace AuBtechReviewAgent;
 // adds up and the rows add up to the flow diagram. Rows follow the order in which a source first appears in the search
 // log; citation chaining is a source of its own. No source searched means no table. "To screening" counts the records
 // sent on; when the model call failed for some of them, the note says how many, so the total meets the flow diagram's
-// screened count (#1144).
+// screened count (#1144). A source is printed by the name a reader knows (SearchStrategyTable.ReaderName, #1164).
 public sealed record SourceCountRow(string Source, int Returned, int Duplicates, int OutsideYears, int OverCap)
 {
     public int Removed => Duplicates + OutsideYears + OverCap;
@@ -41,7 +41,7 @@ public static class SourceCounts
         sb.Append(PaperLatex.TableHead("Records per source before screening", label,
             @"\textbf{Source} & \textbf{Returned} & \textbf{Duplicates} & \textbf{Outside years} & \textbf{Over cap} & \textbf{To screening}"));
         foreach (var r in rows)
-            sb.AppendLine($"{escape(r.Source)} & {N(r.Returned)} & {N(r.Duplicates)} & {N(r.OutsideYears)} & {N(r.OverCap)} & {N(r.WentOn)}\\\\ \\addlinespace");
+            sb.AppendLine($"{escape(SearchStrategyTable.ReaderName(r.Source))} & {N(r.Returned)} & {N(r.Duplicates)} & {N(r.OutsideYears)} & {N(r.OverCap)} & {N(r.WentOn)}\\\\ \\addlinespace");
         sb.AppendLine(@"\midrule");
         sb.AppendLine($"All sources & {N(rows.Sum(r => r.Returned))} & {N(rows.Sum(r => r.Duplicates))} & {N(rows.Sum(r => r.OutsideYears))} & {N(rows.Sum(r => r.OverCap))} & {N(rows.Sum(r => r.WentOn))}\\\\");
         sb.AppendLine(@"\bottomrule");

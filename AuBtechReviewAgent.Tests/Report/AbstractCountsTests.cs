@@ -96,7 +96,7 @@ public class AbstractCountsTests : IDisposable
     [InlineData(1, 0, 1, 1, 0, 0, "Of 1 record identified, no duplicates were found and 1 was screened. The review included 1 study, grouped into 1 theme.", "excluded: none.")]
     [InlineData(12, 2, 10, 4, 1, 0, "Of 12 records identified, 2 duplicates were removed, and 10 were screened. The review included 4 studies, grouped into 2 themes; 1 study was placed in no theme.", "excluded: 6.")]
     [InlineData(5, 1, 4, 0, 0, 0, "Of 5 records identified, 1 duplicate was removed, and 4 were screened. The review included no study.", "excluded: 4.")]
-    [InlineData(12, 2, 10, 4, 0, 3, "Of 12 records identified, 2 duplicates were removed, and 10 were screened. The review included 4 studies, grouped into 2 themes.", "excluded: 6 (3 of them by the peer-reviewed-only filter).")]
+    [InlineData(12, 2, 10, 4, 0, 3, "Of 12 records identified, 2 duplicates and 3 records not peer reviewed were removed, and 7 were screened. The review included 4 studies, grouped into 2 themes.", "excluded: 3.")]
     public void TheCountsThatOpenTheResultsAreWrittenInCode(int identified, int duplicates, int screened, int included, int unplaced, int notPeerReviewed, string expected, string excludedFact)
     {
         var s = Stats(identified, duplicates, outsideYears: 0, capped: 0, errors: 0, screened);
@@ -107,7 +107,7 @@ public class AbstractCountsTests : IDisposable
         Assert.Equal(expected, counts);
         Assert.Null(PrismaReviewEngine.AbstractCountsProblem(counts, s));
         Assert.Null(ReviewWriter.NumeralOpeningProblem(counts, "the abstract"));
-        Assert.EndsWith($"records screened: {screened}; included: {included}; {excludedFact}", PrismaReviewEngine.RecordCountsFact(new ReviewState { Stats = s }));
+        Assert.EndsWith($"records screened: {PrismaFlowCounts.ScreenedByModel(s)}; included: {included}; {excludedFact}", PrismaReviewEngine.RecordCountsFact(new ReviewState { Stats = s }));
     }
 
     [Theory]
