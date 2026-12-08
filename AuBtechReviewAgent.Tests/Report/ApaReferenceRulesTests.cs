@@ -22,13 +22,21 @@ public class ApaReferenceRulesTests
         Assert.Contains("(2025). Agentic AI frameworks for autonomous automotive software validation. *International", result.Citation);
     }
 
-    // Issue #567: run 289a0d3e mixed title case and sentence case in its reference list.
+    // Issue #567: run 289a0d3e mixed title case and sentence case in its reference list. Issue #1200: a title the source
+    // wrote in sentence case keeps its capitals ("Java, Indonesia", "Mekong Delta"), and countries and nationalities keep
+    // theirs in a title-case or capitals title.
     [Theory]
     [InlineData("Agentic AI Frameworks for Autonomous Enterprise Software Development Workflows", "Agentic AI frameworks for autonomous enterprise software development workflows")]
-    [InlineData("Towards Multi-Agentic AI for automated software design and modelling: challenges and opportunities", "Towards multi-agentic AI for automated software design and modelling: Challenges and opportunities")]
+    [InlineData("Towards Multi-Agentic AI for automated software design and modelling: challenges and opportunities", "Towards Multi-Agentic AI for automated software design and modelling: Challenges and opportunities")]
     [InlineData("LLMoxie: exploring agentic AI with Python", "LLMoxie: Exploring agentic AI with Python")]
     [InlineData("ReAct Loops in GitHub Agents for 3D Scenes", "ReAct loops in GitHub agents for 3D scenes")]
     [InlineData("Multi-Agent Systems: A Survey", "Multi-agent systems: A survey")]
+    [InlineData("The Electric Tractor Market in India", "The electric tractor market in India")]
+    [InlineData("THE ELECTRIC TRACTOR MARKET IN INDIA", "The electric tractor market in India")]
+    [InlineData("Groundwater use by smallholders in Java, Indonesia", "Groundwater use by smallholders in Java, Indonesia")]
+    [InlineData("Farmers Facing Dutch Environmental Regulation", "Farmers facing Dutch environmental regulation")]
+    [InlineData("Mobile Money in Sub-Saharan Africa", "Mobile money in sub-Saharan Africa")]
+    [InlineData("Irrigation choices of rice farmers in the Mekong Delta", "Irrigation choices of rice farmers in the Mekong Delta")]
     public void ATitleIsSetInSentenceCase(string title, string expected) =>
         Assert.Equal(expected, ApaCitationBuilder.TitleAsGiven(title + "."));
 
