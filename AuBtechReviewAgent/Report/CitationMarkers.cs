@@ -10,7 +10,8 @@ namespace AuBtechReviewAgent;
 // Vancouver do. Markers side by side, apart by spaces or a comma at most, become one marker ("[9][2][11]" gives "[2, 9,
 // 11]", #725); a group that holds anything but reference numbers is left as it is. A list of three or more markers
 // joined by commas and a last "and" ("[1], [4] and [27]") is one marker in the typeset paper too, so a list is never
-// split into "[1, 4] and [27]" (#1167); "[2] and [5]" alone stays as written. Only the typeset paper changes: the
+// split into "[1, 4] and [27]" (#1167); "[2] and [5]" alone stays as written. A range written as two markers
+// ("[1]–[3], [6] and [11]") becomes one range first, so it is never set as "[1]-[3, 6] and [11]" (#1167). Only the typeset paper changes: the
 // run's files, the page's citation chips and the citation check keep one number per reference, so every number can
 // still be traced to its verdict.
 //
@@ -111,9 +112,13 @@ public static class CitationMarkers
 
     private static readonly Regex AndList = new(@"\[\d[\d,\s\-–]*\](?:, \[\d[\d,\s\-–]*\])+,? and \[\d[\d,\s\-–]*\]", RegexOptions.Compiled);
 
+    private static readonly Regex DashedPair = new(@"\[(\d{1,4})\][ \t]*[-–][ \t]*\[(\d{1,4})\]", RegexOptions.Compiled);
+
     public static string Tidy(string? text)
     {
         if (string.IsNullOrEmpty(text)) return text ?? "";
+        text = DashedPair.Replace(text, pair => Numbers($"{pair.Groups[1].Value}-{pair.Groups[2].Value}") is { Count: > 1 } range
+            ? $"[{range[0]}–{range[^1]}]" : pair.Value);
         text = AndList.Replace(text, list => Marker.Matches(list.Value) is var marks && marks.Count == list.Value.Count(c => c == '[')
             && marks.All(m => Numbers(m.Groups[1].Value) != null)
             ? Regex.Replace(list.Value, @",? and \[", ", [") : list.Value);

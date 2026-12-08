@@ -16,6 +16,10 @@ public class CitationMarkersTests
     [InlineData("Agents plan [9], [2, 3], and [11].", "Agents plan [2, 3, 9, 11].")]
     [InlineData("As in both [2] and [5].", "As in both [2] and [5].")]
     [InlineData("A list [1], [0] and [3].", "A list [1], [0] and [3].")]
+    [InlineData("Costs fall ([1]–[3], [6] and [11]).", "Costs fall ([1–3, 6, 11]).")]
+    [InlineData("Costs fall [2] - [4].", "Costs fall [2–4].")]
+    [InlineData("A falling pair [5]–[2].", "A falling pair [5]–[2].")]
+    [InlineData("Pages [0]–[3].", "Pages [0]–[3].")]
     public void SortsDedupesAndRangesTheNumbersOfAMarker(string text, string expected) =>
         Assert.Equal(expected, CitationMarkers.Tidy(text));
 
