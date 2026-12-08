@@ -14,7 +14,9 @@ namespace AuBtechReviewAgent;
 // only with a review design in the study type ("primary sources" in history or law names documents). "Survey" alone also
 // names a questionnaire study: a title such as "A survey of agent memory" is a literature survey, but a bare study type
 // of "survey" is not. Table A.2 labels them, the methods name them, the article info counts every study whose study type
-// names a review design, and an answer that rests on them is marked.
+// names a review design, and an answer that rests on them is marked. ExcludingCriterion finds the part of the protocol's
+// exclusion criteria that leaves out secondary studies ("not primary research", "secondary studies", "reviews",
+// "literature surveys", "meta-analyses"; a peer review is not one), so the self-check can fault an included one (#1138).
 public static class SecondaryStudy
 {
     private static readonly (Regex Pattern, string Kind)[] Kinds =
@@ -90,6 +92,15 @@ public static class SecondaryStudy
             ? $"This answer rests only on {named}, a secondary study that summarises other studies; no primary study included in this review supports it."
             : $"This answer also cites {named}, a secondary study that summarises other studies rather than adding new evidence.";
     }
+
+    private static readonly Regex ExcludesSecondary = new(
+        @"\b(?:not|non)[\s-]+(?:an?\s+)?primary\b|\bsecondary (?:studies|study|research|literature|sources)\b|(?<!\bpeer[\s-])\breview(?:s|\s+(?:articles|papers))?\b(?![\s-]+(?:process|board|committee))|\bsurvey (?:papers|articles)\b|\bliterature surveys?\b|\bmeta[\s-]?analys[ie]s\b",
+        RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+    public static string? ExcludingCriterion(string? exclusionCriteria) =>
+        Regex.Split(exclusionCriteria ?? "", @"(?<=[.;])\s+|\r?\n")
+            .Select(part => part.Trim().TrimStart('-', '*', ' ').Trim())
+            .FirstOrDefault(part => part.Length > 0 && ExcludesSecondary.IsMatch(part));
 
     private static string Article(string kind) => "aeiou".Contains(char.ToLowerInvariant(kind[0])) ? "an" : "a";
 

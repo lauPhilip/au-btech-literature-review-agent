@@ -22,7 +22,8 @@ namespace AuBtechReviewAgent;
 // sentence names it by: "We could not screen 1 record" gives that count, not the screened one (#673). The parts of a
 // structured abstract written in code (objectives, methods, the counts, funding, registration; AbstractFrame, #1030)
 // are code text, so the number check reads only the model's parts of it. "1 unscreenable record" names the records that
-// could not be screened, not the count before it (#1124).
+// could not be screened, not the count before it (#1124). The exclusion criterion that leaves out secondary studies, if
+// any, goes to the earlier-reviews check (#1138).
 public static class SystematicSelfCheck
 {
     private static readonly JsonSerializerOptions Read = new() { PropertyNameCaseInsensitive = true };
@@ -79,6 +80,7 @@ public static class SystematicSelfCheck
                 r.Record.Details?.EnrichedFrom?.Count ?? 0, audit.Reality?.References.FirstOrDefault(e => e.PaperId == r.Record.PaperId))).ToList(),
             Included = records.Select(r => r.Number).ToList(),
             SecondaryStudies = SecondaryStudy.In(state.Extractions),
+            SecondaryExcludedBy = SecondaryStudy.ExcludingCriterion(state.ExclusionCriteria),
             NotCitedReasons = NotCitedReasons(audit, book),
             CitationsFinal = audit.Final,
             CitationsInitial = audit.Initial,

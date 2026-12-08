@@ -40,6 +40,19 @@ public class SecondaryStudyTests
     [InlineData("Peer review in open source")]
     public void A_primary_title_is_not_secondary(string title) => Assert.Null(SecondaryStudy.KindInTitle(title));
 
+    [Theory]
+    [InlineData("Studies that are not primary research; studies not in English.", "Studies that are not primary research;")]
+    [InlineData("Non-English papers\n- Secondary studies such as reviews", "Secondary studies such as reviews")]
+    [InlineData("Papers about chemistry. Systematic reviews and meta-analyses.", "Systematic reviews and meta-analyses.")]
+    [InlineData("Literature surveys", "Literature surveys")]
+    [InlineData("Review articles or editorials", "Review articles or editorials")]
+    [InlineData("Papers that are not peer-reviewed; grey literature.", null)]
+    [InlineData("Peer review studies of manuscripts", null)]
+    [InlineData("Questionnaire surveys of users", null)]
+    [InlineData("", null)]
+    public void The_exclusion_criterion_that_leaves_out_reviews_is_found(string criteria, string? expected) =>
+        Assert.Equal(expected, SecondaryStudy.ExcludingCriterion(criteria));
+
     [Fact]
     public void A_verified_method_quote_counts_when_the_model_also_calls_it_a_review()
     {
