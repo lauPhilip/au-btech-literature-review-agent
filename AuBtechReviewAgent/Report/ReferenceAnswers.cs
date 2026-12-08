@@ -16,7 +16,8 @@ namespace AuBtechReviewAgent;
 // the same words, ignoring case and punctuation, the same letters where one breaks a word with a space ("d iagnostics",
 // #1159), or one has a subtitle the other leaves out: a DOI a database gave to
 // the wrong record must not bring another work's authors. The DOI the service gives for the work is kept, because
-// OpenAlex can answer a preprint's DOI with the merged published version, which is another record (#1193).
+// OpenAlex can answer a preprint's DOI with the merged published version, which is another record (#1193). The
+// journal's ISSNs are read too (Crossref "ISSN", OpenAlex's source "issn"), for the SJR quartile (#1142).
 public sealed class ReferenceAnswer
 {
     public string Service { get; init; } = "";
@@ -71,6 +72,7 @@ public static class ReferenceAnswers
                 Publisher = type == "proceedings-article" || chapter ? Null(Str(m, "publisher")) : null,
                 Book = book,
                 Editors = chapter ? Names(m, "editor") : null,
+                Issns = ReferenceDetails.IssnList(Strings(m, "ISSN")),
             },
         };
     }
@@ -85,12 +87,14 @@ public static class ReferenceAnswers
             foreach (var a in list.EnumerateArray())
                 if (a.TryGetProperty("author", out var author) && Str(author, "display_name") is { Length: > 0 } n) authors.Add(n);
         string venue = "", host = "";
+        List<string>? issns = null;
         if (w.TryGetProperty("primary_location", out var loc) && loc.ValueKind == JsonValueKind.Object
             && loc.TryGetProperty("source", out var src) && src.ValueKind == JsonValueKind.Object)
         {
             venue = Str(src, "display_name");
             host = Str(src, "host_organization_name");
-            if (Str(src, "type") == "repository") venue = "";
+            issns = ReferenceDetails.IssnList(Strings(src, "issn").Append(Str(src, "issn_l")));
+            if (Str(src, "type") == "repository") (venue, issns) = ("", null);
         }
         string first = "", last = "", volume = "", issue = "";
         if (w.TryGetProperty("biblio", out var b) && b.ValueKind == JsonValueKind.Object)
@@ -108,6 +112,7 @@ public static class ReferenceAnswers
                 Issue = Null(issue),
                 Pages = first.Length == 0 ? null : last.Length == 0 || last == first ? first : $"{first}–{last}",
                 Publisher = Str(w, "type") == "proceedings-article" || venue.Contains("Proceedings", StringComparison.OrdinalIgnoreCase) ? Null(host) : null,
+                Issns = issns,
             },
         };
     }
@@ -163,6 +168,11 @@ public static class ReferenceAnswers
         }
         return names.Count > 0 ? names : null;
     }
+
+    private static IEnumerable<string> Strings(JsonElement e, string name) =>
+        e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.Array
+            ? v.EnumerateArray().Where(x => x.ValueKind == JsonValueKind.String).Select(x => x.GetString()!).ToList()
+            : Enumerable.Empty<string>();
 
     private static string First(JsonElement e, string name) =>
         e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.Array && v.GetArrayLength() > 0 && v[0].ValueKind == JsonValueKind.String

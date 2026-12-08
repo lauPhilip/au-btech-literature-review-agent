@@ -10,7 +10,7 @@ public class ReferenceAnswersTests
         {"status":"ok","message-type":"work","message":{"DOI":"10.1145/3796507","type":"journal-article",
          "title":["Large Language Model-Based Agents for Software Engineering: A Survey"],
          "author":[{"given":"Junwei","family":"Liu","sequence":"first"},{"given":"Kaixin","family":"Wang","sequence":"additional"},{"name":"SE Agents Consortium","sequence":"additional"}],
-         "container-title":["ACM Transactions on Software Engineering and Methodology"],"volume":"35","issue":"2","page":"1-79","publisher":"Association for Computing Machinery (ACM)"}}
+         "container-title":["ACM Transactions on Software Engineering and Methodology"],"ISSN":["1049-331X","1557-7392"],"volume":"35","issue":"2","page":"1-79","publisher":"Association for Computing Machinery (ACM)"}}
         """;
 
     internal const string OpenAlexPublishedJson = """
@@ -23,7 +23,7 @@ public class ReferenceAnswersTests
     internal const string OpenAlexJson = """
         {"id":"https://openalex.org/W7160705205","title":"AGENTIC AI FRAMEWORKS FOR AUTONOMOUS AUTOMOTIVE SOFTWARE VALIDATION","type":"article",
          "authorships":[{"author":{"display_name":"Abhishek Devgan"}}],
-         "primary_location":{"source":{"display_name":"International Journal of Engineering Technology Research & Management","type":"journal","host_organization_name":"IJETRM"}},
+         "primary_location":{"source":{"display_name":"International Journal of Engineering Technology Research & Management","type":"journal","host_organization_name":"IJETRM","issn_l":"24567779","issn":["2456-7779"]}},
          "biblio":{"volume":"9","issue":"5","first_page":"12","last_page":"30"}}
         """;
 
@@ -45,6 +45,7 @@ public class ReferenceAnswersTests
         Assert.Equal("ACM Transactions on Software Engineering and Methodology", a.Venue);
         Assert.Equal(("35", "2", "1–79"), (a.Details.Volume, a.Details.Issue, a.Details.Pages));
         Assert.Null(a.Details.Publisher); // printed for proceedings only
+        Assert.Equal(new[] { "1049-331X", "1557-7392" }, a.Details.Issns);
         Assert.Equal("Liu, J., Wang, K., & SE Agents Consortium", ApaCitationBuilder.FormatAuthorList(a.Authors));
     }
 
@@ -67,6 +68,8 @@ public class ReferenceAnswersTests
         Assert.Equal("10.1007/s13042-024-02236-x", ReferenceAnswers.FromOpenAlex(OpenAlexPublishedJson)!.Doi);
         Assert.Equal("International Journal of Engineering Technology Research & Management", a.Venue);
         Assert.Equal(("9", "5", "12–30"), (a.Details.Volume, a.Details.Issue, a.Details.Pages));
+        Assert.Equal(new[] { "2456-7779" }, a.Details.Issns);
+        Assert.Null(ReferenceAnswers.FromOpenAlex(OpenAlexPublishedJson)!.Details.Issns);
     }
 
     [Fact]
