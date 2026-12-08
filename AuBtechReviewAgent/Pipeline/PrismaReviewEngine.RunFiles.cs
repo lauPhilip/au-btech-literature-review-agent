@@ -14,7 +14,8 @@ namespace AuBtechReviewAgent;
 // records and their text, the token cancelled when the owner cancels, the ids, DOIs and normalised titles seen so far
 // for duplicate detection across all sources and citation chaining, the pairs of both screening prompts' results for
 // Cohen's kappa, and the search passes done (updated from parallel source tasks) and planned. A waiting run shows its
-// place in line, and a cancelled one leaves the line. The ledger is written through SafeFile, so a dashboard never reads
+// place in line, its ledger marks when it began to wait (#1331), and a cancelled one leaves the line. The ledger is
+// written through SafeFile, so a dashboard never reads
 // half a file. Runs cannot survive an app restart (IIS recycles the app pool on idle and on a schedule), so at startup
 // any ledger still in a working stage is marked "Interrupted" instead of spinning forever; the takeover of a run whose
 // instance stopped answering (#851) does the same. Neither can resume the run, since its model key was never stored.
@@ -59,6 +60,7 @@ public partial class PrismaReviewEngine
     {
         var acquire = Coordinator.AcquireSlotAsync(ctx.RunId, ctx.Stop);
         string stageBefore = ctx.State.Stats.ProcessingStage;
+        if (!acquire.IsCompleted) MemoryReading.Mark(ctx.State, MemoryReading.Queued);
         while (!acquire.IsCompleted)
         {
             int position = Coordinator.QueuePosition(ctx.RunId);

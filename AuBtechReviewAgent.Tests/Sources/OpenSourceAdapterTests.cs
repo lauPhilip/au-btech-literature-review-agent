@@ -40,7 +40,7 @@ public class OpenSourceAdapterTests
         Assert.Equal("https://www.mdpi.com/fi16010001.pdf", p.PdfUrl);
         Assert.Equal(new[] { "Jane Doe", "Kim Lee" }, p.Authors);
         Assert.Equal("", papers[1].JournalSource); // repository -> treated as a preprint
-        Assert.Equal(("OpenAlex", "OpenAlex API"), PrismaReviewEngine.SourceOfPaper(p.Id));
+        Assert.Equal(("OpenAlex", "OpenAlex API"), PaperSource.Of(p.Id));
     }
 
     [Fact]

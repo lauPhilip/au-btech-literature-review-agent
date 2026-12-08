@@ -63,4 +63,9 @@ public static partial class ThematicSynthesis
             : "because a second coding found them to bear on no research question, though they were included at screening";
         return k == uncoded.Count || included == 1 ? $" {reason}" : $", {k} of them {reason}";
     }
+
+    private static string UncodedSubject(int uncoded, int coded, int included) =>
+        included == 1 ? "The included study was"
+        : coded + uncoded == included ? (uncoded == 1 ? "The remaining study was" : $"The other {uncoded} were")
+        : $"Of the {included} included studies, {uncoded} {(uncoded == 1 ? "was" : "were")}";
 }

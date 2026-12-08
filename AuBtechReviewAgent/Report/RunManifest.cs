@@ -23,7 +23,8 @@ namespace AuBtechReviewAgent;
 //
 // The same file holds protocol.md: the review plan written before the search starts (query, objective, criteria,
 // sources, limits, screening setup, models, citation chaining). PRISMA 2020 asks where a protocol can be accessed; this
-// is it, with a timestamp and fingerprint that predate every result. The second screening's model (#777) is named only
+// is it, with a timestamp and fingerprint that predate every result. A PICOC or SPIDER frame of the question (#1026) is
+// listed under the question, every element of its kind, with "not given" for an empty one. The second screening's model (#777) is named only
 // when it is another model. Written before the search, it cannot say which strings ran; the search log does (#562), and
 // the search strings the model adds are appended afterwards as a dated amendment. Serialised member names stay as they
 // are.
@@ -187,6 +188,8 @@ public static class ProtocolWriter
         sb.AppendLine($"- Review objective: {GivenOrNone(request.Objective)}");
         if (request.ResearchQuestions is { Count: > 0 } questions)
             for (int i = 0; i < questions.Count; i++) sb.AppendLine($"- Research question {i + 1} (RQ{i + 1}): {questions[i]}");
+        if (request.Frame != null)
+            foreach (string line in request.Frame.ProtocolLines()) sb.AppendLine(line);
         sb.AppendLine();
         sb.AppendLine("## Eligibility");
         sb.AppendLine();
@@ -212,6 +215,8 @@ public static class ProtocolWriter
             : $"- Screening by {model} at temperature 0 on title, abstract and metadata{(request.DualScreening ? ", done twice with two independent prompts; disagreements are settled by a third reading against the criteria and flagged for human attention" : "")}.");
         sb.AppendLine($"- Human check of screening decisions before the write-up: {(request.HumanScreeningReview ? $"yes (waits up to {runs.ScreeningReviewTimeoutHours} hours)" : "no")}");
         sb.AppendLine("- Data extraction (study type, method, sample, findings, limitations) and quality appraisal with MMAT 2018 for each included study, every item backed by a verified quote.");
+        foreach (var f in request.ExtractionFields ?? Array.Empty<ExtractionField>())
+            sb.AppendLine($"- Extraction field set by the reviewer: {f.Name}{(f.Description.Length > 0 ? $" ({f.Description})" : "")}{(f.Allowed is { Count: > 0 } a ? $"; values: {string.Join(", ", a)}" : "")}{(f.Question is { Length: > 0 } q ? $"; serves {q}" : "")}.");
         sb.AppendLine("- Citation support check of every cited sentence in the synthesis.");
         string artifactKind = ArtifactKinds.Normalize(request.ArtifactKind);
         sb.AppendLine(artifactKind == ArtifactKinds.None
@@ -231,17 +236,21 @@ public static class ProtocolWriter
 
     private static string GivenOrNone(string? value) => string.IsNullOrWhiteSpace(value) ? "none given" : value;
 
-    public static string Amendment(IReadOnlyList<string> searchStrings, DateTime utc, bool reviewedByReviewer = false)
+    public static string Amendment(IReadOnlyList<string> searchStrings, DateTime utc, bool reviewedByReviewer = false, string? query = null)
     {
         var sb = new StringBuilder();
         sb.AppendLine();
         sb.AppendLine($"## Amendment {utc:yyyy-MM-dd HH:mm:ss} UTC: search strings planned");
         sb.AppendLine();
+        bool queryFirst = searchStrings.Count > 0 && !string.IsNullOrWhiteSpace(query)
+            && string.Equals(searchStrings[0].Trim(), query.Trim(), StringComparison.OrdinalIgnoreCase);
+        string extra = queryFirst ? "the extra search strings, listed after the search query," : "the extra search strings";
         sb.AppendLine(reviewedByReviewer
-            ? "The person running the review saw the extra search strings before the run and approved or edited them."
-            : "The extra search strings were proposed by the language model during the run.");
+            ? $"The person running the review saw {extra} before the run and approved or edited them."
+            : $"T{extra[1..]} were proposed by the language model during the run.");
         sb.AppendLine();
-        foreach (var s in searchStrings) sb.AppendLine($"- \"{s}\"");
+        for (int i = 0; i < searchStrings.Count; i++)
+            sb.AppendLine($"- \"{searchStrings[i]}\"{(i == 0 && queryFirst ? " (the search query)" : "")}");
         sb.AppendLine();
         sb.AppendLine("The strings are run in this order. A source stops taking further strings once its cap is filled, so a later string may not be run against every source; the search log in the run ledger lists every search that was made.");
         return sb.ToString();

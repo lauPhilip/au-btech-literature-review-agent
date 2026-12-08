@@ -1,0 +1,31 @@
+@* The reviewer's own extraction fields (issue #1028), in Advanced options: a row in the composer pushed New review past
+   one laptop screen and a phone screen (tools/a11y/smoke.mjs). One field per line, as StudyExtractor.FieldLines reads
+   them: "Setting: where the study was done [industrial, laboratory, other] (RQ1)", with "setting or country" suggested
+   in the placeholder. The input guard checks them, and its errors start with ErrorPrefix ("Extraction field"), so the
+   field is marked and Advanced options opens. Empty adds no field, and the extraction prompt is then as before. *@
+
+<div>
+    <label for="f-fields" class="ui-label">Extraction fields <span class="font-normal text-muted">(optional)</span></label>
+    <textarea id="f-fields" rows="2" aria-describedby="h-fields" aria-invalid="@FieldHelp.Invalid(InputCheck, ErrorPrefix)"
+              maxlength="@MaxLength" disabled="@Busy"
+              @bind="State.ExtractionFields" @bind:event="oninput" @bind:after="Changed"
+              placeholder="One per line, e.g. @AuBtechReviewAgent.StudyExtractor.FieldLineExample" class="ui-input resize-y"></textarea>
+    <FieldHelp Id="h-fields" Text="@Help" Value="@State.ExtractionFields" Max="MaxLength" />
+</div>
+
+@code {
+    [Inject] private UiStateContainer State { get; set; } = default!;
+
+    [Parameter] public AuBtechReviewAgent.InputCheck? InputCheck { get; set; }
+    [Parameter] public bool Busy { get; set; }
+    [Parameter] public EventCallback OnChanged { get; set; }
+
+    public const string ErrorPrefix = "Extraction field";
+
+    public const int MaxLength = AuBtechReviewAgent.StudyExtractor.MaxFields * 560;
+
+    public static readonly string Help =
+        $"Up to {AuBtechReviewAgent.StudyExtractor.MaxFields}, one per line: a name, then a colon and what it asks, the values it may take in brackets and the question it serves. Each study's value comes with a quote from the paper, and Table A.2 shows it.";
+
+    private Task Changed() => OnChanged.InvokeAsync();
+}

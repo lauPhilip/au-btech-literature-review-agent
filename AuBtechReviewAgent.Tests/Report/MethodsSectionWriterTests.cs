@@ -58,7 +58,7 @@ public class MethodsSectionWriterTests
         Assert.Contains("The search for \"autonomous multi-agent system frameworks\" failed at one of the 6 sources it was sent to; the search strategy table names it.",
             MethodsSectionWriter.SearchStrategy(strings[0], strings[..2], 2, 1, 0, yields: new[] { yields[0], yields[1] with { Failed = 1 } }));
         Assert.Contains("\"agent orchestration error recovery\" and \"evaluating framework fault tolerance\" were not run, because every source had already filled its cap", text);
-        Assert.Contains("the search strings added 5, 6 records not found by an earlier string, so the last string that was run still added new records", text);
+        Assert.Contains("The first search string found 5 records, and the second added 6 not found by the first, so the last string that was run still added new records", text);
         Assert.Contains("Duplicates and records outside the year range did not count towards this limit", text);
 
         var partly = new[] { yields[0], yields[1], new SearchStringYield(strings[2], 2, 2, 2), yields[3] };
@@ -171,6 +171,15 @@ public class MethodsSectionWriterTests
         string bare = ProtocolWriter.Write(Guid.NewGuid(), request with { Objective = "", Exclusion = " " }, new[] { "arXiv" }, "m", new RunsOptions(), DateTime.UtcNow);
         Assert.Contains("- Review objective: none given", bare);
         Assert.Contains("- Exclusion: none given", bare);
+
+        // The amendment marks the person's own query, which the model did not propose (#1288).
+        string amendment = ProtocolWriter.Amendment(new[] { "Agent loops", "agent safety" }, DateTime.UtcNow, query: "agent loops");
+        Assert.Contains("The extra search strings, listed after the search query, were proposed by the language model during the run.", amendment);
+        Assert.Contains("- \"Agent loops\" (the search query)", amendment);
+        Assert.Contains("- \"agent safety\"\n", amendment.ReplaceLineEndings("\n"));
+        Assert.Contains("The extra search strings were proposed by the language model", ProtocolWriter.Amendment(new[] { "agent safety" }, DateTime.UtcNow, query: "agent loops"));
+        Assert.Contains("saw the extra search strings, listed after the search query, before the run and approved or edited them",
+            ProtocolWriter.Amendment(new[] { "agent loops", "agent safety" }, DateTime.UtcNow, reviewedByReviewer: true, query: "agent loops"));
     }
 
     [Theory]

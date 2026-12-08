@@ -8,7 +8,10 @@ namespace AuBtechReviewAgent;
 // How the in-text citations of main.tex are set: the numbers of one marker in ascending order, each number once, and a
 // run of three or more consecutive numbers as a range ("[3, 5, 4, 4]" gives "[3–5]"), as numbered styles such as
 // Vancouver do. Markers side by side, apart by spaces or a comma at most, become one marker ("[9][2][11]" gives "[2, 9,
-// 11]", #725); a group that holds anything but reference numbers is left as it is. Only the typeset paper changes: the
+// 11]", #725); a group that holds anything but reference numbers is left as it is. A list of three or more markers
+// joined by commas and a last "and" ("[1], [4] and [27]") is one marker in the typeset paper too, so a list is never
+// split into "[1, 4] and [27]" (#1167); "[2] and [5]" alone stays as written. A range written as two markers
+// ("[1]–[3], [6] and [11]") becomes one range first, so it is never set as "[1]-[3, 6] and [11]" (#1167). Only the typeset paper changes: the
 // run's files, the page's citation chips and the citation check keep one number per reference, so every number can
 // still be traced to its verdict.
 //
@@ -19,7 +22,9 @@ namespace AuBtechReviewAgent;
 // character (U+E000 or U+E001) placed before escaping and set as LaTeX by PaperLatex.Escape, and it counts only with
 // Key behind it, a string drawn at random when the program starts and never written out, so a source or the model
 // cannot forge one: a bare mark in their text is dropped (#818). Each mark's LaTeX starts with a brace, so LatexBreaks
-// never puts a line break between a full stop and its dagger. Mark and CountMarks are public for unit tests.
+// never puts a line break between a full stop and its dagger. The summary counts the marks set in the printed text, says
+// in plain words what an unconfirmed citation is, and says that a citation of a silent abstract (insufficient evidence)
+// is not marked, so the count matches the daggers a reader sees (#1146). Mark and CountMarks are public for unit tests.
 public static class CitationMarkers
 {
     public const string UnconfirmedNote = "The automated check could not confirm this citation.";
@@ -77,15 +82,24 @@ public static class CitationMarkers
             ReportEdits.SetField(copy, field, after);
         }
         if (marked == 0) return report;
-        copy.CitationCheckSummary = (copy.CitationCheckSummary + " " + MarkedSentence(marked)).Trim();
+        var all = checks.ToList();
+        int silent = all.Count(c => c.Verdict == CitationSupportChecker.InsufficientEvidence && ReportEdits.FieldText(copy, c.Field) != null);
+        copy.CitationCheckSummary = (copy.CitationCheckSummary + " " + MarkedSentence(marked) + " " + SilentAbstractSentence(silent)).Trim();
         return copy;
     }
+
+    public static string SilentAbstractSentence(int count) => count switch
+    {
+        0 => "",
+        1 => "One citation of a study read from its abstract alone, where the abstract is silent on the claim (insufficient evidence), is not marked, since a silent abstract is no evidence against it.",
+        _ => $"The {count} citations of studies read from their abstract alone, where the abstract is silent on the claim (insufficient evidence), are not marked, since a silent abstract is no evidence against them.",
+    };
 
     public static string MarkedSentence(int count) => count switch
     {
         0 => "No sentence is marked with a dagger (†): the check confirmed the citation of every sentence it judged.",
-        1 => "One sentence whose citation the check did not confirm (judged not supported, or not judged) is marked with a dagger (†) and a footnote.",
-        _ => $"A dagger (†) and a footnote mark the {count} sentences whose citation the check did not confirm (judged not supported, or not judged).",
+        1 => "One sentence whose citation the check did not confirm (judged not supported, or left unjudged because no quote from the paper backed the verdict) is marked with a dagger (†) and a footnote.",
+        _ => $"A dagger (†) and a footnote mark the {count} sentences whose citation the check did not confirm (judged not supported, or left unjudged because no quote from the paper backed the verdict).",
     };
 
     internal static string MarksToLatex(string escaped) =>
@@ -96,9 +110,18 @@ public static class CitationMarkers
 
     private static readonly Regex Adjacent = new(@"\[\d[\d,\s\-–]*\](?:[ \t]*,?[ \t]*\[\d[\d,\s\-–]*\])+", RegexOptions.Compiled);
 
+    private static readonly Regex AndList = new(@"\[\d[\d,\s\-–]*\](?:, \[\d[\d,\s\-–]*\])+,? and \[\d[\d,\s\-–]*\]", RegexOptions.Compiled);
+
+    private static readonly Regex DashedPair = new(@"\[(\d{1,4})\][ \t]*[-–][ \t]*\[(\d{1,4})\]", RegexOptions.Compiled);
+
     public static string Tidy(string? text)
     {
         if (string.IsNullOrEmpty(text)) return text ?? "";
+        text = DashedPair.Replace(text, pair => Numbers($"{pair.Groups[1].Value}-{pair.Groups[2].Value}") is { Count: > 1 } range
+            ? $"[{range[0]}–{range[^1]}]" : pair.Value);
+        text = AndList.Replace(text, list => Marker.Matches(list.Value) is var marks && marks.Count == list.Value.Count(c => c == '[')
+            && marks.All(m => Numbers(m.Groups[1].Value) != null)
+            ? Regex.Replace(list.Value, @",? and \[", ", [") : list.Value);
         return Marker.Replace(MergeAdjacent(text), m => Numbers(m.Groups[1].Value) is { } numbers ? $"[{Compress(numbers)}]" : m.Value);
     }
 

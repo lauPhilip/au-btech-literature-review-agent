@@ -106,6 +106,8 @@ public class CancelRunTests : IDisposable
         // The slot is free again: the run that waited in line finishes.
         await runB.WaitAsync(TimeSpan.FromSeconds(30));
         Assert.Equal(RunStages.StageComplete, engine.LoadState(b)!.Stats.ProcessingStage);
+        Assert.Equal(MemoryReading.Queued, engine.LoadState(b)!.MemoryReadings[0].Step);
+        Assert.DoesNotContain(engine.LoadState(a)!.MemoryReadings, r => r.Step == MemoryReading.Queued);
 
         Assert.True(quota.GiveBackAfter(lease!, ended, engine.LoadState(a)!.RunSettings!.LlmCalls));
         Assert.Equal(1, quota.GetStatus("1.2.3.4", QuotaTier.Free).Remaining);
@@ -153,7 +155,7 @@ public class CancelRunTests : IDisposable
 
         var state = engine.LoadState(runId)!;
         Assert.Equal(RunStages.StageCancelled, state.Stats.ProcessingStage);
-        Assert.Equal(PrismaReviewEngine.NoCancelReason, state.CancelReason);
+        Assert.Equal(RunCancelReason.None, state.CancelReason);
         Assert.Null(state.HumanScreeningReviewOutcome); // no claim that the wait timed out
     }
 
@@ -193,13 +195,13 @@ public class CancelRunTests : IDisposable
     }
 
     [Theory]
-    [InlineData(null, PrismaReviewEngine.NoCancelReason)]
-    [InlineData("  ", PrismaReviewEngine.NoCancelReason)]
+    [InlineData(null, RunCancelReason.None)]
+    [InlineData("  ", RunCancelReason.None)]
     [InlineData("Wrong\nquestion", "Wrong question")]
     public void TheReasonIsKeptAsOneLineOfText(string? reason, string kept) =>
-        Assert.Equal(kept, PrismaReviewEngine.CleanCancelReason(reason));
+        Assert.Equal(kept, RunCancelReason.Clean(reason));
 
     [Fact]
     public void ALongReasonIsCut() =>
-        Assert.Equal(PrismaReviewEngine.MaxCancelReasonLength, PrismaReviewEngine.CleanCancelReason(new string('x', 1000)).Length);
+        Assert.Equal(RunCancelReason.MaxLength, RunCancelReason.Clean(new string('x', 1000)).Length);
 }

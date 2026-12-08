@@ -52,7 +52,7 @@ public static class SearchSaturation
     {
         if (!string.IsNullOrWhiteSpace(paper.Id)) yield return "id:" + paper.Id;
         if (Doi.Normalize(paper.Doi) is { } doi) yield return "doi:" + doi;
-        string title = PrismaReviewEngine.NormalizeTitle(paper.Title);
+        string title = PaperTitle.Normalize(paper.Title);
         if (title.Length > 0) yield return "title:" + title;
     }
 

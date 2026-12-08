@@ -43,7 +43,7 @@ public static partial class GreyReferences
             Year = apa.Year,
             VenueType = apa.VenueType,
             VenueName = apa.VenueName,
-            Category = PrismaReviewEngine.SourceOfPaper(paper.Id).Category,
+            Category = PaperSource.Of(paper.Id).Category,
             ReferenceNumber = number,
             PaperId = paper.Id,
             Authors = paper.Authors ?? new List<string>(),

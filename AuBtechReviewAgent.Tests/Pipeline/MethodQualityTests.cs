@@ -119,7 +119,8 @@ public class MethodQualityTests : IDisposable
         Assert.Equal(new[] { "agent loops", "agent safety" }, state.SearchPerspectives);
         Assert.True(state.SearchStringsReviewed);
         string protocol = File.ReadAllText(Path.Join(_root, runId.ToString("N"), "protocol.md"));
-        Assert.Contains("saw the extra search strings before the run and approved or edited them", protocol);
+        Assert.Contains("saw the extra search strings, listed after the search query, before the run and approved or edited them", protocol);
+        Assert.Contains("- \"agent loops\" (the search query)", protocol); // the person's own query, not an extra string (#1288)
 
         // The fake source returns the same three records for every query, so the second string adds nothing new.
         Assert.Equal(new[] { 3, 0 }, state.SearchStringYields.Select(y => y.New));
@@ -140,7 +141,7 @@ public class MethodQualityTests : IDisposable
         string text = MethodsSectionWriter.SearchStrategy("agent loops", new[] { "agent loops", "agent safety" }, 10, 0, 0,
             reviewedByReviewer: true, yields: yields);
         Assert.Contains("checked and approved (or edited) by the reviewer before the search", text);
-        Assert.Contains("the search strings added 10, 0 records not found by an earlier string, so the search was close to saturation", text);
+        Assert.Contains("The first search string found 10 records, and the second added 0 not found by the first, so the search was close to saturation", text);
     }
 
     [Fact]
@@ -152,7 +153,7 @@ public class MethodQualityTests : IDisposable
 
         Assert.DoesNotContain("close to saturation", SearchSaturation.Hint(yields));
         Assert.Contains("too small to tell", SearchSaturation.Hint(yields));
-        Assert.Contains("the search strings added 1, 1, 1 records not found by an earlier string, too few records to tell whether the search had settled", text);
+        Assert.Contains("The first search string found 1 record, and the next ones, in the order they were run, added 1 and 1 not found by an earlier string, too few records to tell whether the search had settled", text);
         Assert.Contains("were run against the one source", text);
         Assert.DoesNotContain("all 1 source", text);
         Assert.Contains("close to saturation", SearchSaturation.Hint(new[] { new SearchStringYield("q1", 1, 3, 3), new SearchStringYield("q2", 1, 3, 0) }));

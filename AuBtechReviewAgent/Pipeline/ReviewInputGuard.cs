@@ -17,6 +17,7 @@ namespace AuBtechReviewAgent;
 // the ones that are normal in eligibility criteria ("should be included if ..."); a hit is a flag the reviewer must
 // confirm, written to protocol.md and the ledger. Fourth, the prompts carry PromptSafety.ReviewerInputNotice, and every
 // model answer is still checked against a fixed structure in code, which is what actually bounds what a prompt can do.
+// The reviewer's own extraction fields (#1028) go through the same steps: name, description and each allowed value.
 //
 // Normalising keeps these rules. Lone surrogates and U+FFFE, which Normalize throws on (#485, #623), are dropped first;
 // whole pairs stay. Control and format characters that HiddenText does not count go before it, by code point, so its
@@ -30,7 +31,8 @@ namespace AuBtechReviewAgent;
 // per line, with numbering such as "RQ1:" or "1." left out; published reviews state a median of three, and at most four
 // are allowed, as are four extra search strings. Only available methods whose card belongs to this engine are run; a
 // grey literature review starts from its own page. An arXiv category goes into the arXiv query, so a code of another
-// shape is refused, not dropped without a word.
+// shape is refused, not dropped without a word. The elements of a question frame (QuestionFrame) are fields of their own,
+// one line each.
 public record InputFlag(string Field, string Pattern, string Excerpt)
 {
     public override string ToString() => $"{Field}: {ReviewInputGuard.Describe(Pattern)} (\"{Excerpt}\")";
@@ -165,6 +167,20 @@ public static class ReviewInputGuard
             if (questions.Count > MaxResearchQuestions) errors.Add($"Research questions: there are {questions.Count}; the limit is {MaxResearchQuestions}.");
             cleaned = cleaned with { ResearchQuestions = questions };
         }
+
+        if (request.ExtractionFields != null)
+        {
+            var fields = request.ExtractionFields.Where(f => !string.IsNullOrWhiteSpace(f?.Name)).Select((f, i) => new ExtractionField(
+                Field($"Extraction field {i + 1}", f!.Name, StudyExtractor.FieldNameChars, singleLine: true, required: false),
+                Field($"Extraction field {i + 1} description", f.Description, StudyExtractor.FieldTextChars, singleLine: true, required: false),
+                f.Allowed?.Select(v => Field($"Extraction field {i + 1} value", v, StudyExtractor.FieldNameChars, singleLine: true, required: false)).ToList(),
+                f.Question)).ToList();
+            if (fields.Count > StudyExtractor.MaxFields) errors.Add($"Extraction fields: there are {fields.Count}; the limit is {StudyExtractor.MaxFields}.");
+            cleaned = cleaned with { ExtractionFields = StudyExtractor.CleanFields(fields) };
+        }
+
+        if (request.Frame != null)
+            cleaned = cleaned with { Frame = QuestionFrame.Check(request.Frame, (name, value) => Field(name, value, QuestionFrame.MaxElement, singleLine: true, required: false), errors) };
 
         if (request.ArxivCategories != null)
         {

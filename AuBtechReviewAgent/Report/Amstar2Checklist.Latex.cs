@@ -21,7 +21,7 @@ public static partial class Amstar2Checklist
         var partial = new List<string>();
         if (R("2").Status == AmstarStatus.PartialYes) partial.Add("The protocol was written before the search but not registered or published.");
         if (R("4").Status == AmstarStatus.PartialYes)
-            partial.Add("The search used bibliographic databases only, with no study registry, no grey literature and no expert, which a systematic run does not search.");
+            partial.Add("The search used bibliographic databases only: a systematic run searches no study registry and no grey literature, and it consults no expert.");
         if (R("11").Status == AmstarStatus.NotApplicable)
             partial.Add("No meta-analysis was done, and the risk of bias due to missing results was not assessed.");
         const string lead = "Read against AMSTAR 2 (Shea et al., 2017), ";

@@ -7,7 +7,9 @@ namespace AuBtechReviewAgent;
 
 // The text of the certainty rating, all written in code: the phrase after an answer (the overall level, the number of
 // sources and the concerns that lowered it), the sensitivity sentence on what an answer still rests on without each
-// kind of source, the results in plain sentences, and the method. Shares are compared as whole percentages, so no
+// kind of source, the results in plain sentences, and the method. The method and the note under the table say what the
+// start counts as empirical, in the words the extraction prompt gives the model (StudyExtractor, task 2), so a reader
+// sees why a simulation or optimisation study counts (#1186). Shares are compared as whole percentages, so no
 // floating-point equality decides a word. One level for every answer is counted in words, "Both answers ..." or "All
 // three answers ..." (issue #727; run 34d1af9a wrote "Of the two answers to the research questions, two are of moderate
 // certainty."). An answer that is short of studies from the start is named as such (issue #963; in run b0ead76c both
@@ -114,6 +116,15 @@ public static partial class EvidenceCertainty
     private static string Join(IReadOnlyList<string> parts) =>
         parts.Count <= 1 ? string.Concat(parts) : string.Join(", ", parts.Take(parts.Count - 1)) + " and " + parts[^1];
 
+    public static string EmpiricalMeaning(CertaintyWords? words = null)
+    {
+        words ??= CertaintyWords.Systematic;
+        return $"A {words.Source} counts as empirical when it has a research question and collects or analyses data to answer it, the definition the extraction prompt gives the model; " +
+               "a simulation or optimisation study that evaluates its own results meets it, while a position paper, a system description without an evaluation or a review does not.";
+    }
+
+    public const string EmpiricalNote = "Empirical: has a research question and collects or analyses data to answer it; simulation and optimisation studies that evaluate their results count.";
+
     public static string Method(CertaintyRule? rule = null, CertaintyWords? words = null)
     {
         rule ??= CertaintyRule.Default;
@@ -123,6 +134,7 @@ public static partial class EvidenceCertainty
                "It is an automated approximation, not a formal GRADE or GRADE-CERQual assessment made by people. " +
                $"The evidence behind an answer is the {words.Sources} it cites and the {words.Sources} of the themes the codebook maps to its question. " +
                $"The rating starts at high when all of them are empirical, at moderate when at least {Percent(rule.ModerateStartShare)} are, and at low otherwise; {words.Appraisal} does not rank designs as GRADE ranks randomised trials above observational studies, so the start reflects only whether the {words.Sources} are empirical. " +
+               EmpiricalMeaning(words) + " " +
                $"It is lowered by {(rule.LevelsPerConcern == 1 ? "one level" : $"{rule.LevelsPerConcern} levels")}, to very low at most, for each serious concern: more than {share} of the {words.Sources} fail more than {Percent(rule.FailShare)} of their {words.Appraisal} criteria (methodological limitations; an answer of can't tell counts as a criterion not met, since the study does not show that it meets it); " +
                $"more than {share} were read from the abstract only; more than {share} were placed in a theme of the question by only one of two independent codings of their quotes (coherence), rated only where the run has a second coding; the answer rests on fewer than {rule.FewestSources} {words.Sources}, so a single {words.Source} is never enough (adequacy of data); and more than {share} have no code that bears on the question (relevance), rated only where the codes name their questions. " +
                $"A sensitivity check counts the {words.Sources} each answer still rests on without those read from the abstract only, and without those that fail more than {Percent(rule.FailShare)} of their {words.Appraisal} criteria, and names any theme of the question that would keep none. " +

@@ -61,6 +61,8 @@ public class RetractionCheckRunTests : IDisposable
         Assert.Equal(ExclusionReasons.Retracted, retracted.ExclusionReason);
         Assert.StartsWith("Excluded after screening: Crossref lists a retraction of this DOI (notice 10.1016/s0140-6736(10)60175-4, Retraction Watch, 2010-02-06). Screening had included it:", retracted.Reasoning);
         Assert.DoesNotContain("SCHOLAR_w", fetchedFullText);
+        var steps = state.MemoryReadings.Select(r => r.Step).ToList();
+        Assert.InRange(steps.IndexOf(MemoryReading.Retractions), steps.IndexOf(RunProgress.Screening) + 1, steps.IndexOf(RunProgress.FullText) - 1);
         Assert.Equal(2, state.Stats.Included);
         var flow = PrismaFlowCounts.From(state);
         Assert.True(flow.IsConsistent);

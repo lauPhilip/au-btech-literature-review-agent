@@ -6,7 +6,9 @@ namespace AuBtechReviewAgent.Tests;
 /// <summary>
 /// Issue #248: in a live run the discussion's last two paragraphs both described the limitations. The prompt asks for
 /// each part once, the grey literature review asks for its limitations in one paragraph, and code merges a
-/// discussion that still describes them twice, on file, for both kinds of review.
+/// discussion that still describes them twice, on file, for both kinds of review. Issue #1334: a sentence that only
+/// restates the count of the evidence base or a certainty level, as the Kozak run 233c16bb ended its interpretation, is
+/// left out on file, and a revision that adds one is rejected.
 /// </summary>
 public class DiscussionPartsTests : IDisposable
 {
@@ -84,13 +86,48 @@ public class DiscussionPartsTests : IDisposable
         Assert.Null(none);
     }
 
-    [Fact]
-    public async Task APeerReviewRevisionThatSplitsTheLimitationsAgainIsRejected()
+    [Theory]
+    [InlineData("The evidence base comprises 5 studies.", true)]
+    [InlineData("The evidence base comprises five studies.", true)]
+    [InlineData("Overall, this review rests on four included studies.", true)]
+    [InlineData("Five studies were included in this review.", true)]
+    [InlineData("The certainty of the evidence behind both answers is high.", true)]
+    [InlineData("The overall certainty of evidence is rated as very low.", true)]
+    [InlineData("The certainty of the evidence for RQ1 is moderate", true)]
+    [InlineData("The evidence base comprises 5 studies [1].", false)]
+    [InlineData("The evidence base comprises five studies, of which three are quantitative descriptive.", true)]
+    [InlineData("The evidence base comprises 12 sources, of which 2 are not empirical.", true)]
+    [InlineData("The certainty behind each of the four answers is rated low.", true)]
+    [InlineData("The evidence base comprises five studies, of which three are quantitative descriptive, so none can show cause.", false)]
+    [InlineData("The certainty of the evidence is high because three studies measured the same outcome.", false)]
+    [InlineData("Recovery and audits complement each other [1, 2].", false)]
+    public void ASentenceThatOnlyRestatesACountOrACertaintyIsFound(string sentence, bool bare) =>
+        Assert.Equal(bare, ReviewWriter.BareRestatement(sentence));
+
+    [Theory]
+    [MemberData(nameof(Profiles))]
+    public async Task TheDiscussionDropsItsClosingRestatementsOnFile(string kind)
+    {
+        var notes = new List<string>();
+        var model = new FakeChatService().Returns(Json(Findings + " The certainty of the evidence behind both answers is high. The evidence base comprises 3 studies."));
+
+        string discussion = await ReviewWriter.WriteDiscussionAsync(model, ProfileOf(kind), "agent memory", "Map agent memory", Sections, Evidence(), 3, notes.Add);
+
+        Assert.Equal(Findings, discussion);
+        Assert.Equal(2, notes.Count(n => n.StartsWith("In the discussion, a sentence that only restated the size of the evidence base or a certainty level")));
+        Assert.Contains(notes, n => n.EndsWith("\"The evidence base comprises 3 studies.\""));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task APeerReviewRevisionThatSplitsTheLimitationsOrRestatesTheCountIsRejected(bool restates)
     {
         string merged = ReviewWriter.OneLimitationsParagraph(Repeating, out _);
+        string revised = restates ? merged + " The evidence base comprises three sources." : Repeating;
         var model = new FakeChatService().RespondsWith(p => p.Contains("strict but constructive peer reviewer")
             ? """{"comments":[{"section":"discussion","severity":"medium","issue":"Thin.","suggestion":"Expand."}]}"""
-            : Json(Repeating));
+            : Json(revised));
 
         var (log, discussion) = await ReviewWriter.PeerReviewAsync(model, WritingProfile.Systematic,
             Sections.Select(s => new SynthesisSection { Field = s.Field, Heading = s.Heading, Text = s.Text }).ToList(), merged, Evidence(), 3, 1);
@@ -98,7 +135,7 @@ public class DiscussionPartsTests : IDisposable
         Assert.Equal(merged, discussion);
         var revision = Assert.Single(log.SectionRevisions);
         Assert.False(revision.Applied);
-        Assert.Contains("describes the limitations in more than one paragraph", revision.Note);
+        Assert.Contains(restates ? "only restates the size of the evidence base" : "describes the limitations in more than one paragraph", revision.Note);
     }
 
     [Fact]

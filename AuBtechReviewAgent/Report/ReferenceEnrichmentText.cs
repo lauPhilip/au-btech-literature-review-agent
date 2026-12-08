@@ -13,7 +13,8 @@ namespace AuBtechReviewAgent;
 // code (#566), using the same stored arXiv reason as ReferenceEnricher; one reason for all of them needs no count (run
 // b0ead76c read "1 because it came from arXiv", where the "1" looked like a stray number, #965), and more than one
 // study needs "they came", not "it came". A title the source broke inside a word and the registry mended (#1159) is
-// counted and named as the one change to a title.
+// counted and named as the one change to a title. The count of references that gained a field says which references
+// it counts ("19 of the 26"), since a "them" after the search by title read as the arXiv studies (run 8a46657a, #1167).
 public static class ReferenceEnrichmentText
 {
     private static readonly (string Key, string Words)[] Fields =
@@ -64,8 +65,8 @@ public static class ReferenceEnrichmentText
             : looked.Count == 1 ? $"the reference of the one {one}" : $"the references of the {looked.Count} {many}";
         string result = looked.Count == 1
             ? gained == 0 ? "it gained no field" : $"it gained {Join(named.Select(f => f.Words).ToList())}"
-            : gained == 0 ? "none of them gained a field"
-            : $"{gained} of them gained at least one field ({string.Join(", ", named.Select(f => $"{f.Count} {f.Words}"))})";
+            : gained == 0 ? $"none of the {looked.Count} gained a field"
+            : $"{gained} of the {looked.Count} gained at least one field ({string.Join(", ", named.Select(f => $"{f.Count} {f.Words}"))})";
         string byTitle = searched == 0 ? "" :
             $"; Crossref was also searched by title for the published version of {searched} {Works(searched)} from arXiv whose arXiv entry names a journal or proceedings, " +
             (published == 0 ? "and none was found" : $"and {published} {(published == 1 ? "is" : "are")} cited as that published version, with its DOI, year and venue");

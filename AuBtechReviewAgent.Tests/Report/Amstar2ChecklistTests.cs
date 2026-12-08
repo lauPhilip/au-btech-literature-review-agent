@@ -131,7 +131,7 @@ public class Amstar2ChecklistTests
         string text = Amstar2Checklist.CriticalWeaknesses(Amstar2Checklist.Rows(Full));
         Assert.Contains("no critical item of the review fails", text);
         Assert.DoesNotContain("critical weakness", text);
-        Assert.Contains("no grey literature", text);
+        Assert.Contains("The search used bibliographic databases only: a systematic run searches no study registry and no grey literature, and it consults no expert.", text);
         Assert.Contains("No meta-analysis was done", text);
         Assert.Contains("not registered or published", text);
         Assert.DoesNotContain("second person", text);
@@ -188,23 +188,30 @@ public class Amstar2ChecklistTests
         state.Phases.Screening.Add(new ScreeningLog("p1", "t", "Include", "because", "c", "s"));
         state.Phases.Screening.Add(new ScreeningLog("p2", "t", "Exclude", " ", "c", "s"));
         state.Phases.Screening.Add(new ScreeningLog("p3", "t", "Error", "Not screened: the model call failed (timeout).", "c", "N/A"));
+        state.Phases.Screening.Add(new ScreeningLog("p4", "t", "Excluded", "Excluded during post-retrieval pre-screening.", "c", "N/A") { ExclusionReason = ExclusionReasons.NotPeerReviewed });
         var f = AmstarFacts.From(state, 2, true, true, false, null, null, null);
         Assert.True(f.HasQuestions && f.HasCriteria && f.HasProtocol);
-        Assert.Equal((2, 1, 1, 4, 1), (f.ScreenedRecords, f.NotScreened, f.RecordsWithReason, f.HumanReviewed, f.HumanOverrides));
-        Assert.Contains("all 2 screened records with the decision, and 1 carry a reason; it also lists the 1 record that could not be screened", Amstar2Checklist.Rows(f).Single(r => r.Item == "7").Reason);
+        Assert.Equal((2, 1, 1, 1, 4, 1), (f.ScreenedRecords, f.NotScreened, f.FilteredOut, f.RecordsWithReason, f.HumanReviewed, f.HumanOverrides));
+        Assert.Contains("all 2 screened records with the decision, and 1 carry a reason; it also lists the 1 record the peer-review filter removed before screening and the 1 record that could not be screened", Amstar2Checklist.Rows(f).Single(r => r.Item == "7").Reason);
+        Assert.Contains("it also lists the 3 records the peer-review filter removed before screening; the studies", Amstar2Checklist.Rows(Full with { FilteredOut = 3 }).Single(r => r.Item == "7").Reason);
         Assert.Equal(0.5, f.ScreeningKappa);
         Assert.False(AmstarFacts.From(new ReviewState(), 0, true, false, false, null, null, null).HasProtocol);
     }
 
     [Theory]
-    [InlineData(false, true, "No: the run holds no research question")]
-    [InlineData(true, false, "No: the run holds no inclusion criteria")]
-    [InlineData(false, false, "No: the run holds no research question and no inclusion criteria")]
-    public void ItemOneNamesWhichOfTheTwoPartsIsMissing(bool questions, bool criteria, string expected)
+    [InlineData(false, true, "", "No: the run holds no research question")]
+    [InlineData(true, false, "", "No: the run holds no inclusion criteria")]
+    [InlineData(false, false, "", "No: the run holds no research question and no inclusion criteria")]
+    [InlineData(false, false, "full", "No: the run holds no inclusion criteria")]
+    [InlineData(false, true, "full", "Yes: the question was framed with PICOC and the inclusion and exclusion criteria are stated; every element of PICOC is given")]
+    [InlineData(true, true, "partial", "Partial yes: the question was framed with SPIDER and the inclusion and exclusion criteria are stated; no design, evaluation or research type were given")]
+    public void ItemOneNamesWhichPartIsMissingAndIsYesOnlyForAFullFrame(bool questions, bool criteria, string frame, string expected)
     {
-        var row = Row(Full with { HasQuestions = questions, HasCriteria = criteria }, "1");
+        var picoc = new QuestionFrame("picoc", new[] { "population", "intervention", "comparison", "outcome", "context" }.ToDictionary(k => k, k => "x"));
+        var spider = new QuestionFrame("spider", new Dictionary<string, string> { ["sample"] = "nurses", ["phenomenon"] = "alarms" });
+        var row = Row(Full with { HasQuestions = questions, HasCriteria = criteria, Frame = frame switch { "full" => picoc, "partial" => spider, _ => null } }, "1");
         Assert.Equal(expected, Amstar2Checklist.StatusText(row));
-        Assert.DoesNotContain(" or ", row.Reason);
+        if (frame == "") Assert.DoesNotContain(" or ", row.Reason);
     }
 
     [Theory]

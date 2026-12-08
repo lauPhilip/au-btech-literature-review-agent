@@ -15,6 +15,8 @@ namespace AuBtechReviewAgent;
 // is as small as it can be, and a clause that opens with "but", "while" or "whereas" becomes a sentence that opens with
 // "By contrast,". Nothing else changes: no marker is dropped, moved or added. A sentence that cannot be split that way
 // (one clause cites too many, or a part has no words besides its markers, as in a list of markers) is left as it is.
+// The ", and" before the last item of a list ("costs [1], habits [2], and range [3], with ...") is not a clause
+// boundary: split there, the last item became a sentence without a verb (issue #1302, Kozak run 233c16bb).
 // Each split and each sentence left over the rule is written to the notes, for the run's files. A theme's subsection
 // is checked the same way on its last try, but a sentence that cannot be split is left out rather than kept (#1299):
 // in Tasarsu run 368c1e4c a 33-study theme was lost because its last two tries each had one sentence citing 8 and 4.
@@ -60,6 +62,7 @@ public static partial class ReviewWriter
         string? link = null;
         foreach (var cut in cuts)
         {
+            if (cut.Groups["link"].Value.Equals("and", StringComparison.OrdinalIgnoreCase) && ListItem.IsMatch(sentence[start..cut.Index])) continue;
             parts.Add((sentence[start..cut.Index], link));
             link = cut.Groups["link"].Success ? cut.Groups["link"].Value.ToLowerInvariant() : null;
             start = cut.Index + cut.Length;
@@ -88,6 +91,8 @@ public static partial class ReviewWriter
         string joinedSentences = string.Join(" ", sentences);
         return end.Length > 0 && !joinedSentences.EndsWith(end, StringComparison.Ordinal) ? joinedSentences + end : joinedSentences;
     }
+
+    private static readonly Regex ListItem = new(@"\],[ \t]+(?!(?:and|but|while|whereas)\b)\p{L}", RegexOptions.Compiled);
 
     private static string Joiner(string? link) => link == null ? "; " : $", {link} ";
 

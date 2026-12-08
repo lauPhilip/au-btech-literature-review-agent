@@ -25,6 +25,7 @@ Everything a run hands over: the report and its paper, the methods text and the 
 | File | What it writes |
 |---|---|
 | `MethodsSectionWriter.cs` | PRISMA items 5 to 8, with `.Screening.cs`, `.Studies.cs` and `.NotAssessed.cs` (items 12 to 14) |
+| `SearchYieldText.cs` | The methods' sentence on the new records each search string added |
 | `PrismaFlowDiagram.cs` | The PRISMA 2020 flow diagram, from the ledger |
 | `ReadingBasisText.cs` | What the included studies were read from (full text, abstract only, no text), for the front-matter facts and the limitations of the review (#1171, #1183) |
 | `SearchStrategyTable.cs` | Every search string as sent to each database (item 7) |
@@ -55,6 +56,7 @@ Everything a run hands over: the report and its paper, the methods text and the 
 | File | What it does |
 |---|---|
 | `ApaCitationBuilder.cs` | APA 7 references from the source metadata, with `.Authors.cs`, `.Venue.cs`, `.SentenceCase.cs` (titles) and `.SourceText.cs` (entities and inline TeX); `ReferenceOrder` sorts as APA does |
+| `BackgroundReferences.cs` | The earlier reviews the introduction may cite, numbered after the included studies; keeps only the cited ones and gives the methods sentence |
 | `ReferenceDetails.cs` | Volume, issue, pages, publisher and arXiv number |
 | `JournalRef.cs` | Reads an arXiv journal reference into its parts |
 | `JournalRankingMatcher.cs` | The SJR quartile of a venue, from the Scimago files |

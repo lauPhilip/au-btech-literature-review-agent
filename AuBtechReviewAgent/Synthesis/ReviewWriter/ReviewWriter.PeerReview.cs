@@ -130,7 +130,7 @@ public static partial class ReviewWriter
                         ?? (allowed == null ? null : OutsideTheme(before, after, allowed, profile))
                         ?? (section == null ? LeftOutCited(after, evidence) : null)
                         ?? (section == null && ReadingBasisSentence(after) is { } basis ? ReadingBasisProblem(basis, profile) : null)
-                        ?? (section == null ? UncitedAttribution(after, evidence.BaseFacts) : null)
+                        ?? (section == null ? UncitedAttribution(after, evidence.BaseFacts) ?? AddedBareRestatement(before, after) : null)
                         ?? (section == null && OneLimitationsParagraph(after, out _) != after ? "it describes the limitations in more than one paragraph" : null);
                     return new SectionRevision(group.Key, before, problem == null ? after : before, problem == null,
                         problem == null ? $"Revised in response to {group.Count()} comment(s)." : $"Revision rejected: {problem}; original kept.");

@@ -12,7 +12,9 @@ namespace AuBtechReviewAgent;
 // and checked again. Then every citation that is still not supported is removed in code, without a model call: only the
 // reference goes when another citation in the sentence, not itself unsupported, backs it and the marker can go (CanDrop);
 // the sentence goes when nothing else backs the claim; when the marker reads as a noun, the sentence is left and the log
-// says why. When the reference alone backed a clause that cannot be cut from the sentence, the sentence goes (#1194).
+// says why. When the reference alone backed a clause that cannot be cut from the sentence, the sentence goes (#1194). When
+// the drop would pair a "respectively" list wrongly or leave a plural on one source (DropBreaks, #1148), the sentence is
+// left with its verdict.
 // Every change is logged with Pass = 2. Every removed citation is written to citation-audit.json
 // (RemovedCitations) with the sentence as it was, the verdict, quote and reason it had, and whether the whole sentence went
 // with it. The kept citations of a changed sentence keep their verdicts under its new text and position, as the first
@@ -67,6 +69,11 @@ public static partial class CitationRepairer
             {
                 repairs.Add(new CitationRepair(field, text, text, "not applied", badRefs, verdicts,
                     "Still not supported after the repair, but the citation is part of the sentence (the sentence names the source), so removing it would break the sentence; the sentence is unchanged and keeps its verdict.", 2));
+                continue;
+            }
+            if (others && DropBreaks(text, badRefs) is { } breaks)
+            {
+                repairs.Add(new CitationRepair(field, text, text, "not applied", badRefs, verdicts, "Still not supported after the repair. " + breaks, 2));
                 continue;
             }
             if (others && DropCitations(text, badRefs) == null) others = false;

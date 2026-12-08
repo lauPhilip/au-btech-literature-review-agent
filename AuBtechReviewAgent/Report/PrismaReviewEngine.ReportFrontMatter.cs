@@ -58,7 +58,7 @@ public partial class PrismaReviewEngine
     {
         var selectedNames = finalState.SelectedSources.Select(SourceCatalog.DisplayNameFor).ToList();
         var unavailableNames = finalState.UnavailableSources.Select(SourceCatalog.DisplayNameFor).ToList();
-        string methodsEligibility = MethodsSectionWriter.Eligibility(inc, exc, finalState.PeerReviewOnlyToggle);
+        string methodsEligibility = (finalState.Frame is { } frame ? frame.MethodsSentence() + " " : "") + MethodsSectionWriter.Eligibility(inc, exc, finalState.PeerReviewOnlyToggle);
         string methodsSources = MethodsSectionWriter.InformationSources(selectedNames, unavailableNames, finalState.SearchLogs, finalState.Timestamp,
             finalState.Stats.IdentifiedViaCitations, finalState.CitationChainingRequested, finalState.SeedChaining,
             finalState.ArxivCategories);
@@ -95,7 +95,7 @@ public partial class PrismaReviewEngine
             var closing = await closingTask;
             var written = await ReviewWriter.WriteFrontMatterAsync(chat, WritingProfile.Systematic, query, explicitObjective,
                 FrontMatterFacts(finalState, useThematic ? thematic!.Codebook : null, includedFacts, screeningFacts) + EvidenceBaseFacts(useThematic ? thematic!.Evidence : null),
-                resultSections, discussionText, referenceListMapping, referenceCount, message =>
+                resultSections, discussionText, referenceListMapping + BackgroundReferences.PromptBlock(run.Background, run.BackgroundPapers), referenceCount + run.Background.Count, message =>
                 {
                     _log.LogWarning("{Message}", LogText.Sanitize(message));
                     if (thematic != null) lock (thematic.Codebook) (thematic.Codebook.WritingNotes ??= new()).Add(message);
@@ -128,7 +128,8 @@ public partial class PrismaReviewEngine
                 : $"{synthesisProse}\n\nDISCUSSION:\n{discussionText}";
             using (LlmStage.Begin("artifact"))
                 return await ArtifactBuilder.BuildAsync(chat, artifactKind, finalState.SynthesisTargetDirective ?? "",
-                    explicitObjective, results, referenceListMapping, referenceCount);
+                    explicitObjective, results, referenceListMapping, referenceCount,
+                    ReviewWriter.FigureKeys(string.Join("\n", (thematic?.Answers ?? Array.Empty<string>()).Append(discussionText)), includedFacts + "\n" + screeningFacts));
         }
 
         async Task<ClosingSections?> ClosingAsync() => useThematic && thematic!.Evidence != null

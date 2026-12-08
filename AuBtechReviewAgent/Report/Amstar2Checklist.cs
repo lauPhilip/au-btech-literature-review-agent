@@ -16,8 +16,9 @@ namespace AuBtechReviewAgent;
 // AmstarFacts holds what the table needs to know of a run, filled in code from the ledger. Databases counts the
 // databases searched, not the look-ups of citation chaining; Appraised counts included studies with an MMAT appraisal
 // (a study that is not empirical has none); ScreenedRecords counts the records the model screened, as the flow diagram
-// does, and NotScreened the records whose screening call failed, which screened.ris lists as "not screened" (#1144); the table names ("Table A.2") are null when the paper has no such appendix
-// table.
+// does, and NotScreened the records whose screening call failed, which screened.ris lists as "not screened" (#1144), and FilteredOut the peer-review filter's removals, which it also lists and which carry no model reason (#1306); the table names ("Table A.2") are null when the paper has no such appendix
+// table. Item 1 is Yes only when the reviewer framed the question with PICOC or SPIDER and filled every element
+// (QuestionFrame, #1026); a frame with an element left out is Partial yes and names it.
 public enum AmstarStatus { Yes, PartialYes, No, NotApplicable }
 
 public sealed record AmstarRow(string Item, string Question, bool Critical, string Where, AmstarStatus Status, string Reason);
@@ -27,10 +28,12 @@ public sealed record AmstarFacts
     public bool HasQuestions { get; init; }
     public bool HasCriteria { get; init; }
     public bool HasProtocol { get; init; }
+    public QuestionFrame? Frame { get; init; }
     public int Databases { get; init; }
     public bool ChainingDone { get; init; }
     public int ScreenedRecords { get; init; }
     public int NotScreened { get; init; }
+    public int FilteredOut { get; init; }
     public int RecordsWithReason { get; init; }
     public int DualScreened { get; init; }
     public double? ScreeningKappa { get; init; }
@@ -56,11 +59,13 @@ public sealed record AmstarFacts
             HasQuestions = state.ResearchQuestions.Count > 0 || !string.IsNullOrWhiteSpace(state.ReviewObjective),
             HasCriteria = !string.IsNullOrWhiteSpace(state.InclusionCriteria),
             HasProtocol = hasProtocol && !string.IsNullOrWhiteSpace(state.ProtocolSha256),
+            Frame = state.Frame,
             Databases = searches.Select(l => l.SourceName).Distinct(StringComparer.Ordinal).Count(),
             ChainingDone = state.SearchLogs.Any(SearchStrategyTable.IsChaining),
             ScreenedRecords = state.Phases.Screening.Count(l => l.Decision != "Error" && l.ExclusionReason != ExclusionReasons.NotPeerReviewed),
             NotScreened = state.Phases.Screening.Count(l => l.Decision == "Error"),
-            RecordsWithReason = state.Phases.Screening.Count(l => l.Decision != "Error" && !string.IsNullOrWhiteSpace(l.Reasoning)),
+            FilteredOut = state.Phases.Screening.Count(l => l.Decision != "Error" && l.ExclusionReason == ExclusionReasons.NotPeerReviewed),
+            RecordsWithReason = state.Phases.Screening.Count(l => l.Decision != "Error" && l.ExclusionReason != ExclusionReasons.NotPeerReviewed && !string.IsNullOrWhiteSpace(l.Reasoning)),
             DualScreened = s.DualScreened,
             ScreeningKappa = s.DualScreened > 0 ? s.ScreeningKappa : null,
             HumanReviewed = AiUseOversight.HumanChecked(state) ? s.HumanReviewed : 0,
@@ -83,12 +88,31 @@ public static partial class Amstar2Checklist
     private const string NoMeta = "no meta-analysis was done; the findings were synthesised in words, as themes";
     private const string NoStudy = "no study was included";
 
-    private static string NotScreenedNote(int n) => n switch
+    private static AmstarRow ItemOne(AmstarFacts f, string bothWhere, string criteriaWhere)
     {
-        0 => "",
-        1 => "; it also lists the 1 record that could not be screened, marked as not screened",
-        _ => string.Create(CultureInfo.InvariantCulture, $"; it also lists the {n} records that could not be screened, marked as not screened"),
-    };
+        const string Question = "Research questions and inclusion criteria include the PICO components";
+        if (!f.HasCriteria || !f.HasQuestions && f.Frame == null)
+            return new("1", Question, false, criteriaWhere, AmstarStatus.No,
+                f.HasQuestions || f.Frame != null ? "the run holds no inclusion criteria" : f.HasCriteria ? "the run holds no research question" : "the run holds no research question and no inclusion criteria");
+        if (f.Frame is not { } frame)
+            return new("1", Question, false, bothWhere, AmstarStatus.PartialYes,
+                "the questions and the inclusion and exclusion criteria are stated; population, intervention, comparison and outcome are not asked for as separate parts");
+        string where = f.HasQuestions ? bothWhere : criteriaWhere;
+        string framed = $"the question was framed with {frame.Label} and the inclusion and exclusion criteria are stated";
+        return frame.IsComplete
+            ? new("1", Question, false, where, AmstarStatus.Yes, framed + $"; every element of {frame.Label} is given")
+            : new("1", Question, false, where, AmstarStatus.PartialYes, framed + "; " + frame.MissingSentence());
+    }
+
+    private static string AlsoListed(int filtered, int notScreened)
+    {
+        var parts = new List<string>();
+        if (filtered > 0) parts.Add(string.Create(CultureInfo.InvariantCulture, $"the {Records(filtered)} the peer-review filter removed before screening"));
+        if (notScreened > 0) parts.Add(string.Create(CultureInfo.InvariantCulture, $"the {Records(notScreened)} that could not be screened, marked as not screened"));
+        return parts.Count == 0 ? "" : "; it also lists " + string.Join(" and ", parts);
+    }
+
+    private static string Records(int n) => n == 1 ? "1 record" : string.Create(CultureInfo.InvariantCulture, $"{n} records");
 
     public static IReadOnlyList<AmstarRow> Rows(AmstarFacts f)
     {
@@ -105,11 +129,7 @@ public static partial class Amstar2Checklist
 
         return new List<AmstarRow>
         {
-            f.HasQuestions && f.HasCriteria
-                ? Row("1", "Research questions and inclusion criteria include the PICO components", false, Where("Objectives (Introduction)", "Eligibility Criteria" + Method), AmstarStatus.PartialYes,
-                    "the questions and the inclusion and exclusion criteria are stated; population, intervention, comparison and outcome are not asked for as separate parts")
-                : Row("1", "Research questions and inclusion criteria include the PICO components", false, Where("Eligibility Criteria" + Method), AmstarStatus.No,
-                    f.HasQuestions ? "the run holds no inclusion criteria" : f.HasCriteria ? "the run holds no research question" : "the run holds no research question and no inclusion criteria"),
+            ItemOne(f, Where("Objectives (Introduction)", "Eligibility Criteria" + Method), Where("Eligibility Criteria" + Method)),
             f.HasProtocol
                 ? Row("2", "Protocol established before the review, deviations justified", true, Where("Registration and Protocol" + Decl, "protocol.md in the run archive"), AmstarStatus.PartialYes,
                     "protocol.md was written before the search and fingerprinted (SHA-256 on file); it was not registered or published")
@@ -127,7 +147,7 @@ public static partial class Amstar2Checklist
                 "one model extracted each study once and no person checked the values; the quote rule is a check in code, not a second extractor")),
             f.ScreenedRecords > 0
                 ? Row("7", "List of excluded studies with the reason for each exclusion", true, Where("screened.ris in the run archive"), AmstarStatus.PartialYes,
-                    string.Create(inv, $"screened.ris lists all {f.ScreenedRecords} screened records with the decision, and {f.RecordsWithReason} carry a reason{NotScreenedNote(f.NotScreened)}; the studies excluded after the full text are not listed apart from the rest"))
+                    string.Create(inv, $"screened.ris lists all {f.ScreenedRecords} screened records with the decision, and {f.RecordsWithReason} carry a reason{AlsoListed(f.FilteredOut, f.NotScreened)}; the studies excluded after the full text are not listed apart from the rest"))
                 : Row("7", "List of excluded studies with the reason for each exclusion", true, "", AmstarStatus.No, "no screening decision is on file"),
             !studies ? Row("8", "Included studies described in adequate detail", false, "", AmstarStatus.NotApplicable, NoStudy)
                 : f.Extracted > 0

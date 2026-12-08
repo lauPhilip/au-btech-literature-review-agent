@@ -69,7 +69,7 @@ public sealed partial class MultivocalSearcher
                     foreach (var paper in papers)
                     {
                         string doi = Doi.Normalize(paper.Doi) ?? "";
-                        string title = PrismaReviewEngine.NormalizeTitle(paper.Title);
+                        string title = PaperTitle.Normalize(paper.Title);
                         string address = FormalAddress(paper);
                         var first = seenIds.GetValueOrDefault(paper.Id)
                             ?? (doi.Length > 0 ? seenDois.GetValueOrDefault(doi) : null)

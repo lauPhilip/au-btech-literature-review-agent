@@ -13,6 +13,7 @@ namespace AuBtechReviewAgent.Components.Pages;
 // older run a fresh check from its files (not saved). A gallery copy outlives its run: it has no protocol link and no
 // notes, and its front page names the gallery address and links nowhere into the run. The summary of the included set
 // is built only from the run's own data and points to the appendix tables with the same sentence as main.tex (#139).
+// The reference list ends with the earlier reviews the introduction cites (BackgroundReferences, #1025).
 // Older runs have ReferenceNumber 0 everywhere (a stable sort keeps their order) and an unrepaired model diagram, which
 // is cleaned here too. The colour classes are written out in full so the Tailwind build finds them. Moving the focus is
 // a convenience: the page works without it, so a failure is only logged at debug level.
@@ -259,7 +260,7 @@ public partial class SpecMatrix
         tableRecords.AddRange(state.SynthesizedRecords.OrderBy(r => r.ReferenceNumber));
         fullTextUrls = state.FullTextUrls ?? new();
         notes = InGallery ? new() : Runs.LoadNotes(State.CurrentSessionId).ToList();
-        includedCitations = tableRecords.Select(r => r.ApaCitation.Trim().TrimEnd('.')).ToList();
+        includedCitations = tableRecords.Concat(state.BackgroundReferences ?? new()).Select(r => r.ApaCitation.Trim().TrimEnd('.')).ToList();
 
         platformShares = tableRecords
             .GroupBy(r => string.IsNullOrWhiteSpace(r.Category) ? "Other" : r.Category)

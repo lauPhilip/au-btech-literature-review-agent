@@ -108,7 +108,7 @@ public class ReviewApiCancelTests
 
             var cancelled = await mcp.CallToolAsync("cancel_review", new Dictionary<string, object?> { ["id"] = id, ["editKey"] = editKey });
             Assert.NotEqual(true, cancelled.IsError);
-            Assert.Equal(PrismaReviewEngine.NoCancelReason, JsonDocument.Parse(Text(cancelled)).RootElement.GetProperty("reason").GetString());
+            Assert.Equal(RunCancelReason.None, JsonDocument.Parse(Text(cancelled)).RootElement.GetProperty("reason").GetString());
             gate.Set();
             await host.WaitForRunAsync(Guid.Parse(id), TimeSpan.FromSeconds(30));
             Assert.Equal(RunStages.StageCancelled, host.Engine.LoadState(Guid.Parse(id))!.Stats.ProcessingStage);

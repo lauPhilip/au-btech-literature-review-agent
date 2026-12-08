@@ -6,9 +6,12 @@ namespace AuBtechReviewAgent;
 
 // The certainty of the evidence in main.tex, drawn in code from CertaintyFile: the results in plain sentences, then the
 // table "Certainty of the Evidence for Each Answer" (label tab:certainty, numbered among the results' tables) with
-// every answer's rating, its concerns one domain a line ("Abstract only: serious") and its reasons (where it started,
+// every answer's rating, its concerns one domain a line ("Abstract only: serious (3 of 4)"; a domain that touches some
+// studies but not enough for a concern reads "not serious (2 of 4)", never "none", so the column agrees with the
+// sensitivity check in the reasons, #1303) and its reasons (where it started,
 // each serious concern, and the sensitivity check), and the phrase printed after each answer. The Studies column marks
-// the reviews behind an answer as "secondary study:" (#988). Any kind of review that rates its answers can use it.
+// the reviews behind an answer as "secondary study:" (#988). The note under the table says what the start counts as
+// empirical (#1186). Any kind of review that rates its answers can use it.
 public static class CertaintyLatex
 {
     private static string Short(string domain) => domain switch
@@ -26,7 +29,10 @@ public static class CertaintyLatex
         _ => concern,
     };
 
-    public static IEnumerable<string> ConcernLines(CertaintyAssessment a) => a.Domains.Select(d => $"{Short(d.Domain)}: {Concern(d.Concern)}");
+    public static IEnumerable<string> ConcernLines(CertaintyAssessment a) => a.Domains.Select(d =>
+        d.Sources.Count > 0 && d.Concern is EvidenceCertainty.Serious or EvidenceCertainty.NoConcern
+            ? $"{Short(d.Domain)}: {(d.Concern == EvidenceCertainty.Serious ? "serious" : "not serious")} ({d.Sources.Count} of {a.Sources.Count})"
+            : $"{Short(d.Domain)}: {Concern(d.Concern)}");
 
     public static IEnumerable<string> ReasonLines(CertaintyAssessment a)
     {
@@ -60,7 +66,7 @@ public static class CertaintyLatex
         }
         sb.AppendLine(@"\bottomrule");
         sb.AppendLine(@"\end{tabularx}");
-        sb.AppendLine(@"\vspace{2pt}\noindent " + E($"Rated in code by a rule inspired by GRADE-CERQual and GRADE; an automated approximation, not a formal assessment by people. Thresholds and reasons: {CertaintyFile.FileName}.") + "}");
+        sb.AppendLine(@"\vspace{2pt}\noindent " + E($"Rated in code by a rule inspired by GRADE-CERQual and GRADE; an automated approximation, not a formal assessment by people. {EvidenceCertainty.EmpiricalNote} Thresholds and reasons: {CertaintyFile.FileName}.") + "}");
         sb.AppendLine(@"\vspace{10pt}");
         return sb.ToString();
     }

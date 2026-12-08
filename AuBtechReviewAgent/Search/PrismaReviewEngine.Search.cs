@@ -28,7 +28,11 @@ namespace AuBtechReviewAgent;
 // (from the second search of a string on, "-round2") and the page, so no answer overwrites another (issue #1176). The search cache key gains the source's scope
 // only when there is one; a cached entry without its raw answer predates #469 and is searched again. Before screening,
 // a record with no abstract (a Scopus record, #1170) gets the abstract of another source's copy with the same DOI, and
-// the ledger names that source (AbstractCopies).
+// the ledger names that source (AbstractCopies); one still without is looked up by its DOI in the citation index
+// (AbstractLookup, #1300), which a test run with its own sources uses only when it sets CitationGraphFactory.
+// The search for earlier reviews (PriorReviewSearch, #1025) runs beside the screening; the reviews it keeps are
+// background on file in the state, never candidates. Each search log keeps the total matches the database's first
+// answer named (SearchTotals, #1027).
 public partial class PrismaReviewEngine
 {
     public Func<ICitationGraph>? CitationGraphFactory { get; init; }
@@ -70,7 +74,7 @@ public partial class PrismaReviewEngine
                 searchPerspectives, reviewState.SelectedSources, maxResults, request.PeerReviewOnly);
         try
         {
-            await File.AppendAllTextAsync(Path.Join(ctx.Workspace, "protocol.md"), ProtocolWriter.Amendment(searchPerspectives, DateTime.UtcNow, reviewState.SearchStringsReviewed));
+            await File.AppendAllTextAsync(Path.Join(ctx.Workspace, "protocol.md"), ProtocolWriter.Amendment(searchPerspectives, DateTime.UtcNow, reviewState.SearchStringsReviewed, request.Query));
         }
         catch (Exception ex) { _log.LogWarning("Run {RunId}: protocol amendment not written: {Message}", ctx.RunId, ex.Message); }
         await SaveStateAsync(ctx.RunId, reviewState);
@@ -148,8 +152,25 @@ public partial class PrismaReviewEngine
 
         var fills = new List<AbstractFillRecord>();
         candidates = ctx.AbstractCopies.Fill(candidates, fills);
+        if (CitationIndex() is { } index)
+            candidates = await AbstractLookup.FillAsync(candidates, index, fills);
         if (fills.Count > 0) reviewState.AbstractFills = fills;
+        var priorReviews = PriorReviewsAsync(ctx, yearTo);
         await ScreenCandidatesAsync(ctx, candidates, OriginDatabase);
+        if (await priorReviews is { } found) reviewState.PriorReviews = found.Kept.ToList();
+    }
+
+    private ICitationGraph? CitationIndex() => CitationGraphFactory?.Invoke() ?? (SourceFactory == null ? new OpenAlexSource(OpenSources.ContactEmail, OpenSources.OpenAlexApiKey) : null);
+
+    private async Task<PriorReviewFile?> PriorReviewsAsync(RunContext ctx, int yearTo)
+    {
+        if (CitationIndex() is not { } index) return null;
+        try { return await PriorReviewSearch.RunAsync(ctx.Chat, index, ctx.Request.Query, ctx.Request.ResearchQuestions, yearTo, ctx.Workspace); }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _log.LogWarning("Run {RunId}: the search for earlier reviews failed: {Message}", ctx.RunId, LogText.Sanitize(ex.Message));
+            return null;
+        }
     }
 
     private async Task<SearchPass> FetchPassAsync(RunContext ctx, IAcademicSource source, int sourceIndex, string query, int p, int perPerspectiveCap, int round)
@@ -187,6 +208,7 @@ public partial class PrismaReviewEngine
             }
             log.Status = "Completed Successfully";
             log.PapersFound = papers.Count;
+            log.TotalHits = raw.Count > 0 ? SearchTotals.From(raw[0]) : null;
         }
         catch (Exception ex)
         {

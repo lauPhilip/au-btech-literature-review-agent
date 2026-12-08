@@ -1,4 +1,6 @@
 using AuBtechReviewAgent;
+using FsCheck;
+using FsCheck.Fluent;
 using Xunit;
 
 namespace AuBtechReviewAgent.Tests;
@@ -7,7 +9,10 @@ namespace AuBtechReviewAgent.Tests;
 /// The rule on references per sentence (Lau, 25 November 2026; the citation dumps of issue #464): a written sentence
 /// cites at most three references across all its markers, ideally one or two. It is in every writing prompt and checked
 /// in code; a sentence that breaks it sends the answer back, a revision may not add one, and the repair never adds a reference.
-/// The answers to the research questions are held to it outside the soft budget (issue #1127).
+/// The answers to the research questions are held to it outside the soft budget (issue #1127). Two facts also run as
+/// FsCheck properties (issue #1016): over random paragraphs, exactly the sentences with more than three distinct
+/// references are named, and over random sequences of tries, soft send-backs stay within their budget, never fail the
+/// last try, and every kept or sent-back soft problem is on file once.
 /// </summary>
 public class CitationLoadTests
 {
@@ -18,7 +23,21 @@ public class CitationLoadTests
         string? problem = ReviewWriter.CitationLoadProblem("Agents log their tool calls [1, 2, 3, 4]. Loops recover [5].");
         Assert.NotNull(problem);
         Assert.Contains("cites 4 references ([1], [2], [3], [4]); a sentence cites at most 3, ideally one or two", problem);
+        FsFuzz.Check(nameof(ThreeReferencesAreAcceptedAndFourAreSentBack), Paragraphs, sentences =>
+        {
+            string text = Write(sentences);
+            var expected = sentences.Select(refs => refs.Distinct().Count()).Where(n => n > ReviewWriter.MaxReferencesPerSentence).ToList();
+            Assert.Equal(expected, ReviewWriter.OverCitedSentences(text).Select(o => o.References.Count));
+            Assert.Equal(expected.Count == 0, ReviewWriter.CitationLoadProblem(text) == null);
+            Assert.Null(ReviewWriter.CitationLoadProblem(text, before: text));
+        }, 1000, Write);
     }
+
+    private static readonly Arbitrary<List<int[]>> Paragraphs = Arb.From(Gen.ListOf(
+        Gen.Choose(0, 6).SelectMany(k => Gen.ArrayOf(Gen.Choose(1, 30), k))).Select(l => l.ToList()));
+
+    private static string Write(IEnumerable<int[]> sentences) => string.Join(" ", sentences.Select((refs, i) =>
+        refs.Length == 0 ? $"Claim {i + 1} rests on the review's own counts." : $"Claim {i + 1} is reported [{string.Join(", ", refs)}]."));
 
     [Fact]
     public void EveryMarkerInASentenceCountsAndARangeCountsEachReference()
@@ -147,6 +166,36 @@ public class CitationLoadTests
         Assert.Equal("hard problem", guard("hard"));
         Assert.Equal(new[] { "The step was sent back for the first (1 of 2): first problem", "The step was sent back for the first (2 of 2): first problem",
             "The step was kept after 2 send-backs with the first: first problem", "The step was kept after 2 send-backs with the second: second problem" }, notes);
+        FsFuzz.Check(nameof(SoftChecksShareOneBudgetAndHardOnesAlwaysSendBack), TrySequences, StaysWithinBudget, 1000, t => t.ToString());
+    }
+
+    public sealed record Tries(int SendBacks, List<(bool Hard, bool Soft)> Answers)
+    {
+        public override string ToString() => $"budget {SendBacks}: {string.Join(", ", Answers.Select(a => (a.Hard ? "H" : "-") + (a.Soft ? "S" : "-")))}";
+    }
+
+    private static readonly Arbitrary<Tries> TrySequences = Arb.From(
+        from budget in Gen.Choose(0, 3)
+        from n in Gen.Choose(1, 6)
+        from answers in Gen.ArrayOf(Gen.Elements(false, true).SelectMany(h => Gen.Elements(false, true).Select(soft => (h, soft))), n)
+        select new Tries(budget, answers.ToList()));
+
+    private static void StaysWithinBudget(Tries tries)
+    {
+        var notes = new List<string>();
+        var guard = ReviewWriter.WithSoftGuard<(bool Hard, bool Soft)>(a => a.Hard ? "hard" : null, a => a.Soft ? "soft" : null, "step", "a soft problem", notes.Add, tries.SendBacks);
+        int sentBack = 0;
+        for (int i = 0; i < tries.Answers.Count; i++)
+        {
+            var answer = tries.Answers[i];
+            bool last = i == tries.Answers.Count - 1;
+            string? problem = guard(answer, last);
+            if (answer.Hard) Assert.Equal("hard", problem);
+            else if (!answer.Soft || last) Assert.Null(problem);
+            else if (problem != null) sentBack++;
+        }
+        Assert.InRange(sentBack, 0, tries.SendBacks);
+        Assert.Equal(tries.Answers.Count(a => !a.Hard && a.Soft), notes.Count);
     }
 
     [Fact]

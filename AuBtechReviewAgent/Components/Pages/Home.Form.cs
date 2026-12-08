@@ -131,7 +131,8 @@ public partial class Home
     }
 
     internal bool AdvancedForced() =>
-        AuBtechReviewAgent.Components.Dashboard.FieldHelp.Invalid(inputCheck, AuBtechReviewAgent.Components.Dashboard.ArxivCategoriesField.ErrorPrefix) != null;
+        AuBtechReviewAgent.Components.Dashboard.FieldHelp.Invalid(inputCheck, AuBtechReviewAgent.Components.Dashboard.ArxivCategoriesField.ErrorPrefix) != null
+        || AuBtechReviewAgent.Components.Dashboard.FieldHelp.Invalid(inputCheck, AuBtechReviewAgent.Components.Dashboard.ExtractionFieldsField.ErrorPrefix) != null;
 
     internal string AdvancedSummary()
     {
@@ -142,6 +143,8 @@ public partial class Home
         if (requirePeerReview) on.Add("peer-reviewed");
         var arxiv = AuBtechReviewAgent.ArxivCategories.Normalize(ArxivCategoriesSent());
         if (arxiv.Count > 0) on.Add("arXiv: " + string.Join(", ", arxiv));
+        int fields = AuBtechReviewAgent.StudyExtractor.FieldLines(State.ExtractionFields).Count;
+        if (fields > 0) on.Add(fields == 1 ? "1 extraction field" : $"{fields} extraction fields");
         return on.Count == 0 ? $"{maxResults} per source" : $"{string.Join(", ", on)} · {maxResults} per source";
     }
 

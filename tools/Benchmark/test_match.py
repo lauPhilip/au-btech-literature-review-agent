@@ -16,6 +16,7 @@ KHAYAT = ("Khayat M, et al. Advanced techniques for alert management in security
           "systems with ensembled deep learning, hybrid optimization, and multi-feature extraction. IEEE Open J "
           "Commun Soc 2025;6:7349\u201368.")
 SIEM = "Security Information and Event Management (SIEM)"
+BRIDGES = ("Bridges RA, Rice AE, Oesch S, et al. Testing SOAR tools in use. Comput Secur 2023;129:103201.")
 
 
 class NormaliseTests(unittest.TestCase):
@@ -62,6 +63,17 @@ class MatchTests(unittest.TestCase):
         for title in ("Reinforcement learning", "Nature", "Electric farm tractor"):
             with self.subTest(title=title):
                 self.assertIsNone(match.match(title, None, match.Reference(LOMBARDI + " " + FAWZI)))
+
+    def test_short_title_found_whole_matches_with_the_year_and_first_author(self):
+        ref = match.Reference(BRIDGES)
+        title = "Testing SOAR tools in use"
+        self.assertFalse(match.long_enough(title))
+        self.assertEqual(match.match(title, None, ref, 2023, ["Robert A. Bridges"]), ("title", 1.0))
+        self.assertIsNone(match.match(title, None, ref))
+        self.assertIsNone(match.match(title, None, ref, 2023))
+        self.assertIsNone(match.match(title, None, ref, 2022, ["Robert A. Bridges"]))
+        self.assertIsNone(match.match(title, None, ref, 2023, ["Anna Svensson"]))
+        self.assertIsNone(match.match("Electric farm tractor", None, match.Reference(LOMBARDI), 2021, ["Giovanni Lombardi"]))
 
     def test_generic_title_inside_a_longer_one_needs_the_year_or_first_author(self):
         ref = match.Reference(KHAYAT)

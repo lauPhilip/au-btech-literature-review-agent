@@ -26,14 +26,16 @@ namespace AuBtechReviewAgent;
 // "citation chaining", ExclusionReason the group of reasons for PRISMA item 16a (ExclusionReasons), CriteriaParts each
 // part of the inclusion criterion as each screener judged it (#564), and RecordSubject and OnSubject what the record is
 // about and whether that is the subject of the research questions (#962). A PlatformSearchLog names the search-string
-// phrasing used, the file with the source's raw answer and its SHA-256, and whether the response came from the cache.
+// phrasing used, the file with the source's raw answer and its SHA-256, whether the response came from the cache, and TotalHits, the
+// matches the database said it had for the string, when its answer named them (#1027).
 //
 // In ReviewRequest, DualScreening screens every record twice with two independent prompts, CitationChaining adds the
 // references and citing papers of the included studies (OpenAlex), and ArtifactKind is what to build from the findings.
 // SearchStrings are the extra strings the reviewer approved before the run: null lets the model propose them, an empty
 // list searches the primary query only. Method is the kind of review (only available ones run), ResearchQuestions are
 // answered one by one in the conclusion (at most ReviewInputGuard.MaxResearchQuestions), and ArxivCategories limits the
-// arXiv search (null or empty: every field of arXiv).
+// arXiv search (null or empty: every field of arXiv). Frame is the optional PICOC or SPIDER frame of the question
+// (QuestionFrame, #1026); null keeps a run exactly as before.
 public record AcademicPaper(
     string Id, 
     string Title, 
@@ -130,6 +132,8 @@ public class PlatformSearchLog
     public string? RawResponseSha256 { get; set; }
     public bool FromCache { get; set; }
     public bool YearsSent { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? TotalHits { get; set; }
 }
 
 public record ReviewRequest(
@@ -151,7 +155,9 @@ public record ReviewRequest(
     IReadOnlyList<string>? SearchStrings = null,
     string Method = "systematic",
     IReadOnlyList<string>? ResearchQuestions = null,
-    IReadOnlyList<string>? ArxivCategories = null
+    IReadOnlyList<string>? ArxivCategories = null,
+    IReadOnlyList<ExtractionField>? ExtractionFields = null,
+    QuestionFrame? Frame = null
 );
 
 public record RemovedRecord(

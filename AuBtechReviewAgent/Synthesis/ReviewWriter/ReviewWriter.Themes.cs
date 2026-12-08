@@ -17,7 +17,8 @@ namespace AuBtechReviewAgent;
 // Each claim is written so its citation can back it (issue #248): the citation check judges the part of a sentence
 // attributed to each source, and calls it partly supported when that part adds a number, a qualifier, a scope, a causal
 // link or a comparison the source does not state, and a claim several sources are cited for together must be in each of
-// them. A source is named and cited once per clause (issue #674), and a marker is not a subject (issue #950). The
+// them. A source is named and cited once per clause (issue #674), and a marker is not a subject (issue #950; checked
+// and sent back since issue #1342), and a sentence cites a source and says a phrase only once (issue #1167). The
 // themes are written at most parallelism at a time and assembled in theme order; a theme that cannot be written is left
 // out and its coverage says so. Since none sees the others, a claim another theme already reports is pointed out
 // afterwards, in theme order (issue #464), and near-verbatim repeats are dropped (issue #967).
@@ -204,6 +205,8 @@ public static partial class ReviewWriter
                     (a => NumeralOpeningProblem(a.Text, "the subsection") ?? EmptyReportedByProblem(a.Text, "the subsection"), "a sentence that opens on a numeral or only says something is reported"),
                     (a => OtherThemeCaseProblem(a.Text, evidence.Themes.Where(t => t.Id != theme.Id).Select(t => t.Name)), "another theme named with its capitals"),
                     (a => PointerProblem(a.Text, "the subsection", evidence.Themes.Where(t => t.Id != theme.Id).Select<EvidenceTheme, (string, IReadOnlyCollection<int>)>(t => (t.Name, t.Sources)).ToList()), "a pointer to a theme that does not report the finding"),
+                    (a => MarkerSubjectProblem(a.Text, "the subsection", profile), "a citation used as a sentence's subject"),
+                    (a => SameSourceTwiceProblem(a.Text, "the subsection") ?? RepeatedPhraseProblem(a.Text, "the subsection"), "a source or a phrase twice in one sentence"),
                     (a => OwnReadingCitedProblem(a.Text, "the subsection") ?? ThemeAgreementProblem(a.Text), "the review's own reading cited to one study, or agreement read into the studies"),
                     (a => RepeatedNeighbourProblem(a.Text, "the subsection") ?? SaidEarlierProblem(a.Text, "the subsection"), "a sentence that says an earlier one again"),
                     (a => OpeningOutcomeProblem(a.Text, evidence, "the subsection"), "an opening that claims a change its cited findings did not measure"),
