@@ -33,5 +33,6 @@ public class ExtractionFieldsRunTests : PipelineFeatureRun
         string tex = reader.ReadToEnd();
         Assert.Contains(@" & \multicolumn{4}{>{\raggedright\arraybackslash}p{0.88\textwidth}}{\textit{Setting}: not reported$^{\dagger}$} \\ \addlinespace", tex);
         Assert.Contains(@"$^{\dagger}$ The supporting quote given by the model was not found", tex);
+        Assert.Contains("Setting: 2 not reported.", tex);
     }
 }

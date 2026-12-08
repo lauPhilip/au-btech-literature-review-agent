@@ -63,4 +63,19 @@ public class ExtractionFieldsTests
         Assert.Equal("not reported", StudyExtractor.VerifyFields(outside, Fields, CanonicalText.Of(Text))![0].Value);
         Assert.Equal("not reported", StudyExtractor.ReverifyFields(kept, CanonicalText.Of("Other text entirely, with nothing from the study."))![0].Value);
     }
+
+    [Fact]
+    public void TheMethodsCountAFieldsValuesButNotAFreeTextFieldWithManyValues()
+    {
+        static StudyExtraction Study(string setting, string country) => new() { Fields = new() { new() { Name = "Setting", Value = setting }, new() { Name = "Country", Value = country } } };
+        var studies = new[] { "industrial", "laboratory", "Industrial", "not reported", "industrial" }
+            .Select((s, i) => Study(s, $"Country {i}")).Append(new StudyExtraction { Error = "failed" }).ToList();
+
+        string text = MethodsSectionWriter.AppendixPointer(studies.Count, studies);
+
+        Assert.Contains("study with MMAT 2018. Setting: 3 industrial, 1 laboratory and 1 not reported. Country: 1 Country 0,", text);
+        Assert.Equal(" Country: 4 Country 1 and 1 Country 2.", MethodsSectionWriter.FieldCounts(new[] { Study("x", "Country 1"), Study("x", "Country 1"), Study("x", "Country 1"), Study("x", "Country 1"), Study("x", "Country 2") }).Split('.')[1] + ".");
+        Assert.Equal("", MethodsSectionWriter.FieldCounts(new[] { new StudyExtraction() }));
+        Assert.DoesNotContain("Country", MethodsSectionWriter.FieldCounts(Enumerable.Range(0, 9).Select(i => Study("x", $"Country {i}"))));
+    }
 }
