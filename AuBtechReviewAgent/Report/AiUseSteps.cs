@@ -22,7 +22,7 @@ public static class AiUseSteps
     private static readonly (string Name, string[] Stages)[] Order =
     {
         ("search strings", new[] { "search-perspectives" }),
-        ("screening", new[] { "peer-review-filter", "screening", "screening-second" }),
+        ("screening", new[] { "peer-review-filter", "prior-reviews", "screening", "screening-second" }),
         ("data extraction and quality appraisal", new[] { "extraction" }),
         ("synthesis", new[] { "outline", "thematic", "theme", "coverage-fill" }),
         ("writing", new[] { "report-draft", "cited-sections", "discussion", "closing", "front-matter", "practitioner-summary", "artifact", "automated-peer-review", "style" }),

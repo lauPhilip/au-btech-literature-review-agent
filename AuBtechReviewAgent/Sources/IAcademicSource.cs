@@ -11,6 +11,7 @@ namespace AuBtechReviewAgent;
 // with citation counts for a seed study, so the caller can rank them in code; a graph without one gives its neighbours.
 // GetAbstractAsync gives a record's abstract by its DOI, for a record the search returned without one (#1300); a graph
 // without abstracts gives none.
+// FindReviewsAsync finds earlier reviews on a topic (PriorReviewSearch); a graph without such a search gives null.
 public interface IAcademicSource
 {
     string SourceName { get; }
@@ -29,6 +30,8 @@ public interface ICitationGraph
 {
     string SourceName { get; }
     Task<CitationNeighbours> GetCitationNeighboursAsync(string doi, int perDirection);
+
+    Task<PriorReviewHits?> FindReviewsAsync(string query, int limit, int toYear) => Task.FromResult<PriorReviewHits?>(null);
 
     Task<CitationNeighbours> GetCitationPoolAsync(string doi, int poolPerDirection) => GetCitationNeighboursAsync(doi, poolPerDirection);
 
