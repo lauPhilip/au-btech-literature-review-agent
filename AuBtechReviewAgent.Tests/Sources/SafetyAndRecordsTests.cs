@@ -118,6 +118,11 @@ public class SafetyAndRecordsTests : IDisposable
         Assert.Contains("2 disagreements were resolved by inclusion", text);
         Assert.Contains("1 record contained instruction-like phrases", text);
         Assert.Contains("llama3.1", text);
+
+        var settled = new ReviewStats { Screened = 10, Included = 3, Excluded = 7, DualScreened = 10, ScreeningDisagreements = 3, DisagreementsSettled = 2, DisagreementsExcluded = 1, ScreeningKappa = 0.58 };
+        string third = MethodsSectionWriter.SelectionProcess(false, settled, modelName: "llama3.1 (OpenAI-compatible endpoint localhost)");
+        Assert.Contains("the 3 disagreements were settled by a third reading, a separate model call that saw the record, the eligibility criteria and the reasoning of both screenings and had to quote the criterion that decided each; it included 1 and excluded 1 of the 2 records it settled, and the 1 that it could not settle was kept; each was flagged for human attention, and the settlement and its reason are in the run ledger.", third);
+        Assert.DoesNotContain("resolved by inclusion", third);
     }
 
     [Fact]

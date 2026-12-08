@@ -230,9 +230,7 @@ public static partial class MethodsSectionWriter
             sb.Append(DualScreeningSentence(model, secondModelName));
             sb.Append($"The two screenings agreed on {agreed} of {stats.DualScreened} record{(stats.DualScreened == 1 ? "" : "s")}");
             sb.Append(stats.ScreeningKappa is double k ? $" (Cohen's kappa = {k.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)}); " : "; ");
-            sb.Append(stats.ScreeningDisagreements == 0
-                ? "there were no disagreements to resolve. "
-                : $"the {stats.ScreeningDisagreements} disagreement{(stats.ScreeningDisagreements == 1 ? " was" : "s were")} resolved by inclusion and flagged for human attention. ");
+            sb.Append(stats.ScreeningDisagreements == 0 ? "there were no disagreements to resolve. " : DisagreementSentence(stats));
             sb.Append(KappaNote(agreed, stats.DualScreened, stats.ScreeningKappa));
             sb.Append(Agreement.Sentence(agreed, stats.DualScreened));
             sb.Append(ScreenersSentence(model, secondModelName));
