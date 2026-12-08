@@ -25,9 +25,9 @@ public class ReportOutlineTests
         Assert.Equal(new[]
         {
             "Abstract", "1 Introduction", "2 Methodology", "3 Included studies", "4 Results and synthesis",
-            "4.2 Guardrails", "4.3 Recovery", "5 Discussion", "6 Conclusion", "7 Declarations", "References", "Appendix",
+            "4.1 Overview of the synthesis", "4.2 Guardrails", "4.3 Recovery", "5 Discussion", "6 Conclusion", "7 Declarations", "References", "Appendix",
         }, outline.Select(e => e.Label));
-        Assert.Equal(new[] { "s4-2", "s4-3" }, outline.Where(e => e.Level == 2).Select(e => e.Id));
+        Assert.Equal(new[] { "s4-1", "s4-2", "s4-3" }, outline.Where(e => e.Level == 2).Select(e => e.Id));
         Assert.Equal(outline.Count, outline.Select(e => e.Id).Distinct().Count());
     }
 

@@ -12,7 +12,9 @@ namespace AuBtechReviewAgent;
 // into those found by building out from the most-cited included studies (the seeds) and the rest; those lines are
 // shared with the multivocal flow diagram. The records the peer-reviewed-only filter removed are shown once, among the
 // removals before screening, and the screened count is what the screener judged (#1145). The ledger's Screened still
-// counts the filter's removals, as it always has, so old ledgers add up; ScreenedByModel is the paper's screened count. Screening exclusions are given by reason when
+// counts the filter's removals, as it always has, so old ledgers add up; ScreenedByModel is the paper's screened count.
+// FromStats gives the run view's funnel the same boxes from the live counters alone, so the page and the paper agree on
+// what was screened (#1264); the per-source and per-reason lists need the ledger (From). Screening exclusions are given by reason when
 // the run recorded reasons, and studies included at screening and then excluded because they were retracted are counted
 // among the screening exclusions.
 //
@@ -76,6 +78,16 @@ public class PrismaFlowCounts
         && Screened == ExcludedAtScreening + Included;
 
     public static int ScreenedByModel(ReviewStats s) => Math.Max(0, s.Screened - s.FailedPeerReviewCheck);
+
+    public static PrismaFlowCounts FromStats(ReviewStats s) => new()
+    {
+        Identified = s.TotalIdentified, IdentifiedViaCitations = s.IdentifiedViaCitations, DuplicatesRemoved = s.DuplicatesRemoved,
+        OutsideDateRange = s.OutsideDateRange, CappedBeyondMax = s.CappedBeyondMaxResults, ScreeningErrors = s.ScreeningErrors,
+        Screened = ScreenedByModel(s), ExcludedPeerReview = s.FailedPeerReviewCheck, ExcludedAtScreening = s.Excluded,
+        Included = s.Included, FullTextRetrieved = s.FullTextRetrieved,
+    };
+
+    public int RemovedBeforeScreening => DuplicatesRemoved + OutsideDateRange + CappedBeyondMax + ExcludedPeerReview + ScreeningErrors;
 
     public static PrismaFlowCounts From(ReviewState state)
     {

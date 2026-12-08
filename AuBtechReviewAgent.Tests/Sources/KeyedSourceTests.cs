@@ -76,8 +76,9 @@ public class KeyedSourceTests
     [Theory]
     [InlineData("agent loops", "agent%20AND%20loops")]
     [InlineData("large language models and knowledge graphs", "large%20AND%20language%20AND%20models%20AND%20knowledge%20AND%20graphs")]
-    [InlineData("faults OR failures And diagnosis not Medical", "faults%20AND%20failures%20AND%20diagnosis%20AND%20Medical")]
+    [InlineData("faults failures diagnosis not Medical", "faults%20AND%20failures%20AND%20diagnosis%20AND%20Medical")]
     [InlineData("android notation", "android%20AND%20notation")]
+    [InlineData("AI in SIEM and SOAR", "AI%20AND%20in%20AND%20%28SIEM%20OR%20SOAR%29")]
     public void AScopusSearchLeavesOutOperatorWordsAndIsSortedByRelevance(string query, string sent) =>
         Assert.Equal($"https://api.elsevier.com/content/search/scopus?query=ALL({sent})&count=10&view=STANDARD&sort=relevancy",
             new ElsevierSource("test-key").QueryUrl(query, 10));

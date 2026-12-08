@@ -165,6 +165,12 @@ public class MethodsSectionWriterTests
         string protocol = ProtocolWriter.Write(Guid.NewGuid(), request, new[] { "arXiv" }, "m", new RunsOptions(), DateTime.UtcNow);
         Assert.Contains("- At most 1 record per source;", protocol);
         Assert.DoesNotContain("records per source", protocol);
+        Assert.Contains("- Review objective: Map agent loop safety", protocol);
+
+        // An optional field left empty says so, rather than ending on a blank (#1266).
+        string bare = ProtocolWriter.Write(Guid.NewGuid(), request with { Objective = "", Exclusion = " " }, new[] { "arXiv" }, "m", new RunsOptions(), DateTime.UtcNow);
+        Assert.Contains("- Review objective: none given", bare);
+        Assert.Contains("- Exclusion: none given", bare);
     }
 
     [Theory]

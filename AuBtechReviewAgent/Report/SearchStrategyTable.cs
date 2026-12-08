@@ -21,7 +21,7 @@ public static class SearchStrategyTable
     public static readonly IReadOnlyDictionary<string, string> HowSent = new Dictionary<string, string>(StringComparer.Ordinal)
     {
         ["arXiv API"] = "arXiv searched all fields for the string (search_query=all:)",
-        ["ScienceDirect API"] = "Scopus searched all fields for the words of the string joined with AND, without the words and, or and not, which it reads as operators, and sorted the answer by relevance (query=ALL(), sort=relevancy)",
+        ["ScienceDirect API"] = "Scopus searched all fields for the words of the string joined with AND, where words the string joins with and or or became one OR block, without the words and, or and not, which it reads as operators, and sorted the answer by relevance (query=ALL(), sort=relevancy)",
         ["IEEE Xplore API"] = "IEEE Xplore received the string as its query text (querytext)",
         ["OpenAlex"] = "OpenAlex received the string as its search parameter (search)",
         ["Semantic Scholar"] = "Semantic Scholar received the string as its relevance search (query)",

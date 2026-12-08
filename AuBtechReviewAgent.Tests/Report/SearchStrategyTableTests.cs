@@ -63,7 +63,7 @@ public class SearchStrategyTableTests
         sent[2].SourceName = "ScienceDirect API";
         string all = SearchStrategyTable.Note(sent, 10, 2, 2020, 2026);
         Assert.Contains("were sent as a filter to every database searched. Scopus was asked for one year more", all);
-        Assert.Contains("Scopus searched all fields for the words of the string joined with AND, without the words and, or and not, which it reads as operators, and sorted the answer by relevance (query=ALL(), sort=relevancy). ", all);
+        Assert.Contains("Scopus searched all fields for the words of the string joined with AND, where words the string joins with and or or became one OR block, without the words and, or and not, which it reads as operators, and sorted the answer by relevance (query=ALL(), sort=relevancy). ", all);
     }
 
     [Fact]

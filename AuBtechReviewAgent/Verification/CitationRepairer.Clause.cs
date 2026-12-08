@@ -10,6 +10,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text;
 using System.Text.RegularExpressions;
 
 namespace AuBtechReviewAgent;
@@ -28,7 +29,8 @@ public static partial class CitationRepairer
     {
         var markers = Marker.Matches(sentence).Cast<Match>().ToList();
         bool othersStay = markers.Any(m => CitationSupportChecker.ReferencesIn(m.Value).Any(r => !references.Contains(r)));
-        string result = sentence;
+        var cuts = new List<(int Start, int End)>();
+        int leading = 0;
         if (othersStay)
             for (int i = markers.Count - 1; i >= 0; i--)
             {
@@ -38,15 +40,20 @@ public static partial class CitationRepairer
                 string clause = sentence[start..markers[i].Index];
                 if (Regex.Matches(clause, @"\p{L}+").Count < OrphanWords) continue;
                 int end = markers[i].Index + markers[i].Length;
-                if (i > 0 && ClauseOpening.IsMatch(clause))
-                    result = result[..start] + result[end..];
-                else if (i == 0 && ClauseJoin.Match(result[end..]) is { Success: true } join)
-                {
-                    string rest = result[(end + join.Length)..];
-                    result = char.ToUpperInvariant(rest[0]) + rest[1..];
-                }
+                if (i > 0 && ClauseOpening.IsMatch(clause)) cuts.Add((start, end));
+                else if (i == 0 && ClauseJoin.Match(sentence[end..]) is { Success: true } join) leading = end + join.Length;
                 else return null;
             }
+        var kept = new StringBuilder();
+        int at = leading;
+        foreach (var (start, end) in cuts.OrderBy(c => c.Start))
+        {
+            kept.Append(sentence, at, start - at);
+            at = end;
+        }
+        kept.Append(sentence, at, sentence.Length - at);
+        if (leading > 0 && kept.Length > 0) kept[0] = char.ToUpperInvariant(kept[0]);
+        string result = kept.ToString();
         result = references.Aggregate(result, RemoveReference);
         return Regex.Replace(result, @"\s+([.,;:!?])", "$1");
     }

@@ -4,7 +4,9 @@ using System.Collections.Generic;
 namespace AuBtechReviewAgent;
 
 // The request and answer types of the REST API. Their type and property names are the API's contract
-// (clients/openapi/v1.json) and must not change.
+// (clients/openapi/v1.json) and must not change. ReviewCounts.Screened is what the screener judged, as the paper counts
+// it: the records the peer-reviewed-only filter removed are a removal before screening, in neither screened nor
+// excluded, so screened = excluded + included once screening is done (#1264).
 //
 // StartReviewBody is the body of POST /api/v1/reviews: the fields of the New review form. SearchWords (the primary query)
 // and Inclusion are required; the Objective is optional, as on the form. Up to four extra SearchStrings may be given;
@@ -80,7 +82,10 @@ public sealed record ReviewLinks(string Status, string Page);
 
 public sealed record ReviewDownloads(string Archive, string BibTex, string Ris, string ScreenedRis, string Protocol);
 
-public sealed record ReviewCounts(int Identified, int Screened, int Excluded, int Included);
+public sealed record ReviewCounts(int Identified, int Screened, int Excluded, int Included)
+{
+    public static ReviewCounts From(ReviewStats s) => new(s.TotalIdentified, PrismaFlowCounts.ScreenedByModel(s), s.Excluded, s.Included);
+}
 
 public sealed record ReviewVerdicts(int Checked, int Supported, int PartlySupported, int NotSupported, int Unverifiable);
 

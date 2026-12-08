@@ -32,7 +32,7 @@ public class SearchYearsTests
         Assert.Contains(filter, address(limited));
         Assert.Equal(address(limited).Replace(filter, name == "Crossref" ? "&select=" : name == "arXiv" ? "all:agent%20loops&max_results=50" : ""), address(open));
         Assert.True(limited.Years.Active);
-        string sort = name == "Scopus" ? "sort:relevancy" : "";
+        string sort = name == "Scopus" ? "sort:relevancy or-blocks" : "";
         Assert.Equal($"{sort} years:2022-2026".Trim(), limited.SearchScope);
         Assert.False(open.Years.Active);
         Assert.Equal(sort, open.SearchScope);

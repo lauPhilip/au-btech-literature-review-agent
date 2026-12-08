@@ -25,14 +25,14 @@ namespace AuBtechReviewAgent;
 // and not are left out of the string, as Scopus reads them as operators and refuses "a AND and AND b" (issue #1122). A
 // request asks for at most PageSize records, the most this service level gives, and the rest is fetched page by page with
 // start; every page is kept as its own raw answer (issue #1123). A page that fails fails the whole search. The sort is
-// part of SearchScope, so the search cache gives no answer that was fetched newest first.
+// part of SearchScope, so the search cache gives no answer that was fetched newest first. ScopusQuery builds the string:
+// words the string coordinates with "and" or "or" are one OR block (issue #1203), also marked in SearchScope.
 // The STANDARD view has no abstract (dc:description is absent), and a record without one has an empty abstract: the
 // document type or a "no abstract" line is never written in its place, as it was screened and cited as if it were text
 // (issues #1170, #1197, #1198). The run fills the abstract from another source's copy with the same DOI (AbstractFill).
 public class ElsevierSource : IAcademicSource
 {
     public const int PageSize = 25;
-    private static readonly string[] Operators = { "and", "or", "not" };
     private static readonly HttpClient _httpClient = CreateClient();
     private readonly HttpClient _client;
     private readonly string _apiKey;
@@ -50,13 +50,13 @@ public class ElsevierSource : IAcademicSource
         _client = client ?? _httpClient;
     }
 
-    public string SearchScope => Years.Active ? $"sort:relevancy {Years.Scope}" : "sort:relevancy";
+    public string SearchScope => Years.Active ? $"{Scope} {Years.Scope}" : Scope;
+
+    private const string Scope = "sort:relevancy or-blocks";
 
     public string QueryUrl(string query, int maxResults, int start = 0)
     {
-        var terms = query.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries)
-            .Where(t => !Operators.Contains(t, StringComparer.OrdinalIgnoreCase));
-        string encodedQuery = Uri.EscapeDataString(string.Join(" AND ", terms));
+        string encodedQuery = Uri.EscapeDataString(ScopusQuery.Build(query));
         int count = Math.Clamp(maxResults - start, 1, PageSize);
         return $"https://api.elsevier.com/content/search/scopus?query=ALL({encodedQuery})&count={count}&view=STANDARD&sort=relevancy"
             + (start > 0 ? $"&start={start}" : "")

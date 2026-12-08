@@ -184,14 +184,14 @@ public static class ProtocolWriter
         sb.AppendLine("## Question");
         sb.AppendLine();
         sb.AppendLine($"- Search query: \"{request.Query}\"");
-        sb.AppendLine($"- Review objective: {request.Objective}");
+        sb.AppendLine($"- Review objective: {GivenOrNone(request.Objective)}");
         if (request.ResearchQuestions is { Count: > 0 } questions)
             for (int i = 0; i < questions.Count; i++) sb.AppendLine($"- Research question {i + 1} (RQ{i + 1}): {questions[i]}");
         sb.AppendLine();
         sb.AppendLine("## Eligibility");
         sb.AppendLine();
         sb.AppendLine($"- Inclusion: {request.Inclusion}");
-        sb.AppendLine($"- Exclusion: {request.Exclusion}");
+        sb.AppendLine($"- Exclusion: {GivenOrNone(request.Exclusion)}");
         sb.AppendLine($"- Peer-reviewed only: {(request.PeerReviewOnly ? "yes" : "no")}");
         sb.AppendLine($"- Publication years: {(request.YearFrom > 0 && request.YearTo > 0 ? $"{request.YearFrom}–{request.YearTo}" : "no limit")}");
         sb.AppendLine();
@@ -228,6 +228,8 @@ public static class ProtocolWriter
         }
         return sb.ToString();
     }
+
+    private static string GivenOrNone(string? value) => string.IsNullOrWhiteSpace(value) ? "none given" : value;
 
     public static string Amendment(IReadOnlyList<string> searchStrings, DateTime utc, bool reviewedByReviewer = false)
     {

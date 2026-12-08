@@ -34,7 +34,7 @@ public static class GalleryTopic
             {
                 ("Records found", s.TotalIdentified),
                 ("Duplicates removed", s.DuplicatesRemoved),
-                ("Records screened", s.Screened),
+                ("Records screened", PrismaFlowCounts.ScreenedByModel(s)),
                 ("Studies included", s.Included),
             };
         var themes = (state?.ThematicSynthesis?.Themes ?? new List<Theme>())
