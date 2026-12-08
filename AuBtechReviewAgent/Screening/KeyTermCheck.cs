@@ -12,13 +12,15 @@ namespace AuBtechReviewAgent;
 // that only frame a criterion (Generic: articles, "describe", "evaluate", "outcome", "study" and the like) and asks
 // that the quote hold one of them, compared on their first five letters so "algorithms" and "algorithm" or "evaluate"
 // and "evaluation" match, or an abbreviation of two to four words in a row, so "LLMs" stands for "large language
-// models" and "KG" for "knowledge graph". A part of framing words only, such as "measure or evaluate the outcome",
-// needs nothing. It cannot tell a graph neural network from a knowledge graph, since both say "graph"; the prompt does.
+// models" and "KG" for "knowledge graph". A part about outcomes, such as "measure or evaluate the outcome" or "report
+// experimental results", is shown by a figure or a word of evaluation rather than by its own words (OutcomeEvidenceCheck,
+// #1297); any other part of framing words only needs nothing. It cannot tell a graph neural network from a knowledge graph, since both say "graph"; the prompt does.
 public static partial class KeyTermCheck
 {
     public static bool Names(string? quote, string? part)
     {
         var partWords = Words(part);
+        if (OutcomeEvidenceCheck.IsOutcomePart(partWords, Generic)) return OutcomeEvidenceCheck.Shows(quote);
         var terms = partWords.Where(w => !Generic.Contains(w)).ToList();
         if (terms.Count == 0) return true;
         var quoteWords = Words(quote);
@@ -28,6 +30,8 @@ public static partial class KeyTermCheck
         return terms.Any(t => quoteAbbreviations.Contains(Singular(t)))
             || quoteWords.Where(q => !Generic.Contains(q)).Any(q => partAbbreviations.Contains(Singular(q)));
     }
+
+    public static bool AsksForOutcomes(string? part) => OutcomeEvidenceCheck.IsOutcomePart(Words(part), Generic);
 
     private static bool SameWord(string a, string b) =>
         a == b || (a.Length >= 5 && b.Length >= 5 && string.CompareOrdinal(a, 0, b, 0, 5) == 0);
