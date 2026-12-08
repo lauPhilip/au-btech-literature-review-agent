@@ -155,5 +155,9 @@ public class AbstractCountsTests : IDisposable
         Assert.Null(run.RepeatedCountsProblem("Supervisors recover faults in 276 of the agent runs."));
         Assert.Null(run.RepeatedCountsProblem("Supervisors recover faults."));
         Assert.Null(frame.RepeatedCountsProblem("Of 3 records identified, 3 were screened."));
+        const string results = "Machine learning models improved alert triage accuracy in security operations centres. Two studies tested playbooks.";
+        Assert.Contains("Machine learning models improved alert triage",
+            ReviewWriter.InterpretationRepeatsProblem(results, "Machine learning models improved alert triage accuracy across security operations centres."));
+        Assert.Null(ReviewWriter.InterpretationRepeatsProblem(results, "Together, the studies suggest automation helps analysts but rests on small samples."));
     }
 }
