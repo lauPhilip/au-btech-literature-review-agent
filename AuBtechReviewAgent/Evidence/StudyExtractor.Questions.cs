@@ -15,8 +15,10 @@ namespace AuBtechReviewAgent;
 // acronym the paper defines is written out at its first use in each finding (#984), from the paper, never the model.
 // A systematic extraction (one with a focus) asks that every finding be a result of the study (#1196, FindingCheck) and
 // for one more finding of kind "contrary" when the study reports a result against its main one or the condition under
-// which its results differ (#1181); that finding is kept beyond the cap, and the theme writer is shown it.
-public sealed record ExtractionFocus(IReadOnlyList<string>? Questions = null, string? Objective = null, ReviewCache? Cache = null, string? Model = null)
+// which its results differ (#1181); that finding is kept beyond the cap, and the theme writer is shown it. Fields are
+// the reviewer's own extraction fields (#1028), cleaned by the caller with CleanFields.
+public sealed record ExtractionFocus(IReadOnlyList<string>? Questions = null, string? Objective = null, ReviewCache? Cache = null, string? Model = null,
+    IReadOnlyList<ExtractionField>? Fields = null)
 {
     public bool HasQuestions => Questions is { Count: > 0 };
 
@@ -126,6 +128,7 @@ public static partial class StudyExtractor
             a.QuoteVerified = CitationSupportChecker.QuoteOccursIn(a.Quote, evidenceText);
             if (a.Answer != "cant_tell" && !a.QuoteVerified) a.Answer = "cant_tell";
         }
+        ReverifyFields(cached.Fields, evidenceText);
         cached.FromCache = true;
         return cached;
     }
