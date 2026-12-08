@@ -24,6 +24,8 @@ namespace AuBtechReviewAgent;
 // enrichment fetched is not asked for again. No model is called (AGENTS.md rules 1 to 3); reference-reality.json keeps
 // every lookup and verdict. Two first authors are the same when their family names are equal after normalising, so a
 // family name of one or two initials ("V", "C M", as some IEEE records give it) matches itself (#1126).
+// arXiv's year is the preprint's: when the reference cites a published version in another venue, an earlier arXiv year
+// is not a difference (#1141). A later arXiv year, or another registry's year, still is.
 public sealed class ReferenceFieldDifference
 {
     public string Field { get; set; } = "";
@@ -146,7 +148,9 @@ public static class ReferenceRealityCheck
         if (log.Year > 0 && record.Years.Count > 0)
         {
             entry.Compared.Add("year");
-            if (!record.Years.Contains(log.Year))
+            bool earlierPreprint = record.Service == ReferenceAnswers.Arxiv && record.Years.All(y => y < log.Year)
+                && !string.IsNullOrWhiteSpace(log.VenueName) && !log.VenueName.Contains("arxiv", StringComparison.OrdinalIgnoreCase);
+            if (!record.Years.Contains(log.Year) && !earlierPreprint)
                 entry.Differences.Add(new() { Field = "year", Reference = log.Year.ToString(CultureInfo.InvariantCulture),
                     Registry = string.Join(" or ", record.Years.Distinct().OrderBy(y => y).Select(y => y.ToString(CultureInfo.InvariantCulture))) });
         }
