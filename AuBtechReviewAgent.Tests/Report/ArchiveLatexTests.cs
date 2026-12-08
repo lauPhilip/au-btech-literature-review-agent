@@ -153,7 +153,7 @@ public class ArchiveLatexTests : IDisposable
     }
 
     [Fact]
-    public void APieHasOneSlicePerCountedLabelAndALegendForEveryLabel()
+    public void APieHasOneSlicePerCountedLabelAndALegendForEveryCountedLabel()
     {
         string nl = Environment.NewLine;
         Assert.Equal(@"\draw[fill=gray!20] (0,0) circle (1.2cm); \node at (0,0) {No Data};" + nl,
@@ -165,8 +165,7 @@ public class ArchiveLatexTests : IDisposable
             @"\draw[fill=c1] (0,0) -- (0:1.2cm) arc (0:90:1.2cm) -- cycle; \node at (45:0.8cm) {\scriptsize 1};",
             @"\draw[fill=c3] (0,0) -- (90:1.2cm) arc (90:360:1.2cm) -- cycle; \node at (225:0.8cm) {\scriptsize 3};",
             @"\matrix [draw,below,matrix of nodes,font=\tiny,at={(current bounding box.south)},yshift=-0.4cm] {",
-            @"\node[fill=c1,label=right:(1) A] {}; & \node[fill=c2,label=right:(0) B] {}; \\",
-            @"\node[fill=c3,label=right:(3) C\_x \& y] {}; & \\",
+            @"\node[fill=c1,label=right:(1) A] {}; & \node[fill=c3,label=right:(3) C\_x \& y] {}; \\",
             @"};",
         }) + nl, pie);
     }
