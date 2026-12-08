@@ -27,6 +27,7 @@ public class PromptTemplateVersionTests
         ["grey-extraction"] = () => (MultivocalExtractor.PromptVersion, MultivocalExtractor.TemplateSha256(false)),
         ["formal-extraction"] = () => (MultivocalExtractor.FormalPromptVersion, MultivocalExtractor.TemplateSha256(true)),
         ["formal-appraisal"] = () => (MultivocalQualityAssessor.FormalAppraisalVersion, StudyExtractor.MmatTemplateSha256),
+        ["third-reading"] = () => (ThirdReading.Version, ThirdReading.TemplateSha256),
         ["language-edit"] = () => (LanguageEditor.PromptVersion, LanguageEditor.TemplateSha256),
     };
 
