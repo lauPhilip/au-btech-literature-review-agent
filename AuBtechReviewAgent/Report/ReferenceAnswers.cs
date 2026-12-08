@@ -13,7 +13,8 @@ namespace AuBtechReviewAgent;
 // Authors are "Family, Given" when the service gives the parts (Crossref's structured names, so no name order had to be
 // guessed), else the name it gives. A chapter's containers run from the series to the book, so its venue is the last
 // one (#678); a posted preprint's container is the server, not a venue. Two titles name the same work when they have
-// the same words, ignoring case and punctuation, or one has a subtitle the other leaves out: a DOI a database gave to
+// the same words, ignoring case and punctuation, the same letters where one breaks a word with a space ("d iagnostics",
+// #1159), or one has a subtitle the other leaves out: a DOI a database gave to
 // the wrong record must not bring another work's authors. The DOI the service gives for the work is kept, because
 // OpenAlex can answer a preprint's DOI with the merged published version, which is another record (#1193).
 public sealed class ReferenceAnswer
@@ -130,7 +131,8 @@ public static class ReferenceAnswers
     {
         string x = Words(a), y = Words(b);
         if (x.Length == 0 || y.Length == 0) return false;
-        return x == y || (Math.Min(x.Length, y.Length) >= 20 && (x.StartsWith(y, StringComparison.Ordinal) || y.StartsWith(x, StringComparison.Ordinal)));
+        return x == y || x.Replace(" ", "") == y.Replace(" ", "")
+            || (Math.Min(x.Length, y.Length) >= 20 && (x.StartsWith(y, StringComparison.Ordinal) || y.StartsWith(x, StringComparison.Ordinal)));
     }
 
     private static string Words(string? s) => Regex.Replace(Regex.Replace((s ?? "").ToLowerInvariant(), "<[^>]+>", " "), @"[^\p{L}\p{N}]+", " ").Trim();

@@ -124,6 +124,25 @@ public class ReferenceEnricherTests : IDisposable
         Assert.Equal(service, filled[field]);
     }
 
+    // Issue #1159: a title the source broke inside a word takes the registry's, and nothing else about a title changes.
+    [Theory]
+    [InlineData("Knowledge graph based d iagnostics for power grids", "Knowledge Graph Based Diagnostics for Power Grids", "Knowledge Graph Based Diagnostics for Power Grids")]
+    [InlineData("Knowledge graph based diagnostics for power grids", "Knowledge Graph Based Diagnostics for Power Grids", "Knowledge graph based diagnostics for power grids")]
+    [InlineData("Knowledge graph based d iagnostics", "Knowledge graph based diagnosis", "Knowledge graph based d iagnostics")]
+    [InlineData("Knowledge graph based diagnostics", "Knowledge graph based d iagnostics", "Knowledge graph based diagnostics")]
+    public void ARegistryTitleMendsOnlyAWordTheSourceBroke(string source, string registry, string expected)
+    {
+        var log = Log("S2_7", source, new() { "Ann Lee" }, "", "10.1109/X.2025.7");
+        var answer = new ReferenceAnswer { Service = "Crossref", Title = registry, Venue = "IEEE Access", Authors = new() { "Lee, Ann" }, StructuredNames = true };
+        var filled = new Dictionary<string, string>();
+
+        var merged = ReferenceMerge.Merge(log, new[] { answer }, filled);
+
+        Assert.Equal(expected, merged.Title);
+        Assert.Equal(expected != source, filled.ContainsKey("title"));
+        Assert.True(ReferenceAnswers.SameTitle(registry, source) || !ReferenceMerge.MendsBrokenWord(source, registry));
+    }
+
     [Fact]
     public void ARegistryNamingTheSameAuthorsAndAVenueThatHoldsTheSourcesChangesNothing()
     {
