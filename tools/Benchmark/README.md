@@ -20,6 +20,16 @@ python3 -I tools/Benchmark/run_benchmarks.py --collect tasarsu=<run id> kozak=<r
 
 It needs the developer token, the server's `Quota:AdminToken`, in the environment variable `TRACEABLEAI_DEV_TOKEN`; nothing else is read for it. The token goes in the `X-Dev-Token` header, so the runs use the server's own keys and no key is sent ([wiki page 9](../../docs/wiki/09-api-and-mcp.md#starting-a-review-and-following-it)). The site must be https, so the token never travels in clear text, and the script never prints it. With `--token-from-network` the script sends no token and reads none, for a Claude cloud session whose environment adds the header itself; [wiki page 9](../../docs/wiki/09-api-and-mcp.md#starting-a-review-and-following-it) explains the setup (issue #1219). With `--collect` it starts nothing and needs no token: it waits for runs already started, from the form or an earlier call, and compares them. Each archive and its report land in the output folder, and a table of the runs (stage, included, review studies also included, recall and precision) ends the output. The exit code is 0 when every run completed, 1 when one did not, and 2 when nothing could start.
 
+## Where a run's time went
+
+`timeline.py` prints where a run's time went, from its archive or run folder (issue #1035). It reads `run-timeline.json`, which the run works out in code from its call log, and prints it as two tables: each stage with its first start, wall time, busy time, summed call time, most calls at once, time on the critical path, send-backs and the effort each model was sent; then the critical path, the chain of calls that set the run's length, with the wait before each step. With the archive's ledger it lists the run's steps (search, screening, chaining, full texts and so on) and when each began, from the times the ledger keeps for them (`MemoryReadings`). It ends with the gaps when no model call ran, read from `llm-calls.json`, with the stage before and after each and the steps that ran in it. On the Tasarsu run of 8 December those were the search (2:24) and, of a 41-minute run, 5:46 during citation chaining and the full texts, of which the full texts took 30 seconds.
+
+```bash
+python3 -I tools/Benchmark/timeline.py <run.zip or run folder> [--min-gap 30]
+```
+
+`--min-gap` is the shortest gap listed, in seconds. A run from before 8 December 2026 has no `run-timeline.json`; the script then says so and exits with 1.
+
 ## What it reads
 
 The archive of a systematic run holds the run's ledger, transparent-process.json. The tool reads four parts of it. `RemovedBeforeScreening` lists the records dropped before screening, with the reason: a duplicate, outside the year range, or over the cap per source. `Phases.Screening` lists every screened record with its decision, its group of exclusion reasons and the screener's reasoning. `SelectedSources`, `YearFrom` and `YearTo` say what the run searched. A record found by the search is in one of the first two lists, so a study in neither was never found. The run's id comes from manifest.json.
