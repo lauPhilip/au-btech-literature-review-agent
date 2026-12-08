@@ -22,7 +22,7 @@ public sealed partial class MultivocalRunner
     public bool Cancel(Guid runId, string? editKey, string reason)
     {
         if (!_runs.CanEdit(runId, editKey) || StatusOf(runId) is not { Running: true } status) return false;
-        var request = new StopRequest(status.StartedUtc, DateTime.UtcNow, PrismaReviewEngine.CleanCancelReason(reason));
+        var request = new StopRequest(status.StartedUtc, DateTime.UtcNow, RunCancelReason.Clean(reason));
         while (true)
         {
             if (_stops.TryGetValue(runId, out var earlier))
