@@ -55,7 +55,7 @@ public class GroundingAndFlowTests
         var flow = PrismaFlowCounts.From(state);
         Assert.True(flow.IsConsistent);
         Assert.Equal(flow.IdentifiedBySource.Sum(x => x.Count) + flow.IdentifiedViaCitations, flow.Identified);
-        Assert.Equal(Math.Max(0, state.Stats.Included - state.Stats.FullTextRetrieved), flow.AbstractOnly);
+        Assert.Equal(Math.Max(0, state.Stats.Included - state.Stats.FullTextRetrieved), flow.AbstractOnly + flow.NoText);
     }
 
     private static void Unbalanced(ReviewState state)
@@ -173,6 +173,15 @@ public class GroundingAndFlowTests
         Assert.True(tikz.IndexOf("(screened) -- (sought)", StringComparison.Ordinal) > 0);
         Assert.True(tikz.IndexOf("(sought) -- (assessed)", StringComparison.Ordinal) > 0);
         Assert.True(tikz.IndexOf("(assessed) -- (included)", StringComparison.Ordinal) > 0);
+
+        // Issue #1183: a study with no abstract and no full text was not read from its abstract.
+        var state = ConsistentState();
+        state.Extractions.Add(new StudyExtraction { ReferenceNumber = 3, EvidenceBasis = StudyExtractor.NoText });
+        var noText = PrismaFlowCounts.From(state);
+        Assert.Equal((0, 1), (noText.AbstractOnly, noText.NoText));
+        string withNoText = PrismaFlowDiagram.ToTikz(noText);
+        Assert.Contains("Full text not retrieved, so assessed on the abstract (n = 0)\\\\ No abstract either, so nothing was read (n = 1)", withNoText);
+        Assert.Contains("abstract only (n = 0); no text (n = 1)", withNoText);
     }
 
     [Fact]

@@ -22,7 +22,10 @@ namespace AuBtechReviewAgent;
 // the run's FullTextSources ("none (download failed: 403)"), grouped and counted, the most frequent first, and are
 // printed under that box only when they add up to the count. The box is named "Full text not retrieved, so assessed on
 // the abstract", not PRISMA's "Reports not retrieved", because those reports are still assessed: a reader would
-// otherwise subtract them from the reports assessed (#1169). Source names and exclusion reasons come
+// otherwise subtract them from the reports assessed (#1169). A study with neither a full text nor an abstract (the
+// extraction's "no text") was not read from its abstract either (#1183): in the Kozak rerun 460d00ba one such study was
+// counted among "abstract only (n = 7)" where 6 were read from abstracts. NoText counts them; AbstractOnly leaves them
+// out, the side box gives them on a line of their own, and the assessed box names them. Source names and exclusion reasons come
 // from the run and are escaped as all text is (#538).
 public class PrismaFlowCounts
 {
@@ -43,7 +46,12 @@ public class PrismaFlowCounts
     public bool HumanReviewed { get; set; }
     public int Included { get; set; }
     public int FullTextRetrieved { get; set; }
-    public int AbstractOnly => Math.Max(0, Included - FullTextRetrieved);
+    public int NoText { get; set; }
+    public int NotRetrieved => Math.Max(0, Included - FullTextRetrieved);
+    public int AbstractOnly => Math.Max(0, NotRetrieved - NoText);
+
+    public static int NoTextOf(ReviewState state) =>
+        Math.Min(Math.Max(0, state.Stats.Included - state.Stats.FullTextRetrieved), (state.Extractions ?? new List<StudyExtraction>()).Count(e => e.EvidenceBasis == StudyExtractor.NoText));
 
     public List<(string Reason, int Count)> NotRetrievedByReason { get; set; } = new();
 
@@ -61,7 +69,7 @@ public class PrismaFlowCounts
             .Select(g => (g.Key, g.Count())).ToList();
 
     public List<string> NotRetrievedLines() =>
-        NotRetrievedByReason.Sum(r => r.Count) == AbstractOnly ? NotRetrievedByReason.Select(r => $"{r.Reason} (n = {r.Count})").ToList() : new();
+        NotRetrievedByReason.Sum(r => r.Count) == NotRetrieved ? NotRetrievedByReason.Select(r => $"{r.Reason} (n = {r.Count})").ToList() : new();
 
     public bool IsConsistent =>
         Identified == DuplicatesRemoved + OutsideDateRange + CappedBeyondMax + ExcludedPeerReview + Screened + ScreeningErrors
@@ -98,6 +106,7 @@ public class PrismaFlowCounts
             HumanReviewed = s.HumanReviewed > 0,
             Included = s.Included,
             FullTextRetrieved = s.FullTextRetrieved,
+            NoText = NoTextOf(state),
             NotRetrievedByReason = NotRetrievedReasons(state.FullTextSources.Values),
         };
     }
@@ -142,8 +151,8 @@ public static class PrismaFlowDiagram
         sb.AppendLine(Box("sought", ", below=of screened", $"Reports sought for retrieval (n = {c.Included})"));
         var notRetrieved = c.NotRetrievedLines().Select(Escape).ToList();
         string reasons = notRetrieved.Count == 0 ? "" : ":\\\\ " + string.Join("\\\\ ", notRetrieved);
-        sb.AppendLine($"\\node[sidebox, right=of sought] (notretrieved) {{{NotRetrievedBox} (n = {c.AbstractOnly}){reasons}}};");
-        sb.AppendLine(Box("assessed", ", below=of sought", $"Reports assessed for eligibility (n = {c.Included})\\\\ on title and abstract at screening; full text used (n = {c.FullTextRetrieved}); abstract only (n = {c.AbstractOnly})"));
+        sb.AppendLine($"\\node[sidebox, right=of sought] (notretrieved) {{{NotRetrievedBox} (n = {c.AbstractOnly}){(c.NoText > 0 ? $"\\\\ No abstract either, so nothing was read (n = {c.NoText})" : "")}{reasons}}};");
+        sb.AppendLine(Box("assessed", ", below=of sought", $"Reports assessed for eligibility (n = {c.Included})\\\\ on title and abstract at screening; full text used (n = {c.FullTextRetrieved}); abstract only (n = {c.AbstractOnly}){(c.NoText > 0 ? $"; no text (n = {c.NoText})" : "")}"));
         sb.AppendLine($"\\node[sidebox, right=of assessed] (reportsexcluded) {{Reports excluded (n = 0):\\\\ the tool does not exclude a study on its full text}};");
         sb.AppendLine(Box("included", ", below=of assessed", $"Studies included in review (n = {c.Included})\\\\ Reports of included studies (n = {c.Included})"));
         sb.AppendLine(@"\draw[arrow] (id) -- (screened);");

@@ -129,6 +129,13 @@ public class MethodsSectionWriterTests
         Assert.Contains("at most 5 records per source, published from 2020 to 2026.", text);
         Assert.Contains("IEEE Xplore could not be searched.", text);
         Assert.Contains("written by the language model mistral-large-latest (Mistral API);", text);
+
+        // Issue #1183: a study with no text is not counted as read from its abstract, here or in the front-matter facts.
+        state.Extractions.Add(new StudyExtraction { ReferenceNumber = 8, EvidenceBasis = StudyExtractor.NoText });
+        text = MethodsSectionWriter.ReviewProcessLimitations(state, "m", "m");
+        Assert.Contains("Of the 8 included studies, 2 were read from their abstracts only, because no open-access full text was found. One included study had neither an abstract nor an open-access full text, so nothing was read or extracted from it.", text);
+        Assert.Equal("Included studies read in full text: 5 of 8; read from their abstracts only: 2. One has neither an abstract nor a full text, so nothing was read from it. Any count of the studies read from abstracts or in full must be these.",
+            ReadingBasisText.FrontMatterFact(state));
     }
 
     [Fact]
