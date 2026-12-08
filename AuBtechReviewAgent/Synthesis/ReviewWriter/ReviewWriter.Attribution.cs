@@ -15,7 +15,9 @@ namespace AuBtechReviewAgent;
 // An uncited sentence may not use a number in digits that is not one of the review's own counts, a word that attributes
 // something to the sources (report, found, show, demonstrate, observe, "studies", "the literature", "according to"), or
 // a study-design word. "Studies" after a count ("four studies", counts read in digits or as words from one to twenty)
-// is the review's own count, not an attribution. The limitations, the directions for future research and the conclusion
+// is the review's own count, not an attribution. "Observed" as a participle ("the gains observed in simulation") names
+// no source and passes; "were observed" and "studies observed fewer faults" attribute (#1192: run b8722494 lost its
+// directions for future research to the participle). The limitations, the directions for future research and the conclusion
 // may name kinds of study (what the evidence rests on, how it was studied, what study is missing) without a citation
 // (issue #561). After the last try, the uncited sentences that still read as a finding are dropped and written to the
 // notes (issue #936): in run c65968f9 one such sentence, the review's own reading with the word "quantitative" in it,
@@ -48,7 +50,7 @@ public static partial class ReviewWriter
     }
 
     private static readonly Regex AttributionCue = new(
-        @"\b(?:report(?:s|ed|ing)?|found|show(?:s|ed|n|ing)?|demonstrat(?:e|es|ed|ing)|observ(?:e|es|ed|ing)|studies|the\s+literature|according\s+to)\b",
+        @"\b(?:report(?:s|ed|ing)?|found|show(?:s|ed|n|ing)?|demonstrat(?:e|es|ed|ing)|observ(?:e|es|ing)|(?:was|were|is|are|been|being)\s+observed|observed(?!\s+(?:in|under|at|across|during|for|with|on|so|here|to)\b)|studies|the\s+literature|according\s+to)\b",
         RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
     private static readonly Regex DesignWord = new(

@@ -19,6 +19,7 @@ public class EvidenceThenReadingTests
     [InlineData("The evidence base rests on 13 studies.")]           // the review's own count, from the facts
     [InlineData("The evidence base rests on four studies.")]         // the same, in words
     [InlineData("Agents recover from faults [1]. This makes supervision central.")]
+    [InlineData("Future work should test whether the gains observed in simulation hold in running plants.")]
     public void TheReviewsOwnReadingsAreAccepted(string text) => Assert.Null(ReviewWriter.UncitedAttribution(text, Facts));
 
     [Theory]
@@ -26,6 +27,8 @@ public class EvidenceThenReadingTests
     [InlineData("Supervisors were found to restart failed workers.", "found")]
     [InlineData("The literature points to supervision as the main safeguard.", "the literature")]
     [InlineData("Recent work demonstrates gains in recovery.", "demonstrates")]
+    [InlineData("Fewer faults were observed after supervision was added.", "were observed")]
+    [InlineData("Field teams observed fewer faults after supervision was added.", "observed")]
     [InlineData("Coverage rose by 40 to 90 percent.", "40")]
     [InlineData("Most evidence comes from case studies of single teams.", "case studies")]
     [InlineData("A randomised design would settle the question.", "randomised")]
