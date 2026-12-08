@@ -72,6 +72,8 @@ public class ScreeningOutcomeTests : IDisposable
         string Respond(string prompt)
         {
             if (!prompt.Contains("Evaluate the following academic paper")) return PipelineTests.Respond(prompt);
+            if (prompt.Contains("THIRD READING"))
+                return """{"decision":"Excluded","reasoning":"A review of other studies.","briefSummary":"G3","confidence":"medium","exclusionReason":"exclusion-matched"}""";
             bool second = Second(prompt);
             return Title(prompt) switch
             {
@@ -93,12 +95,15 @@ public class ScreeningOutcomeTests : IDisposable
         Assert.Equal(("Excluded", ExclusionReasons.Unspecified, "C"), (crops.Decision, crops.ExclusionReason, crops.BriefSummary));
 
         var governance = logs["SCHOLAR_c"];
-        Assert.Equal("Included", governance.Decision);
-        Assert.Equal("The two independent screenings disagreed (first: Included, second: Excluded), so the record was kept and flagged for human attention. First screening: Yes.", governance.Reasoning);
+        Assert.Equal("Excluded", governance.Decision);
+        Assert.Equal("The two independent screenings disagreed (first: Included, second: Excluded); a third reading against the criteria decided Excluded, and the record is flagged for human attention. Third reading: A review of other studies.", governance.Reasoning);
+        Assert.Equal(("Excluded", "A review of other studies.", "medium"), (governance.ThirdDecision, governance.ThirdReasoning, governance.Confidence));
         Assert.True(governance.Uncertain);
-        Assert.Null(governance.ExclusionReason);
+        Assert.Equal(ExclusionReasons.ExclusionMatched, governance.ExclusionReason);
+        Assert.Null(loops.ThirdDecision);
 
-        Assert.Equal((3, 2, 1, 3, 1, 1), (state.Stats.Screened, state.Stats.Included, state.Stats.Excluded, state.Stats.DualScreened, state.Stats.ScreeningDisagreements, state.Stats.UncertainDecisions));
+        Assert.Equal((3, 1, 2, 3, 1, 1), (state.Stats.Screened, state.Stats.Included, state.Stats.Excluded, state.Stats.DualScreened, state.Stats.ScreeningDisagreements, state.Stats.UncertainDecisions));
+        Assert.Equal((1, 1), (state.Stats.ThirdReadings, state.Stats.ThirdReadingExclusions));
         Assert.All(state.Phases.Screening, l => Assert.Equal(PrismaReviewEngine.OriginDatabase, l.Origin));
     }
 

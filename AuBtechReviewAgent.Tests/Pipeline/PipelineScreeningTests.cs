@@ -11,11 +11,12 @@ namespace AuBtechReviewAgent.Tests;
 public class PipelineScreeningTests : PipelineFeatureRun
 {
     [Fact]
-    public async Task DisagreementIsIncludedAndFlaggedForHumanAttention()
+    public async Task ADisagreementWhoseThirdReadingFailsIsIncludedAndFlaggedForHumanAttention()
     {
-        // The second screener excludes the governance paper; the first includes it.
+        // The second screener excludes the governance paper; the first includes it; the third reading never answers in JSON.
         string Respond(string prompt)
         {
+            if (prompt.Contains("THIRD READING")) return "not json at all";
             if (prompt.Contains("SECOND, INDEPENDENT screener") && prompt.Contains("- Title: Agent governance"))
                 return """{"decision":"Excluded","reasoning":"No loop.","briefSummary":"s","confidence":"medium"}""";
             return PipelineTests.Respond(prompt);
@@ -34,7 +35,9 @@ public class PipelineScreeningTests : PipelineFeatureRun
         Assert.Equal("Included", log.Decision);
         Assert.Equal("Excluded", log.SecondDecision);
         Assert.True(log.Uncertain);
-        Assert.Contains("disagreed", log.Reasoning);
+        Assert.StartsWith("The two independent screenings disagreed (first: Included, second: Excluded) and the third reading could not be made, so the record was kept", log.Reasoning);
+        Assert.Null(log.ThirdDecision);
+        Assert.Equal(0, state.Stats.ThirdReadings);
         Assert.True(PrismaFlowCounts.From(state).IsConsistent);
     }
 
