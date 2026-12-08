@@ -58,6 +58,7 @@ The stage names below are what `llm-calls.json` records for each call and what t
 | `peer-review-filter` | `IsPeerReviewedAsync` | `PrismaReviewEngine.ScreeningPrompt.cs` | Only with the peer-reviewed-only filter |
 | `screening` | `ScreenPaperAsync` (first prompt) | `PrismaReviewEngine.ScreeningPrompt.cs` | Decision, reasoning, summary, confidence |
 | `screening-second` | `ScreenPaperAsync` (second prompt) | `PrismaReviewEngine.ScreeningPrompt.cs` | The independent second decision |
+| `screening-third` | `ScreenPaperAsync` (first prompt with `ThirdReading.Block`) | `ThirdReading.cs` | Only when the two screenings disagree: the decision that settles it, on the main model |
 | `extraction` | `StudyExtractor.ExtractAsync` | `StudyExtractor.cs` | `extraction.json`: data and MMAT answers with quotes |
 | `outline` | `ReviewWriter.WriteOutlineAsync` | `ReviewWriter.Themes.cs` | `grounded-outline.txt`: themes, claims, reference numbers |
 | `report-draft` | inside `GeneratePrismaChecklistReportWithRAGAsync` | `PrismaReviewEngine.ReportDraft.cs` | Draft PRISMA items as JSON; its front matter is a fallback |

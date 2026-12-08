@@ -106,7 +106,7 @@ On the New review form the categories are one line in Advanced options (`Compone
 
 ## Screening one record
 
-Each record is judged on its title, abstract and venue by two prompts that decide independently. The first checks that the record is about the review's subject, then each part of the inclusion criterion, and only then decides. The second starts from the exclusion criterion. When they disagree, the record is kept and flagged for a human, as in human dual screening. Code checks every answer and overrules the model where its own answer does not hold up.
+Each record is judged on its title, abstract and venue by two prompts that decide independently. The first checks that the record is about the review's subject, then each part of the inclusion criterion, and only then decides. The second starts from the exclusion criterion. When they disagree, a third reading decides, as a third reviewer would in human dual screening, and the record is flagged for a human. Code checks every answer and overrules the model where its own answer does not hold up.
 
 ```mermaid
 flowchart TD
@@ -122,7 +122,8 @@ flowchart TD
     SEC --> AO
     AO --> AG{"passes agree?"}
     AG -- yes --> DEC["decision of the first pass"]
-    AG -- no --> INC["Included + flagged:<br/>'the two screenings disagreed'"]
+    AG -- no --> TR["ThirdReadingAsync:<br/>first prompt + both reasons"]
+    TR --> INC["decision of the third reading<br/>(Included if it fails) + flagged"]
     DEC & INC --> U["Uncertain if: disagreement,<br/>low confidence, no abstract,<br/>or injection flags"]
     U --> LED["ScreeningLog in the ledger"]
 ```
@@ -155,12 +156,14 @@ An exclusion names its main reason as one of four groups in `ExclusionReasons`: 
 
 For a record with no abstract, the prompt shows "(none: this record has no abstract)" and says to judge on title and venue only. A reason or summary that still describes an abstract ("The abstract suggests a simulation study") is sent back once by `ScreeningAnswer.ValidateWithoutAbstract`; saying there is none passes. If the model does it again, the answer is kept and its reason starts with a warning that this part was not read from the record.
 
-`ApplyOutcome` turns the one or two answers into a `ScreeningLog`. When all records are screened, `FinishDualScreeningStats` computes Cohen's kappa between the screenings with `ScreeningConfusion` (`ScreeningEvaluation.cs`).
+**The third reading** (#1138). Resolving every disagreement by inclusion let reviews, off-topic studies and records that match an exclusion criterion into the synthesis: 9 of 42 included studies in one benchmark rerun of 7 December 2026, and 15 disagreements in another. Excluding them instead would have lost two of a third review's own studies. So `ThirdReadingAsync` screens the record once more, on the main model (stage `screening-third`, never the fast model), with the first screener's prompt and `ThirdReading.Block` added at its end. The block gives both earlier decisions, their exclusion reasons and their reasoning inside data markers, and asks for a fresh decision against the criteria: Included only when every part of the inclusion criterion is shown, and Excluded when one screening names an exclusion criterion the record clearly meets, such as a review when the criteria exclude secondary studies. The answer goes through the same checks as any screening (criterion parts, subject check) and is cached under its own key, which holds `ThirdReading.Version` and the block. Its decision is the record's, its confidence counts towards the lowest, and the record stays uncertain. `ReviewStats.ThirdReadings` and `ThirdReadingExclusions` count them, and the methods say how many disagreements the third reading settled, by which model, and how many it included and excluded; a run from before it keeps "resolved by inclusion". Cohen's kappa is still computed between the first two screenings.
+
+`ApplyOutcome` turns the one, two or three answers into a `ScreeningLog`. When all records are screened, `FinishDualScreeningStats` computes Cohen's kappa between the screenings with `ScreeningConfusion` (`ScreeningEvaluation.cs`).
 
 | Situation | Result |
 |---|---|
 | The screenings agree | The first screening's decision |
-| They disagree | Included and flagged, with both decisions in the reasoning; excluding it would hide the disagreement |
+| They disagree | The third reading's decision, flagged; the reasoning names both decisions and gives the third reading's reason, and `ThirdDecision` and `ThirdReasoning` keep it in the ledger. If the third reading fails, Included and flagged, as before |
 | Confidence | The lower of the two; always "low" without an abstract, and the reasoning says why |
 | Uncertain | When they disagreed, confidence is low, or `PromptSafety.Scan` found instruction-like text such as "ignore previous instructions". Uncertain decisions come first in the human review |
 | The call failed | Logged as "Error" ("Not screened: the model call failed") and counted, never dropped |
