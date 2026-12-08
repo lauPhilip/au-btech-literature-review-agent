@@ -94,6 +94,7 @@ public static partial class ReviewWriter
                     (a => ClosingFigureProblem(a, sections, discussion, given, ownFacts), "a repeated result figure"),
                     (a => OverclaimProblem(a.Conclusion, certainty, "the conclusion"), "a claim stronger than the certainty of the evidence"),
                     (a => strongVerb(a.Conclusion), "a verb stronger than the certainty of the evidence"),
+                    (a => CertaintyReasonProblem(a.Conclusion, "the conclusion") ?? CertaintyReasonProblem(a.Limitations, "the limitations"), "a reason of its own for a certainty rating"),
                     (a => thinPoints(a.FutureResearchPoints), "a future-research point without its population or outcome"),
                     (a => ClosingMarkerSubjectProblem(a, profile), "a citation used as a sentence's subject"),
                     (a => OneSourceAnswerProblem(a.Answers, evidence, profile) ?? OneSourceConclusionProblem(a.Conclusion, evidence, profile), "a result of one source stated as true of the field"),
