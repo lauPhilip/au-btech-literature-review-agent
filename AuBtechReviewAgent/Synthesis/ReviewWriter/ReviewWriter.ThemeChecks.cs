@@ -22,11 +22,12 @@ namespace AuBtechReviewAgent;
 //
 // A pointer to another theme ("... is reported under limitations of existing diagnostic approaches [9].") is allowed only
 // when that theme reports the finding, read in code as the theme holding one of the sentence's studies, and only when it
-// names its finding rather than opening on "Its" or "Their" (issues #1149 and #1190). In the benchmark runs of 7 December
-// 2026 a third of the pointers named a theme without the study, and some named no theme at all. A theme name is matched
-// on its words (first five letters), so a shortened name ("under AI integration") still finds its theme; a phrase after
-// "under" that matches no theme ("under laboratory conditions") is no pointer, but one after "in the theme" or "in the
-// section" is. The checks are public for unit tests.
+// names its finding rather than opening on "Its" or "Their" (issues #1149 and #1190). It never carries a result figure,
+// which belongs where its finding is stated ("The 87.7% ... is detailed under ...", #1149). In the benchmark runs of 7
+// December 2026 a third of the pointers named a theme without the study, and some named no theme at all. A theme name is
+// matched on its words (first five letters), so a shortened name ("under AI integration") still finds its theme; a
+// phrase after "under" that matches no theme ("under laboratory conditions") is no pointer, but one after "in the theme"
+// or "in the section" is. The checks are public for unit tests.
 public static partial class ReviewWriter
 {
     public static string SayItOnceRule(WritingProfile profile) =>
@@ -127,6 +128,8 @@ public static partial class ReviewWriter
             if (!refs.Any(target.Sources.Contains))
                 return $"{part}: \"{sentence}\" points to {ThemeNameInText(target.Name)}, which does not report {(refs.Count == 0 ? "this finding" : string.Join(", ", refs.Select(r => $"[{r}]")))}. " +
                        "Point to a theme only for a finding it reports. Otherwise state the finding here, without a figure another theme already gives, or leave the sentence out.";
+            if (ResultFigures(sentence).OrderBy(f => f, StringComparer.Ordinal).FirstOrDefault() is { } figure)
+                return $"{part}: \"{sentence}\" gives the figure {figure} and points to {ThemeNameInText(target.Name)} for it. A figure is given once, where its finding is stated, so state the finding here without the figure, or leave the sentence out.";
         }
         return null;
     }
