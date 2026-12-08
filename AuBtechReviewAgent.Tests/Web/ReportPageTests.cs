@@ -66,7 +66,7 @@ public class ReportPageTests
         foreach (string verdict in new[] { CitationSupportChecker.Supported, CitationSupportChecker.Partial, CitationSupportChecker.NotSupported,
                      CitationSupportChecker.InsufficientEvidence, CitationSupportChecker.Unverifiable })
             Assert.Contains(checks, c => c.Verdict == verdict);
-        Assert.Equal(report.SynthesisSections.Count + 1, ReportOutline.Systematic(report).Count(e => e.Level == 2));
+        Assert.Equal(report.SynthesisSections.Count + 2, ReportOutline.Systematic(report).Count(e => e.Level == 2)); // the overview, the themes, the answers
         Assert.Equal(ReportOutline.AnswersId, ReportOutline.Systematic(report).Last(e => e.Level == 2).Id);
     }
 
