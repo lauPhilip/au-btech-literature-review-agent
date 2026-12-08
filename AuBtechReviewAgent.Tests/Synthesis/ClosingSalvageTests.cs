@@ -67,6 +67,28 @@ public class ClosingSalvageTests
         Assert.Equal("Certification needs its own field trials in industrial plants.", closing.FutureResearch);
         Assert.Contains(notes, n => n.StartsWith("The implications failed its checks on the last try and was left out") && n.Contains("9"));
         Assert.DoesNotContain(notes, n => n.StartsWith("The limitations, implications, future research and conclusion could not be written"));
+        // Issue #1192: the left-out part is asked for once more, with its reason, and still fails.
+        Assert.Equal(4, model.Prompts.Count);
+        Assert.Contains(ReviewWriter.ClosingRetryHeading, model.Prompts[^1]);
+        Assert.Contains("- the implications: ", model.Prompts[^1]);
+        Assert.Contains(notes, n => n.StartsWith("The implications still failed its checks when written again once with the reason"));
+    }
+
+    [Fact]
+    public async Task APartLeftOutIsWrittenAgainOnceWithTheReasonAndKeptWhenItPasses()
+    {
+        var model = new FakeChatService().RespondsWith(p => p.Contains(ReviewWriter.ClosingRetryHeading)
+            ? Closing("This retry's conclusion is ignored.", implications: "Plant teams should add supervisors before certification.")
+            : Closing(Conclusion, implications: "Teams should add supervisors [9]."));
+        var notes = new List<string>();
+
+        var closing = await Write(model, notes);
+
+        Assert.Equal(4, model.Prompts.Count);
+        Assert.Equal("Plant teams should add supervisors before certification.", closing!.Implications);
+        Assert.Equal(Conclusion, closing.Conclusion);
+        Assert.Equal("Most of the evidence comes from simulation studies.", closing.EvidenceLimitations);
+        Assert.Contains(notes, n => n == "The implications was written again once with the reason it failed, passed its checks and is kept.");
     }
 
     [Fact]
