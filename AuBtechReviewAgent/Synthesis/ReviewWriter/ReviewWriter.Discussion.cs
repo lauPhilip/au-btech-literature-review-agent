@@ -159,6 +159,7 @@ public static partial class ReviewWriter
             var uncited = new List<string>();
             text = DropUncitedAttribution(text, evidence.BaseFacts, "the discussion", uncited);
             text = DropThinOverclaims(text, evidence, "the discussion", uncited);
+            text = DropBareRestatements(text, "the discussion", uncited);
             foreach (var note in uncited) warn?.Invoke(note);
             return new DiscussionWithAnswers(text, answer && all.Count > 0 && answersKept ? AllAnswers(all, asked, reply.Answers ?? new(), profile) : null);
         }
