@@ -12,7 +12,8 @@ namespace AuBtechReviewAgent;
 // reader should look at. The Done card and the report both count from citation-audit.json with the reader's edits
 // applied (ForRun), so they never disagree (the run page once said 109 citations checked, the report 113); the run's
 // figures are the fall-back for a run without a readable audit, and the failed read is logged at debug level. The
-// sentence for screen readers names abstract only, unverifiable and removed only when present.
+// sentence for screen readers names abstract only, unverifiable and removed only when present. Outcome is the Done card's
+// sentence under the bar: it says every citation is backed only when none is abstract only or unverifiable (#1284).
 public readonly record struct VerdictTally(int Supported, int Partly, int NotSupported, int AbstractOnly, int Unverifiable, int Removed = 0)
 {
     public int Total => Supported + Partly + NotSupported + AbstractOnly + Unverifiable + Removed;
@@ -56,6 +57,18 @@ public readonly record struct VerdictTally(int Supported, int Partly, int NotSup
             }
         }
         return fallback == null ? default : From(fallback);
+    }
+
+    public string Outcome()
+    {
+        if (Flagged > 0)
+            return $"{Flagged} {(Flagged == 1 ? "citation is" : "citations are")} only partly or not supported. They stay in the report, marked, so you can judge them.";
+        int unconfirmed = AbstractOnly + Unverifiable;
+        return unconfirmed == 0
+            ? "Every checked citation is backed by a passage in the paper it cites."
+            : unconfirmed == 1
+                ? $"{Supported} of {Checked} are backed by a passage in the paper they cite. The other one could not be confirmed from the text available and is marked, so you can judge it."
+                : $"{Supported} of {Checked} are backed by a passage in the paper they cite. The other {unconfirmed} could not be confirmed from the text available and are marked, so you can judge them.";
     }
 
     public string Sentence(int? total = null)

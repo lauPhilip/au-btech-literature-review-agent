@@ -208,16 +208,22 @@ public class RunViewTests
         Assert.Contains("Your review</h1>", html);
     }
 
-    [Fact]
-    public async Task AFinishedRunWithNothingFlaggedHasNoSecondButton()
+    // The card says every citation is backed only when none is abstract only or unverifiable (#1284).
+    [Theory]
+    [InlineData(2, 1, "45 of 48 are backed by a passage in the paper they cite. The other 3 could not be confirmed from the text available and are marked, so you can judge them.")]
+    [InlineData(1, 0, "45 of 46 are backed by a passage in the paper they cite. The other one could not be confirmed from the text available and is marked, so you can judge it.")]
+    [InlineData(0, 0, "Every checked citation is backed by a passage in the paper it cites.")]
+    public async Task AFinishedRunWithNothingFlaggedHasNoSecondButton(int abstractOnly, int unverifiable, string sentence)
     {
         var stats = Finished();
         stats.CitationsPartiallySupported = 0;
         stats.CitationsNotSupported = 0;
+        stats.CitationsInsufficientEvidence = abstractOnly;
+        stats.CitationsUnverifiable = unverifiable;
         string html = await RenderAsync<RunSummaryCard>(new() { ["Stats"] = stats, ["RunId"] = Run });
 
         Assert.DoesNotContain("flagged", html);
-        Assert.Contains("Every checked citation is backed by a passage in the paper it cites.", html);
+        Assert.Contains(sentence, html);
     }
 
     private static int Count(string text, string part)
