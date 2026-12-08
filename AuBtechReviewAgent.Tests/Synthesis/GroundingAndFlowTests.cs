@@ -81,10 +81,10 @@ public class GroundingAndFlowTests
         Assert.Equal(s.TotalIdentified, idNumbers[0]);
         Assert.Equal(idNumbers[0], idNumbers.Skip(1).Sum());
 
-        int removed = N(tikz, "Duplicates") + Optional(tikz, "Outside year range") + Optional(tikz, "Over per-source cap") + Optional(tikz, "Screening failed");
+        int removed = N(tikz, "Duplicates") + Optional(tikz, "Outside year range") + Optional(tikz, "Over per-source cap") + Optional(tikz, "Not peer reviewed") + Optional(tikz, "Screening failed");
         int screened = N(tikz, "Records screened"), meetsNot = N(tikz, "Did not meet criteria"), included = N(tikz, "Studies included in review");
-        int excluded = Optional(tikz, "Not peer reviewed") + meetsNot + Optional(tikz, "Retracted");
-        Assert.Equal((s.Screened, s.Included), (screened, included));
+        int excluded = meetsNot + Optional(tikz, "Retracted");
+        Assert.Equal((PrismaFlowCounts.ScreenedByModel(s), s.Included), (screened, included));
         Assert.Equal(idNumbers[0], removed + screened);
         Assert.Equal(screened, excluded + included);
         int unspecified = state.Phases.Screening.Count(l => l.Decision == "Excluded" && (string.IsNullOrWhiteSpace(l.ExclusionReason) || l.ExclusionReason == ExclusionReasons.Unspecified));
@@ -100,7 +100,7 @@ public class GroundingAndFlowTests
         Assert.Equal(screened, int.Parse(of.Groups[1].Value));
         Assert.Equal(screened, int.Parse(of.Groups[2].Value) + int.Parse(of.Groups[3].Value));
         if (ExclusionReasons.Sentence(state.Phases.Screening) is { } reasons)
-            Assert.Equal(excluded - Optional(tikz, "Retracted") - Optional(tikz, "Not peer reviewed"), LedgerGen.Number(reasons, @"at screening \((\d+) records?\)"));
+            Assert.Equal(excluded - Optional(tikz, "Retracted"), LedgerGen.Number(reasons, @"at screening \((\d+) records?\)"));
     }
 
     [Fact]
@@ -132,6 +132,8 @@ public class GroundingAndFlowTests
         Assert.Contains("arXiv API (n = 7)", tikz);
         Assert.Contains("Duplicates (n = 2)", tikz);
         Assert.Contains("Not peer reviewed (n = 1)", tikz);
+        Assert.Contains("Records screened (n = 5)", tikz);
+        Assert.True(tikz.IndexOf("Not peer reviewed", StringComparison.Ordinal) < tikz.IndexOf("Records screened", StringComparison.Ordinal));
         Assert.Contains("Studies included in review (n = 3)", tikz);
         Assert.Contains("abstract only (n = 1)", tikz);
         FsFuzz.Check(nameof(FlowDiagramShowsTheNumbers), LedgerGen.Ledgers, l => PrintsTheLedger(l.State), Ledgers, l => l.ToString());
