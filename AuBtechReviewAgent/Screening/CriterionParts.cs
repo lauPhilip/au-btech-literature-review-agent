@@ -27,6 +27,11 @@ namespace AuBtechReviewAgent;
 // ending in a colon is left out. Two parts are the sides of one "X or Y" when each is such a near copy of its side and
 // meets the "or" with its own end word, read without any words in brackets, so a near-copied alternative is no longer
 // a requirement of its own.
+// A record with no abstract can show a part only through its title, so a quote is often impossible. In the benchmark
+// reruns of 7 December 2026 two of the reviews' own studies were excluded for that alone (#1157). For such a record a
+// requirement that is only unclear no longer excludes it: the screener's Included stands, the reasoning says which
+// parts the title could not show, and the record goes on, low confidence and flagged, to its full text. A "no" still
+// excludes it.
 public sealed class CriterionCheck
 {
     public string Part { get; set; } = "";
@@ -115,6 +120,11 @@ public static partial class CriterionParts
 
         bool notMet = unmet.Any(g => g.All(p => p.Met == No));
         string names = string.Join("; ", unmet.Select(g => string.Join(" or ", g.Select(p => $"\"{p.Part}\""))));
+        if (!notMet && string.IsNullOrWhiteSpace(paper.Abstract))
+        {
+            answer.Reasoning = $"(Kept in code: the record has no abstract, so its title alone cannot show this part of the inclusion criterion with a quote: {names}. It goes on to its full text, flagged for a person.) {answer.Reasoning}";
+            return answer;
+        }
         answer.Decision = "Excluded";
         answer.ExclusionReason = notMet ? ExclusionReasons.InclusionNotMet : ExclusionReasons.TooLittleInformation;
         answer.Reasoning = $"(Excluded in code: the record does not show this part of the inclusion criterion with a quote from its title or abstract: {names}. The screener had decided Included.) {answer.Reasoning}";

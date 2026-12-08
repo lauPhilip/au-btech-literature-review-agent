@@ -3,7 +3,11 @@ using Xunit;
 
 namespace AuBtechReviewAgent.Tests;
 
-/// <summary>Issue #132: a record without an abstract must not get a reason that describes its abstract.</summary>
+/// <summary>
+/// Issue #132: a record without an abstract must not get a reason that describes its abstract. Issue #1157: a record
+/// without one is not excluded only because its title cannot show a part of the inclusion criterion with a quote (Liu et
+/// al. 2025, one of the review's own studies, in benchmark run 28a57554).
+/// </summary>
 public class NoAbstractScreeningTests
 {
     private const string ClaimsAbstract = """{"decision":"Included","reasoning":"The abstract suggests a simulation-based evaluation.","briefSummary":"A simulation study.","confidence":"medium"}""";
@@ -65,5 +69,28 @@ public class NoAbstractScreeningTests
         Assert.Single(chat.Prompts);
         Assert.DoesNotContain("THIS RECORD HAS NO ABSTRACT", chat.Prompts[0]);
         Assert.Equal("The abstract suggests a simulation-based evaluation.", answer.Reasoning);
+    }
+
+    private const string LlmInclusion = "Studies that apply large language models in manufacturing and measure or evaluate the outcome.";
+
+    private static string PartsAnswer(string evaluationMet, string evaluationQuote) => $$"""
+        {"decision":"Included","reasoning":"The title names LLMs used for fault diagnosis of CNC machines.","briefSummary":"LLMs for CNC fault diagnosis.","confidence":"low",
+         "criteriaParts":[{"part":"apply large language models in manufacturing","met":"yes","quote":"integration of LLMs"},
+                          {"part":"measure or evaluate the outcome","met":"{{evaluationMet}}","quote":"{{evaluationQuote}}"}]}
+        """;
+
+    [Theory]
+    [InlineData("", "unclear", "", "Included", "(Kept in code: the record has no abstract, so its title alone cannot show this part of the inclusion criterion with a quote: \"measure or evaluate the outcome\".")]
+    [InlineData("", "yes", "achieves 98% diagnosis accuracy", "Included", "(Kept in code: the record has no abstract")]
+    [InlineData("We combine LLMs with a knowledge graph of CNC faults.", "unclear", "", "Excluded", "(Excluded in code: the record does not show this part")]
+    public async Task ARecordWithoutAnAbstractIsNotExcludedForAPartItsTitleCannotShow(string abstractText, string met, string quote, string decision, string reasoningStart)
+    {
+        var liu = new AcademicPaper("OPENALEX_W1157", "Intelligent fault diagnosis for CNC through the integration of LLMs and domain KGs", abstractText, "2025", new() { "Liu" }, "Journal");
+        var chat = new FakeChatService().RespondsWith(_ => PartsAnswer(met, quote));
+        var answer = await PrismaReviewEngine.ScreenPaperAsync(chat, liu, LlmInclusion, "Studies outside manufacturing.");
+
+        Assert.Equal(decision, answer.Decision);
+        Assert.StartsWith(reasoningStart, answer.Reasoning);
+        Assert.Equal(CriterionParts.Unclear, answer.CriteriaParts![1].Met);
     }
 }
