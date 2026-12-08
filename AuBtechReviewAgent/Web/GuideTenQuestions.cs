@@ -39,7 +39,7 @@ public static class GuideTenQuestions
             new("agreement", "5. Who screens twice, and how is agreement reported?", new[]
             {
                 "Good reviews have two people screen each record. Ask whether the tool does the same and whether it tells you how often the two agreed.",
-                "Here every record is screened twice by two separate prompts, and a record they disagree on is kept and flagged for a person. The methods give the agreement as [Cohen's kappa](/glossary#kappa), worked out in code. See also [dual screening](/glossary#dual-screening).",
+                "Here every record is screened twice by two separate prompts, and a record they disagree on goes to a third reading against the criteria and is flagged for a person. The methods give the agreement as [Cohen's kappa](/glossary#kappa), worked out in code. See also [dual screening](/glossary#dual-screening).",
             }),
             new("methods", "6. Who writes the methods section?", new[]
             {
