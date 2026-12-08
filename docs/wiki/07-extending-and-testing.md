@@ -193,7 +193,7 @@ That bypass makes Scorecard's Branch-Protection stop at 9. Code-Review stays at 
 
 Two checks read the paper through the golden files, which the golden tests keep equal to what a run writes.
 
-**Compile main.tex.** The CI job `latex` in `ci.yml` installs TeX Live from Ubuntu and compiles each `AuBtechReviewAgent.Tests/Report/Golden/*-main.tex`, systematic and multivocal, twice with `pdflatex -no-shell-escape -halt-on-error`. A failed compile, an undefined reference or a missing character fails the build. It runs when code changes. Locally, copy a golden file to an empty folder as `main.tex` and run the same command.
+**Compile main.tex.** The CI job `latex` in `ci.yml` installs TeX Live from Ubuntu, with the downloaded packages kept in the Actions cache so a slow mirror costs little and the job stops after 45 minutes (#1310), and compiles each `AuBtechReviewAgent.Tests/Report/Golden/*-main.tex`, systematic and multivocal, twice with `pdflatex -no-shell-escape -halt-on-error`. A failed compile, an undefined reference or a missing character fails the build. It runs when code changes. Locally, copy a golden file to an empty folder as `main.tex` and run the same command.
 
 **Check the prose.** The workflow `prose.yml` runs Vale 3.30 on both golden papers when `.vale.ini`, `styles/`, a golden paper or the workflow changes. Vale reads LaTeX itself. `.vale.ini` turns on the style `TraceableAI` for `.tex` files, and its rules are in `styles/TraceableAI/`, one YAML file each. Vale names a rule by style and file, so `SentenceLength.yml` reports as `TraceableAI.SentenceLength`.
 
