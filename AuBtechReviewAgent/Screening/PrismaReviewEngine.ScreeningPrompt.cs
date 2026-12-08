@@ -12,7 +12,8 @@ namespace AuBtechReviewAgent;
 // inclusion), so the two screenings are not the same prompt twice. With a review subject the screener first checks that
 // the record is about the subject of the research questions (#962); the evaluation tool may leave it out. An answer for
 // a record without an abstract that still describes one is sent back; if the model keeps doing it, the decision is kept
-// and its reason flagged (#132). Raise ScreeningPromptVersion whenever a screening prompt changes, so decisions made with
+// and its reason flagged (#132). A third reading (ThirdReading, #1138) is the first prompt with its block added at the end, so the fingerprints
+// are unchanged. Raise ScreeningPromptVersion whenever a screening prompt changes, so decisions made with
 // an older prompt are never reused; it sits beside the prompt it versions, so both change in one commit, and the
 // fingerprint of each screener's fixed text is in the cache key as well. The screening steps and answer format are
 // shared with the multivocal review (Garousi et al. G10). A peer-review status the filter cannot learn counts as not
@@ -22,10 +23,11 @@ public partial class PrismaReviewEngine
     public const string ScreeningPromptVersion = "screening-v11";
 
     public static async Task<ScreeningAnswer> ScreenPaperAsync(IChatCompletionService chatService, AcademicPaper paper, string inclusionCriteria, string exclusionCriteria, bool secondScreener = false,
-        string? reviewSubject = null)
+        string? reviewSubject = null, string? thirdReading = null)
     {
         bool noAbstract = string.IsNullOrWhiteSpace(paper.Abstract);
         string prompt = ScreeningPrompt(paper, inclusionCriteria, exclusionCriteria, secondScreener, reviewSubject);
+        if (thirdReading != null) prompt = $"{prompt}\n\n{thirdReading}";
         string? Parts(ScreeningAnswer a) => CriterionParts.Problem(a, inclusionCriteria) ?? SubjectCheck.Problem(a);
 
         if (!noAbstract)

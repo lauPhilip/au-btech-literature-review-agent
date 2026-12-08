@@ -6,8 +6,8 @@ namespace AuBtechReviewAgent.Tests;
 
 /// <summary>
 /// Pins down the screening stage as it is: the exact cache keys of a search answer and of both screenings, how
-/// two screenings are combined into one ledger line, the peer-review filter, a failed screening call, and the
-/// parts of the screening prompt.
+/// two screenings are combined into one ledger line, the third reading that settles a disagreement (#1138), the
+/// peer-review filter, a failed screening call, and the parts of the screening prompt.
 /// </summary>
 public class ScreeningOutcomeTests : IDisposable
 {
@@ -142,6 +142,9 @@ public class ScreeningOutcomeTests : IDisposable
 
         var answer = await PrismaReviewEngine.ScreenPaperAsync(chat, paper, "inc", "exc");
         await PrismaReviewEngine.ScreenPaperAsync(chat, paper with { Abstract = "About agents." }, "inc", "exc", secondScreener: true);
+        string thirdReading = ThirdReading.Block(new ScreeningAnswer { Decision = "Included", Reasoning = "Yes." },
+            new ScreeningAnswer { Decision = "Excluded", Reasoning = "A review.", ExclusionReason = ExclusionReasons.ExclusionMatched });
+        await PrismaReviewEngine.ScreenPaperAsync(chat, paper with { Abstract = "About agents." }, "inc", "exc", thirdReading: thirdReading);
 
         Assert.Equal(("Included", "r", "s"), (answer.Decision, answer.Reasoning, answer.BriefSummary));
         string first = prompts[0], second = prompts[1];
@@ -158,5 +161,11 @@ public class ScreeningOutcomeTests : IDisposable
         Assert.Contains("- Abstract: About agents.", second);
         Assert.DoesNotContain("THIS RECORD HAS NO ABSTRACT", second);
         Assert.Contains(PrismaReviewEngine.ScreeningProcedure(true).Trim(), second);
+
+        string third = prompts[2];
+        Assert.DoesNotContain("THIRD READING", first);
+        Assert.StartsWith(PrismaReviewEngine.ScreeningPrompt(paper with { Abstract = "About agents." }, "inc", "exc", false), third);
+        Assert.EndsWith(thirdReading, third);
+        Assert.Contains("First screening: Included. Yes.\nSecond screening: Excluded (exclusion-matched). A review.", third);
     }
 }
