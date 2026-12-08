@@ -88,6 +88,24 @@ public class ApaReferenceRulesTests
         Assert.Contains("Memory for agents. " + expected + " https://doi.org/", result.Citation);
     }
 
+    // Issue #1159: HTML entities and inline TeX from source metadata reached the references, A.1 and the .bib.
+    [Theory]
+    [InlineData("Science &amp; Engineering", "Science & Engineering")]
+    [InlineData("Science &amp;amp; Engineering", "Science & Engineering")]
+    [InlineData("$\\mathcal{B}$-coder: value-based learning", "B-coder: value-based learning")]
+    [InlineData("Bounds in $O(n^{2})$ time for $\\alpha$-trees", "Bounds in O(n2) time for alpha-trees")]
+    [InlineData("A price of $5 and $6", "A price of $5 and $6")]
+    public void SourceTextLosesEntitiesAndInlineTex(string raw, string expected) =>
+        Assert.Equal(expected, ApaCitationBuilder.SourceText(raw));
+
+    [Fact]
+    public void ATitleWithInlineTexPrintsAsPlainText()
+    {
+        var result = ApaCitationBuilder.Build(Paper("$\\mathcal{B}$-coder: Value-based deep reinforcement learning", "Journal of AI"));
+
+        Assert.Contains("(2025). B-coder: Value-based deep reinforcement learning. *Journal of AI*.", result.Citation);
+    }
+
     [Fact]
     public void AnArxivDoiKeepsTheRegistrysCase()
     {

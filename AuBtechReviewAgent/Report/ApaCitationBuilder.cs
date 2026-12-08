@@ -210,5 +210,5 @@ public static partial class ApaCitationBuilder
     }
 
     private static string CleanText(string? text) =>
-        Regex.Replace((text ?? "").Replace("*", ""), @"\s+", " ").Trim();
+        Regex.Replace(SourceText(text).Replace("*", ""), @"\s+", " ").Trim();
 }
