@@ -82,6 +82,10 @@ public class ApaReferenceRulesTests
         "*IEEE Transactions on Evolutionary Computation*, *28*(2).")]
     [InlineData("Proceedings of the conference. Association for Computational Linguistics. Meeting", null, null, null, null,
         "In *Proceedings of the Annual Meeting of the Association for Computational Linguistics*.")]
+    // Issue #1186 (Kozak 460d00ba): a meeting abstract is a conference item, and a page range that starts and ends on
+    // the same page is one page.
+    [InlineData("ECS Meeting Abstracts", null, null, "515-515", null, "In *ECS Meeting Abstracts* (p. 515).")]
+    [InlineData("IEEE Access", "13", null, "515-515", null, "*IEEE Access*, *13*, 515.")]
     public void AJournalReferenceTidiesItsVenueAndNumbers(string venue, string? volume, string? issue, string? pages, string? article, string expected)
     {
         var result = ApaCitationBuilder.Build(Paper("Memory for agents", venue, "10.1109/ACCESS.2025.1"),
