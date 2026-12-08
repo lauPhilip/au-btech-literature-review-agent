@@ -24,7 +24,10 @@ namespace AuBtechReviewAgent;
 // at each level of certainty are counts too, named by the level ("moderate certainty for three questions"), so a right
 // one passes and a wrong one is a fault (#1124); the level counts only beside the word "certainty", so "low-quality"
 // names no such count. The words after a number stop at the next number, in digits or in words, so in "Forty studies
-// formed five themes" the forty is not read as a count of themes (#1155).
+// formed five themes" the forty is not read as a count of themes (#1155). A number followed in its clause by "read from
+// (the|their) abstracts" or "read in full" counts the studies read that way, before any other count its words name: the
+// El-Attar rerun 983144f1 said "thirty-nine sources read from abstracts" where 26 were, and the check passed it as the
+// 39 studies included (#1171).
 //
 // Check 5: a result figure appears in one theme, in the abstract and in one place after the results (one answer, the
 // discussion, one closing part or the concept map), and never in a second theme, the directions for future research or
@@ -79,9 +82,18 @@ public static partial class PaperSelfCheck
         return found.OrderBy(f => f.Index).ToList();
     }
 
+    private static readonly Regex ReadingAfter = new(
+        @"^[^,;:.]{0,60}?\bread\s+(?:only\s+)?(?:(?<abstract>(?:from|on)\s+(?:the(?:ir)?\s+|its\s+)?abstracts?)|in\s+full)", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+    public const string ReadFromAbstract = "studies read from the abstract";
+    public const string ReadInFull = "full texts read";
+
     private static List<PaperFact> NamedFacts(string sentence, int index, int length, IReadOnlyList<PaperFact> facts)
     {
         string after = sentence[(index + length)..];
+        if (ReadingAfter.Match(after) is { Success: true } reading
+            && facts.Where(f => f.Label == (reading.Groups["abstract"].Success ? ReadFromAbstract : ReadInFull)).ToList() is { Count: > 0 } read)
+            return read;
         var stop = ClauseStop.Match(after);
         after = stop.Success ? after[..stop.Index] : after;
         var named = Named(string.Join(' ', after.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(5)), facts);
@@ -128,7 +140,7 @@ public static partial class PaperSelfCheck
                     if (figure || Partitive.IsMatch(sentence[..index])) continue;
                     var named = NamedFacts(sentence, index, length, facts);
                     if (named.Count == 0 || named.Any(f => f.Value.ToString() == value)) continue;
-                    if (NamedBefore(sentence, index, facts).Any(f => f.Value.ToString() == value)) continue;
+                    if (!named.Any(f => f.Label is ReadFromAbstract or ReadInFull) && NamedBefore(sentence, index, facts).Any(f => f.Value.ToString() == value)) continue;
                     var actual = facts.Where(f => f.Value.ToString() == value).Select(f => f.Label).ToList();
                     check.Evidence.Add(new(part.Name, part.Field, Short(sentence),
                         $"{value} is given as {named[0].Label}, but the run counts {named[0].Value} {named[0].Label}" +
