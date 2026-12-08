@@ -11,7 +11,7 @@
    is made here, so the privacy page and the pages that answer it are one click away (issues #642 and #729); the
    numbers stay there, and the model card is in the footer. The seven steps a review takes show once the run starts
    (RunProgressPanel), not here (issue #732). The question frame (QuestionFrameField, #1026) folds the same way as the
-   questions, behind its own button. *@
+   questions, behind its own button; the two buttons share one row, so a phone still fits the form on one screen. *@
 
 <div class="mx-auto w-full max-w-[760px] min-w-0">
     <p class="font-display text-xs font-semibold uppercase tracking-[0.14em] text-muted max-sm:hidden">
@@ -53,22 +53,28 @@
                 <FieldHelp Id="h-questions" Text="@ResearchQuestionsHelp" Value="@State.ResearchQuestions" Max="ResearchQuestionsMaxLength" />
             </div>
         }
-        else
-        {
-            <button type="button" @onclick="ShowQuestions" class="ui-btn-ghost -ml-3 min-h-[44px] justify-start px-3 text-left">
-                <span><span aria-hidden="true">+ </span>Add research questions <span class="font-normal text-muted max-sm:hidden">(optional, up to @AuBtechReviewAgent.ReviewInputGuard.MaxResearchQuestions)</span></span>
-            </button>
-        }
 
         @if (FrameShown)
         {
             <QuestionFrameField InputCheck="InputCheck" Busy="Busy" OnChanged="Changed" />
         }
-        else
+
+        @if (!QuestionsShown || !FrameShown)
         {
-            <button type="button" @onclick="ShowFrame" class="ui-btn-ghost -ml-3 min-h-[44px] justify-start px-3 text-left">
-                <span><span aria-hidden="true">+ </span>Frame the question <span class="font-normal text-muted max-sm:hidden">(optional, PICOC or SPIDER)</span></span>
-            </button>
+            <div class="-ml-3 flex flex-wrap gap-x-1">
+                @if (!QuestionsShown)
+                {
+                    <button type="button" @onclick="ShowQuestions" class="ui-btn-ghost min-h-[44px] justify-start px-3 text-left">
+                        <span><span aria-hidden="true">+ </span>Add research questions <span class="font-normal text-muted max-sm:hidden">(optional, up to @AuBtechReviewAgent.ReviewInputGuard.MaxResearchQuestions)</span></span>
+                    </button>
+                }
+                @if (!FrameShown)
+                {
+                    <button type="button" @onclick="ShowFrame" class="ui-btn-ghost min-h-[44px] justify-start px-3 text-left">
+                        <span><span aria-hidden="true">+ </span>Frame<span class="max-sm:sr-only"> the question</span> <span class="font-normal text-muted max-sm:hidden">(optional, PICOC or SPIDER)</span></span>
+                    </button>
+                }
+            </div>
         }
 
         @Problems

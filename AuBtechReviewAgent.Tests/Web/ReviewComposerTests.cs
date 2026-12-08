@@ -37,7 +37,7 @@ public class ReviewComposerTests
         Assert.Contains($"Add research questions <span class=\"font-normal text-muted max-sm:hidden\">(optional, up to {ReviewInputGuard.MaxResearchQuestions})", html);
         Assert.Contains("min-h-[44px] justify-start", html);
         Assert.DoesNotContain("id=\"f-frame-kind\"", html);
-        Assert.Contains("Frame the question <span class=\"font-normal text-muted max-sm:hidden\">(optional, PICOC or SPIDER)", html);
+        Assert.Contains("Frame<span class=\"max-sm:sr-only\"> the question</span> <span class=\"font-normal text-muted max-sm:hidden\">(optional, PICOC or SPIDER)", html);
     }
 
     [Fact]

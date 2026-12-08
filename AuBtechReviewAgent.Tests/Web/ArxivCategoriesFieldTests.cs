@@ -94,13 +94,13 @@ public class ArxivCategoriesFieldTests
         if (page == null) return; // not run from the repository (packaged tests)
 
         // The draft and the pre-fill keep the field; an old draft without it reads as empty.
-        Assert.Contains("string? ArxivCategories = null);", page);
-        Assert.Contains("researchQuestionsText, State.ArxivCategoriesText);", page);
+        Assert.Contains("string? ArxivCategories = null, QuestionFrame? Frame = null);", page);
+        Assert.Contains("researchQuestionsText, State.ArxivCategoriesText, State.QuestionFrame());", page);
         Assert.Contains("State.ArxivCategoriesText = draft.ArxivCategories ?? \"\";", page);
         Assert.Contains("State.ArxivCategoriesText = string.Join(\", \", old.ArxivCategories", page);
         // The check and the run both get the codes, and only while arXiv is ticked.
-        Assert.Contains("ArxivCategories: ArxivCategoriesSent());", page);
-        Assert.Contains("ArxivCategories: draft.ArxivCategories);", page);
+        Assert.Contains("ArxivCategories: ArxivCategoriesSent(), Frame: State.QuestionFrame());", page);
+        Assert.Contains("ArxivCategories: draft.ArxivCategories, Frame: draft.Frame);", page);
         Assert.Contains("if (!State.SelectedSources.Contains(\"arxiv\")) return null;", page);
         // A guard error opens the criteria and goes to the field.
         Assert.Contains("(AuBtechReviewAgent.Components.Dashboard.ArxivCategoriesField.ErrorPrefix, \"f-arxiv-categories\")", page);
