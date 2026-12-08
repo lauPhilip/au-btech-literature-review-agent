@@ -45,7 +45,7 @@ public class MethodsGrammarTests
     {
         string text = MethodsSectionWriter.SearchStrategy("q1", new[] { "q1", "q2" }, 10, 0, 0,
             yields: new[] { new SearchStringYield("q1", 2, 20, 20), new SearchStringYield("q2", 2, 20, 5) });
-        Assert.Contains("\"q2\" was run against both sources", text);
+        Assert.Contains("The additional search string was run against both sources.", text);
         string three = MethodsSectionWriter.SearchStrategy("q1", new[] { "q1", "q2" }, 10, 0, 0,
             yields: new[] { new SearchStringYield("q1", 3, 30, 30), new SearchStringYield("q2", 3, 30, 5) });
         Assert.Contains("run against all 3 sources", three);

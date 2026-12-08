@@ -52,8 +52,11 @@ public class MethodsSectionWriterTests
 
         Assert.DoesNotContain("run against every source", text);
         Assert.Contains("Of the additional search strings, \"autonomous multi-agent system frameworks\" was run against all 6 sources", text);
-        Assert.Contains("The additional search string \"autonomous multi-agent system frameworks\" was run against all 6 sources.",
-            MethodsSectionWriter.SearchStrategy(strings[0], strings[..2], 2, 1, 0, yields: yields[..2]));
+        string one = MethodsSectionWriter.SearchStrategy(strings[0], strings[..2], 2, 1, 0, yields: yields[..2]);
+        Assert.Contains("The additional search string was run against all 6 sources.", one);
+        Assert.Single(System.Text.RegularExpressions.Regex.Matches(one, "autonomous multi-agent")); // listed once, not quoted again (#1164)
+        Assert.Contains("The search for \"autonomous multi-agent system frameworks\" failed at one of the 6 sources it was sent to; the search strategy table names it.",
+            MethodsSectionWriter.SearchStrategy(strings[0], strings[..2], 2, 1, 0, yields: new[] { yields[0], yields[1] with { Failed = 1 } }));
         Assert.Contains("\"agent orchestration error recovery\" and \"evaluating framework fault tolerance\" were not run, because every source had already filled its cap", text);
         Assert.Contains("the search strings added 5, 6 records not found by an earlier string, so the last string that was run still added new records", text);
         Assert.Contains("Duplicates and records outside the year range did not count towards this limit", text);
