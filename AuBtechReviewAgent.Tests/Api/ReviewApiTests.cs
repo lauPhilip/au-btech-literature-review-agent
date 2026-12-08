@@ -141,7 +141,11 @@ public class ReviewApiTests
         Assert.Equal(7, status.GetProperty("steps").GetInt32());
         Assert.Equal(100, status.GetProperty("percent").GetInt32());
         Assert.True(status.GetProperty("counts").GetProperty("included").GetInt32() > 0);
-        Assert.True(status.GetProperty("verdicts").GetProperty("checked").GetInt32() > 0);
+        var verdicts = status.GetProperty("verdicts");
+        Assert.True(verdicts.GetProperty("checked").GetInt32() > 0);
+        // Every verdict has its field, the abstract-only one too, so they add up to the citations checked (#1281).
+        Assert.Equal(verdicts.GetProperty("checked").GetInt32(), new[] { "supported", "partlySupported", "notSupported", "unverifiable", "insufficientEvidence" }
+            .Sum(name => verdicts.GetProperty(name).GetInt32()));
         Assert.EndsWith($"/api/workspace/{id}/archive", status.GetProperty("downloads").GetProperty("archive").GetString());
         Assert.True(host.Engine.CanEdit(id, editKey));
 

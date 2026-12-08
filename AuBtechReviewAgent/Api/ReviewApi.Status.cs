@@ -33,7 +33,7 @@ public sealed partial class ReviewApi
                 stats.QueuePosition,
                 new ReviewCounts(stats.TotalIdentified, stats.Screened, stats.Excluded, stats.Included),
                 done ? new ReviewVerdicts(stats.CitationsChecked, stats.CitationsSupported, stats.CitationsPartiallySupported,
-                    stats.CitationsNotSupported, stats.CitationsUnverifiable) : null,
+                    stats.CitationsNotSupported, stats.CitationsUnverifiable, stats.CitationsInsufficientEvidence) : null,
                 RunStages.IsFinishedStage(stage) ? state?.FailureMessage : null,
                 stats.RunStartedUtc ?? header.StartedUtc,
                 state?.CompletedUtc,
