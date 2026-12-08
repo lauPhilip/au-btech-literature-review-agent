@@ -134,6 +134,8 @@ public static partial class ReviewWriter
                 (a => AnswerFigureProblem(a.Answers, profile), "a figure without what it measures, or a plural for one source"),
                 (a => CitationLoadProblem(a.Text), LoadSendBack),
                 (a => AnswersOnce(a.Answers), "an answer stronger than the certainty of its evidence"),
+                (a => (a.Answers ?? new()).Select((t, i) => CertaintyReasonProblem(t, $"answer {i + 1}")).FirstOrDefault(p => p != null) ?? CertaintyReasonProblem(a.Text, "the discussion"),
+                    "a reason of its own for a certainty rating"),
                 (a => causeFromSurveys(a.Text), "a cause claimed from cross-sectional, qualitative or case-study designs"),
                 (a => stockPhrase(a.Text), "a stock phrase of model-written text")), Hard, a => asked.Count == 0 ? null : a.Answers, "discussion call", warn),
                 repairAttempts: FigureSendBacks + 1);

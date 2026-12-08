@@ -25,7 +25,8 @@ namespace AuBtechReviewAgent;
 // numbers in the reference list, and may add no sentence that cites more than ReviewWriter.MaxReferencesPerSentence
 // references. The overview paragraph, the sentence on how many included studies the text cites and PRISMA item 13d are
 // written from the codebook with no model; a sentence never opens on a numeral (#746), and the citation checks' model
-// is named only when it differs, so the text says which model did what.
+// is named only when it differs, so the text says which model did what. The coverage sentence lists, per theme, every
+// study coded under it that its subsection does not cite, as the methods promise for the larger themes (#1166).
 //
 // A code with no finding id whose quote is not in the study's text but is in its title is dropped (issue #1199): a title
 // is not evidence, and in the Kozak rerun 6f5b2587 four such codes placed studies with no text in themes. A study whose
@@ -224,12 +225,17 @@ public static partial class ThematicSynthesis
         return sb.ToString();
     }
 
-    public static string CoverageSentence(int cited, int included, IReadOnlyList<UncodedStudy> notCited)
+    public static string CoverageSentence(int cited, int included, IReadOnlyList<UncodedStudy> notCited, ThematicCodebook? book = null)
     {
         if (included == 0) return "";
         string s = $"The synthesis and discussion cite {cited} of the {included} included {(included == 1 ? "study" : "studies")}.";
         if (notCited.Count > 0)
             s += $" Not cited: {string.Join("; ", notCited.Select(n => $"[{n.Reference}] {n.Reason.TrimEnd('.')}"))}.";
+        var byTheme = (book?.Coverage ?? new()).Where(c => c.NotCited.Count > 0)
+            .Select(c => (Name: book!.Themes.FirstOrDefault(t => t.Id == c.ThemeId)?.Name, c.NotCited, c.Studies.Count)).Where(t => t.Name != null).ToList();
+        if (byTheme.Count > 0)
+            s += " Coded under a theme but not cited in its subsection: " + string.Join("; ", byTheme.Select(t =>
+                $"\"{t.Name}\", {t.NotCited.Count} of its {t.Count}: {string.Join(", ", t.NotCited.OrderBy(r => r).Select(r => $"[{r}]"))}")) + ".";
         return s;
     }
 

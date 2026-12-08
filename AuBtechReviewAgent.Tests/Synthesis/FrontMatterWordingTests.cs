@@ -71,7 +71,7 @@ public class FrontMatterWordingTests
         Assert.Equal(4, model.Prompts.Count);
         Assert.Contains("\"background\":\"...\",\"results\":\"...\",\"limitations\":\"...\",\"interpretation\":\"...\"", model.Prompts[0]);
         Assert.Contains("Results (opening): Of 9 records identified", model.Prompts[0]);
-        Assert.Contains("the counts already give the records identified, removed and screened, so do not state them again and start with what the studies found", model.Prompts[0]);
+        Assert.Contains("the counts already give the records identified, removed and screened, the studies included and the themes, so do not state them again and start with what the studies found", model.Prompts[0]);
         Assert.Contains("\"background\", \"results\", \"limitations\" and \"interpretation\" must all be given", model.Prompts[1]);
         Assert.Contains($"leave {frame.ModelWordBudget}", model.Prompts[2]);
         Assert.Contains("the findings give the 9 records identified and the 7 records screened again", model.Prompts[3]);

@@ -168,7 +168,7 @@ public partial class PrismaReviewEngine
             }
         }
         finalState.Stats.StudiesCitedInSynthesis = citedStudies.Count;
-        string coverageSentence = ThematicSynthesis.CoverageSentence(citedStudies.Count, referenceCount, notCited);
+        string coverageSentence = ThematicSynthesis.CoverageSentence(citedStudies.Count, referenceCount, notCited, useThematic ? thematic?.Codebook : null);
         return new CoverageResult(textOf, citedStudies, notCited, coverageSentence);
     }
 

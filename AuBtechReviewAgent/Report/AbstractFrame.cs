@@ -22,9 +22,13 @@ namespace AuBtechReviewAgent;
 // 663ec7b9 the findings opened by restating the records identified, removed and screened, so the reader met the same
 // sentence twice. RepeatedCountsProblem names findings that speak of records and give the number identified or screened
 // (Identified, Screened); the front-matter call sends them back once. A frame without these numbers checks nothing.
+// The same holds for the studies included and the themes (Included, Themes): in the Razaq rerun b8722494 "The review
+// included 34 studies, grouped into 6 themes." was followed by "The 34 studies formed six themes." A findings sentence
+// that says the included count was included, or gives the included count and the number of themes together, counts as a
+// repeat; one that only uses the included count as a denominator ("12 of the 34 studies") does not.
 // The records the peer-reviewed-only filter removed are a removal before screening, not part of the screened count (#1145).
 public sealed record AbstractFrame(string Objectives, string Methods, string Counts, string Funding, string Registration,
-    int Identified = 0, int Screened = 0)
+    int Identified = 0, int Screened = 0, int Included = 0, int Themes = 0)
 {
     public const int WordLimit = 300;
     public const int MinModelWords = 100;
@@ -42,15 +46,32 @@ public sealed record AbstractFrame(string Objectives, string Methods, string Cou
 
     private static readonly Regex RecordWords = new(@"\b(?:records?|identified|screened|duplicates?)\b", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
+    private static readonly Regex IncludedWord = new(@"\binclu(?:ded|sion)\b", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+    private static readonly Regex ThemeWords = new(@"\bthemes?\b", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
     public string? RepeatedCountsProblem(string? findings)
     {
-        if (string.IsNullOrWhiteSpace(findings) || !RecordWords.IsMatch(findings)) return null;
-        var numbers = ReviewWriter.NumbersIn(findings);
-        var repeated = new[] { (Count: Identified, What: "records identified"), (Count: Screened, What: "records screened") }
-            .Where(c => c.Count > 0 && numbers.Contains(c.Count.ToString())).Select(c => $"the {c.Count} {c.What}").ToList();
+        if (string.IsNullOrWhiteSpace(findings)) return null;
+        var repeated = new List<string>();
+        if (RecordWords.IsMatch(findings))
+        {
+            var numbers = ReviewWriter.NumbersIn(findings);
+            repeated.AddRange(new[] { (Count: Identified, What: "records identified"), (Count: Screened, What: "records screened") }
+                .Where(c => c.Count > 0 && numbers.Contains(c.Count.ToString())).Select(c => $"the {c.Count} {c.What}"));
+        }
+        if (Included > 0 && Regex.Split(findings, @"(?<=[.!?])\s+").Any(RestatesIncluded))
+            repeated.Add(Themes > 0 ? $"the {Included} {(Included == 1 ? "study" : "studies")} included and the {Themes} themes" : $"the {Included} {(Included == 1 ? "study" : "studies")} included");
         return repeated.Count == 0 ? null
             : $"the findings give {string.Join(" and ", repeated)} again, but the counts written in code just before them already give them; " +
-              "leave the records out of the findings and start with what the studies found.";
+              "leave the counts out of the findings and start with what the studies found.";
+    }
+
+    private bool RestatesIncluded(string sentence)
+    {
+        var counts = ReviewWriter.CountsIn(sentence);
+        if (!counts.Contains(Included.ToString())) return false;
+        return IncludedWord.IsMatch(sentence) || (Themes > 0 && counts.Contains(Themes.ToString()) && ThemeWords.IsMatch(sentence));
     }
 
     public static int WordCount(string? text) => (text ?? "").Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Length;
@@ -110,7 +131,8 @@ public sealed record AbstractFrame(string Objectives, string Methods, string Cou
             CountsText(state.Stats, thematic ? state.ThematicSynthesis?.Themes.Count ?? 0 : 0, unplaced),
             FundingText(funding),
             RegistrationText(!string.IsNullOrWhiteSpace(state.ProtocolSha256)),
-            state.Stats.TotalIdentified, PrismaFlowCounts.ScreenedByModel(state.Stats));
+            state.Stats.TotalIdentified, PrismaFlowCounts.ScreenedByModel(state.Stats), state.Stats.Included,
+            thematic ? state.ThematicSynthesis?.Themes.Count ?? 0 : 0);
     }
 
     public static string ObjectivesText(string? objective, IReadOnlyList<string>? questions, string topic)

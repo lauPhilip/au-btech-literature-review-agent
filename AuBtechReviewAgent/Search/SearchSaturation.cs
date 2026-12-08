@@ -9,15 +9,18 @@ namespace AuBtechReviewAgent;
 // by two sources for the same string counts once. When the last strings add little (below LowShare), more phrasings are
 // unlikely to find much more; when the last one still adds a lot, a further string or citation chaining may be worth it.
 // It says nothing about databases that were not searched. A last string that retrieved one record, which was new, is too
-// small to judge, and a string whose every record is new never counts as saturated (run b0ead76c, issue #964).
-public sealed record SearchStringYield(string SearchString, int Searches, int Retrieved, int New);
+// small to judge, and a string whose every record is new never counts as saturated (run b0ead76c, issue #964). Failed
+// counts the sources whose every search for the string failed, so the methods do not say it ran against all (#1164).
+public sealed record SearchStringYield(string SearchString, int Searches, int Retrieved, int New, int Failed = 0);
 
 public static class SearchSaturation
 {
     public const double LowShare = 0.10;
 
-    public static List<SearchStringYield> Compute(IReadOnlyList<string> searchStrings, IEnumerable<(int StringIndex, IReadOnlyList<AcademicPaper> Papers)> passes)
+    public static List<SearchStringYield> Compute(IReadOnlyList<string> searchStrings, IEnumerable<(int StringIndex, IReadOnlyList<AcademicPaper> Papers)> passes,
+        IEnumerable<int>? failedSearches = null)
     {
+        var failed = (failedSearches ?? Enumerable.Empty<int>()).GroupBy(i => i).ToDictionary(g => g.Key, g => g.Count());
         var bySearchString = passes
             .Where(r => r.StringIndex >= 0 && r.StringIndex < searchStrings.Count)
             .GroupBy(r => r.StringIndex)
@@ -40,7 +43,7 @@ public static class SearchSaturation
                 foreach (var key in keys) thisString.Add(key);
             }
             foreach (var key in thisString) seen.Add(key);
-            yields.Add(new SearchStringYield(searchStrings[i], searches, papers.Count, fresh));
+            yields.Add(new SearchStringYield(searchStrings[i], searches, papers.Count, fresh, failed.GetValueOrDefault(i)));
         }
         return yields;
     }
