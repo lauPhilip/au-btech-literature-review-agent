@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.RegularExpressions;
 
 namespace AuBtechReviewAgent;
 
@@ -10,6 +11,8 @@ namespace AuBtechReviewAgent;
 // other value: a value outside a field's allowed values is sent back (and, if it stays, kept as "not reported"), and a value whose quote is not in the text is kept
 // as "not reported" with the model's quote, so the reader sees it was not confirmed. A run without fields sends the same
 // prompt as before, byte for byte. The names and descriptions are the reviewer's text and are given to the model as data.
+// On the New review form a field is one line, "Name: description [value, value] (RQ1)", read by FieldLines; the values
+// in brackets and the question in parentheses at the end are optional.
 public sealed record ExtractionField(string Name, string Description = "", IReadOnlyList<string>? Allowed = null, string? Question = null);
 
 public sealed class ExtractedField
@@ -29,6 +32,23 @@ public static partial class StudyExtractor
     public const string NotReported = "not reported";
 
     public static string FieldKey(int index) => $"F{index + 1}";
+
+    public const string FieldLineExample = "Setting: where the study was done [industrial, laboratory, other] (RQ1)";
+
+    private static readonly Regex FieldLine = new(@"^(?<head>.*?)\s*(?:\[(?<values>[^\]]*)\])?\s*(?:\((?<question>RQ\s*\d+)\))?\s*$",
+        RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
+
+    public static List<ExtractionField> FieldLines(string? text) => (text ?? "").Split('\n')
+        .Select(line => FieldLine.Match(line.Trim()))
+        .Select(m => (Head: m.Groups["head"].Value.Split(':', 2), Values: m.Groups["values"].Value, Question: m.Groups["question"].Value))
+        .Where(f => f.Head[0].Trim().Length > 0)
+        .Select(f => new ExtractionField(f.Head[0].Trim(), f.Head.Length > 1 ? f.Head[1].Trim() : "",
+            f.Values.Length > 0 ? f.Values.Split(',').Select(v => v.Trim()).Where(v => v.Length > 0).ToList() : null,
+            f.Question.Length > 0 ? Regex.Replace(f.Question, @"\s", "").ToUpperInvariant() : null))
+        .ToList();
+
+    public static string FieldText(IEnumerable<ExtractionField>? fields) => string.Join("\n", (fields ?? Array.Empty<ExtractionField>()).Select(f =>
+        f.Name + (f.Description.Length > 0 ? $": {f.Description}" : "") + (f.Allowed is { Count: > 0 } a ? $" [{string.Join(", ", a)}]" : "") + (f.Question is { } q ? $" ({q})" : "")));
 
     public static IReadOnlyList<ExtractionField> CleanFields(IEnumerable<ExtractionField?>? fields)
     {
