@@ -3,7 +3,8 @@
 // and discussion only. A question no evidence bears on is answered in code (#124); when the discussion call already
 // answered the questions (#446) they are given as checked text and none are asked for. The certainty of the answers holds
 // the conclusion's claims (#676, #847). A sentence that only says what the review read is dropped in code before the checks
-// (#802), and one left pointing back to it is sent back once (#947). The soft checks share one budget and are sent back,
+// (#802), and one left pointing back to it is sent back once (#947). Limitations that name no limitation are sent back,
+// and opened with a sentence written in code when they still name none (#1179, ReviewWriter.LimitationCheck.cs). The soft checks share one budget and are sent back,
 // then kept with a note: a conclusion that restates a printed answer (#937), is not prose (#968), repeats a result figure
 // (#452), or claims more than its certainty; a thin future-research point (#850); a citation used as a subject (#950); one
 // source's result stated as true of the field (#962); in the model's own answers, a figure that names only a condition or a
@@ -50,6 +51,7 @@ public static partial class ReviewWriter
         string prompt = ClosingPrompt(profile, topic, goal, facts, results + placed, evidence, all, questions, given, certainty);
         var strongVerb = SendBackOnce(t => StrongVerbProblem(t, LowestLevel(certainty), "the conclusion"));
         var thinPoints = FuturePointsOnce(profile);
+        var limitationless = SendBackOnce(t => LimitationlessProblem(t, profile));
         IReadOnlyList<string>? Printed(ClosingAnswer a) => prose ? null : questions.Count > 0 ? a.Answers : given;
         bool repeatSent = false;
         string? RepeatOnce(ClosingAnswer a)
@@ -89,6 +91,7 @@ public static partial class ReviewWriter
                 answer = await LlmJson.GetAsync<ClosingAnswer>(chat, prompt, LlmJson.JsonMode(0.3), LastTryDrops(WithAnswerLoad(WithSoftGuards<ClosingAnswer>(Checked,
                     "closing call", warn, FigureSendBacks,
                     (a => OrphanOnce(a), "a sentence left pointing back to one dropped in code"),
+                    (a => limitationless(a.Limitations), "limitations that name no limitation"),
                     (a => prose ? ConclusionShapeProblem(a.Conclusion, researchQuestions, $"{goal}\n{topic}\n{ownFacts}\n{checkedText}\n{string.Join("\n", a.Answers ?? new())}\n{string.Join("\n", all.Select(q => q.Text))}") : null, "a conclusion that is not prose or says more than the results"),
                     (a => RepeatOnce(a), "a conclusion sentence that restates an answer"),
                     (a => ClosingFigureProblem(a, sections, discussion, given, ownFacts), "a repeated result figure"),
@@ -124,7 +127,7 @@ public static partial class ReviewWriter
             var written = (answer.Answers ?? new()).Where(a => !string.IsNullOrWhiteSpace(a)).Select((a, i) => Clean(a, $"answer {i + 1}")).ToList();
             bool kept = questions.Count == 0 || AnswersKept(written, "closing call", warn);
             var modelAnswers = new Queue<string>(written);
-            var closing = new ClosingSections(Clean(answer.Limitations, "the limitations"), Clean(answer.Implications, "the implications"),
+            var closing = new ClosingSections(WithCodeLimitation(Clean(answer.Limitations, "the limitations"), evidence, profile, warn), Clean(answer.Implications, "the implications"),
                 Clean(answer.FutureResearch, "the future research"), Clean(answer.Conclusion, "the conclusion"),
                 all.Count == 0 || !kept ? null : given?.ToList() ?? all.Select(q => InCode(q) ? UnansweredText(profile) : modelAnswers.Dequeue()).ToList(),
                 profile.EpicotPoints ? Trimmed(answer.FutureResearchPoints) : null);
