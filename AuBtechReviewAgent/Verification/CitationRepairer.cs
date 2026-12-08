@@ -145,6 +145,11 @@ public static partial class CitationRepairer
                             "The citation is part of the sentence (the sentence names the source), so dropping it would break the sentence; the sentence is unchanged and keeps its verdict."));
                         continue;
                     }
+                    if (DropBreaks(item.Sentence, flaggedRefs) is { } breaks)
+                    {
+                        repairs.Add(new CitationRepair(field, item.Sentence, item.Sentence, "not applied", flaggedRefs, verdicts, breaks));
+                        continue;
+                    }
                     if (DropCitations(item.Sentence, flaggedRefs) is not { } dropped)
                     {
                         repairs.Add(new CitationRepair(field, item.Sentence, item.Sentence, "not applied", flaggedRefs, verdicts,

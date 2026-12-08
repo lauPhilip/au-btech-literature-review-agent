@@ -105,6 +105,21 @@ public class CitationCheckGapTests
     public void ADroppedCitationTakesTheClauseItAloneBacked(string sentence, string? after) =>
         Assert.Equal(after, CitationRepairer.DropCitations(sentence, new[] { 1 }));
 
+    // #1148: a drop that reads well but would change what the sentence says is not made.
+    [Theory]
+    [InlineData("Sewage treatment, job shop scheduling and robot job shops are reported [1], [2] and [3] respectively.", new[] { 1 }, "respectively")]
+    [InlineData("Some studies relied on controlled experiments [1, 2].", new[] { 1 }, "several sources")]
+    [InlineData("Studies report lower latency with caching [1], [2].", new[] { 2 }, "several sources")]
+    [InlineData("Several studies relied on controlled experiments [1], [2], [3].", new[] { 1 }, null)]
+    [InlineData("Loops recover from faults [1, 2].", new[] { 1 }, null)]
+    [InlineData("One study, of the \"many studies\" named, tested loops [1, 2].", new[] { 1 }, null)]
+    public void ADropThatWouldPairAListWronglyOrLeaveAPluralOnOneSourceIsNotMade(string sentence, int[] drop, string? why)
+    {
+        string? breaks = CitationRepairer.DropBreaks(sentence, drop);
+        if (why == null) Assert.Null(breaks);
+        else Assert.Contains(why, breaks);
+    }
+
     [Fact]
     public void TwoDroppedMarkersInARowAfterByAreNotDropped() =>
         Assert.False(CitationRepairer.CanDrop("It was studied by [1] [2].", new[] { 1, 2 }));
