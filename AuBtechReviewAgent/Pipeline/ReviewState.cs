@@ -144,6 +144,8 @@ public class ReviewStats
     public int IdentifiedViaSeedChaining { get; set; }
     public int DualScreened { get; set; }
     public int ScreeningDisagreements { get; set; }
+    public int ThirdReadings { get; set; }
+    public int ThirdReadingExclusions { get; set; }
     public double? ScreeningKappa { get; set; }
     public int UncertainDecisions { get; set; }
     public int InjectionSuspected { get; set; }
