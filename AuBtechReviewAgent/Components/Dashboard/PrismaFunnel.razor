@@ -3,19 +3,13 @@
    screened = excluded + included. The old four boxes (identified, screened, excluded, included) hid the
    records removed in between, so 15 identified next to 8 screened looked like an error. When the ledger's removed
    records are given, each removal row opens to list them; the excluded records are grouped by reason, and the
-   records found and new per search string, in the order they were run, give a hint of saturation. *@
+   records found and new per search string, in the order they were run, give a hint of saturation. The counts are the
+   paper's (PrismaFlowCounts.FromStats): the peer-reviewed-only filter's removals are a removal before screening (#1264). *@
 
 @{
     var s = Stats;
-    int removedBeforeScreening = s.DuplicatesRemoved + s.OutsideDateRange + s.CappedBeyondMaxResults + s.ScreeningErrors;
-    int excludedTotal = s.Excluded + s.FailedPeerReviewCheck;
-    int waiting = Math.Max(0, s.TotalIdentified - removedBeforeScreening - s.Screened);
-    var flow = new AuBtechReviewAgent.PrismaFlowCounts
-    {
-        Identified = s.TotalIdentified, DuplicatesRemoved = s.DuplicatesRemoved, OutsideDateRange = s.OutsideDateRange,
-        CappedBeyondMax = s.CappedBeyondMaxResults, ScreeningErrors = s.ScreeningErrors, Screened = PrismaFlowCounts.ScreenedByModel(s),
-        ExcludedPeerReview = s.FailedPeerReviewCheck, ExcludedAtScreening = s.Excluded, Included = s.Included,
-    };
+    var flow = AuBtechReviewAgent.PrismaFlowCounts.FromStats(s);
+    int waiting = Math.Max(0, flow.Identified - flow.RemovedBeforeScreening - flow.Screened);
 }
 
 <div class="bg-page border border-line p-4 shadow-sm flex-none text-left">
@@ -31,6 +25,10 @@
             @RemovalRow("Duplicates", "The same paper returned by more than one search string or source", s.DuplicatesRemoved, AuBtechReviewAgent.RemovedRecord.Duplicate)
             @RemovalRow("Outside year range", "Publication year outside the Date From / Date To range", s.OutsideDateRange, AuBtechReviewAgent.RemovedRecord.OutsideYearRange)
             @RemovalRow("Over per-source cap", "Beyond the 'max results of each source' limit", s.CappedBeyondMaxResults, AuBtechReviewAgent.RemovedRecord.OverCap)
+            @if (s.FailedPeerReviewCheck > 0)
+            {
+                <div class="flex justify-between" title="Removed by the peer-reviewed-only filter before the screener saw them"><span>− Not peer reviewed</span><span class="font-mono">@s.FailedPeerReviewCheck</span></div>
+            }
             @if (s.ScreeningErrors > 0)
             {
                 <div class="flex justify-between text-partly" title="The model call failed, so these records were not screened"><span>− Could not be screened</span><span class="font-mono">@s.ScreeningErrors</span></div>
@@ -69,25 +67,21 @@
 
         <div class="flex items-baseline justify-between p-2 bg-soft border border-line ">
             <span class="font-semibold text-ink"><Term Key="screening">Screened</Term></span>
-            <span class="text-lg font-bold text-ink font-mono">@s.Screened</span>
+            <span class="text-lg font-bold text-ink font-mono">@flow.Screened</span>
         </div>
 
         <div class="grid grid-cols-2 gap-1.5">
             <div class="p-2 bg-not-supported-fill border border-not-supported-border ">
                 <span class="block text-[9px] font-bold text-not-supported uppercase tracking-wider">Excluded</span>
-                <span class="text-lg font-bold text-not-supported font-mono">@excludedTotal</span>
-                @if (ExclusionGroups is { Count: > 0 } groups && groups.Any(g => g.Key != AuBtechReviewAgent.ExclusionReasons.Unspecified))
+                <span class="text-lg font-bold text-not-supported font-mono">@flow.ExcludedAtScreening</span>
+                @if (ExclusionGroups is { Count: > 0 } groups && groups.Any(g => g.Key != AuBtechReviewAgent.ExclusionReasons.Unspecified && g.Key != AuBtechReviewAgent.ExclusionReasons.NotPeerReviewed))
                 {
                     <ul class="mt-1 space-y-0.5 text-[10px] text-not-supported" aria-label="Reasons for exclusion">
-                        @foreach (var g in groups)
+                        @foreach (var g in groups.Where(g => g.Key != AuBtechReviewAgent.ExclusionReasons.NotPeerReviewed))
                         {
                             <li class="flex justify-between gap-2"><span>@g.Label</span><span class="font-mono">@g.Count</span></li>
                         }
                     </ul>
-                }
-                else if (s.FailedPeerReviewCheck > 0)
-                {
-                    <span class="block text-[10px] text-not-supported">incl. @s.FailedPeerReviewCheck not peer reviewed</span>
                 }
             </div>
             <div class="p-2 bg-supported-fill border border-supported-border ">
@@ -106,7 +100,7 @@
         }
         @if (s.DualScreened > 0)
         {
-            <p class="text-[10px] text-muted" title="Every record was screened by two independent prompts; disagreements are included and flagged">
+            <p class="text-[10px] text-muted" title="Every record was screened by two independent prompts; a third reading against the criteria settled each disagreement, which is flagged">
                 Dual screening: @(s.DualScreened - s.ScreeningDisagreements) of @s.DualScreened agreed@(s.ScreeningKappa is double k ? $" (kappa {k.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)})" : "").
             </p>
         }

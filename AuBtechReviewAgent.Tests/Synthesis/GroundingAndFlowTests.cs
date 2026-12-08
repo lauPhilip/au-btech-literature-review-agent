@@ -87,6 +87,12 @@ public class GroundingAndFlowTests
         Assert.Equal((PrismaFlowCounts.ScreenedByModel(s), s.Included), (screened, included));
         Assert.Equal(idNumbers[0], removed + screened);
         Assert.Equal(screened, excluded + included);
+        // The run page's funnel and the API's status count as the paper does (#1264).
+        var live = PrismaFlowCounts.FromStats(s);
+        Assert.Equal((screened, removed, included), (live.Screened, live.RemovedBeforeScreening, live.Included));
+        var api = ReviewCounts.From(s);
+        Assert.Equal((s.TotalIdentified, screened, included), (api.Identified, api.Screened, api.Included));
+        Assert.Equal(api.Screened, api.Excluded + api.Included);
         int unspecified = state.Phases.Screening.Count(l => l.Decision == "Excluded" && (string.IsNullOrWhiteSpace(l.ExclusionReason) || l.ExclusionReason == ExclusionReasons.Unspecified));
         Assert.Equal(meetsNot, Regex.Matches(tikz, @"\\quad [^\\]* \(n = (\d+)\)").Sum(m => int.Parse(m.Groups[1].Value)) + unspecified);
         Assert.Equal(included, N(tikz, "Reports sought for retrieval"));
