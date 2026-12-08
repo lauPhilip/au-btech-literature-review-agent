@@ -16,8 +16,9 @@ namespace AuBtechReviewAgent;
 // are unchanged. Raise ScreeningPromptVersion whenever a screening prompt changes, so decisions made with
 // an older prompt are never reused; it sits beside the prompt it versions, so both change in one commit, and the
 // fingerprint of each screener's fixed text is in the cache key as well. The screening steps and answer format are
-// shared with the multivocal review (Garousi et al. G10). A peer-review status the filter cannot learn counts as not
-// peer reviewed: the filter is on only when the user asked for it.
+// shared with the multivocal review (Garousi et al. G10). The peer-review filter reads the record's metadata first
+// (PublicationCheck, #1298) and asks the model only when the metadata does not say. A peer-review status the filter
+// cannot learn counts as not peer reviewed: the filter is on only when the user asked for it.
 public partial class PrismaReviewEngine
 {
     public const string ScreeningPromptVersion = "screening-v13";
@@ -129,26 +130,8 @@ public partial class PrismaReviewEngine
         {"decision":"Included or Excluded","reasoning":"Why it meets inclusion or hits exclusion parameters.","briefSummary":"The 1-2 sentence executive summary.","confidence":"high, medium or low","exclusionReason":"only when Excluded: off-topic, inclusion-not-met, exclusion-matched or too-little-information"}
         """;
 
-    private async Task<bool> IsPeerReviewedAsync(IChatCompletionService chatService, string sourceName, AcademicPaper paper)
-    {
-        if (paper.Id.StartsWith("SCOPUS_ID:") || sourceName.Contains("ScienceDirect", StringComparison.OrdinalIgnoreCase))
-            return !string.IsNullOrEmpty(paper.JournalSource) && !paper.JournalSource.Contains("Preprint", StringComparison.OrdinalIgnoreCase);
-
-        if (paper.Id.StartsWith("IEEE_") || sourceName.Contains("IEEE", StringComparison.OrdinalIgnoreCase))
-            return true;
-
-        if (paper.Id.Contains("arxiv.org", StringComparison.OrdinalIgnoreCase) || sourceName.Contains("arXiv", StringComparison.OrdinalIgnoreCase))
-        {
-            string combinedMetadata = $"{paper.Title} {paper.JournalSource} {paper.Abstract}";
-            bool hasHintOfPublication = combinedMetadata.Contains("Proceedings of", StringComparison.OrdinalIgnoreCase) ||
-                                        combinedMetadata.Contains("Journal of", StringComparison.OrdinalIgnoreCase) ||
-                                        combinedMetadata.Contains("Transactions on", StringComparison.OrdinalIgnoreCase) ||
-                                        combinedMetadata.Contains("Published in", StringComparison.OrdinalIgnoreCase);
-            return hasHintOfPublication && await VerifyPeerReviewStatusViaLLMAsync(chatService, paper);
-        }
-
-        return await VerifyPeerReviewStatusViaLLMAsync(chatService, paper);
-    }
+    private async Task<bool> IsPeerReviewedAsync(IChatCompletionService chatService, string sourceName, AcademicPaper paper) =>
+        PublicationCheck.PeerReviewed(paper, sourceName) ?? await VerifyPeerReviewStatusViaLLMAsync(chatService, paper);
 
     private sealed class PeerReviewAnswer
     {
