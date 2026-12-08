@@ -131,7 +131,7 @@ public static class SystematicSelfCheck
             new("duplicates removed", s.DuplicatesRemoved, "duplicat"),
             new("records outside the year range", s.OutsideDateRange, "outside", "year range"),
             new("records over the per-source cap", s.CappedBeyondMaxResults, @"cap\b", "per-source"),
-            new("records screened", s.Screened, "screen"),
+            new("records screened", PrismaFlowCounts.ScreenedByModel(s), "screen"),
             new("records that could not be screened", s.ScreeningErrors, "could not (?:be )?screen", "not screened", @"unscreen(?:ed|able)"),
             new("studies included", s.Included, "includ", "retain"),
             new("records excluded", s.Excluded, "exclud"),

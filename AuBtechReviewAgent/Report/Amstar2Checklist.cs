@@ -58,7 +58,7 @@ public sealed record AmstarFacts
             HasProtocol = hasProtocol && !string.IsNullOrWhiteSpace(state.ProtocolSha256),
             Databases = searches.Select(l => l.SourceName).Distinct(StringComparer.Ordinal).Count(),
             ChainingDone = state.SearchLogs.Any(SearchStrategyTable.IsChaining),
-            ScreenedRecords = state.Phases.Screening.Count(l => l.Decision != "Error"),
+            ScreenedRecords = state.Phases.Screening.Count(l => l.Decision != "Error" && l.ExclusionReason != ExclusionReasons.NotPeerReviewed),
             NotScreened = state.Phases.Screening.Count(l => l.Decision == "Error"),
             RecordsWithReason = state.Phases.Screening.Count(l => l.Decision != "Error" && !string.IsNullOrWhiteSpace(l.Reasoning)),
             DualScreened = s.DualScreened,
