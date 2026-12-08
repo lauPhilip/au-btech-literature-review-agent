@@ -76,6 +76,14 @@ public class OpenAlexSource : IAcademicSource, ICitationGraph
         return doc.RootElement.ValueKind == JsonValueKind.Object && SourceJson.Int(doc.RootElement, "cited_by_count") is >= 0 and var n ? n : null;
     }
 
+    public async Task<string?> GetAbstractAsync(string doi)
+    {
+        string json = await GetAsync($"{Api}/works/doi:{Uri.EscapeDataString(doi)}?select=abstract_inverted_index");
+        using var doc = JsonDocument.Parse(json);
+        string text = doc.RootElement.ValueKind == JsonValueKind.Object ? PlaceholderAbstract.Clean(RebuildAbstract(doc.RootElement)).Trim() : "";
+        return text.Length == 0 ? null : text;
+    }
+
     public Task<CitationNeighbours> GetCitationPoolAsync(string doi, int poolPerDirection)
     {
         int pool = Math.Clamp(poolPerDirection, 1, MaxPoolPerDirection);
