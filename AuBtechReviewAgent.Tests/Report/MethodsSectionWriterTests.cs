@@ -51,7 +51,9 @@ public class MethodsSectionWriterTests
         string text = MethodsSectionWriter.SearchStrategy(strings[0], strings, 2, 1, 0, 2020, 2026, 1, yields: yields);
 
         Assert.DoesNotContain("run against every source", text);
-        Assert.Contains("\"autonomous multi-agent system frameworks\" was run against all 6 sources", text);
+        Assert.Contains("Of the additional search strings, \"autonomous multi-agent system frameworks\" was run against all 6 sources", text);
+        Assert.Contains("The additional search string \"autonomous multi-agent system frameworks\" was run against all 6 sources.",
+            MethodsSectionWriter.SearchStrategy(strings[0], strings[..2], 2, 1, 0, yields: yields[..2]));
         Assert.Contains("\"agent orchestration error recovery\" and \"evaluating framework fault tolerance\" were not run, because every source had already filled its cap", text);
         Assert.Contains("the search strings added 5, 6 records not found by an earlier string, so the last string that was run still added new records", text);
         Assert.Contains("Duplicates and records outside the year range did not count towards this limit", text);

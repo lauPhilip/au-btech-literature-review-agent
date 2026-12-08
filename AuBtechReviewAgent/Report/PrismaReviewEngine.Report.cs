@@ -105,7 +105,7 @@ public partial class PrismaReviewEngine
             finally { throttle.Release(); }
         }).ToList();
         ctx.State.Extractions = (await Task.WhenAll(work)).OrderBy(e => e.ReferenceNumber).ToList();
-        SummaryAgainstExtraction.Apply(ctx.State.SynthesizedRecords, ctx.State.Extractions);
+        SummaryAgainstExtraction.Apply(ctx.State.SynthesizedRecords, ctx.State.Extractions, papers.ToDictionary(p => p.ReferenceNumber, p => p.Abstract));
         try
         {
             await File.WriteAllTextAsync(Path.Join(ctx.Workspace, "extraction.json"),
@@ -185,7 +185,7 @@ public partial class PrismaReviewEngine
             VenueType = venue,
             InclusionRationale = log.HumanReviewed && log.ModelDecision != null
                 ? $"Included by the human reviewer (model decision: {log.ModelDecision}).{(log.HumanNote != null ? " Note: " + log.HumanNote : "")}"
-                : log.Reasoning,
+                : InclusionRationaleText.For(log.Reasoning),
             Category = cleanCategory,
             Quartile = quartile,
             ConferenceRating = "N/A",

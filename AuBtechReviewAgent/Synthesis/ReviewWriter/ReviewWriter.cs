@@ -187,6 +187,7 @@ public static partial class ReviewWriter
                     "front-matter call", warn, 2,
                     (a => AbstractLengthProblem(a.Abstract, frame), "an abstract over its word limit"),
                     (a => repeatedCounts(a.Results), "findings that repeat the counts written in code"),
+                    (a => InterpretationRepeatsProblem(a.Results, a.Interpretation), "an interpretation that repeats the findings"),
                     (a => WeakOpeningProblem(a.Rationale, weakSources, profile), "a rationale that opens on one weak source"),
                     (a => RationaleListingProblem(a.Rationale, profile), "a rationale that lists the sources"),
                     (a => RationaleFindingProblem(a.Rationale, sections, $"{goal}\n{topic}\n{string.Join("\n", questions ?? Array.Empty<string>())}", profile), "a rationale that restates the results"),

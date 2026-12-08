@@ -10,7 +10,9 @@ namespace AuBtechReviewAgent;
 // citations, hedges, overclaims), and a module's abstract rule reads the whole assembled abstract. The model's parts
 // may use the words the frame leaves of AbstractFrame.WordLimit (at least AbstractFrame.MinModelWords); a longer answer
 // is sent back as a soft check. The findings start with what the studies found: the prompt says the counts already give
-// the records identified, removed and screened (issue #1115). Without a frame nothing here applies and the prompt is as before.
+// the records identified, removed and screened (issue #1115). An interpretation sentence that says a findings sentence
+// again nearly word for word (IsNearVerbatim) is sent back once as a soft check (#1204). Without a frame nothing here
+// applies and the prompt is as before.
 public static partial class ReviewWriter
 {
     public const string StructuredAbstractFields = "\"background\":\"...\",\"results\":\"...\",\"limitations\":\"...\",\"interpretation\":\"...\"";
@@ -34,6 +36,15 @@ public static partial class ReviewWriter
             return "\"background\", \"results\", \"limitations\" and \"interpretation\" must all be given; the rest of the abstract is written in code.";
         }
         a.Abstract = AbstractFrame.ModelText(a.Background, a.Results, a.Limitations, a.Interpretation);
+        return null;
+    }
+
+    public static string? InterpretationRepeatsProblem(string? results, string? interpretation)
+    {
+        var findings = CitationSupportChecker.SplitSentences(results ?? "");
+        foreach (var sentence in CitationSupportChecker.SplitSentences(interpretation ?? ""))
+            if (findings.FirstOrDefault(f => IsNearVerbatim(sentence, f)) is { } same)
+                return $"the interpretation says the findings sentence \"{same}\" again; say what the findings mean together instead.";
         return null;
     }
 
