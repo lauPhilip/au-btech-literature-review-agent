@@ -30,7 +30,8 @@ namespace AuBtechReviewAgent;
 // per line, with numbering such as "RQ1:" or "1." left out; published reviews state a median of three, and at most four
 // are allowed, as are four extra search strings. Only available methods whose card belongs to this engine are run; a
 // grey literature review starts from its own page. An arXiv category goes into the arXiv query, so a code of another
-// shape is refused, not dropped without a word.
+// shape is refused, not dropped without a word. The elements of a question frame (QuestionFrame) are fields of their own,
+// one line each.
 public record InputFlag(string Field, string Pattern, string Excerpt)
 {
     public override string ToString() => $"{Field}: {ReviewInputGuard.Describe(Pattern)} (\"{Excerpt}\")";
@@ -165,6 +166,9 @@ public static class ReviewInputGuard
             if (questions.Count > MaxResearchQuestions) errors.Add($"Research questions: there are {questions.Count}; the limit is {MaxResearchQuestions}.");
             cleaned = cleaned with { ResearchQuestions = questions };
         }
+
+        if (request.Frame != null)
+            cleaned = cleaned with { Frame = QuestionFrame.Check(request.Frame, (name, value) => Field(name, value, QuestionFrame.MaxElement, singleLine: true, required: false), errors) };
 
         if (request.ArxivCategories != null)
         {
