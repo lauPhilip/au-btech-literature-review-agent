@@ -13,6 +13,13 @@ public class ReferenceAnswersTests
          "container-title":["ACM Transactions on Software Engineering and Methodology"],"volume":"35","issue":"2","page":"1-79","publisher":"Association for Computing Machinery (ACM)"}}
         """;
 
+    internal const string OpenAlexPublishedJson = """
+        {"id":"https://openalex.org/W2","doi":"https://doi.org/10.1007/s13042-024-02236-x","title":"Exploiting knowledge graphs for fault diagnosis","type":"article",
+         "authorships":[{"author":{"display_name":"Ola Nordmann"}}],
+         "primary_location":{"source":{"display_name":"International Journal of Machine Learning and Cybernetics","type":"journal"}},
+         "biblio":{"volume":"15","issue":"11","first_page":"5279","last_page":"5290"}}
+        """;
+
     internal const string OpenAlexJson = """
         {"id":"https://openalex.org/W7160705205","title":"AGENTIC AI FRAMEWORKS FOR AUTONOMOUS AUTOMOTIVE SOFTWARE VALIDATION","type":"article",
          "authorships":[{"author":{"display_name":"Abhishek Devgan"}}],
@@ -34,6 +41,7 @@ public class ReferenceAnswersTests
         var a = ReferenceAnswers.FromCrossref(CrossrefJson)!;
 
         Assert.Equal(new[] { "Liu, Junwei", "Wang, Kaixin", "SE Agents Consortium" }, a.Authors);
+        Assert.Equal("10.1145/3796507", a.Doi);
         Assert.Equal("ACM Transactions on Software Engineering and Methodology", a.Venue);
         Assert.Equal(("35", "2", "1–79"), (a.Details.Volume, a.Details.Issue, a.Details.Pages));
         Assert.Null(a.Details.Publisher); // printed for proceedings only
@@ -55,6 +63,8 @@ public class ReferenceAnswersTests
 
         Assert.Equal(new[] { "Abhishek Devgan" }, a.Authors);
         Assert.False(a.StructuredNames);
+        Assert.Null(a.Doi);
+        Assert.Equal("10.1007/s13042-024-02236-x", ReferenceAnswers.FromOpenAlex(OpenAlexPublishedJson)!.Doi);
         Assert.Equal("International Journal of Engineering Technology Research & Management", a.Venue);
         Assert.Equal(("9", "5", "12–30"), (a.Details.Volume, a.Details.Issue, a.Details.Pages));
     }
