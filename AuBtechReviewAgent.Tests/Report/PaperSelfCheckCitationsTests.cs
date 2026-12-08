@@ -171,6 +171,11 @@ public class PaperSelfCheckCitationsTests
         Assert.Contains(notes.Evidence, e => e.Text == "[4]" && e.Detail == "Not checked against a registry: Crossref did not answer (failed: 503).");
         Assert.Contains(check.Evidence, e => e.Text == "[5]" && e.Detail.Contains("cited nowhere"));
         Assert.Equal("5 entries; the reference completion filled 3 fields in 1; 1 without a year, 1 without a DOI.", check.Summary);
+
+        var web = refs.ToList();
+        web[3] = web[3] with { Doi = null, Venue = null, Web = true };
+        Assert.Equal("5 entries; the reference completion filled 3 fields in 1; 1 without a year, 1 without a DOI.",
+            SelfCheckPaper.Check(WithRefs(SelfCheckPaper.Input(), web), "references").Summary);
     }
 
     [Fact]

@@ -21,7 +21,8 @@ namespace AuBtechReviewAgent;
 // SystematicSelfCheck); the checks never read a run folder. Each part has a kind, so each check knows which parts it
 // reads: the concept map's text (#695) is read by check 5 only, and text written in code (limitations, the coverage
 // line, the check summary) is read for references, not judged. The diagram's link check is counted before the cap on
-// dashed links.
+// dashed links. A reference marked Web is a web page (a grey source of a multivocal review): it has no DOI and no venue
+// to lack, so check 8 does not note them.
 public enum PaperPartKind
 {
     Abstract,
@@ -52,7 +53,7 @@ public sealed record PaperTheme(string Name, IReadOnlyList<int> Sources, string?
 public sealed record PaperQuestion(string Id, string Question, string Answer, string? Certainty = null);
 
 public sealed record PaperReference(int Number, string Text, int? Year, string? Venue, string? Doi, string? Title = null, int FieldsCompleted = 0,
-    ReferenceRealityEntry? Reality = null);
+    ReferenceRealityEntry? Reality = null, bool Web = false);
 
 public sealed class PaperCheckInput
 {
