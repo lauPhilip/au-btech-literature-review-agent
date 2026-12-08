@@ -121,6 +121,11 @@ public class ReviewClosingTests : IDisposable
         Assert.True(Rank("researchAnswer1") < Rank("researchAnswer4"));
         Assert.True(Rank("researchAnswer4") < Rank("conclusionItem"));
         Assert.True(Rank("conclusionItem") < Rank("somethingElse"));
+
+        int InResults(string field) => CitationView.FieldRank(field, themes, answersInResults: true);
+        Assert.True(InResults("theme1") < InResults("researchAnswer1"));
+        Assert.True(InResults("researchAnswer4") < InResults("artifact-r1c1"));
+        Assert.True(InResults("researchAnswer4") < InResults("discussionItem"));
     }
 
     private static string RespondWithClosing(string prompt) => prompt.Contains("You are writing the sections that follow the discussion")

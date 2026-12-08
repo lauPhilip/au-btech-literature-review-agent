@@ -10,7 +10,8 @@ namespace AuBtechReviewAgent;
 // text colour, so it reads as a quiet marker (ui-cite, issue #736); its verdict is also in its title and accessible name.
 // The reading order is the introduction, the results overview, the theme sections in order, the artifact, the
 // discussion and the closing sections as the paper shows them, with the answers to the research questions just before
-// the conclusion, and anything else last.
+// the conclusion, and anything else last. When the answers close the results instead (issue #1233), they come after the
+// last theme and before the artifact.
 public static class CitationView
 {
     public static string VerdictLabel(string? verdict) => verdict switch
@@ -58,7 +59,7 @@ public static class CitationView
         .Where(c => c.Verdict is CitationSupportChecker.Partial or CitationSupportChecker.NotSupported)
         .OrderBy(c => rank(c.Field)).ThenBy(c => c.SentenceIndex).ThenBy(c => c.Reference).ToList();
 
-    public static int FieldRank(string field, IReadOnlyList<string> themeFields)
+    public static int FieldRank(string field, IReadOnlyList<string> themeFields, bool answersInResults = false)
     {
         if (field == "rationaleItem") return -1;
         if (field == "synthesisResultsItem") return 0;
@@ -66,7 +67,7 @@ public static class CitationView
         if (section >= 0) return 1 + section;
         if (field.StartsWith("artifact-", StringComparison.Ordinal)) return 1000;
         if (field.StartsWith("researchAnswer", StringComparison.Ordinal)
-            && int.TryParse(field.AsSpan("researchAnswer".Length), out int rq)) return 2003 + rq;
+            && int.TryParse(field.AsSpan("researchAnswer".Length), out int rq)) return answersInResults ? 900 + rq : 2003 + rq;
         return field switch
         {
             "discussionItem" => 2000,
