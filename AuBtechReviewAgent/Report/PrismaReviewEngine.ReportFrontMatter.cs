@@ -128,7 +128,8 @@ public partial class PrismaReviewEngine
                 : $"{synthesisProse}\n\nDISCUSSION:\n{discussionText}";
             using (LlmStage.Begin("artifact"))
                 return await ArtifactBuilder.BuildAsync(chat, artifactKind, finalState.SynthesisTargetDirective ?? "",
-                    explicitObjective, results, referenceListMapping, referenceCount);
+                    explicitObjective, results, referenceListMapping, referenceCount,
+                    ReviewWriter.FigureKeys(string.Join("\n", (thematic?.Answers ?? Array.Empty<string>()).Append(discussionText)), includedFacts + "\n" + screeningFacts));
         }
 
         async Task<ClosingSections?> ClosingAsync() => useThematic && thematic!.Evidence != null
