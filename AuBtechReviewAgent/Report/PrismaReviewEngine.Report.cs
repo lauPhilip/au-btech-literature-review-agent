@@ -185,7 +185,7 @@ public partial class PrismaReviewEngine
             VenueType = venue,
             InclusionRationale = log.HumanReviewed && log.ModelDecision != null
                 ? $"Included by the human reviewer (model decision: {log.ModelDecision}).{(log.HumanNote != null ? " Note: " + log.HumanNote : "")}"
-                : log.Reasoning,
+                : InclusionRationaleText.For(log.Reasoning),
             Category = cleanCategory,
             Quartile = quartile,
             ConferenceRating = "N/A",
