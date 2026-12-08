@@ -28,7 +28,8 @@ namespace AuBtechReviewAgent;
 // (from the second search of a string on, "-round2") and the page, so no answer overwrites another (issue #1176). The search cache key gains the source's scope
 // only when there is one; a cached entry without its raw answer predates #469 and is searched again. Before screening,
 // a record with no abstract (a Scopus record, #1170) gets the abstract of another source's copy with the same DOI, and
-// the ledger names that source (AbstractCopies).
+// the ledger names that source (AbstractCopies); one still without is looked up by its DOI in the citation index
+// (AbstractLookup, #1300), which a test run with its own sources uses only when it sets CitationGraphFactory.
 public partial class PrismaReviewEngine
 {
     public Func<ICitationGraph>? CitationGraphFactory { get; init; }
@@ -148,6 +149,8 @@ public partial class PrismaReviewEngine
 
         var fills = new List<AbstractFillRecord>();
         candidates = ctx.AbstractCopies.Fill(candidates, fills);
+        if ((CitationGraphFactory?.Invoke() ?? (SourceFactory == null ? new OpenAlexSource(OpenSources.ContactEmail, OpenSources.OpenAlexApiKey) : null)) is { } index)
+            candidates = await AbstractLookup.FillAsync(candidates, index, fills);
         if (fills.Count > 0) reviewState.AbstractFills = fills;
         await ScreenCandidatesAsync(ctx, candidates, OriginDatabase);
     }
