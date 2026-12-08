@@ -3,6 +3,11 @@ using Xunit;
 
 namespace AuBtechReviewAgent.Tests;
 
+/// <summary>
+/// The citation support check. A supported verdict is held to the claim's specific elements (issue #1152): a figure, a
+/// counted noun or a named method that no excerpt gives makes it partly supported; the rows are the Tasarsu and Razaq
+/// cases of the 7 December 2026 reruns.
+/// </summary>
 public class CitationSupportCheckerTests
 {
     private static ReferencedPaper Paper(int n, string abstractText, params string[] chunkTexts) =>
@@ -46,6 +51,28 @@ public class CitationSupportCheckerTests
         Assert.True(r.QuoteVerified);
         Assert.Equal("full text", r.EvidenceBasis);
         Assert.Equal("E2 (page 1)", r.EvidenceLocation);
+    }
+
+    [Theory]
+    [InlineData("Latency is the fifth percentile across 100 runs [1].", "Latency is the fifth percentile across 100 machines.", "The excerpts give 100, but not as 100 runs.")]
+    [InlineData("Latency is the fifth percentile across 100 machines [1].", "Latency is the fifth percentile across 100 machines.", null)]
+    [InlineData("The search uses reinforcement learning to create new algorithms [1].", "The search pairs a pretrained language model with an evolutionary procedure to create new algorithms.", "The excerpts do not name reinforcement learning.")]
+    [InlineData("F1 scores improve when LLMs enhance knowledge graph construction [1].", "The BERT-BiLSTM-CRF model improves the F1 score of knowledge graph construction.", "The excerpts do not name large language models.")]
+    [InlineData("Accuracy reached 92.3% [1].", "Accuracy reached 92.3 % on the test set.", null)]
+    [InlineData("Accuracy reached 95% [1].", "Accuracy reached 92.3 % on the test set.", "The excerpts do not give the figure 95%.")]
+    [InlineData("Industry 4.0 plants adopted the method in 2021 [1].", "Plants adopted the method.", null)]
+    public async Task ASupportedVerdictIsHeldToTheClaimsSpecificElements(string sentence, string excerpt, string? missing)
+    {
+        string quote = excerpt.TrimEnd('.');
+        var chat = new FakeChatService().Returns(
+            $$"""{"results":[{"sentence":1,"verdict":"supported","excerpt":"E2","quote":"{{quote}}","reason":"stated"}]}""");
+        var papers = new[] { Paper(1, "An abstract about the study.", excerpt) };
+
+        var r = Assert.Single(await CitationSupportChecker.CheckAsync(chat, CitationSupportChecker.ExtractCitedSentences(sentence, "synthesis"), papers));
+
+        Assert.Equal(missing == null ? CitationSupportChecker.Supported : CitationSupportChecker.Partial, r.Verdict);
+        if (missing != null) Assert.StartsWith(missing, r.Reason);
+        Assert.Contains("Check each specific element of the attributed claim", chat.Prompts[0]);
     }
 
     [Fact]

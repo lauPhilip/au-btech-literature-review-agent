@@ -37,7 +37,7 @@ public static partial class CitationSupportChecker
     public const string NotSupported = "not_supported";
     public const string Unverifiable = "unverifiable";
 
-    public const string CheckPromptVersion = "citation-check-v2";
+    public const string CheckPromptVersion = "citation-check-v3";
 
     public sealed class CachedAnswer { public string Text { get; set; } = ""; }
     public const string InsufficientEvidence = "insufficient_evidence";

@@ -9,7 +9,8 @@ namespace AuBtechReviewAgent;
 // year are chosen in code (CitationSeeds.cs), only from records already included at screening, so a highly cited but
 // irrelevant paper is never a seed. Each seed is built out one round in both directions, wider than ordinary chaining;
 // its neighbours go through the same duplicate and year checks and are screened with origin "seed chaining". The seeds
-// looked up are returned so ordinary chaining skips them; the step is written to the ledger (State.SeedChaining).
+// looked up are returned so ordinary chaining skips them; the step is written to the ledger (State.SeedChaining). A record
+// whose database gave no citation count has it looked up in the citation index first (#1195).
 public partial class PrismaReviewEngine
 {
     public const string OriginSeedChaining = "seed chaining";
@@ -24,7 +25,9 @@ public partial class PrismaReviewEngine
             .Where(l => l.Decision == "Included" && l.Origin == OriginDatabase)
             .Select(l => new SeedCandidate(l.PaperId, l.Title, l.Year, l.CitedByCount, l.Doi));
         int referenceYear = (ctx.State.Stats.RunStartedUtc ?? ctx.State.Timestamp).Year;
-        var record = CitationSeeds.Select(included, count, Math.Clamp(OpenSources.SeedChainingPerDirection, 1, CitationSeeds.PoolPerDirection), referenceYear);
+        var (counted, lookups) = await CitationSeeds.LookUpCountsAsync(graph, included, LogText.Sanitize);
+        var record = CitationSeeds.Select(counted, count, Math.Clamp(OpenSources.SeedChainingPerDirection, 1, CitationSeeds.PoolPerDirection), referenceYear);
+        record.CountLookups = lookups;
         ctx.State.SeedChaining = record;
         if (record.Seeds.Count == 0) return done;
 

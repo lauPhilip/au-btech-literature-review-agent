@@ -84,6 +84,22 @@ public class SecondaryStudyTests
         Assert.Null(SecondaryStudy.Classify(Study("Agents in software engineering", "interview study", "Following a systematic review, we interviewed 12 engineers.")));
     }
 
+    [Theory]
+    [InlineData("literature review", "not_empirical", "", "literature review")]
+    [InlineData("literature review", "quantitative_nonrandomized", "", null)]
+    [InlineData("position paper", "not_empirical", "", null)]
+    [InlineData("literature review", "not_empirical", "The proposed framework is evaluated on two public data sets.", null)]
+    [InlineData("systematic literature review", "not_empirical", "Our proposed taxonomy organises the 40 primary studies.", "systematic review")]
+    public void A_review_study_type_counts_when_the_appraisal_found_the_study_not_empirical(string studyType, string category, string findingQuote, string? expected)
+    {
+        var e = Study("Alert fatigue in security operations", studyType, "not reported", verified: false);
+        e.AppraisalCategory = category;
+        if (findingQuote.Length > 0) e.KeyFindings.Add(new EvidencedValue { Value = "a finding", Quote = findingQuote, QuoteVerified = true });
+        var found = SecondaryStudy.Classify(e);
+        Assert.Equal(expected, found?.Kind);
+        if (expected != null && findingQuote.Length == 0) Assert.Equal("study type", found?.Basis);
+    }
+
     [Fact]
     public void A_failed_extraction_is_not_judged() =>
         Assert.Null(SecondaryStudy.KindOf(new StudyExtraction { Title = "A systematic review of agents", Error = "failed" }));
@@ -99,7 +115,7 @@ public class SecondaryStudyTests
         });
         Assert.Equal(new[] { 2, 4 }, secondary.Keys);
         string text = SecondaryStudy.MethodsSentence(secondary);
-        Assert.StartsWith("Two included studies are secondary studies, reviews of other studies (a systematic review [2], a meta-analysis [4]), decided in code from each title or from a quote of the method, sample or findings, found word for word in the study's text, that names a review design or the primary studies it reviews, together with a study type that names a review design.", text);
+        Assert.StartsWith("Two included studies are secondary studies, reviews of other studies (a systematic review [2], a meta-analysis [4]), decided in code from each title or from a quote of the method, sample or findings, found word for word in the study's text, that names a review design or the primary studies it reviews, together with a study type that names a review design, or from a study type that names a review design when the appraisal found the study not empirical.", text);
         Assert.Contains("labelled as secondary in Table A.2", text);
         Assert.Equal("", SecondaryStudy.MethodsSentence(new SortedDictionary<int, string>()));
     }
@@ -117,15 +133,19 @@ public class SecondaryStudyTests
     }
 
     [Fact]
-    public void A_study_whose_extracted_type_is_a_review_counts_as_a_review_in_the_article_info()
+    public void The_article_info_counts_the_same_secondary_studies_as_the_methods()
     {
+        var review = Study("Agent safety on Zenodo", "systematic literature review", number: 3);
         var all = new[]
         {
             Study("A framework", "system description", number: 1),
             Study("Guardrails for agents", "case study", number: 2),
-            Study("Agent safety on Zenodo", "systematic literature review", number: 3),
+            review,
         };
+        Assert.Equal(0, SecondaryStudy.ReviewCount(all));
+        review.AppraisalCategory = "not_empirical";
         Assert.Equal(1, SecondaryStudy.ReviewCount(all));
+        Assert.Equal(SecondaryStudy.In(all).Count, SecondaryStudy.ReviewCount(all));
         // A bare "survey" names questionnaires too, so it is not counted; a title that names a review is.
         Assert.Equal(1, SecondaryStudy.ReviewCount(all.Append(Study("Questionnaire on tools", "survey", number: 4))));
         Assert.Equal(2, SecondaryStudy.ReviewCount(all.Append(Study("Agent memory: a scoping review", "position paper", number: 4))));

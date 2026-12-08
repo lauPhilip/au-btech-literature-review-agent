@@ -29,4 +29,6 @@ public interface ICitationGraph
     Task<CitationNeighbours> GetCitationNeighboursAsync(string doi, int perDirection);
 
     Task<CitationNeighbours> GetCitationPoolAsync(string doi, int poolPerDirection) => GetCitationNeighboursAsync(doi, poolPerDirection);
+
+    Task<int?> GetCitedByCountAsync(string doi) => Task.FromResult<int?>(null);
 }

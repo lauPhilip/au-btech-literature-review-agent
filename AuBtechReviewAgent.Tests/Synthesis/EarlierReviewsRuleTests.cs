@@ -3,7 +3,7 @@ using Xunit;
 
 namespace AuBtechReviewAgent.Tests;
 
-/// <summary>Issue #850: the discussion prompt names the earlier reviews the run included and asks for the findings to be set against them; a run with none gets the prompt it always had.</summary>
+/// <summary>Issue #850: the discussion prompt names the earlier reviews the run included and asks for the findings to be set against them; a run with none gets the prompt it always had. Issue #1172: a review that feeds a theme is not set against that theme.</summary>
 public class EarlierReviewsRuleTests
 {
     private static ReviewEvidence Evidence(params (int Reference, string Kind)[] secondary) => new()
@@ -24,6 +24,25 @@ public class EarlierReviewsRuleTests
         Assert.Contains("earlier reviews: [2] (meta-analysis), [7] (systematic review).", rule);
         Assert.Contains("agree or disagree", rule);
         Assert.Contains("never cite one as primary evidence", rule);
+        Assert.DoesNotContain("cannot confirm", rule);
+    }
+
+    [Fact]
+    public void AnEarlierReviewIsNotSetAgainstAThemeItFeeds()
+    {
+        var evidence = new ReviewEvidence
+        {
+            Sources = Evidence().Sources,
+            SecondaryStudies = new Dictionary<int, string> { [2] = "literature review" },
+            Themes = new[]
+            {
+                new EvidenceTheme { Name = "Detection", Sources = new[] { 1, 2 } },
+                new EvidenceTheme { Name = "Response", Sources = new[] { 3 } },
+            },
+        };
+        string rule = ReviewWriter.EarlierReviewsRule(evidence);
+        Assert.Contains("[2] is a source of \"Detection\", so it cannot confirm that theme; set it only against themes it does not feed.", rule);
+        Assert.DoesNotContain("\"Response\"", rule);
     }
 
     [Fact]

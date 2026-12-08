@@ -36,8 +36,10 @@ namespace AuBtechReviewAgent;
 // (WritingProfile.LeanEvidence) leaves out the codes line when every code is already the value of a listed finding, and
 // carries one excerpt, the stretch of whole sentences most relevant to the theme, of at most LeanExcerptCharacters
 // characters; a single sentence longer than that is cut at the last space before the limit. Every finding listed still
-// carries its verified quote, and the citation check still reads the whole text.
-public sealed record EvidenceFinding(string Id, string Value, string Quote);
+// carries its verified quote, and the citation check still reads the whole text. A finding marked Contrary (a result
+// against the study's main finding, or the condition under which its results differ, issue #1181) is listed in every
+// theme block of its source, with a label saying so, so the writer can explain why results differ.
+public sealed record EvidenceFinding(string Id, string Value, string Quote, bool Contrary = false);
 
 public sealed class EvidenceSource
 {
@@ -117,10 +119,10 @@ public sealed class ReviewEvidence
         var codes = (theme == null ? source?.Codes : theme.Codes.GetValueOrDefault(reference)) ?? Array.Empty<string>();
         var findings = source?.Findings ?? Array.Empty<EvidenceFinding>();
         if (theme != null && theme.FindingIds.TryGetValue(reference, out var inTheme) && inTheme.Count > 0)
-            findings = findings.Where(f => inTheme.Contains(f.Id, StringComparer.OrdinalIgnoreCase)).ToList();
+            findings = findings.Where(f => f.Contrary || inTheme.Contains(f.Id, StringComparer.OrdinalIgnoreCase)).ToList();
         bool codesRepeatFindings = lean && findings.Count > 0 && codes.All(c => findings.Any(f => f.Value == c));
         if (codes.Count > 0 && !codesRepeatFindings) sb.AppendLine($"Codes{(theme == null ? "" : " in this theme")}: {string.Join("; ", codes)}");
-        foreach (var f in findings) sb.AppendLine($"Finding {f.Id}: {f.Value} (verbatim: \"{f.Quote}\")");
+        foreach (var f in findings) sb.AppendLine($"Finding {f.Id}{(f.Contrary ? ContraryLabel : "")}: {f.Value} (verbatim: \"{f.Quote}\")");
         if (findings.Count == 0 && text != null && !string.IsNullOrWhiteSpace(text.Abstract))
             sb.AppendLine($"Abstract: {text.Abstract.Trim()}");
         if (text != null && excerpts > 0)
@@ -134,6 +136,8 @@ public sealed class ReviewEvidence
         }
         return sb.ToString();
     }
+
+    public const string ContraryLabel = " (a result against the study's main finding, or the condition under which its results differ)";
 
     public const int LeanExcerptCharacters = 700;
 

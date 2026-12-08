@@ -181,7 +181,7 @@ public class PaperSelfCheckNumbersTests
         Assert.Equal("researchAnswer1", e.Field);
         Assert.Equal("Answer to RQ1, Conclusion", e.Part);
         Assert.Contains("Agents cut defects by 41%", e.Text);
-        Assert.Equal("41 from the results appears again in: Discussion, Answer to RQ1 and Conclusion. Conclusion should use none.", e.Detail);
+        Assert.Equal("41% from the results appears again in: Discussion, Answer to RQ1 and Conclusion. Conclusion should use none.", e.Detail);
     }
 
     [Fact]
@@ -207,6 +207,10 @@ public class PaperSelfCheckNumbersTests
     // Run 28a57554 (issue #1155): the words after "Ten" stop at "two", and "studies" names the included count.
     [InlineData("Ten studies formed two themes.", CheckOutcome.Pass)]
     [InlineData("Five studies formed two themes.", CheckOutcome.Fault)]
+    // Run 983144f1 (issue #1171): the number of studies read from abstracts is not the number included.
+    [InlineData("It rests on ten sources read from abstracts.", CheckOutcome.Fault)]
+    [InlineData("It rests on five sources read from their abstracts.", CheckOutcome.Pass)]
+    [InlineData("Five studies were read in full.", CheckOutcome.Pass)]
     public void ACountNamedBeforeItsNumberIsReadAsThatCount(string sentence, string outcome)
     {
         var state = new ReviewState { Stats = new ReviewStats { OutsideDateRange = 7, ScreeningErrors = 1, Included = 10 }, ResearchQuestions = new() { "A?", "B?", "C?", "D?" } };

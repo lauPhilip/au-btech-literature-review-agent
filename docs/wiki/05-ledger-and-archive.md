@@ -220,7 +220,7 @@ The report page shows two of these parts from the same code: "What This Review D
 | Discussion subsections for items 23b to 23d, and the Conclusion | `EvidenceLimitationsItem`, `ImplicationsItem`, `FutureResearchItem` and `ConclusionItem` from `ReviewWriter.WriteClosingAsync`, checked like the discussion; `ReviewLimitationsItem` (23c) from `MethodsSectionWriter.ReviewProcessLimitations`. Older runs leave them empty, and the sections are left out |
 | "Research Questions" (first subsection of the method) and the answers opening the Conclusion ("RQ1. question" in bold, then the answer) | `ReviewState.ResearchQuestions`, `PrismaReport.ResearchAnswers`, built by `ConclusionSection`; absent without research questions |
 | "Certainty of the Evidence" in the method, the certainty summary and table in the results, the phrase after each answer | `SystematicCertainty.Assess` from `prisma-report.json`, the codebook and `extraction.json`; `CertaintyLatex`; also `certainty.json` |
-| PRISMA flow diagram (TikZ) with retrieval and eligibility boxes | `PrismaFlowDiagram.ToTikz(PrismaFlowCounts.From(state))`; reasons for reports not retrieved from `FullTextSources` |
+| PRISMA flow diagram (TikZ) with retrieval and eligibility boxes | `PrismaFlowDiagram.ToTikz(PrismaFlowCounts.From(state))`; reasons for reports not retrieved from `FullTextSources`; a study with neither an abstract nor a full text is counted on its own line, not as abstract only (`PrismaFlowCounts.NoText`, #1183) |
 | "What This Review Did Not Assess" (items 12 to 14), the method's last subsection | `MethodsSectionWriter.NotAssessed` |
 | Year bar chart and pie charts | Computed from the included records; `LatexPie` |
 | Appendix: Tables A.1 to A.3 | `SynthesizedRecords`, `ExtractionTables` |

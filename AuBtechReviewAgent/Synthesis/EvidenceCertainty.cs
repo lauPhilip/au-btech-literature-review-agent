@@ -7,8 +7,8 @@ namespace AuBtechReviewAgent;
 // rating. A CertaintySource is one source behind an answer as the rule sees it; a module fills it from its own
 // appraisal (the systematic review from the extraction and MMAT in SystematicCertainty; a multivocal review can map its
 // quality tiers onto the same flags later). Empirical means the source collects or analyses data; it fails its
-// appraisal when it fails more than the rule's share of the criteria it was appraised on ("can't tell" is not a
-// failure); Questions names the question ids its codes bear on, or is null; and Secondary marks a review of other
+// appraisal when it fails more than the rule's share of the criteria it was appraised on ("can't tell" counts as
+// not met, #1168); Questions names the question ids its codes bear on, or is null; and Secondary marks a review of other
 // studies (SecondaryStudy) in the table's Studies column (issue #988). An answer comes with the sources it cites and
 // the themes mapped to its question; NotRated says why an answer gets no rating (no evidence bears on the question),
 // and Contested lists the sources two independent codings disagree on, null when the run has no second coding, so

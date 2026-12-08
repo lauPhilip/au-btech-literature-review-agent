@@ -36,8 +36,10 @@ public sealed partial class MultivocalScreener
             .Where(s => s.Formal && s.Decision == "Included" && byAddress.TryGetValue(s.Address, out var f) && f.Paper != null)
             .Select(s => byAddress[s.Address].Paper!)
             .Select(p => new SeedCandidate(p.Id, p.Title ?? "", ApaCitationBuilder.ExtractYear(p.PublishedDate), p.CitedByCount, p.Doi));
-        var record = CitationSeeds.Select(included, Math.Clamp(SeedStudies, 0, 50),
+        var (counted, lookups) = await CitationSeeds.LookUpCountsAsync(CitationGraph(), included, LogText.Sanitize);
+        var record = CitationSeeds.Select(counted, Math.Clamp(SeedStudies, 0, 50),
             Math.Clamp(SeedChainingPerDirection, 1, CitationSeeds.PoolPerDirection), file.ScreenedUtc.Year);
+        record.CountLookups = lookups;
         ledger.SeedChaining = record;
         ledger.SeedSearches = new List<GreySearchLog>();
         if (record.Seeds.Count == 0)
