@@ -95,7 +95,10 @@ public class DiscussionPartsTests : IDisposable
     [InlineData("The overall certainty of evidence is rated as very low.", true)]
     [InlineData("The certainty of the evidence for RQ1 is moderate", true)]
     [InlineData("The evidence base comprises 5 studies [1].", false)]
-    [InlineData("The evidence base comprises five studies, of which three are quantitative descriptive.", false)]
+    [InlineData("The evidence base comprises five studies, of which three are quantitative descriptive.", true)]
+    [InlineData("The evidence base comprises 12 sources, of which 2 are not empirical.", true)]
+    [InlineData("The certainty behind each of the four answers is rated low.", true)]
+    [InlineData("The evidence base comprises five studies, of which three are quantitative descriptive, so none can show cause.", false)]
     [InlineData("The certainty of the evidence is high because three studies measured the same outcome.", false)]
     [InlineData("Recovery and audits complement each other [1, 2].", false)]
     public void ASentenceThatOnlyRestatesACountOrACertaintyIsFound(string sentence, bool bare) =>
