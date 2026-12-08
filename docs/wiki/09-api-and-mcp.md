@@ -37,6 +37,7 @@ The body of a start holds the New review form's fields as JSON (`StartReviewBody
 | `databases` | Keys from `SourceCatalog`: `arxiv`, `scopus`, `ieee`, `openalex`, `semanticscholar`, `crossref`; left out, every database the keys can reach |
 | `arxivCategories` | Up to eight arXiv categories, such as `cs.SE`; arXiv is then searched only in them, and the protocol says so. A code of another shape is refused |
 | `researchQuestions` | Up to four questions, answered one by one in the conclusion |
+| `frame` | Optional frame of the question: `kind` is `picoc`, `spider` or `none`, and `elements` maps an element (`population`, `intervention`, `comparison`, `outcome`, `context`; or `sample`, `phenomenon`, `design`, `evaluation`, `researchType`) to one line of at most 200 characters (page 3) |
 | `visualSummary`, `visualSummaryNote` | The artifact (`concept-map` by default, `flowchart`, `table`, `bullets`, `custom` or `none`) and what it should show |
 | `maxResultsPerSource` | 1 to 50, default 5 |
 | `peerReviewOnly`, `dualScreening`, `citationChaining` | The form's advanced options; `dualScreening` is on unless `false` |
