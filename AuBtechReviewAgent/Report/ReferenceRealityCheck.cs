@@ -25,7 +25,8 @@ namespace AuBtechReviewAgent;
 // every lookup and verdict. Two first authors are the same when their family names are equal after normalising, so a
 // family name of one or two initials ("V", "C M", as some IEEE records give it) matches itself (#1126).
 // arXiv's year is the preprint's: when the reference cites a published version in another venue, an earlier arXiv year
-// is not a difference (#1141). A later arXiv year, or another registry's year, still is.
+// is not a difference (#1141). A later arXiv year, or another registry's year, still is. An author named twice in the
+// reference is a fault whatever the registry says (#1140).
 public sealed class ReferenceFieldDifference
 {
     public string Field { get; set; } = "";
@@ -70,6 +71,8 @@ public sealed record RegistryRecord(string Service, string Title, string FirstAu
 
 public static class ReferenceRealityCheck
 {
+    public const string RepeatedAuthor = "repeated author";
+
     public const double SameTitleOverlap = 0.85;
     public const double FoundByTitleOverlap = 0.9;
 
@@ -145,6 +148,9 @@ public static class ReferenceRealityCheck
             if (!SameFirstAuthor(first, record.FirstAuthor))
                 entry.Differences.Add(new() { Field = "first author", Reference = FamilyOf(first), Registry = FamilyOf(record.FirstAuthor) });
         }
+        var repeated = (log.Authors ?? new()).Select(ApaCitationBuilder.FormatAuthor).Where(a => a.Length > 0 && a != ApaCitationBuilder.EtAl)
+            .GroupBy(a => a, StringComparer.OrdinalIgnoreCase).FirstOrDefault(g => g.Count() > 1);
+        if (repeated != null) entry.Differences.Add(new() { Field = RepeatedAuthor, Reference = repeated.Key, Registry = "" });
         if (log.Year > 0 && record.Years.Count > 0)
         {
             entry.Compared.Add("year");
