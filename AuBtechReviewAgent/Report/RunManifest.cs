@@ -208,8 +208,8 @@ public static class ProtocolWriter
         sb.AppendLine("## Selection, extraction and appraisal");
         sb.AppendLine();
         sb.AppendLine(request.DualScreening && MethodsSectionWriter.TwoScreeningModels(model, secondScreeningModel)
-            ? $"- Screening at temperature 0 on title, abstract and metadata, done twice with two independent prompts, first by {model} and then by a second model, {secondScreeningModel!.Trim()}; disagreements are included and flagged for human attention."
-            : $"- Screening by {model} at temperature 0 on title, abstract and metadata{(request.DualScreening ? ", done twice with two independent prompts; disagreements are included and flagged for human attention" : "")}.");
+            ? $"- Screening at temperature 0 on title, abstract and metadata, done twice with two independent prompts, first by {model} and then by a second model, {secondScreeningModel!.Trim()}; disagreements are settled by a third reading against the criteria and flagged for human attention."
+            : $"- Screening by {model} at temperature 0 on title, abstract and metadata{(request.DualScreening ? ", done twice with two independent prompts; disagreements are settled by a third reading against the criteria and flagged for human attention" : "")}.");
         sb.AppendLine($"- Human check of screening decisions before the write-up: {(request.HumanScreeningReview ? $"yes (waits up to {runs.ScreeningReviewTimeoutHours} hours)" : "no")}");
         sb.AppendLine("- Data extraction (study type, method, sample, findings, limitations) and quality appraisal with MMAT 2018 for each included study, every item backed by a verified quote.");
         sb.AppendLine("- Citation support check of every cited sentence in the synthesis.");
