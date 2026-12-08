@@ -25,7 +25,11 @@ namespace AuBtechReviewAgent;
 // AnnouncedCount). A rewrite that leaves part of a cited sentence without its citation is refused too (issue #961): in
 // a text with citations, the edit may not have more uncited sentences than the text before. The rationale keeps only
 // its cited sentences, so the uncited parts were left out and it opened on "They solve this problem"; a text without
-// citations (the abstract, the objectives) is never refused for this. The statement on AI use names the edit. Several
+// citations (the abstract, the objectives) is never refused for this. An edit may not make a claim stronger either
+// (issue #1180): in the Kozak rerun 460d00ba "a tension between a reported willingness to pay" became "Farmers show a
+// willingness ... They report a willingness to pay", and a finding from 14 growers read as true of all farmers. A rewrite
+// with fewer hedge or contrast words (may, some, suggest, reported, tension, partly ...) than the text before, or with
+// more words that widen a claim (all, every, always, generally ...), is refused. The statement on AI use names the edit. Several
 // checks are public for unit tests.
 public static class LanguageEditor
 {
@@ -176,6 +180,23 @@ public static class LanguageEditor
 
     private static readonly Regex TechnicalName = new(@"\b(?=[\w-]*\p{Lu}[\w-]*\p{Lu}|[\w-]*\p{L}[\w-]*\d|[\w-]*\d[\w-]*\p{L})[\p{L}\p{N}][\w-]*", RegexOptions.Compiled);
 
+    private static readonly Regex HedgeWord = new(
+        @"\b(?:may|might|could|some|several|few|suggest\w*|indicat\w*|appear\w*|seem\w*|possibl\w*|likely|unlikely|perhaps|partly|partial(?:ly)?|tension|report\w*|limited|preliminary|potential(?:ly)?|tentative(?:ly)?|but|however|although|whereas|while)\b",
+        RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+    private static readonly Regex WideningWord = new(@"\b(?:all|every|always|generally|universally|invariably|consistently|clearly|proves?|proven)\b", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+    public static string? StrongerClaimProblem(string original, string rewrite)
+    {
+        int hedgesBefore = HedgeWord.Matches(original).Count, hedgesAfter = HedgeWord.Matches(rewrite).Count;
+        if (hedgesAfter < hedgesBefore)
+            return $"Rewrite dropped a hedge or contrast word ({hedgesBefore} before, {hedgesAfter} after), so a claim reads as stronger or wider than the text before.";
+        int widerBefore = WideningWord.Matches(original).Count, widerAfter = WideningWord.Matches(rewrite).Count;
+        return widerAfter > widerBefore
+            ? $"Rewrite added a word that widens a claim ({string.Join(", ", WideningWord.Matches(rewrite).Select(m => m.Value.ToLowerInvariant()).Distinct())}), so a claim reads as wider than the text before."
+            : null;
+    }
+
     public static string? CheckRewrite(string original, string rewrite)
     {
         if (string.IsNullOrWhiteSpace(rewrite)) return "Rewrite was empty.";
@@ -201,6 +222,8 @@ public static class LanguageEditor
 
         if (AnnouncedCount.SplitListProblem(original, rewrite) is { } list) return list;
         if (UncitedSplitProblem(original, rewrite) is { } uncited) return uncited;
+
+        if (StrongerClaimProblem(original, rewrite) is { } stronger) return stronger;
 
         var namesAfter = TechnicalName.Matches(rewrite).Select(m => m.Value).ToHashSet(StringComparer.Ordinal);
         var lost = TechnicalName.Matches(original).Select(m => m.Value).Where(n => !namesAfter.Contains(n)).Distinct().ToList();
