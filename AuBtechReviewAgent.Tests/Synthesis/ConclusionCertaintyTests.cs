@@ -6,7 +6,8 @@ namespace AuBtechReviewAgent.Tests;
 /// <summary>
 /// Issue #987 (run 63e454a5): the conclusion ended "...; on a small evidence base rated low certainty, these mechanisms are
 /// suggested." The certainty is now its own sentence, written in code from the rating, and the conclusion check sends back
-/// a sentence that ends on a bare passive or names the certainty itself.
+/// a sentence that ends on a bare passive or names the certainty itself. Issue #1342: it counts the studies that are not
+/// empirical where certainty.json records them, as the answer line does.
 /// </summary>
 public class ConclusionCertaintyTests
 {
@@ -74,8 +75,22 @@ public class ConclusionCertaintyTests
         var high = Rate(1, new[] { 1, 2 }, new(1, true, false, false, null), new(2, true, false, false, null));
         var low = Rate(2, new[] { 3, 4, 5 }, new(3, false, false, false, null), new(4, false, false, false, null), new(5, true, false, false, null));
         Assert.Equal("The evidence for the answer to the first question is of high certainty. " +
-                     "The evidence for the answer to the second question is of low certainty, because most of its three studies are not empirical.",
+                     "The evidence for the answer to the second question is of low certainty, because two of its three studies are not empirical.",
             EvidenceCertainty.ConclusionSentence(new[] { high, low }));
+    }
+
+    [Fact]
+    public void TheShareOfStudiesThatAreNotEmpiricalIsCountedWhereItIsOnFile()
+    {
+        var sources = Enumerable.Range(1, 7).Select(r => new CertaintySource(r, Empirical: r > 2, false, false, null)).ToArray();
+        var razaq = Rate(1, Enumerable.Range(1, 7).ToArray(), sources);
+        Assert.Equal(new[] { 1, 2 }, razaq.NotEmpirical);
+        Assert.Equal("The evidence for this answer is of moderate certainty, because two of its seven studies are not empirical.",
+            EvidenceCertainty.ConclusionSentence(new[] { razaq }));
+
+        var olderFile = new CertaintyAssessment { Number = 1, Sources = Enumerable.Range(1, 7).ToList(), Start = "moderate", Overall = "moderate" };
+        Assert.Equal("The evidence for this answer is of moderate certainty, because some of its seven studies are not empirical.",
+            EvidenceCertainty.ConclusionSentence(new[] { olderFile }));
     }
 
     [Fact]
