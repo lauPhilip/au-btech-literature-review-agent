@@ -16,7 +16,8 @@ namespace AuBtechReviewAgent;
 // caller confirms with AcceptFlaggedInput, and the phrases are then written to the protocol.
 //
 // ApiCallerKeys are the caller's own keys from the request headers; they live only as long as the run that uses them,
-// and ToString never prints a key, in a log line or anywhere else. An ApiResult is a value or an ApiProblem: what went
+// and ToString never prints a key, in a log line or anywhere else. DevToken is the developer token of X-Dev-Token
+// (issue #1135), kept the same way: it is only compared with the server's token and never printed. An ApiResult is a value or an ApiProblem: what went
 // wrong in plain English, with its HTTP status, sent as RFC 9457 problem details. A cancelled run ends in the stage
 // "Cancelled" at its next safe point; its status shows when. ReviewLinks always exist for a run; ReviewDownloads only
 // once it is finished. ReviewVerdicts are the citation checks as on the run's summary card. ReviewStatus.Step counts the
@@ -55,7 +56,7 @@ public sealed class StartReviewBody
     public bool AcceptFlaggedInput { get; init; }
 }
 
-public sealed record ApiCallerKeys(string Mistral, string Elsevier = "", string Ieee = "", string Scholar = "")
+public sealed record ApiCallerKeys(string Mistral, string Elsevier = "", string Ieee = "", string Scholar = "", string DevToken = "")
 {
     public UserApiKeys ToUserKeys() => new(Mistral,
         Elsevier.Length > 0 ? Elsevier : null, Ieee.Length > 0 ? Ieee : null, Scholar.Length > 0 ? Scholar : null);

@@ -6,9 +6,9 @@ using System.Threading.RateLimiting;
 namespace AuBtechReviewAgent;
 
 // The dry run (#842): the checks and the protocol of a start, without a run, a file or a model call. It shares Prepare
-// and the engine's ProtocolFor with a start, so what it shows is what a start would write. The key must be there, as for
-// a start, but it is not used: no run slot is taken, no start is counted and nothing is written. Errors in the body are
-// part of the answer, not a failure. Without errors the protocol is written as a start would write it; a flagged body
+// and the engine's ProtocolFor with a start, so what it shows is what a start would write. The key (or the developer
+// token, issue #1135) must be there, as for a start, but it is not used: no run slot is taken, no start is counted and
+// nothing is written. Errors in the body are part of the answer, not a failure. Without errors the protocol is written as a start would write it; a flagged body
 // shows it with the flags it would record. A plan costs nothing, so PlansPerMinute per key and per address only keeps the
 // answer from being a way to hammer the server.
 public sealed partial class ReviewApi
@@ -20,12 +20,12 @@ public sealed partial class ReviewApi
 
     public ApiResult<ApiReviewPlan> Plan(StartReviewBody? body, ApiCallerKeys? keys, string clientAddress)
     {
-        if (keys == null || keys.Mistral.Length == 0) return ApiProblems.MissingKey();
+        if (Caller(keys) is not { } caller) return ApiProblems.MissingKey();
         if (_engine.Llm.IsOpenAICompatible) return ApiProblems.NoMistral();
-        if (!TryTakePlan(keys.Mistral, clientAddress, out var wait)) return TooManyPlans(wait);
+        if (!TryTakePlan(caller, clientAddress, out var wait)) return TooManyPlans(wait);
         if (body == null) return ApiProblems.Invalid("The request has no body. Send the review's fields as JSON.", Array.Empty<string>());
 
-        var userKeys = keys.ToUserKeys();
+        var userKeys = keys!.ToUserKeys();
         var (request, check, problems) = Prepare(body, userKeys);
         var cleaned = check.Request;
         var asked = PrismaReviewEngine.SelectedSourceKeys(request);
@@ -48,7 +48,7 @@ public sealed partial class ReviewApi
 
         string? protocol = problems.Count > 0 ? null
             : _engine.ProtocolFor(Guid.Empty, cleaned, searched, DateTime.UtcNow, check.Flags.Select(f => f.ToString()).ToList());
-        var keyLines = new List<string> { "Mistral: your key" };
+        var keyLines = new List<string> { keys.Mistral.Length > 0 ? "Mistral: your key" : "Mistral: the server's key (developer access)" };
         keyLines.AddRange(databases.Select(d => d.KeyUsed));
         string note = (given ? "" : "No extra search strings were given, so the model would propose up to three during the run; the plan never asks it. ")
             + "In the protocol, the run id and the time on its third line stand in for the real ones; a start writes its own. "

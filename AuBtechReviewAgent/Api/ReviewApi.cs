@@ -14,7 +14,11 @@ namespace AuBtechReviewAgent;
 //
 // The caller's Mistral key goes into the run's ReviewRequest and nowhere else. The engine resolves it into the chat
 // service and never writes the request's keys (the protocol is written with UserKeys = null). There are no free reviews
-// here: without the caller's own key nothing starts, and the server's key is never a fallback. A key Mistral refuses
+// here: without the caller's own key nothing starts, and the server's key is never a fallback. The one exception is the
+// developer token (X-Dev-Token, issue #1135): a request with no Mistral key and the server's own Quota:AdminToken runs
+// on the server's keys, so a maintainer's script sends no key at all. The token is compared in constant time
+// (RunQuotaService.IsValidAdminToken); a wrong one, or one sent to a server with none, gets the same answer as no key, so
+// the answer does not tell whether a token is set. Its starts are limited like any key's, under the token's fingerprint. A key Mistral refuses
 // never takes a place in the line (issue #856); Mistral not answering is not a refusal. A full line, or a client with
 // its share, is refused before a start is counted. Starting is what costs, so starts are limited per key and per
 // address to as many an hour as the form allows with an own key (Quota:OwnKeyRunsPerHour; 0 means no limit), shared
@@ -43,21 +47,22 @@ public sealed partial class ReviewApi
 
     public async Task<ApiResult<ReviewStarted>> StartAsync(StartReviewBody? body, ApiCallerKeys? keys, string clientAddress, string baseUrl)
     {
-        if (keys == null || keys.Mistral.Length == 0) return ApiProblems.MissingKey();
+        if (Caller(keys) is not { } caller) return ApiProblems.MissingKey();
         if (_engine.Llm.IsOpenAICompatible) return ApiProblems.NoMistral();
         if (body == null) return ApiProblems.Invalid("The request has no body. Send the review's fields as JSON.", Array.Empty<string>());
 
+        bool developer = keys!.Mistral.Length == 0;
         var userKeys = keys.ToUserKeys();
         var (request, check, problems) = Prepare(body, userKeys);
         if (problems.Count > 0) return ApiProblems.Invalid("Some fields need a change before the review can start.", problems);
         if (check.Flags.Count > 0 && !body.AcceptFlaggedInput) return ApiProblems.Flagged(check.Flags.Select(f => f.ToString()).ToList());
 
-        if (await _keyCheck.IsRefusedAsync(LlmFactory.MistralEndpoint(_engine.Llm), keys.Mistral)) return ApiProblems.KeyRefused();
+        if (!developer && await _keyCheck.IsRefusedAsync(LlmFactory.MistralEndpoint(_engine.Llm), keys.Mistral)) return ApiProblems.KeyRefused();
 
         var runId = Guid.NewGuid();
         var admission = _engine.Coordinator.TryAdmit(runId, clientAddress);
         if (!admission.Admitted) return ApiProblems.Busy(admission);
-        if (!_starts.TryTake(keys.Mistral, clientAddress, out var wait))
+        if (!_starts.TryTake(caller, clientAddress, out var wait))
         {
             _engine.Coordinator.Withdraw(runId);
             return ApiProblems.TooMany(wait);
@@ -76,9 +81,15 @@ public sealed partial class ReviewApi
                 }
             });
         }
-        Log.LogInformation("API run {RunId} started", runId);
+        Log.LogInformation(developer ? "API run {RunId} started with developer access" : "API run {RunId} started", runId);
         return ApiResult<ReviewStarted>.Ok(new ReviewStarted(runId, editKey, RunStages.StageQueued, LinksFor(runId, baseUrl)));
     }
+
+    private string? Caller(ApiCallerKeys? keys) =>
+        keys == null ? null
+        : keys.Mistral.Length > 0 ? keys.Mistral
+        : _quota.IsValidAdminToken(keys.DevToken) ? keys.DevToken
+        : null;
 
     private (ReviewRequest Request, InputCheck Check, List<string> Problems) Prepare(StartReviewBody body, UserApiKeys userKeys)
     {

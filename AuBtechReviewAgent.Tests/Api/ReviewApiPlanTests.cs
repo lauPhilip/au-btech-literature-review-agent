@@ -86,7 +86,8 @@ public class ReviewApiPlanTests
     [Fact]
     public async Task Keys_are_named_and_a_database_without_its_key_is_not_searched()
     {
-        using var host = new ApiTestHost();
+        const string devToken = "dev-TOKEN-5e7b-traceable-plan-test-do-not-store";
+        using var host = new ApiTestHost(devToken: devToken);
         var body = new { searchWords = "agent loops", inclusion = "Agent architecture", databases = new[] { "scopus", "ieee", "semanticscholar" }, visualSummary = "none" };
         var without = await PlanOf(host.CreateClient(), body);
         Assert.Equal(new[] { "Mistral: your key", "Scopus / ScienceDirect: no key", "IEEE Xplore: no key", "Semantic Scholar: no key needed" },
@@ -103,6 +104,13 @@ public class ReviewApiPlanTests
         Assert.Contains("Scopus / ScienceDirect: your key", keys);
         Assert.Contains("Semantic Scholar: your key", keys);
         Assert.Contains("IEEE Xplore: no key", keys);
+
+        using var developer = await PlanAsync(host.CreateClient(), body, key: null, (ApiEndpoints.DevTokenHeader, devToken));
+        Assert.Equal(HttpStatusCode.OK, developer.StatusCode);
+        string developerText = await developer.Content.ReadAsStringAsync();
+        Assert.DoesNotContain(devToken, developerText);
+        Assert.Equal("Mistral: the server's key (developer access)", JsonDocument.Parse(developerText).RootElement.GetProperty("keys")[0].GetString());
+        AssertNothingHappened(host);
     }
 
     [Fact]

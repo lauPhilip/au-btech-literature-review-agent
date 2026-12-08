@@ -1,0 +1,88 @@
+{
+  "about": "The start body of each benchmark run, as docs/benchmark/run-inputs.md explains it. tools/Benchmark/run_benchmarks.py sends each one to POST /api/v1/reviews.",
+  "shared": {
+    "databases": ["arxiv", "scopus", "ieee", "openalex", "semanticscholar", "crossref"],
+    "maxResultsPerSource": 50,
+    "dualScreening": true,
+    "visualSummary": "concept-map"
+  },
+  "runs": [
+    {
+      "name": "tasarsu",
+      "review": "tasarsu-2027-algorithm-discovery.json",
+      "body": {
+        "searchWords": "AI-based automated algorithm discovery with reinforcement learning, large language models or evolutionary search",
+        "objective": "To map how AI methods are used to discover, generate or design new algorithms and heuristics: in which problem domains, with which techniques, and how the discovered algorithms are evaluated and verified.",
+        "researchQuestions": [
+          "Which problem domains does AI-based algorithm discovery address, and which AI techniques does it use?",
+          "How are these techniques realised, in model architectures, search mechanisms, prompting and feedback strategies?",
+          "Which benchmarks, metrics and validation or verification methods are used to evaluate AI-discovered algorithms?",
+          "What are the main challenges and future directions?"
+        ],
+        "inclusion": "propose or apply an AI method (reinforcement learning, large language models, evolutionary computation or a hybrid) to discover, generate or synthesise new algorithms, heuristics or programs; are full papers in English; and report experimental results.",
+        "exclusion": "only tune or select within an existing algorithm, design a model architecture or a hyperparameter configuration rather than an algorithm, only benchmark existing methods, are not primary research, or do not explain the AI component.",
+        "yearFrom": 2022,
+        "yearTo": 2026,
+        "peerReviewOnly": true,
+        "citationChaining": true
+      }
+    },
+    {
+      "name": "razaq",
+      "review": "razaq-2026-llm-knowledge-graph-fault-diagnosis.json",
+      "body": {
+        "searchWords": "large language models and knowledge graphs for fault diagnosis in industry",
+        "objective": "To find out how the integration of large language models and knowledge graphs can improve fault diagnosis in the manufacturing industry.",
+        "researchQuestions": [
+          "How can the integration of LLMs and KGs enhance fault diagnosis processes in the manufacturing industry?",
+          "What are the challenges in existing fault diagnosis, and how can they be mitigated?",
+          "How can data from diverse sources be integrated and managed using LLMs and KGs for fault diagnosis?",
+          "Which models and configurations of LLMs and KGs give the most accurate and efficient results for fault diagnosis?"
+        ],
+        "inclusion": "apply a knowledge graph, an ontology or a large language model to fault diagnosis, with a case study on industrial machinery, and measure or evaluate the outcome.",
+        "exclusion": "are not about fault diagnosis of industrial equipment, or do not measure or evaluate their outcome.",
+        "yearFrom": 2015,
+        "yearTo": 2025,
+        "peerReviewOnly": false,
+        "citationChaining": false
+      }
+    },
+    {
+      "name": "elattar",
+      "review": "elattar-2026-siem-soar.json",
+      "body": {
+        "searchWords": "artificial intelligence in SIEM and SOAR for security operations centers",
+        "objective": "To find out how AI is integrated into SIEM and SOAR platforms in security operations centres, how such systems are built and evaluated, and what holds back their adoption.",
+        "researchQuestions": [
+          "How are AI techniques integrated into SIEM and SOAR platforms to improve threat detection and automate security operations in SOCs?",
+          "What architectures, models and frameworks enable AI-enhanced SIEM–SOAR systems, and how are they evaluated in terms of detection accuracy, false positive rate and response time?",
+          "What technical, operational and research challenges hinder AI adoption in SOCs, and what future research directions are proposed?"
+        ],
+        "inclusion": "focus on SIEM, SOAR or a security operations centre with an explicit AI or machine learning component, and report measurable outcomes or a documented evaluation.",
+        "exclusion": "are books, book chapters, grey literature or preprints without peer review, or purely conceptual or opinion pieces.",
+        "yearFrom": 2015,
+        "yearTo": 2026,
+        "peerReviewOnly": true,
+        "citationChaining": false
+      }
+    },
+    {
+      "name": "kozak",
+      "review": "kozak-2026-battery-electric-tractors.json",
+      "body": {
+        "searchWords": "economic feasibility and farmers' adoption of battery electric tractors",
+        "objective": "To assess under which conditions battery electric tractors are economically competitive with diesel tractors, and what influences farmers' willingness to adopt them.",
+        "researchQuestions": [
+          "Under what conditions are battery electric tractors economically competitive with conventional tractors?",
+          "What economic and non-economic factors influence farmers' willingness to adopt battery electric tractors?"
+        ],
+        "inclusion": "give an empirical economic assessment of battery electric tractors in agriculture with a documented method (such as cost analysis or total cost of ownership), or study farmers' attitudes, perceptions or willingness to adopt them.",
+        "exclusion": "are about non-agricultural uses, or have no economic or adoption analysis.",
+        "yearFrom": 2018,
+        "yearTo": 2025,
+        "peerReviewOnly": false,
+        "citationChaining": false
+      }
+    }
+  ]
+}

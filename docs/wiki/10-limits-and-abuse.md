@@ -27,6 +27,8 @@ A refused request gets 429 Too Many Requests, a `Retry-After` header in seconds 
 
 Every request body is capped at `Site:Limits:MaxRequestBodyKb` (1,024 KB). A body that says it is larger is refused with 413 before it is read. For a body without a stated length, the server's own limit is lowered to the same size (IIS in-process would allow 30 MB). The API's start call still allows only 64 KB. A file upload on `/verify` travels over the live connection in small pieces, so the body cap does not touch it.
 
+The developer token (`Quota:AdminToken`) lifts the run quota on the New review form, and through the API it lets a start use the server's keys ([page 9](09-api-and-mcp.md#starting-a-review-and-following-it)). It does not lift any limit on this page: an API start with the token counts against `Quota:OwnKeyRunsPerHour` like a key's, and its calls against the API's 120 a minute per address. Rotating it means changing that one setting on the server and the secret of whatever script uses it.
+
 ## Live connections
 
 A Blazor Server page keeps a live connection, called a circuit, with its state on the server. `SiteRateLimits.LimitCircuits` and `LimitHub` set the circuit options in code, so they are on file.

@@ -1,6 +1,6 @@
 # What to type for each benchmark run
 
-This page gives, for each review in this folder, what to enter on the start page of TraceableAI, so that a run asks the same question as the published review. Each run's archive is then compared with the review by `tools/Benchmark/compare.py`.
+This page gives, for each review in this folder, what to enter on the start page of TraceableAI, so that a run asks the same question as the published review. Each run's archive is then compared with the review by `tools/Benchmark/compare.py`. The same inputs are kept as data in `run-inputs.json`, which `tools/Benchmark/run_benchmarks.py` sends to the API to start all four runs at once; change both together.
 
 ## Settings that are the same for every run
 
