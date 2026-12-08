@@ -9,6 +9,8 @@ namespace AuBtechReviewAgent;
 // log then says the years were checked only after the search.
 // ICitationGraph lists a paper's references and the papers citing it (OpenAlex). GetCitationPoolAsync gives a wider pool
 // with citation counts for a seed study, so the caller can rank them in code; a graph without one gives its neighbours.
+// GetAbstractAsync gives a record's abstract by its DOI, for a record the search returned without one (#1300); a graph
+// without abstracts gives none.
 public interface IAcademicSource
 {
     string SourceName { get; }
@@ -31,4 +33,6 @@ public interface ICitationGraph
     Task<CitationNeighbours> GetCitationPoolAsync(string doi, int poolPerDirection) => GetCitationNeighboursAsync(doi, poolPerDirection);
 
     Task<int?> GetCitedByCountAsync(string doi) => Task.FromResult<int?>(null);
+
+    Task<string?> GetAbstractAsync(string doi) => Task.FromResult<string?>(null);
 }
