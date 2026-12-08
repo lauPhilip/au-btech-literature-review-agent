@@ -196,4 +196,19 @@ public class ClaimStrengthTests
         Assert.Contains("cross-sectional, qualitative, descriptive or case-study", rule);
         Assert.Contains("\"was associated with\" or \"participants reported\"", rule);
     }
+
+    [Theory]
+    [InlineData("The evidence is of low certainty, reflecting quantitative nonrandomized designs.", true)]
+    [InlineData("The rating reflects varied contexts without a common comparison.", true)]
+    [InlineData("Certainty is very low because most studies were small.", true)]
+    [InlineData("Moderate-certainty evidence, driven by consistent trials, supports replay.", true)]
+    [InlineData("The evidence for these answers is of low certainty.", false)]
+    [InlineData("Because most studies were read from the abstract, the evidence is of low certainty.", false)]
+    [InlineData("Replay reflects the operators' habits [2].", false)]
+    [InlineData("One author wrote \"low certainty because of bias\" [3].", false)]
+    public void AReasonGivenForACertaintyRatingIsSentBack(string text, bool sentBack)
+    {
+        Assert.Equal(sentBack, ReviewWriter.CertaintyReasonSentence(text) != null); // #1151: the recorded reasons are printed in code
+        Assert.Equal(sentBack, ReviewWriter.CertaintyReasonProblem("Background. " + text, "the abstract")?.StartsWith("the abstract: \"" + text) == true);
+    }
 }
