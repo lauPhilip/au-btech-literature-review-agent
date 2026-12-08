@@ -41,13 +41,16 @@ public class ThemeCallChecksTests
         Assert.Null(ReviewWriter.RepeatedNeighbourProblem(text, "the subsection"));
 
     // Issue #1150: a sentence said earlier in the same text, not only just before. Razaq 28a57554 cited he2025 for the
-    // same claim at lines 407 and 415; El-Attar 983144f1 printed lines 595 and 603 word for word.
+    // same claim at lines 407 and 415; El-Attar 983144f1 printed lines 595 and 603 word for word. Issue #1342, Razaq
+    // eba2ba51: a sentence summed up the theme's first sentence for two of its sources.
     [Theory]
     [InlineData("LLM agents raise diagnosis accuracy for bearing faults [3]. Graph models link symptoms to causes [5]. Accuracy of bearing fault diagnosis rises with LLM agents [3].", true)]
     [InlineData("The evidence does not explain why some growers accept a premium while others face blocked adoption.\n\nCosts differ by farm size [2].\n\nThe evidence does not explain why some growers accept a premium while others face blocked adoption.", true)]
     [InlineData("LLM agents raise diagnosis accuracy for bearing faults [3]. Graph models link symptoms to causes [5]. LLM agents raise diagnosis accuracy for bearing faults to 92% [3].", false)]
     [InlineData("A design gap in combining local-first deployment with enterprise-grade security is reported for agent platforms [4]. Audits help [2]. A design gap in combining local-first deployment with enterprise-grade security also limits orchestration tools [6].", false)]
     [InlineData("One framework routes every tool call through a policy gateway [4]. Audits help [2]. The gateway logs each decision for a later audit [4].", false)]
+    [InlineData("Approaches face recurring challenges: hallucination in specialized fields [1], scarce annotated corpora for nested entity extraction [2], and limited search paths in complex reasoning tasks [3]. A further challenge is multi-source data [4]. The studies point to scarce corpora [2] and limited search paths [3] as obstacles.", true)]
+    [InlineData("Approaches face recurring challenges: hallucination in specialized fields [1], scarce annotated corpora for nested entity extraction [2], and limited search paths in complex reasoning tasks [3]. As a mitigation, data augmentation improves nested entity extraction when annotated corpora are scarce [2].", false)]
     public void ASentenceSaidEarlierInTheSameTextIsSentBack(string text, bool sentBack)
     {
         string? problem = ReviewWriter.SaidEarlierProblem(text, "the subsection");

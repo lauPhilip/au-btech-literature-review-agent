@@ -13,8 +13,11 @@ namespace AuBtechReviewAgent;
 // or cites exactly the same sources and tells their finding again (RetoldSources) or shares a run of RepeatedRunWords
 // words. The same words cited to other sources are a comparison, not a repeat. A discussion sentence that shares a run
 // of VerbatimRunWords words with a sentence of the results, cites none of its sources' others and adds no figure,
-// copies the results. Both are soft send-backs in the writers. The checks are public for
-// unit tests.
+// copies the results. Both are soft send-backs in the writers. A later sentence that cites several sources, all cited
+// in one earlier sentence, and whose own words are mostly that sentence's (RetoldMinShared words and RetoldShare of them),
+// sums the earlier one up for some of its sources and repeats it too: "The studies point to scarce corpora [2] and
+// limited search paths [3] as obstacles." after the theme's first sentence named both for [1], [2] and [3] (Razaq run
+// eba2ba51, issue #1342). The checks are public for unit tests.
 public static partial class ReviewWriter
 {
     public const int VerbatimRunWords = 10;
@@ -35,8 +38,18 @@ public static partial class ReviewWriter
         var earlierRefs = CitationSupportChecker.ReferencesIn(earlier);
         bool sameSources = refs.Count == 0 ? earlierRefs.Count == 0 : refs.All(earlierRefs.Contains);
         if (sameSources && LongestSharedRun(earlier, later) >= VerbatimRunWords) return true;
+        if (refs.Count >= 2 && sameSources && SumsUp(later, earlier)) return true;
         if (refs.Count == 0 || !refs.ToHashSet().SetEquals(earlierRefs)) return false;
         return RetoldSources(later, new[] { (earlier, earlierRefs) }).Count > 0 || LongestSharedRun(earlier, later) >= RepeatedRunWords;
+    }
+
+    private static bool SumsUp(string later, string earlier)
+    {
+        var words = FindingWords(later);
+        words.Remove("studie");
+        var said = FindingWords(earlier);
+        int shared = words.Count(said.Contains);
+        return shared >= RetoldMinShared && shared >= words.Count * RetoldShare;
     }
 
     public static string? SaidEarlierProblem(string? text, string part)

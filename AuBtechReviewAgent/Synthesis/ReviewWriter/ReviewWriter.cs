@@ -198,6 +198,7 @@ public static partial class ReviewWriter
                     (a => CertaintyReasonProblem(a.Abstract, "the abstract"), "a reason of its own for a certainty rating"),
                     (a => ConditionFigureProblem(a.Abstract, "the abstract"), "a figure without what it measures"),
                     (a => NumeralOpeningProblem(a.Abstract, "the abstract"), "an abstract sentence that opens on a numeral"),
+                    (a => LostAndProblem(a.Abstract, "the abstract"), "a list joined by a comma without its \"and\""),
                     (a => CitedReadingBasisProblem(a.Rationale, "the rationale"), "a cited rationale sentence on what the review read")),
                     repairAttempts: 3);
                 if (frame?.RepeatedCountsProblem(answer.Results) is { } stillRepeated)
