@@ -419,6 +419,11 @@ export interface components {
             notSupported: number | string;
             /** Format: int32 */
             unverifiable: number | string;
+            /**
+             * Format: int32
+             * @default 0
+             */
+            insufficientEvidence: number | string;
         };
         StartReviewBody: {
             objective?: null | string;
