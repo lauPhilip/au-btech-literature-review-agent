@@ -106,7 +106,7 @@ On the New review form the categories are one line in Advanced options (`Compone
 
 ## Screening one record
 
-Each record is judged on its title, abstract and venue by two prompts that decide independently. The first checks that the record is about the review's subject, then each part of the inclusion criterion, and only then decides. The second starts from the exclusion criterion. When they disagree, the record is kept and flagged for a human, as in human dual screening. Code checks every answer and overrules the model where its own answer does not hold up.
+Each record is judged on its title, abstract and venue by two prompts that decide independently. The first checks that the record is about the review's subject, then each part of the inclusion criterion, and only then decides. The second starts from the exclusion criterion. When they disagree, a third reading settles it (below) and the record is flagged for a human. Code checks every answer and overrules the model where its own answer does not hold up.
 
 ```mermaid
 flowchart TD
@@ -122,7 +122,8 @@ flowchart TD
     SEC --> AO
     AO --> AG{"passes agree?"}
     AG -- yes --> DEC["decision of the first pass"]
-    AG -- no --> INC["Included + flagged:<br/>'the two screenings disagreed'"]
+    AG -- no --> TR["ThirdReadingAsync:<br/>criteria + both reasonings"]
+    TR --> INC["Included or Excluded + flagged:<br/>'the two screenings disagreed'"]
     DEC & INC --> U["Uncertain if: disagreement,<br/>low confidence, no abstract,<br/>or injection flags"]
     U --> LED["ScreeningLog in the ledger"]
 ```
@@ -155,12 +156,16 @@ An exclusion names its main reason as one of four groups in `ExclusionReasons`: 
 
 For a record with no abstract, the prompt shows "(none: this record has no abstract)" and says to judge on title and venue only. A reason or summary that still describes an abstract ("The abstract suggests a simulation study") is sent back once by `ScreeningAnswer.ValidateWithoutAbstract`; saying there is none passes. If the model does it again, the answer is kept and its reason starts with a warning that this part was not read from the record.
 
-`ApplyOutcome` turns the one or two answers into a `ScreeningLog`. When all records are screened, `FinishDualScreeningStats` computes Cohen's kappa between the screenings with `ScreeningConfusion` (`ScreeningEvaluation.cs`).
+**The third reading** (`ThirdReading.cs`, `PrismaReviewEngine.ThirdReading.cs`, issue #1138). Settling a disagreement by inclusion let off-topic studies and earlier reviews into the synthesis: in the benchmark reruns of 7 December 2026, nine of the 42 studies in one review and fifteen records in another came in only that way. Excluding every disagreement would have cost the review's own studies in a third run, so a separate call at temperature 0 reads the record against the criteria, with the reasoning of both screenings in front of it as claims to check, and answers Included or Excluded. When a screening names an exclusion criterion that applies to the record itself (it is a review when secondary studies are excluded, or it only tunes an existing method), the stricter decision stands. The answer is checked in code: a decision, a reason and a `criterion` that is found word for word in the reviewer's inclusion or exclusion thresholds (compared as lower-case letters and digits, `CitationSupportChecker.Canonical`); a reading that fails twice, or a failed call, settles nothing and the record is kept, as before. The record and the two reasonings are passed through `PromptSafety.Wrap`. The reading has its own version, `ThirdReading.Version` (`third-reading-v1`), pinned in `prompt-versions.txt` with the fingerprint of its fixed text, and is cached under that version, the model, the criteria, the record and both screenings. It runs in the `screening` stage on the first screening's model. It is not run for the multivocal review, which keeps its own rule ([page 20](20-multivocal-screening.md)).
+
+The ledger line keeps `ThirdDecision`, `ThirdReasoning` and `ThirdCriterion`; the run's stats count `DisagreementsSettled` and `DisagreementsExcluded`. The selection process in the methods (`MethodsSectionWriter.DisagreementSentence`), the protocol and the statement on AI use say that a third reading settled the disagreements and how many it included, excluded and could not settle; a run from before the third reading keeps its old wording. In the dashboard's screening review, a settled record's first and second decisions still show as they were.
+
+`ApplyOutcome` turns the one or two answers (and the third reading) into a `ScreeningLog`. When all records are screened, `FinishDualScreeningStats` computes Cohen's kappa between the screenings with `ScreeningConfusion` (`ScreeningEvaluation.cs`).
 
 | Situation | Result |
 |---|---|
 | The screenings agree | The first screening's decision |
-| They disagree | Included and flagged, with both decisions in the reasoning; excluding it would hide the disagreement |
+| They disagree | The third reading's decision, flagged, with both decisions, the reading's reason and the criterion it applied in the reasoning; if the reading fails, the record is kept (included) and flagged, and the reasoning says so |
 | Confidence | The lower of the two; always "low" without an abstract, and the reasoning says why |
 | Uncertain | When they disagreed, confidence is low, or `PromptSafety.Scan` found instruction-like text such as "ignore previous instructions". Uncertain decisions come first in the human review |
 | The call failed | Logged as "Error" ("Not screened: the model call failed") and counted, never dropped |
