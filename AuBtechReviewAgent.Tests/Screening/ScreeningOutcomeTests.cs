@@ -110,18 +110,30 @@ public class ScreeningOutcomeTests : IDisposable
     [Fact]
     public async Task TheFilterExcludesRecordsThatAreNotPeerReviewed()
     {
-        string Respond(string prompt) => prompt.Contains("has undergone formal peer review")
-            ? (prompt.Contains("Crop yields") ? """{"isPeerReviewed":false}""" : """{"isPeerReviewed":true}""")
-            : PipelineTests.Respond(prompt);
+        int asked = 0;
+        string Respond(string prompt)
+        {
+            if (!prompt.Contains("has undergone formal peer review")) return PipelineTests.Respond(prompt);
+            Interlocked.Increment(ref asked);
+            return prompt.Contains("Crop yields") || prompt.Contains("SOAR") ? """{"isPeerReviewed":false}""" : """{"isPeerReviewed":true}""";
+        }
+        var source = new PipelineTests.FakeSource(
+            new AcademicPaper("http://arxiv.org/abs/2304.04780v1", "Testing SOAR tools in use", "Agent playbooks are tested in a SOC.", "Published: 2023",
+                new() { "S. Bridges" }, "Computers & Security 2023", "10.1016/j.cose.2023.103201"),
+            new AcademicPaper("http://arxiv.org/abs/2505.06701v1", "RuleGenie: SIEM agent rule optimisation", "Agent rules for SIEM.", "Published: 2025",
+                new() { "A. Author" }, "arXiv Preprint Repository (arXiv:2505.06701v1)", "10.48550/arXiv.2505.06701"));
 
-        var state = await Run(Engine(Respond), Request(peerReviewOnly: true));
+        var state = await Run(Engine(Respond, source), Request(peerReviewOnly: true, cap: 5));
         var crop = state.Phases.Screening.Single(l => l.PaperId == "SCHOLAR_b");
 
         Assert.Equal("Excluded", crop.Decision);
         Assert.StartsWith("Excluded during post-retrieval pre-screening: Document was classified as an un-reviewed preprint", crop.Reasoning);
         Assert.Equal(("N/A", ExclusionReasons.NotPeerReviewed), (crop.BriefSummary, crop.ExclusionReason));
         Assert.Null(crop.SecondDecision);
-        Assert.Equal((1, 2, 3), (state.Stats.FailedPeerReviewCheck, state.Stats.PassedPeerReviewCheck, state.Stats.Screened));
+        Assert.NotEqual(ExclusionReasons.NotPeerReviewed, state.Phases.Screening.Single(l => l.PaperId.EndsWith("2304.04780v1")).ExclusionReason);
+        Assert.Equal(ExclusionReasons.NotPeerReviewed, state.Phases.Screening.Single(l => l.PaperId.EndsWith("2505.06701v1")).ExclusionReason);
+        Assert.Equal((2, 3, 5), (state.Stats.FailedPeerReviewCheck, state.Stats.PassedPeerReviewCheck, state.Stats.Screened));
+        Assert.Equal(2, asked);
     }
 
     [Fact]
