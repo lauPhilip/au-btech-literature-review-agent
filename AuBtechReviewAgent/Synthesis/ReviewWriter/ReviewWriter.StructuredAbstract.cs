@@ -11,7 +11,9 @@ namespace AuBtechReviewAgent;
 // may use the words the frame leaves of AbstractFrame.WordLimit (at least AbstractFrame.MinModelWords); a longer answer
 // is sent back as a soft check. The findings start with what the studies found: the prompt says the counts already give
 // the records identified, removed and screened (issue #1115). An interpretation sentence that says a findings sentence
-// again nearly word for word (IsNearVerbatim) is sent back once as a soft check (#1204). Without a frame nothing here
+// again nearly word for word (IsNearVerbatim) is sent back once as a soft check (#1204), and so is one that says a
+// sentence of the conclusion again, since the conclusion is written first and the reader meets both (El-Attar rerun
+// 71a8ec8c, line 639 against line 124). Without a frame nothing here
 // applies and the prompt is as before.
 public static partial class ReviewWriter
 {
@@ -39,12 +41,17 @@ public static partial class ReviewWriter
         return null;
     }
 
-    public static string? InterpretationRepeatsProblem(string? results, string? interpretation)
+    public static string? InterpretationRepeatsProblem(string? results, string? interpretation, string? conclusion = null)
     {
         var findings = CitationSupportChecker.SplitSentences(results ?? "");
+        var concluded = CitationSupportChecker.SplitSentences(conclusion ?? "");
         foreach (var sentence in CitationSupportChecker.SplitSentences(interpretation ?? ""))
+        {
             if (findings.FirstOrDefault(f => IsNearVerbatim(sentence, f)) is { } same)
                 return $"the interpretation says the findings sentence \"{same}\" again; say what the findings mean together instead.";
+            if (concluded.FirstOrDefault(c => IsNearVerbatim(sentence, c)) is { } closing)
+                return $"the interpretation says the conclusion's sentence \"{closing}\" again; give the same reading in other words, shorter, for a reader who reads only the abstract.";
+        }
         return null;
     }
 

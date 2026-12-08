@@ -165,5 +165,9 @@ public class AbstractCountsTests : IDisposable
         Assert.Contains("Machine learning models improved alert triage",
             ReviewWriter.InterpretationRepeatsProblem(results, "Machine learning models improved alert triage accuracy across security operations centres."));
         Assert.Null(ReviewWriter.InterpretationRepeatsProblem(results, "Together, the studies suggest automation helps analysts but rests on small samples."));
+        const string conclusion = "Automation may help security analysts triage alerts, but the evidence rests on small samples and short trials.";
+        Assert.StartsWith("the interpretation says the conclusion's sentence",
+            ReviewWriter.InterpretationRepeatsProblem(results, "Automation may help security analysts triage alerts, but evidence rests on small samples and short trials.", conclusion));
+        Assert.Null(ReviewWriter.InterpretationRepeatsProblem(results, "Together, the studies suggest automation helps analysts but rests on small samples.", conclusion));
     }
 }
