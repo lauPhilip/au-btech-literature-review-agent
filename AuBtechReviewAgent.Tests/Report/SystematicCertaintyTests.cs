@@ -23,7 +23,7 @@ public class SystematicCertaintyTests : IDisposable
     };
 
     [Fact]
-    public void TheStudiesAreReadFromTheExtractionAndCantTellIsNotAFailure()
+    public void TheStudiesAreReadFromTheExtractionAndCantTellCountsAsNotMet()
     {
         var book = new ThematicCodebook
         {
@@ -33,7 +33,7 @@ public class SystematicCertaintyTests : IDisposable
         };
         var extractions = new List<StudyExtraction>
         {
-            Study(1, "full text", "qualitative", "cant_tell", "cant_tell", "cant_tell", "no", "no"),
+            Study(1, "full text", "qualitative", "yes", "yes", "yes", "cant_tell", "no"),
             Study(2, "abstract only", "quantitative_descriptive", "no", "no", "no", "yes", "cant_tell"),
             Study(3, "full text", "not_empirical"),
             Study(4, StudyExtractor.NoText, StudyExtractor.NotAppraised),
@@ -50,7 +50,9 @@ public class SystematicCertaintyTests : IDisposable
         var file = SystematicCertainty.Assess(report, book, extractions)!;
 
         var sources = SystematicCertainty.Sources(book, extractions).ToDictionary(s => s.Reference);
-        Assert.False(sources[1].FailsAppraisal); // two of five are "no"; three "can't tell" are not failures
+        Assert.False(sources[1].FailsAppraisal); // meets three of five
+        // "Can't tell" counts as not met (#1168): meeting one of five fails, though only one answer is "no".
+        Assert.True(SystematicCertainty.Sources(book, new[] { Study(5, "full text", "qualitative", "cant_tell", "cant_tell", "cant_tell", "no", "yes") })[0].FailsAppraisal);
         Assert.True(sources[2].FailsAppraisal);
         Assert.True(sources[2].AbstractOnly);
         Assert.False(sources[3].Empirical);

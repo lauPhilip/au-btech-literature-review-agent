@@ -81,7 +81,7 @@ public static partial class EvidenceCertainty
         {
             ShareDomain(Limitations, studies.Where(s => s.FailsAppraisal).Select(s => s.Reference).ToList(), n, rule, words,
                 k => $"fail{(k == 1 ? "s" : "")} more than half of {(k == 1 ? "its" : "their")} {words.Appraisal} criteria",
-                $"No {words.Source} behind the answer fails more than half of its {words.Appraisal} criteria (an answer of can't tell is not a failure)."),
+                $"No {words.Source} behind the answer fails more than half of its {words.Appraisal} criteria (an answer of can't tell counts as not met)."),
             ShareDomain(AbstractOnly, studies.Where(s => s.AbstractOnly).Select(s => s.Reference).ToList(), n, rule, words,
                 k => $"{(k == 1 ? "was" : "were")} read from the abstract only", $"Every {words.Source} behind the answer was read in full text."),
             CoherenceDomain(q.Id, q.Contested, behind, n, rule, words),

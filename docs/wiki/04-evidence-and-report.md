@@ -196,7 +196,7 @@ The original is kept when a revision drops a citation or cites outside the list 
 | Interpretation | the model | 10 |
 | Funding, Registration | code | 11, 12 |
 
-**The rationale.** Every sentence but the last ends with a citation and states the problem without a result figure; the last, uncited, says what is not yet known. One with no citation, or a number not in the facts, is sent back. After the language edit, `ReviewWriter.CitedSentencesOnly` keeps the cited sentences and the closing gap sentence if it passes the discussion's check (`UncitedAttribution`), and drops other uncited sentences, so the objectives carry the goal and questions, logging what went under "Rationale (cited sentences only)" in `stylistic-transformation-ledger.json` or the style log of `mlr-paper.json`. Its citations are then checked with the rest. The rationale may not open on one weak source as fact. Weak sources, with reasons in code (`EvidenceSource.Weak`), are non-empirical, textless, unextracted, or failing over half their MMAT criteria (`SystematicEvidence.WeakBecause`), or a 3rd-tier grey source (`MultivocalEvidence.Weak`). The prompt lists them under WEAK EVIDENCE, and `ReviewWriter.WeakOpeningProblem` sends back, at most twice, a first sentence that cites one alone without a word like argues or suggests, noting each send-back in the writing notes.
+**The rationale.** Every sentence but the last ends with a citation and states the problem without a result figure; the last, uncited, says what is not yet known. One with no citation, or a number not in the facts, is sent back. After the language edit, `ReviewWriter.CitedSentencesOnly` keeps the cited sentences and the closing gap sentence if it passes the discussion's check (`UncitedAttribution`), and drops other uncited sentences, so the objectives carry the goal and questions, logging what went under "Rationale (cited sentences only)" in `stylistic-transformation-ledger.json` or the style log of `mlr-paper.json`. Its citations are then checked with the rest. The rationale may not open on one weak source as fact. Weak sources, with reasons in code (`EvidenceSource.Weak`), are non-empirical, textless, unextracted, or meeting fewer than half their MMAT criteria, where "can't tell" counts as not met (`SystematicEvidence.WeakBecause`), or a 3rd-tier grey source (`MultivocalEvidence.Weak`). The prompt lists them under WEAK EVIDENCE, and `ReviewWriter.WeakOpeningProblem` sends back, at most twice, a first sentence that cites one alone without a word like argues or suggests, noting each send-back in the writing notes.
 
 ### The language edit
 
@@ -251,7 +251,7 @@ Each answer to a research question gets a rating of high, moderate, low or very 
 
 | Domain | Lowers the rating when | Not assessed when |
 |---|---|---|
-| Methodological limitations | over half the studies fail over half their MMAT criteria ("can't tell" is no failure) | never |
+| Methodological limitations | over half the studies meet fewer than half their MMAT criteria ("can't tell" counts as not met, #1168) | never |
 | Abstract only | over half were read from the abstract only or had no text | never |
 | Coherence | over half were placed in the question's theme by only one of the two codings | no second coding |
 | Adequacy | the answer rests on fewer than two studies | never |
