@@ -3,7 +3,7 @@ using Xunit;
 
 namespace AuBtechReviewAgent.Tests;
 
-/// <summary>Issues #746 and #747 (run 866a897b) and #1342 (run eba2ba51): the wording checks on model text, with the sentences from the issues.</summary>
+/// <summary>Issues #746 and #747 (run 866a897b) #1342 (run eba2ba51) and #1167 (reruns 6f5b2587 and 983144f1): the wording checks on model text, with the sentences from the issues.</summary>
 public class WordingChecksTests
 {
     private static readonly WritingProfile Profile = WritingProfile.Systematic;
@@ -34,6 +34,21 @@ public class WordingChecksTests
         string? problem = ReviewWriter.LostAndProblem(text, "the abstract");
         Assert.Equal(sentBack, problem != null);
         if (sentBack) Assert.Contains("lost its \"and\"", problem);
+    }
+
+    [Theory]
+    [InlineData("Nandar reports lower costs [4] and fewer faults in assembly lines [2, 4].", "cites [4] twice")]
+    [InlineData("Costs fell [1-3] and faults fell [2].", "cites [2] twice")]
+    [InlineData("Insufficient automation slows triage [3], and insufficient automation also raises cost [5].", "says \"insufficient automation\" twice")]
+    [InlineData("Costs fell [1] and faults fell [2].", null)]
+    [InlineData("Costs fell [4]. Faults fell [4].", null)]
+    [InlineData("Fault diagnosis improved [2], as the authors note: \"fault diagnosis improved\".", null)]
+    [InlineData("", null)]
+    public void ASourceOrAPhraseTwiceInOneSentenceIsSentBack(string text, string? quoted)
+    {
+        string? problem = ReviewWriter.SameSourceTwiceProblem(text, "the subsection") ?? ReviewWriter.RepeatedPhraseProblem(text, "the subsection");
+        if (quoted == null) Assert.Null(problem);
+        else Assert.Contains(quoted, problem);
     }
 
     [Fact]
