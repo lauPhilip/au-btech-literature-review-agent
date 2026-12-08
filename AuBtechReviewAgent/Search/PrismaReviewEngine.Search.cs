@@ -70,7 +70,7 @@ public partial class PrismaReviewEngine
                 searchPerspectives, reviewState.SelectedSources, maxResults, request.PeerReviewOnly);
         try
         {
-            await File.AppendAllTextAsync(Path.Join(ctx.Workspace, "protocol.md"), ProtocolWriter.Amendment(searchPerspectives, DateTime.UtcNow, reviewState.SearchStringsReviewed));
+            await File.AppendAllTextAsync(Path.Join(ctx.Workspace, "protocol.md"), ProtocolWriter.Amendment(searchPerspectives, DateTime.UtcNow, reviewState.SearchStringsReviewed, request.Query));
         }
         catch (Exception ex) { _log.LogWarning("Run {RunId}: protocol amendment not written: {Message}", ctx.RunId, ex.Message); }
         await SaveStateAsync(ctx.RunId, reviewState);

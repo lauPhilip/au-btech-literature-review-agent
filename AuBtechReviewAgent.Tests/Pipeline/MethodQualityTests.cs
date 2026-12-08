@@ -119,7 +119,8 @@ public class MethodQualityTests : IDisposable
         Assert.Equal(new[] { "agent loops", "agent safety" }, state.SearchPerspectives);
         Assert.True(state.SearchStringsReviewed);
         string protocol = File.ReadAllText(Path.Join(_root, runId.ToString("N"), "protocol.md"));
-        Assert.Contains("saw the extra search strings before the run and approved or edited them", protocol);
+        Assert.Contains("saw the extra search strings, listed after the search query, before the run and approved or edited them", protocol);
+        Assert.Contains("- \"agent loops\" (the search query)", protocol); // the person's own query, not an extra string (#1288)
 
         // The fake source returns the same three records for every query, so the second string adds nothing new.
         Assert.Equal(new[] { 3, 0 }, state.SearchStringYields.Select(y => y.New));
