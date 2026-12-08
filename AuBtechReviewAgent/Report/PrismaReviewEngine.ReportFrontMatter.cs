@@ -58,7 +58,7 @@ public partial class PrismaReviewEngine
     {
         var selectedNames = finalState.SelectedSources.Select(SourceCatalog.DisplayNameFor).ToList();
         var unavailableNames = finalState.UnavailableSources.Select(SourceCatalog.DisplayNameFor).ToList();
-        string methodsEligibility = MethodsSectionWriter.Eligibility(inc, exc, finalState.PeerReviewOnlyToggle);
+        string methodsEligibility = (finalState.Frame is { } frame ? frame.MethodsSentence() + " " : "") + MethodsSectionWriter.Eligibility(inc, exc, finalState.PeerReviewOnlyToggle);
         string methodsSources = MethodsSectionWriter.InformationSources(selectedNames, unavailableNames, finalState.SearchLogs, finalState.Timestamp,
             finalState.Stats.IdentifiedViaCitations, finalState.CitationChainingRequested, finalState.SeedChaining,
             finalState.ArxivCategories);

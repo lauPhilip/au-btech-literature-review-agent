@@ -357,6 +357,12 @@ export interface components {
             detail?: null | string;
             instance?: null | string;
         };
+        QuestionFrameBody: {
+            kind?: null | string;
+            elements?: null | {
+                [key: string]: string;
+            };
+        };
         ReviewCancelled: {
             /** Format: uuid */
             id: string;
@@ -446,6 +452,7 @@ export interface components {
             arxivCategories?: null | string[];
             researchQuestions?: null | string[];
             extractionFields?: null | components["schemas"]["ExtractionField"][];
+            frame?: null | components["schemas"]["QuestionFrameBody"];
             visualSummary?: null | string;
             visualSummaryNote?: null | string;
             /** Format: int32 */

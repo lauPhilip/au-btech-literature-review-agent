@@ -135,6 +135,7 @@ public partial class PrismaReviewEngine
                 SynthesisTargetDirective = request.SynthesisDirective,
                 ReviewObjective = request.Objective,
                 ResearchQuestions = request.ResearchQuestions?.ToList() ?? new List<string>(),
+                Frame = request.Frame,
                 InclusionCriteria = request.Inclusion,
                 ExclusionCriteria = request.Exclusion,
                 ArtifactKind = ArtifactKinds.Normalize(request.ArtifactKind),

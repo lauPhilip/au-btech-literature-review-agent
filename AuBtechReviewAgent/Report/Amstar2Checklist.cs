@@ -17,7 +17,8 @@ namespace AuBtechReviewAgent;
 // databases searched, not the look-ups of citation chaining; Appraised counts included studies with an MMAT appraisal
 // (a study that is not empirical has none); ScreenedRecords counts the records the model screened, as the flow diagram
 // does, and NotScreened the records whose screening call failed, which screened.ris lists as "not screened" (#1144), and FilteredOut the peer-review filter's removals, which it also lists and which carry no model reason (#1306); the table names ("Table A.2") are null when the paper has no such appendix
-// table.
+// table. Item 1 is Yes only when the reviewer framed the question with PICOC or SPIDER and filled every element
+// (QuestionFrame, #1026); a frame with an element left out is Partial yes and names it.
 public enum AmstarStatus { Yes, PartialYes, No, NotApplicable }
 
 public sealed record AmstarRow(string Item, string Question, bool Critical, string Where, AmstarStatus Status, string Reason);
@@ -27,6 +28,7 @@ public sealed record AmstarFacts
     public bool HasQuestions { get; init; }
     public bool HasCriteria { get; init; }
     public bool HasProtocol { get; init; }
+    public QuestionFrame? Frame { get; init; }
     public int Databases { get; init; }
     public bool ChainingDone { get; init; }
     public int ScreenedRecords { get; init; }
@@ -57,6 +59,7 @@ public sealed record AmstarFacts
             HasQuestions = state.ResearchQuestions.Count > 0 || !string.IsNullOrWhiteSpace(state.ReviewObjective),
             HasCriteria = !string.IsNullOrWhiteSpace(state.InclusionCriteria),
             HasProtocol = hasProtocol && !string.IsNullOrWhiteSpace(state.ProtocolSha256),
+            Frame = state.Frame,
             Databases = searches.Select(l => l.SourceName).Distinct(StringComparer.Ordinal).Count(),
             ChainingDone = state.SearchLogs.Any(SearchStrategyTable.IsChaining),
             ScreenedRecords = state.Phases.Screening.Count(l => l.Decision != "Error" && l.ExclusionReason != ExclusionReasons.NotPeerReviewed),
@@ -85,6 +88,22 @@ public static partial class Amstar2Checklist
     private const string NoMeta = "no meta-analysis was done; the findings were synthesised in words, as themes";
     private const string NoStudy = "no study was included";
 
+    private static AmstarRow ItemOne(AmstarFacts f, string bothWhere, string criteriaWhere)
+    {
+        const string Question = "Research questions and inclusion criteria include the PICO components";
+        if (!f.HasCriteria || !f.HasQuestions && f.Frame == null)
+            return new("1", Question, false, criteriaWhere, AmstarStatus.No,
+                f.HasQuestions || f.Frame != null ? "the run holds no inclusion criteria" : f.HasCriteria ? "the run holds no research question" : "the run holds no research question and no inclusion criteria");
+        if (f.Frame is not { } frame)
+            return new("1", Question, false, bothWhere, AmstarStatus.PartialYes,
+                "the questions and the inclusion and exclusion criteria are stated; population, intervention, comparison and outcome are not asked for as separate parts");
+        string where = f.HasQuestions ? bothWhere : criteriaWhere;
+        string framed = $"the question was framed with {frame.Label} and the inclusion and exclusion criteria are stated";
+        return frame.IsComplete
+            ? new("1", Question, false, where, AmstarStatus.Yes, framed + $"; every element of {frame.Label} is given")
+            : new("1", Question, false, where, AmstarStatus.PartialYes, framed + "; " + frame.MissingSentence());
+    }
+
     private static string AlsoListed(int filtered, int notScreened)
     {
         var parts = new List<string>();
@@ -110,11 +129,7 @@ public static partial class Amstar2Checklist
 
         return new List<AmstarRow>
         {
-            f.HasQuestions && f.HasCriteria
-                ? Row("1", "Research questions and inclusion criteria include the PICO components", false, Where("Objectives (Introduction)", "Eligibility Criteria" + Method), AmstarStatus.PartialYes,
-                    "the questions and the inclusion and exclusion criteria are stated; population, intervention, comparison and outcome are not asked for as separate parts")
-                : Row("1", "Research questions and inclusion criteria include the PICO components", false, Where("Eligibility Criteria" + Method), AmstarStatus.No,
-                    f.HasQuestions ? "the run holds no inclusion criteria" : f.HasCriteria ? "the run holds no research question" : "the run holds no research question and no inclusion criteria"),
+            ItemOne(f, Where("Objectives (Introduction)", "Eligibility Criteria" + Method), Where("Eligibility Criteria" + Method)),
             f.HasProtocol
                 ? Row("2", "Protocol established before the review, deviations justified", true, Where("Registration and Protocol" + Decl, "protocol.md in the run archive"), AmstarStatus.PartialYes,
                     "protocol.md was written before the search and fingerprinted (SHA-256 on file); it was not registered or published")

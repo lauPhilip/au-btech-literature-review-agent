@@ -33,7 +33,8 @@ namespace AuBtechReviewAgent;
 // SearchStrings are the extra strings the reviewer approved before the run: null lets the model propose them, an empty
 // list searches the primary query only. Method is the kind of review (only available ones run), ResearchQuestions are
 // answered one by one in the conclusion (at most ReviewInputGuard.MaxResearchQuestions), and ArxivCategories limits the
-// arXiv search (null or empty: every field of arXiv).
+// arXiv search (null or empty: every field of arXiv). Frame is the optional PICOC or SPIDER frame of the question
+// (QuestionFrame, #1026); null keeps a run exactly as before.
 public record AcademicPaper(
     string Id, 
     string Title, 
@@ -152,7 +153,8 @@ public record ReviewRequest(
     string Method = "systematic",
     IReadOnlyList<string>? ResearchQuestions = null,
     IReadOnlyList<string>? ArxivCategories = null,
-    IReadOnlyList<ExtractionField>? ExtractionFields = null
+    IReadOnlyList<ExtractionField>? ExtractionFields = null,
+    QuestionFrame? Frame = null
 );
 
 public record RemovedRecord(

@@ -4,6 +4,20 @@ A review is only as good as the studies it finds and keeps. This page explains h
 
 The code is in three folders. `Search/` holds the search (`PrismaReviewEngine.Search.cs`), the duplicate, year and cap checks (`PrismaReviewEngine.Admit.cs`), the search strings (`PrismaReviewEngine.SearchStrings.cs`) and citation chaining (`PrismaReviewEngine.Chaining.cs`). `Sources/` has one class per database. `Screening/` runs the screening (`PrismaReviewEngine.Screening.cs`), holds the prompt (`PrismaReviewEngine.ScreeningPrompt.cs`) and the human review (`PrismaReviewEngine.ScreeningReview.cs`).
 
+## Framing the question
+
+A reviewer may frame the question before anything is searched (issue #1026). Two frames are offered. PICOC (population, intervention, comparison, outcome, context) is the default for the engineering and computing questions the tool serves, and SPIDER (sample, phenomenon of interest, design, evaluation, research type) suits qualitative questions. Each element is one line of at most 200 characters, and the input guard cleans and scans it like every other field, under a name such as "PICOC outcome". An element left empty is dropped; an unknown frame or element is refused with a message, never dropped in silence. A comparison that does not apply is written as "none", so that the frame still counts as complete.
+
+The frame is kept in `QuestionFrame` (`Pipeline/QuestionFrame.cs`) and travels on the request into the ledger (`ReviewState.Frame`). Three places in the paper read it, all written in code.
+
+| Where | What it says |
+|---|---|
+| `protocol.md`, under the question | Every element of the chosen frame, with "not given" for an empty one |
+| Methods, eligibility item (PRISMA 5) | "The review question was framed with PICOC (...): population, "..."; ...", and which elements were not given |
+| AMSTAR 2 table, item 1 | Yes when every element is filled and the criteria are stated; Partial yes, naming the missing elements, otherwise |
+
+A run without a frame writes the same protocol, methods and AMSTAR 2 table as before. The frame does not yet feed the search strings or the screening's subject check; those are the companion issues on concept-block search (#1027) and the subject check (#962). The API takes the frame as `frame` (page 9).
+
 ## From question to candidates
 
 The run asks the model for other ways to phrase the question, then searches every chosen database with the question and those phrasings. Every record that comes back is a duplicate, outside the years, over the per-database cap, or a candidate for screening. Each removal is kept with its reason, so the PRISMA flow diagram adds up.

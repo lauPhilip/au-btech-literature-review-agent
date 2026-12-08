@@ -1504,6 +1504,26 @@
           }
         }
       },
+      "QuestionFrameBody": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "elements": {
+            "type": [
+              "null",
+              "object"
+            ],
+            "additionalProperties": {
+              "type": "string"
+            }
+          }
+        }
+      },
       "ReviewCancelled": {
         "required": [
           "id",
@@ -1894,6 +1914,16 @@
             "items": {
               "$ref": "#/components/schemas/ExtractionField"
             }
+          },
+          "frame": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/QuestionFrameBody"
+              }
+            ]
           },
           "visualSummary": {
             "type": [
