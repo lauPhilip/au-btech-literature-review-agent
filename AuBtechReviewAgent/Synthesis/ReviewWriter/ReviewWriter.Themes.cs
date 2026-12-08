@@ -232,7 +232,7 @@ public static partial class ReviewWriter
         catch (Exception ex)
         {
             warn?.Invoke($"Theme {theme.Id} could not be written: {ex.Message}");
-            coverage.FillPass = "subsection could not be written";
+            coverage.FillPass = ThematicSynthesis.UnwrittenTheme;
             coverage.NotCited = theme.Sources.ToList();
             return (null, coverage);
         }

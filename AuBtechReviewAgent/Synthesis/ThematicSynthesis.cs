@@ -26,7 +26,8 @@ namespace AuBtechReviewAgent;
 // references. The overview paragraph, the sentence on how many included studies the text cites and PRISMA item 13d are
 // written from the codebook with no model; a sentence never opens on a numeral (#746), and the citation checks' model
 // is named only when it differs, so the text says which model did what. The coverage sentence lists, per theme, every
-// study coded under it that its subsection does not cite, as the methods promise for the larger themes (#1166).
+// study coded under it that its subsection does not cite, as the methods promise for the larger themes (#1166). A
+// theme whose subsection could not be written is named in the overview, so the paper says the section is missing (#1299).
 //
 // A code with no finding id whose quote is not in the study's text but is in its title is dropped (issue #1199): a title
 // is not evidence, and in the Kozak rerun 6f5b2587 four such codes placed studies with no text in themes. A study whose
@@ -231,9 +232,16 @@ public static partial class ThematicSynthesis
         sb.Append(". ");
         if (book.Uncoded.Count > 0)
             sb.Append($"{(included == 1 ? "The included study was" : $"Of the {included} included studies, {book.Uncoded.Count} {(book.Uncoded.Count == 1 ? "was" : "were")}")} not placed in a theme{SecondLookClause(book.Uncoded, included)}; the reasons are listed in the evidence map. ");
-        sb.Append("Each theme is reported in its own subsection below, and the evidence map shows which studies contribute to which theme.");
+        var unwritten = book.Themes.Where(t => book.Coverage.Any(c => c.ThemeId == t.Id && c.FillPass == UnwrittenTheme)).ToList();
+        if (unwritten.Count > 0)
+            sb.Append($"The {(unwritten.Count == 1 ? "subsection" : "subsections")} on {string.Join(" and ", unwritten.Select(t => t.Name))} could not be written, because the language model's answer failed the checks in code on every try; {(unwritten.Count == 1 ? "its studies are" : "their studies are")} shown in the evidence map only. ");
+        sb.Append(unwritten.Count == 0
+            ? "Each theme is reported in its own subsection below, and the evidence map shows which studies contribute to which theme."
+            : "Each other theme is reported in its own subsection below, and the evidence map shows which studies contribute to which theme.");
         return sb.ToString();
     }
+
+    public const string UnwrittenTheme = "subsection could not be written";
 
     public static string CoverageSentence(int cited, int included, IReadOnlyList<UncodedStudy> notCited, ThematicCodebook? book = null)
     {

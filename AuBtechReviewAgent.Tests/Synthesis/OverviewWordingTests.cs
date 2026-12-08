@@ -4,7 +4,8 @@ using Xunit;
 
 namespace AuBtechReviewAgent.Tests;
 
-/// <summary>The overview paragraph written in code never opens a sentence on a numeral (issue #746, run 866a897b).</summary>
+/// <summary>The overview paragraph written in code never opens a sentence on a numeral (issue #746, run 866a897b), and names
+/// a theme whose subsection could not be written (#1299, Tasarsu run 368c1e4c).</summary>
 public class OverviewWordingTests
 {
     private static ThematicCodebook Book(int studies, int codes, int uncoded) => new()
@@ -23,6 +24,21 @@ public class OverviewWordingTests
         Assert.Contains("Of the 16 included studies, 4 were not placed in a theme; the reasons are listed in the evidence map.", text);
         Assert.DoesNotContain("12 studies yielded", text);
         Assert.DoesNotContain(". 4 studies were not placed", text);
+        Assert.EndsWith("Each theme is reported in its own subsection below, and the evidence map shows which studies contribute to which theme.", text);
+    }
+
+    [Fact]
+    public void AThemeWhoseSubsectionCouldNotBeWrittenIsNamed()
+    {
+        var book = Book(12, 36, 0);
+        book.Themes.Add(new Theme { Id = "T2", Name = "Evaluation Benchmarks and Performance Metrics", Studies = Enumerable.Range(1, 11).ToList() });
+        book.Coverage.Add(new ThemeCoverage { ThemeId = "T1", FillPass = "not needed" });
+        book.Coverage.Add(new ThemeCoverage { ThemeId = "T2", FillPass = ThematicSynthesis.UnwrittenTheme });
+
+        string text = ThematicSynthesis.Overview(book, 12);
+
+        Assert.Contains("The subsection on Evaluation Benchmarks and Performance Metrics could not be written, because the language model's answer failed the checks in code on every try; its studies are shown in the evidence map only.", text);
+        Assert.EndsWith("Each other theme is reported in its own subsection below, and the evidence map shows which studies contribute to which theme.", text);
     }
 
     [Fact]
