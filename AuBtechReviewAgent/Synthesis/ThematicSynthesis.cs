@@ -221,6 +221,14 @@ public static partial class ThematicSynthesis
         return s;
     }
 
+    public static string AnchorSentences(IReadOnlyCollection<ThematicCode> codes)
+    {
+        int findings = codes.Count(c => c.Anchor == "verified finding"), quotes = codes.Count(c => c.Anchor == "verified quote");
+        string s = $"First, the key findings extracted from each study (whose supporting quotes had been found in the paper's text) were coded, and each code names the findings it comes from ({findings} of {codes.Count} {(codes.Count == 1 ? "code" : "codes")}).";
+        return quotes == 0 ? s
+            : s + $" For studies without verified findings, the code had to quote the abstract verbatim, which was checked in code ({quotes} of {codes.Count} {(codes.Count == 1 ? "code" : "codes")}).";
+    }
+
     public static string MethodsText(ThematicCodebook? book, string? modelName, bool repairEnabled, string? checkModelName = null)
     {
         string model = string.IsNullOrWhiteSpace(modelName) ? "the language model" : $"the language model {MethodsSectionWriter.ModelInBrackets(modelName)}";
@@ -232,7 +240,7 @@ public static partial class ThematicSynthesis
         }
         var sb = new StringBuilder();
         sb.Append($"The findings were synthesised thematically, following the thematic synthesis method of Thomas and Harden (2008), with {model} performing each step (descriptive themes only; no analytical themes were developed). ");
-        sb.Append($"First, the key findings extracted from each study (whose supporting quotes had been found in the paper's text) were coded, and each code names the findings it comes from. For studies without verified findings, the code had to quote the abstract verbatim, which was checked in code ({book.Codes.Count(c => c.Anchor != "unanchored")} of {book.Codes.Count} codes were anchored this way). ");
+        sb.Append(AnchorSentences(book.Codes)).Append(' ');
         sb.Append($"Second, the codes were grouped into {book.Themes.Count} descriptive {(book.Themes.Count == 1 ? "theme" : "themes")}, and a study belongs to a theme when one of its codes does. ");
         sb.Append("The model's answer was rejected until every coded study was either placed in a theme or explicitly left out with a reason. ");
         if (ReuseSentence(book.Reuse) is { Length: > 0 } reused) sb.Append(reused).Append(' ');

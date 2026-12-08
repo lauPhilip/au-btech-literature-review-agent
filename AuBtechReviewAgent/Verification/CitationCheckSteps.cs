@@ -21,6 +21,11 @@ namespace AuBtechReviewAgent;
 // partly supported (SecondRaisedToPartial) and left the rest unchanged; those still below supported, with any the second
 // check could not judge (ToRepairUnjudged), are the citations that went to the repair, and the sentence says so when the
 // parts make the whole. An audit written before #1162 has no SecondRaisedToPartial, and keeps the older sentence.
+//
+// One source for the first-pass counts (#1187): FirstSummary gives the first check's verdicts as the summary that
+// citation-audit.json stores as InitialSupportSummary, so the summary and CheckSteps cannot disagree. When some citations
+// that were not fully supported got no second check (an abstract that does not mention the claim, or no text), the
+// second check's sentence says how many of them it went over, so its count is not read as all of them.
 public sealed record CitationCheckSteps
 {
     public int FirstChecked { get; init; }
@@ -79,6 +84,19 @@ public sealed record CitationCheckSteps
         };
     }
 
+    public CitationSupportSummary FirstSummary(CitationSupportSummary afterSecondCheck) => new()
+    {
+        Checked = FirstChecked,
+        Supported = FirstSupported,
+        PartiallySupported = FirstPartiallySupported,
+        NotSupported = FirstNotSupported,
+        InsufficientEvidence = FirstInsufficientEvidence,
+        Unverifiable = FirstUnverifiable,
+        SecondChecked = afterSecondCheck.SecondChecked,
+        SecondCheckAgreed = afterSecondCheck.SecondCheckAgreed,
+        UpgradedBySecondCheck = afterSecondCheck.UpgradedBySecondCheck,
+    };
+
     private static string Citations(int n) => $"{n} citation{(n == 1 ? "" : "s")}";
     private static string Was(int n) => n == 1 ? "was" : "were";
 
@@ -86,7 +104,10 @@ public sealed record CitationCheckSteps
 
     private string SecondCheckSentence()
     {
-        string opening = $"The {SecondChecked} that {Was(SecondChecked)} not fully supported went through a second, independent check with more of the paper's text, which ";
+        int notFully = FirstChecked - FirstSupported;
+        string opening = SecondChecked < notFully
+            ? $"Of the {notFully} that {Was(notFully)} not fully supported, {SecondChecked} went through a second, independent check with more of the paper's text, which "
+            : $"The {SecondChecked} that {Was(SecondChecked)} not fully supported went through a second, independent check with more of the paper's text, which ";
         if (SecondRaisedToPartial is not int partial) return opening + $"raised the verdict for {SecondRaised} of them.";
         int toSupported = SecondRaised - partial;
         string raised = partial == 0
