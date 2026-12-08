@@ -23,7 +23,8 @@ namespace AuBtechReviewAgent;
 // diagram prints; both are written in code from the ledger, so a difference is a fault, not a note. The questions rated
 // at each level of certainty are counts too, named by the level ("moderate certainty for three questions"), so a right
 // one passes and a wrong one is a fault (#1124); the level counts only beside the word "certainty", so "low-quality"
-// names no such count.
+// names no such count. The words after a number stop at the next number, in digits or in words, so in "Forty studies
+// formed five themes" the forty is not read as a count of themes (#1155).
 //
 // Check 5: a result figure appears in one theme, in the abstract and in one place after the results (one answer, the
 // discussion, one closing part or the concept map), and never in a second theme, the directions for future research or
@@ -58,7 +59,8 @@ public static partial class PaperSelfCheck
     }
 
     private static readonly Regex PercentAfter = new(@"^\s*(?:%|percent|per\s*cent|percentage|[.,]\d|x\b|×|-fold|fold\b)", RegexOptions.IgnoreCase | RegexOptions.Compiled);
-    private static readonly Regex ClauseStop = new(@"[,;:—–()]|\b(?:of|and|while|but|after|from|whereas|than|with)\b|\d", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    private static readonly Regex ClauseStop = new(@"[,;:—–()]|\b(?:of|and|while|but|after|from|whereas|than|with)\b|\d|\b(?:" +
+        string.Join("|", Units.Skip(1).Concat(Tens).Append("hundred").Append("thousand")) + @")\b", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
     private static readonly Regex Partitive = new(@"\d\s+(?:out\s+)?of\s+(?:the\s+|all\s+)?$", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
