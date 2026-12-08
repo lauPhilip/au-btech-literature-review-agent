@@ -17,7 +17,7 @@ namespace AuBtechReviewAgent;
 // The appendix table escapes all text and links a named table or figure to its label ("Table A.4" to tab:A.4), so the
 // reader can follow the reference. Item 1 counts a title as naming a systematic review when it says "systematic review",
 // "systematic literature review", "systematic scoping review" or "systematic mapping" (#1143); AbstractChecklist uses
-// the same test.
+// the same test. Item 20d points to the certainty table, which prints the sensitivity check of each answer (#1165).
 public enum ChecklistStatus { Reported, InPart, NotDone, NotApplicable, Authors }
 
 public sealed record ChecklistRow(string Item, string Topic, string Where, ChecklistStatus Status, string Reason = "");
@@ -124,7 +124,7 @@ public static class PrismaChecklist
                              : new("20a", "Results of syntheses: contributing studies", "Results & Synthesis", ChecklistStatus.InPart, "the run has no themes to map"),
             new("20b", "Results of statistical syntheses", notAssessed, ChecklistStatus.NotDone, NoStatistics),
             new("20c", "Results: heterogeneity", notAssessed, ChecklistStatus.NotDone, NoStatistics),
-            new("20d", "Results: sensitivity analyses", f.HasCertainty ? "Conclusion" : notAssessed, sensitivity.Item1, sensitivity.Item2),
+            new("20d", "Results: sensitivity analyses", f.HasCertainty ? CertaintyTable + " (Results & Synthesis)" : notAssessed, sensitivity.Item1, sensitivity.Item2),
             new("21", "Reporting biases", notAssessed, ChecklistStatus.NotDone, "the risk of bias due to missing results is not assessed"),
             f.HasCertainty ? new("22", "Certainty of evidence", CertaintyTable + " (Results & Synthesis); Conclusion", R)
                            : new("22", "Certainty of evidence", "", ChecklistStatus.NotDone, "the run rated no answers"),

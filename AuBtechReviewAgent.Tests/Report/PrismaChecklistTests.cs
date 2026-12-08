@@ -86,6 +86,7 @@ public class PrismaChecklistTests
         Assert.Contains("Table A.2", Row(rows, "17").Where);
         Assert.Equal(ChecklistStatus.Reported, Row(rows, "15").Status);
         Assert.Equal(ChecklistStatus.InPart, Row(rows, "13f").Status);
+        Assert.Equal("Certainty of the Evidence for Each Answer (Results & Synthesis)", Row(rows, "20d").Where);
         Assert.Equal(ChecklistStatus.InPart, Row(rows, "2").Status);
         var structured = Row(PrismaChecklist.Rows(Full() with { AbstractTable = "Table A.5" }), "2");
         Assert.Equal(ChecklistStatus.Reported, structured.Status);
