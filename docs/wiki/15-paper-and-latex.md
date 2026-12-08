@@ -30,6 +30,8 @@ The harder part is text that runs into the right margin. TeX breaks a line only 
 
 Every main.tex is written in code by `PaperLatex.Build`. Every piece of text from a source, the model or a user goes through one escape, `PaperLatex.Escape`, with `Prose`, `Heading` and `EscapeReference` built on it. A backslash, a brace, `%`, `#`, `^` and `~` therefore print as characters and never run as LaTeX. The source names and exclusion reasons of the PRISMA flow diagram and the labels of the pie charts use the same escape.
 
+The platform pie and the sentence "By the source that first returned them" give studies found by citation chaining as their own source, not as the database whose id they carry (`PrismaReviewEngine.SourceLabel`, from the row's `Origin`; runs made before #1163 have no origin and keep the database). The venue pie counts Transactions among the journals, and a pie's legend leaves out a group with no studies.
+
 ```mermaid
 flowchart LR
     T["Text from sources,<br/>the model or a user"] --> E["PaperLatex.Escape<br/>then LatexBreaks.Allow"]
