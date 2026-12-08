@@ -6,9 +6,7 @@
    notices (example filled in, input check, instruction-like text, why it cannot start yet) as fragments, because
    they depend on the criteria too. The questions field shows once asked for, when it has text, or when the check
    rejected it; its limit leaves room for each question's numbering ("RQ1: "), and the guard checks each question's
-   own length. The reviewer's own extraction fields (#1028) fold the same way, one per line as
-   StudyExtractor.FieldLines reads them, with "setting or country" suggested in the placeholder; under 640 px its button is
-   hidden so the form still fits the phone screen (a draft or rejected field still shows it). Class names are written out in full so the Tailwind build finds them. Under 640 px the eyebrow, help
+   own length. Class names are written out in full so the Tailwind build finds them. Under 640 px the eyebrow, help
    texts and free-tier badge are hidden so the screen fits 390 × 844. The decision to trust the tool with a question
    is made here, so the privacy page and the pages that answer it are one click away (issues #642 and #729); the
    numbers stay there, and the model card is in the footer. The seven steps a review takes show once the run starts
@@ -61,24 +59,6 @@
             </button>
         }
 
-        @if (FieldsShown)
-        {
-            <div>
-                <label for="f-fields" class="ui-label">Extraction fields <span class="font-normal text-muted">(optional)</span></label>
-                <textarea id="f-fields" rows="2" aria-describedby="h-fields" aria-invalid="@FieldHelp.Invalid(InputCheck, "Extraction field")"
-                          maxlength="@ExtractionFieldsMaxLength"
-                          @bind="State.ExtractionFields" @bind:event="oninput" @bind:after="Changed"
-                          placeholder="One per line, e.g. @AuBtechReviewAgent.StudyExtractor.FieldLineExample" class="ui-input resize-y"></textarea>
-                <FieldHelp Id="h-fields" Text="@ExtractionFieldsHelp" Value="@State.ExtractionFields" Max="ExtractionFieldsMaxLength" />
-            </div>
-        }
-        else
-        {
-            <button type="button" @onclick="ShowFields" class="ui-btn-ghost -ml-3 min-h-[44px] justify-start px-3 text-left max-sm:hidden">
-                <span><span aria-hidden="true">+ </span>Add extraction fields <span class="font-normal text-muted max-sm:hidden">(optional, such as setting or country)</span></span>
-            </button>
-        }
-
         @Problems
 
         <div class="flex flex-col-reverse gap-2 border-t border-line pt-3 sm:flex-row sm:items-center sm:gap-3 sm:pt-4">
@@ -128,17 +108,6 @@
     public const int ResearchQuestionsMaxLength = AuBtechReviewAgent.ReviewInputGuard.MaxResearchQuestions * (AuBtechReviewAgent.ReviewInputGuard.MaxResearchQuestion + 10);
 
     private bool questionsOpened;
-
-    private static readonly string ExtractionFieldsHelp =
-        $"Up to {AuBtechReviewAgent.StudyExtractor.MaxFields}, one per line: a name, then a colon and what it asks, the values it may take in brackets and the question it serves. Each study's value comes with a quote from the paper, and Table A.2 shows it.";
-    public const int ExtractionFieldsMaxLength = AuBtechReviewAgent.StudyExtractor.MaxFields * 560;
-
-    private bool fieldsOpened;
-
-    private bool FieldsShown => fieldsOpened || !string.IsNullOrWhiteSpace(State.ExtractionFields)
-        || FieldHelp.Invalid(InputCheck, "Extraction field") != null;
-
-    private void ShowFields() => fieldsOpened = true;
 
     private bool QuestionsShown => questionsOpened || !string.IsNullOrWhiteSpace(State.ResearchQuestions)
         || FieldHelp.Invalid(InputCheck, "Research question") != null;
