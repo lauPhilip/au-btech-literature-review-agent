@@ -113,7 +113,7 @@ An unexpected exception inside `/api/v1` or `/mcp` becomes a 500 from `ApiProble
 
 ## The MCP server
 
-The MCP server lets an assistant run a review as a tool. It speaks the Model Context Protocol over Streamable HTTP at `/mcp`, with the official C# SDK (`ModelContextProtocol.AspNetCore` 2.4.0), behind the same switch. It is stateless: every call stands alone, nothing from one caller is kept for the next, and no `Mcp-Session-Id` is sent. It speaks two protocol revisions at one address. A client on 2026-07-28 sends the version and standard headers with every request, with no handshake; a client on 2025-11-25, such as one on SDK 1.x, opens with `initialize`. The tools use no sampling, elicitation or roots, which a stateless 2.x server cannot ask an older client for.
+The MCP server lets an assistant run a review as a tool. It speaks the Model Context Protocol over Streamable HTTP at `/mcp`, with the official C# SDK (`ModelContextProtocol.AspNetCore` 2.4.0), behind the same switch. It is stateless: every call stands alone, nothing from one caller is kept for the next, and no `Mcp-Session-Id` is sent. It speaks two protocol revisions at one address. A client on 2026-07-28 sends the version and standard headers with every request, with no handshake; a client on 2025-11-25, such as one on SDK 1.x, opens with `initialize`. The tools use no sampling, elicitation or roots, which a stateless 2.x server cannot ask an older client for. The server names itself "TraceableAI", with the version `/health` gives (`McpSetup.ServerName`, `ToolVersion.Number`), so an assistant can show its user which tool and version answered (#1278).
 
 | Tool | What it does |
 |---|---|

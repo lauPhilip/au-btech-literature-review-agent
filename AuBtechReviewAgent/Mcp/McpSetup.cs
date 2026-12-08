@@ -17,14 +17,17 @@ namespace AuBtechReviewAgent;
 // one listed in Mcp:AllowedOrigins (none by default) is refused, following the transport guidance against DNS rebinding;
 // no Origin passes, as a server-side client sends none, while "null" or a second Origin is refused. Answers are never
 // compressed (BREACH), since a tool's answer can carry an edit key. A POST that is not JSON is a problem, not a 500,
-// because the SDK reads every POST as JSON and throws; so is a call whose own parameters do not fit their type.
+// because the SDK reads every POST as JSON and throws; so is a call whose own parameters do not fit their type. The
+// server introduces itself as TraceableAI with the version /health gives, not the assembly's code name (#1278).
 public static class McpSetup
 {
     public const string Path = "/mcp";
 
+    public const string ServerName = "TraceableAI";
+
     public static IServiceCollection AddReviewMcp(this IServiceCollection services)
     {
-        services.AddMcpServer()
+        services.AddMcpServer(options => options.ServerInfo = new() { Name = ServerName, Version = ToolVersion.Number(ToolVersion.Current) })
             .WithHttpTransport(options => options.Stateless = true)
             .WithTools<ReviewMcpTools>()
             .WithResources<ReviewMcpResources>().WithPrompts<ReviewMcpPrompts>();

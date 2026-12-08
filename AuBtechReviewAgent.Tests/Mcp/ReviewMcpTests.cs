@@ -126,6 +126,8 @@ public class ReviewMcpTests
         using var host = new ApiTestHost();
         await using var client = await ConnectAsync(host, protocolVersion: version);
         Assert.Equal(version, client.NegotiatedProtocolVersion);
+        // The server names itself as the site does, with the version /health gives (#1278).
+        Assert.Equal((McpSetup.ServerName, ToolVersion.Number(ToolVersion.Current)), (client.ServerInfo.Name, client.ServerInfo.Version));
         Assert.Equal(8, (await client.ListToolsAsync()).Count);
         var (error, text) = await CallAsync(client, "get_review_status", new() { ["id"] = "not-a-run" });
         Assert.True(error);
