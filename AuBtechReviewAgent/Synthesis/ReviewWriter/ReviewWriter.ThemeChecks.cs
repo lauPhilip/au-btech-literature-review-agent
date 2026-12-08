@@ -13,9 +13,10 @@ namespace AuBtechReviewAgent;
 // [3]", which names no finding. Both checks are soft in the theme call and share its budget, so no theme is lost to
 // them.
 //
-// A finding is said once (issue #945): a sentence repeats the one just before it in the same paragraph when it cites
-// exactly the same sources, adds no figure that sentence lacks (a new figure is a new finding), and either tells its
-// finding again (RetoldSources) or repeats a run of RepeatedRunWords of its words, markers left out. The empty-report
+// A finding is said once (issue #945): a sentence repeats an earlier sentence of the subsection, in any paragraph
+// (issue #1150, where a theme said the same claim for the same sources eight lines apart), when it cites exactly the
+// same sources, adds no figure that sentence lacks (a new figure is a new finding), and either tells its finding again
+// (RetoldSources) or repeats a run of RepeatedRunWords of its words, markers left out. The empty-report
 // check is widened to a sentence that only says who reported what, before the marker ("reported by [5]", "described in
 // one study [3]"), and so uses its markers as nouns (issue #946); a sentence with a figure, or a clause that says what
 // was found, still passes.
@@ -37,22 +38,27 @@ public static partial class ReviewWriter
 
     private static readonly Regex AnyNumber = new(@"\d+(?:[.,]\d+)?", RegexOptions.Compiled);
 
-    public static string? RepeatedNeighbourProblem(string? text, string part)
+    public static string? RepeatedSentenceProblem(string? text, string part)
     {
-        foreach (var paragraph in Regex.Split((text ?? "").Trim(), @"\n\s*\n"))
+        var paragraphs = Regex.Split((text ?? "").Trim(), @"\n\s*\n").Select(CitationSupportChecker.SplitSentences).ToList();
+        var sentences = paragraphs.SelectMany((p, n) => p.Select(s => (Text: s, Paragraph: n))).ToList();
+        for (int k = 1; k < sentences.Count; k++)
         {
-            var sentences = CitationSupportChecker.SplitSentences(paragraph);
-            for (int i = 1; i < sentences.Count; i++)
+            string later = sentences[k].Text;
+            var refs = CitationSupportChecker.ReferencesIn(later);
+            if (refs.Count == 0) continue;
+            var laterFigures = AnyNumber.Matches(Marker.Replace(later, "")).Select(m => m.Value).ToList();
+            for (int j = k - 1; j >= 0; j--)
             {
-                string earlier = sentences[i - 1], later = sentences[i];
-                var refs = CitationSupportChecker.ReferencesIn(later);
+                string earlier = sentences[j].Text;
                 var earlierRefs = CitationSupportChecker.ReferencesIn(earlier);
-                if (refs.Count == 0 || !refs.ToHashSet().SetEquals(earlierRefs)) continue;
+                if (!refs.ToHashSet().SetEquals(earlierRefs)) continue;
                 var earlierFigures = AnyNumber.Matches(Marker.Replace(earlier, "")).Select(m => m.Value).ToHashSet();
-                if (AnyNumber.Matches(Marker.Replace(later, "")).Any(m => !earlierFigures.Contains(m.Value))) continue;
-                if (RetoldSources(later, new[] { (earlier, earlierRefs) }).Count > 0 || LongestSharedRun(earlier, later) >= RepeatedRunWords)
-                    return $"{part}: \"{later.Trim()}\" says again what the sentence before it says for the same {(refs.Count == 1 ? "source" : "sources")} (\"{earlier.Trim()}\"). " +
-                           "Say the finding once: give what the second sentence adds, or leave it out.";
+                if (laterFigures.Any(f => !earlierFigures.Contains(f))) continue;
+                if (RetoldSources(later, new[] { (earlier, earlierRefs) }).Count == 0 && LongestSharedRun(earlier, later) < RepeatedRunWords) continue;
+                string which = j == k - 1 && sentences[j].Paragraph == sentences[k].Paragraph ? "the sentence before it" : "an earlier sentence of the subsection";
+                return $"{part}: \"{later.Trim()}\" says again what {which} says for the same {(refs.Count == 1 ? "source" : "sources")} (\"{earlier.Trim()}\"). " +
+                       "Say the finding once: give what the second sentence adds, or leave it out.";
             }
         }
         return null;

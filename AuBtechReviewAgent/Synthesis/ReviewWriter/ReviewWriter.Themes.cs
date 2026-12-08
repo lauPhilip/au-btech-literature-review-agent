@@ -204,7 +204,7 @@ public static partial class ReviewWriter
                     (a => OtherThemeCaseProblem(a.Text, evidence.Themes.Where(t => t.Id != theme.Id).Select(t => t.Name)), "another theme named with its capitals"),
                     (a => PointerProblem(a.Text, "the subsection", evidence.Themes.Where(t => t.Id != theme.Id).Select<EvidenceTheme, (string, IReadOnlyCollection<int>)>(t => (t.Name, t.Sources)).ToList()), "a pointer to a theme that does not report the finding"),
                     (a => OwnReadingCitedProblem(a.Text, "the subsection"), "the review's own reading cited to one study"),
-                    (a => RepeatedNeighbourProblem(a.Text, "the subsection"), "a sentence that says the one before it again"),
+                    (a => RepeatedSentenceProblem(a.Text, "the subsection"), "a sentence that says the one before it again"),
                     (a => walksThrough(a.Text), "a walk through the studies one at a time"),
                     (a => causeFromSurveys(a.Text), "a cause claimed from cross-sectional, qualitative or case-study designs"),
                     (a => reviewAsOwn(a.Text), "a review's finding reported as its own"),

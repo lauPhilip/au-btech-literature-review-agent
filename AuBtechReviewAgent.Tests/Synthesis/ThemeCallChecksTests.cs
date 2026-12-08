@@ -18,12 +18,23 @@ public class ThemeCallChecksTests
     [Fact]
     public void ASentenceThatSaysTheGapOfTheSentenceBeforeItAgainForTheSameStudyIsSentBack()
     {
-        string? problem = ReviewWriter.RepeatedNeighbourProblem(TaxonomyGap + " " + RemainingGap, "the subsection");
+        string? problem = ReviewWriter.RepeatedSentenceProblem(TaxonomyGap + " " + RemainingGap, "the subsection");
         Assert.NotNull(problem);
         Assert.Contains("no framework pairs local-first deployment", problem);
         Assert.Contains("says again what the sentence before it says", problem);
         // The model's likely next try drops "The remaining gap is that" and still repeats the gap.
-        Assert.NotNull(ReviewWriter.RepeatedNeighbourProblem(TaxonomyGap + " No framework pairs local-first deployment with enterprise-grade security [4].", "the subsection"));
+        Assert.NotNull(ReviewWriter.RepeatedSentenceProblem(TaxonomyGap + " No framework pairs local-first deployment with enterprise-grade security [4].", "the subsection"));
+    }
+
+    [Fact]
+    public void ASentenceThatSaysAnEarlierSentenceAgainElsewhereInTheThemeIsSentBack()
+    {
+        // Issue #1150: Razaq (28a57554) said the same claim for the same study eight lines apart, in another paragraph.
+        string text = TaxonomyGap + " One framework routes every tool call through a policy gateway [2].\n\n" +
+                      "Audit logs are kept for every decision [2]. No framework pairs local-first deployment with enterprise-grade security [4].";
+        string? problem = ReviewWriter.RepeatedSentenceProblem(text, "the subsection");
+        Assert.NotNull(problem);
+        Assert.Contains("says again what an earlier sentence of the subsection says", problem);
     }
 
     [Theory]
@@ -33,12 +44,10 @@ public class ThemeCallChecksTests
     [InlineData("A supervisor agent restarts failed workers within a fault-tolerant orchestration layer [3]. In fault-injection experiments, the supervisor agent cuts recovery time compared with a static pipeline [3].")]
     // The same words, but cited to different studies: a comparison, not a repeat.
     [InlineData("A design gap in combining local-first deployment with enterprise-grade security is reported for agent platforms [4]. A design gap in combining local-first deployment with enterprise-grade security also limits orchestration tools [6].")]
-    // The same sentence in another paragraph is left to the check on repeated claims.
-    [InlineData(TaxonomyGap + "\n\n" + "No framework pairs local-first deployment with enterprise-grade security [4].")]
     // An uncited reading after a cited finding is the form the own-reading rule asks for.
     [InlineData(TaxonomyGap + " The remaining gap is that no framework pairs local-first deployment with enterprise-grade security.")]
     public void OrdinaryNeighbouringSentencesPass(string text) =>
-        Assert.Null(ReviewWriter.RepeatedNeighbourProblem(text, "the subsection"));
+        Assert.Null(ReviewWriter.RepeatedSentenceProblem(text, "the subsection"));
 
     [Fact]
     public void TheOwnReadingCheckOnTheThemeCallCatchesBothSentencesOfTheRun()
