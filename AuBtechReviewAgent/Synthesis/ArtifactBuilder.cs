@@ -21,7 +21,9 @@ namespace AuBtechReviewAgent;
 // relation between its boxes; one that says where something is reported ("reported under", "described in", a word such
 // as "under" or "see") is a pointer turned into a link, as run 71a8ec8c drew "adoption factors reported under" (issue
 // #1202). It is sent back, and on the last try the label is emptied and recorded in DroppedLabels, so the link is checked
-// as a plain relation. If the artifact cannot be built, Error says so.
+// as a plain relation. A box that gives a result figure the answers or the discussion already give is sent back, and on
+// the last try the figure is taken out of the box in code and recorded in FiguresTakenOut (issue #1131: run 6e46fb61
+// gave 92.3% in an answer and again in the map). If the artifact cannot be built, Error says so.
 public static class ArtifactBuilder
 {
     public const int MaxNodes = 16, MaxEdges = 24, MaxColumns = 6, MaxRows = 15, MaxBullets = 12;
@@ -51,8 +53,9 @@ public static class ArtifactBuilder
     };
 
     public static async Task<ReviewArtifact> BuildAsync(IChatCompletionService chat, string requested, string instruction,
-        string objective, string results, string referenceList, int referenceCount)
+        string objective, string results, string referenceList, int referenceCount, IReadOnlyCollection<string>? placedFigures = null)
     {
+        var placed = (placedFigures ?? Array.Empty<string>()).OrderBy(f => f, StringComparer.Ordinal).ToList();
         var artifact = new ReviewArtifact { Requested = requested, Instruction = instruction };
         string formats = requested == ArtifactKinds.Custom
             ? $"Choose the format that best fits the reviewer's request and set \"format\" to one of: flowchart, concept-map, table, bullets. Then use the matching structure:\n- flowchart or concept-map: {Shape(ArtifactKinds.Flowchart)}\n- table: {Shape(ArtifactKinds.Table)}\n- bullets: {Shape(ArtifactKinds.Bullets)}"
@@ -78,7 +81,7 @@ public static class ArtifactBuilder
 
             RESULTS OF THE REVIEW (the only source you may use; every citation below has been checked against its paper):
             {{results}}
-
+            {{PlacedFiguresBlock(placed)}}
             RULES:
             1. Build every element from the results above. Do not add facts, numbers or studies that are not in them.
             2. An element that states a finding ends with the citation the results give for it, for example "... [3]" or "... [2, 5]". Elements that only name a concept need no citation.
@@ -93,7 +96,7 @@ public static class ArtifactBuilder
         try
         {
             var answer = await LlmJson.GetAsync<Answer>(chat, prompt, PrismaReviewEngine.JsonMode(0.2),
-                (a, lastTry) => Validate(a, requested, referenceCount) ?? (lastTry ? null : ConceptBoxesProblem(a, requested) ?? LinkLabelsProblem(a)));
+                (a, lastTry) => Validate(a, requested, referenceCount) ?? (lastTry ? null : ConceptBoxesProblem(a, requested) ?? LinkLabelsProblem(a) ?? PlacedFigureProblem(a, placed)));
             string kind = requested == ArtifactKinds.Custom ? Normalize(a: answer.Format) : requested;
             artifact.Kind = kind;
             artifact.Title = Clean(answer.Title, 120);
@@ -109,7 +112,7 @@ public static class ArtifactBuilder
                     string modelId = node.Id.Trim();
                     string id = $"n{ids.Count + 1}";
                     if (!ids.TryAdd(modelId, id)) continue;
-                    artifact.Nodes.Add(new ArtifactNode { Id = id, Label = Clean(node.Label, 200) });
+                    artifact.Nodes.Add(new ArtifactNode { Id = id, Label = WithoutPlacedFigures(Clean(node.Label, 200), placed, artifact) });
                 }
                 foreach (var edge in (answer.Edges ?? new()).Take(MaxEdges))
                 {
@@ -134,6 +137,32 @@ public static class ArtifactBuilder
             artifact.Error = $"The artifact could not be built from the results ({ex.GetType().Name}).";
         }
         return artifact;
+    }
+
+    private static string PlacedFiguresBlock(IReadOnlyList<string> placed) => placed.Count == 0 ? "" :
+        $"\nRESULT FIGURES ALREADY GIVEN IN THE ANSWERS AND THE DISCUSSION: {string.Join(", ", placed)}. Put none of them in a box: name the concept or the finding without the figure.\n";
+
+    private static Regex PlacedFigure(string key) => new(
+        @"(?<![\p{L}\d.,])" + Regex.Escape(key.TrimEnd('%')) + (key.EndsWith('%') ? @"\s?(?:%|percent\b)" : @"(?![\d%]|[.,]\d|\s?(?:%|percent\b))"),
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
+
+    private static string? PlacedFigureProblem(Answer a, IReadOnlyList<string> placed)
+    {
+        if (placed.Count == 0) return null;
+        foreach (var node in a.Nodes ?? new())
+            foreach (var key in ReviewWriter.FigureKeys(node.Label ?? "").Where(placed.Contains))
+                return $"the box \"{node.Label}\" gives {key}, which the answers or the discussion already give; name the concept without the figure.";
+        return null;
+    }
+
+    private static string WithoutPlacedFigures(string label, IReadOnlyList<string> placed, ReviewArtifact artifact)
+    {
+        var keys = ReviewWriter.FigureKeys(label).Where(placed.Contains).ToList();
+        if (keys.Count == 0) return label;
+        string without = keys.Aggregate(label, (text, key) => PlacedFigure(key).Replace(text, ""));
+        without = Regex.Replace(Regex.Replace(without, @"\s{2,}", " "), @"\s+(?=[,.;\]])|^\s+|\s+$", "");
+        (artifact.FiguresTakenOut ??= new()).Add($"{string.Join(", ", keys)} from \"{label}\"");
+        return without;
     }
 
     public const int MaxConceptWords = 8;
