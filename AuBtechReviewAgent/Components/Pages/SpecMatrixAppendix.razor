@@ -3,7 +3,8 @@
    diagram's cited boxes, each with its citations and verdict marks, moved here from under the figure (issue #738).
    A value carries its quote as a tooltip, with a dagger when the quote was not found in the paper. A study's DOI and
    open-access PDF links sit under its title; only http(s) addresses are linked, and they print and stay links in a
-   PDF. The page passes itself as Page; its state stays there. *@
+   PDF. The reviewer's own extraction fields (#1028) are listed under the study type; one whose quote was not found
+   is "not reported" with a dagger. The page passes itself as Page; its state stays there. *@
 
 <section id="@AuBtechReviewAgent.ReportOutline.AppendixId" data-report-section class="mt-10 scroll-mt-20 space-y-6 border-t border-line pt-8">
     <h2 class="font-display text-xl font-semibold tracking-tight text-heading">Appendix</h2>
@@ -85,6 +86,10 @@
                                             <span class="block text-xs font-semibold">Secondary study: @secondaryKind</span>
                                         }
                                         <span class="block text-xs text-muted">@e.EvidenceBasis</span>
+                                        @foreach (var field in e.Fields ?? new())
+                                        {
+                                            <span class="block text-xs">@field.Name: @FieldValue(field)</span>
+                                        }
                                     </td>
                                     <td class="p-2 border-r border-line align-top">@Evidence(e.Method)</td>
                                     <td class="p-2 border-r border-line align-top">@Evidence(e.Sample)</td>
@@ -205,6 +210,15 @@
         bool notReported = v.Value.Equals("not reported", StringComparison.OrdinalIgnoreCase);
         <span class="@(notReported ? "text-muted italic" : "")" title="@(string.IsNullOrEmpty(v.Quote) ? "" : $"\"{v.Quote}\"")">@v.Value</span>
         @if (!notReported && !v.QuoteVerified)
+        {
+            <span class="text-partly" title="The supporting quote was not found in the paper's text">†</span>
+        }
+    };
+
+    private RenderFragment FieldValue(AuBtechReviewAgent.ExtractedField f) => __builder =>
+    {
+        <span class="@(f.QuoteVerified ? "" : "text-muted italic")" title="@(string.IsNullOrEmpty(f.Quote) ? "" : $"\"{f.Quote}\"")">@f.Value</span>
+        @if (!f.QuoteVerified && f.Quote.Length > 0)
         {
             <span class="text-partly" title="The supporting quote was not found in the paper's text">†</span>
         }

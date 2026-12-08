@@ -19,7 +19,8 @@ namespace AuBtechReviewAgent;
 // name (#133); Table A.1 notes the venue's SJR quartile, or "not in SJR". A row ends with no space before it, so chktex
 // does not read a full stop inside a sentence, and the reference numbers in a cell are one braced \cite, which Build
 // resolves. The appendix is set in \small and each note returns to \small, so the tables match; the note explains the
-// dagger only when a value carries one (#168). A run made before protocols were written says so in its declarations.
+// dagger only when a value carries one (#168). A study with the reviewer's own extraction fields (#1028) has them in a
+// row under its own in Table A.2, so the table keeps its five columns and its width. A run made before protocols were written says so in its declarations.
 public partial class PrismaReviewEngine
 {
     public const string NoProtocolText = "No protocol was recorded for this run (it was made before protocols were written).";
@@ -138,7 +139,9 @@ public partial class PrismaReviewEngine
     private string ExtractionTables(IReadOnlyList<StudyExtraction> extractions)
     {
         static bool Unverified(EvidencedValue v) => !v.QuoteVerified && !v.Value.Equals("not reported", StringComparison.OrdinalIgnoreCase);
-        static bool HasUnverifiedValue(StudyExtraction e) => e.Error == null && new[] { e.Method, e.Sample }.Concat(e.KeyFindings).Any(Unverified);
+        static bool UnfoundField(ExtractedField f) => !f.QuoteVerified && f.Quote.Length > 0;
+        static bool HasUnverifiedValue(StudyExtraction e) => e.Error == null && (new[] { e.Method, e.Sample }.Concat(e.KeyFindings).Any(Unverified) || (e.Fields ?? new()).Any(UnfoundField));
+        string Fields(StudyExtraction e) => string.Join("; ", (e.Fields ?? new()).Select(f => $"\\textit{{{EscapeLatexText(f.Name)}}}: {EscapeLatexText(f.Value)}{(UnfoundField(f) ? "$^{\\dagger}$" : "")}"));
         string V(EvidencedValue v) => EscapeLatexText(v.Value) + (Unverified(v) ? "$^{\\dagger}$" : "");
         var sb = new StringBuilder();
         sb.AppendLine(@"\begin{tabularx}{\textwidth}{>{\hsize=0.25\hsize}Y >{\hsize=0.8\hsize}Y >{\hsize=1.1\hsize}Y >{\hsize=0.9\hsize}Y >{\hsize=1.95\hsize}Y}");
@@ -152,7 +155,9 @@ public partial class PrismaReviewEngine
             }
             string findings = string.Join(" ", e.KeyFindings.Select((f, i) => $"({i + 1}) {V(f)}"));
             string type = SecondaryStudy.KindOf(e) is { } kind ? $"{e.StudyType} (secondary study: {kind})" : e.StudyType;
-            sb.AppendLine($"{Cite(new[] { e.ReferenceNumber })} & {EscapeLatexText(type)} & {V(e.Method)} & {V(e.Sample)} & {findings} \\\\ \\addlinespace");
+            bool fields = e.Fields is { Count: > 0 };
+            sb.AppendLine($"{Cite(new[] { e.ReferenceNumber })} & {EscapeLatexText(type)} & {V(e.Method)} & {V(e.Sample)} & {findings} \\\\{(fields ? "" : " \\addlinespace")}");
+            if (fields) sb.AppendLine($" & \\multicolumn{{4}}{{>{{\\raggedright\\arraybackslash}}p{{0.88\\textwidth}}}}{{{Fields(e)}}} \\\\ \\addlinespace");
         }
         sb.AppendLine(@"\bottomrule");
         sb.AppendLine(@"\end{tabularx}");

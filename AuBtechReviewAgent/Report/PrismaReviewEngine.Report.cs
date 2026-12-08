@@ -89,7 +89,8 @@ public partial class PrismaReviewEngine
         using var throttle = new SemaphoreSlim(Math.Max(1, Llm.QualityParallelism));
         int extracted = 0;
         ReportProgress(ctx.RunId, ctx.State, RunProgress.Extraction, 0, $"Extracting and appraising {papers.Count} studies");
-        var focus = new ExtractionFocus(ctx.State.ResearchQuestions, ctx.Request.Objective, Cache, Llm.ModelFor("extraction"));
+        var focus = new ExtractionFocus(ctx.State.ResearchQuestions, ctx.Request.Objective, Cache, Llm.ModelFor("extraction"),
+            StudyExtractor.CleanFields(ctx.Request.ExtractionFields));
         var work = papers.Select(async p =>
         {
             await throttle.WaitAsync(ctx.Stop);

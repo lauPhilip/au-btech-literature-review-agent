@@ -105,6 +105,10 @@
             ("databases", "The databases to search. Left out, every one your keys can reach.", AuBtechReviewAgent.SourceCatalog.AllKeys.ToArray()),
             ("arxivCategories", "Up to eight arXiv subject categories, such as cs.SE. arXiv is then searched only in them.", NoValues),
         }),
+        ("Extraction", new[]
+        {
+            ("extractionFields", "Up to six fields of your own for the extraction form, such as the setting. Each has a name, a description, the values it may take (allowed) and the question it serves.", NoValues),
+        }),
         ("Options", new[]
         {
             ("visualSummary", "The figure in the report, one of these.", AuBtechReviewAgent.ArtifactKinds.All.Select(k => k.Key).ToArray()),
