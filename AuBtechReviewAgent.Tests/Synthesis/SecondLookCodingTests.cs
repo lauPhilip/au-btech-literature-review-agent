@@ -105,10 +105,10 @@ public class SecondLookCodingTests
             Themes = { new Theme { Id = "T1", Name = "Controls", CodeIds = { "C1", "C2" }, Studies = { 1, 2 } } },
             Uncoded = { new UncodedStudy(3, $"{ThematicSynthesis.SecondLookReason}: energy only.") { SecondLook = true } },
         };
-        Assert.Contains("Of the 3 included studies, 1 was not placed in a theme because a second coding found it to bear on no research question, though it was included at screening; the reasons",
+        Assert.Contains("The remaining study was not placed in a theme because a second coding found it to bear on no research question, though it was included at screening; the reasons",
             ThematicSynthesis.Overview(book, 3));
 
         book.Uncoded.Add(new UncodedStudy(4, "The coding call failed (HttpRequestException)."));
-        Assert.Contains("2 were not placed in a theme, 1 of them because a second coding found it", ThematicSynthesis.Overview(book, 4));
+        Assert.Contains("The other 2 were not placed in a theme, 1 of them because a second coding found it", ThematicSynthesis.Overview(book, 4));
     }
 }
