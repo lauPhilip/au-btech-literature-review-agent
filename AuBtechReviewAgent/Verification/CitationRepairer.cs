@@ -21,7 +21,8 @@ namespace AuBtechReviewAgent;
 //
 // The repair looks at citations that are not supported or partly supported (the sentence claims more than the paper
 // says), and at positive verdicts whose quote was not found. Not at "insufficient evidence": with only an abstract there
-// is nothing to rewrite the sentence from. DefaultReview is how the prompts name the review when no other kind is given.
+// is nothing to rewrite the sentence from. A dropped citation takes the clause it alone backed with it (#1194,
+// CitationRepairer.Clause.cs). DefaultReview is how the prompts name the review when no other kind is given.
 public record CitationRepair(string Field, string Before, string After, string Action, IReadOnlyList<int> FlaggedReferences, string InitialVerdicts, string Note, int Pass = 1);
 
 public static partial class CitationRepairer
@@ -144,7 +145,13 @@ public static partial class CitationRepairer
                             "The citation is part of the sentence (the sentence names the source), so dropping it would break the sentence; the sentence is unchanged and keeps its verdict."));
                         continue;
                     }
-                    replacement = flaggedRefs.Aggregate(item.Sentence, RemoveReference);
+                    if (DropCitations(item.Sentence, flaggedRefs) is not { } dropped)
+                    {
+                        repairs.Add(new CitationRepair(field, item.Sentence, item.Sentence, "not applied", flaggedRefs, verdicts,
+                            "Dropping the citation would leave the clause only it backs in the sentence without a citation, and the clause cannot be cut on its own; the sentence is unchanged and keeps its verdict."));
+                        continue;
+                    }
+                    replacement = dropped;
                 }
                 else
                 {

@@ -27,7 +27,8 @@ public class SecondPassBranchTests
             Result(0, text, 1, CitationSupportChecker.NotSupported, "a quote", "the page is about pricing"),
             Result(0, text, 2, CitationSupportChecker.Supported));
 
-        const string after = "Loops recover from faults, and agents log calls [2].";
+        // Issue #1194: the clause only [1] backed goes with it.
+        const string after = "Agents log calls [2].";
         Assert.Equal(after, Assert.Single(result.Fields).Text);
         var log = Assert.Single(result.Repairs);
         Assert.Equal(("drop_citation", 2, text, after, "[1] not_supported"), (log.Action, log.Pass, log.Before, log.After, log.InitialVerdicts));
@@ -73,7 +74,7 @@ public class SecondPassBranchTests
 
         var result = Remove(text, Result(1, "Loops recover from faults [1], and agents log calls [2].", 1, CitationSupportChecker.NotSupported));
 
-        Assert.Equal("Note  the gap. Loops recover from faults, and agents log calls [2].", Assert.Single(result.Fields).Text);
+        Assert.Equal("Note  the gap. Agents log calls [2].", Assert.Single(result.Fields).Text);
     }
 
     [Fact]
