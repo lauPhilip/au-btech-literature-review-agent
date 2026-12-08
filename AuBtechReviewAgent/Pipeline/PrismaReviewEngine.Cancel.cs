@@ -14,14 +14,10 @@ namespace AuBtechReviewAgent;
 // cancel, for the page and the API: it is true when a live run was asked to stop, and false when the key does not fit or
 // the run is finished, unknown or cancelled already. A run another instance holds (#851) gets the request through the
 // shared index at its next beat, and another module's runs (the grey literature runner) through a canceller it added.
-// The reason is kept as one line of plain text of at most 300 characters. RunCancelledException is thrown only for a
-// run its owner cancelled, so a caller can tell it from a failure (a timeout is an OperationCanceledException too).
+// The reason is cleaned by RunCancelReason. RunCancelledException is thrown only for a run its owner cancelled, so a
+// caller can tell it from a failure (a timeout is an OperationCanceledException too).
 public partial class PrismaReviewEngine
 {
-    public const int MaxCancelReasonLength = 300;
-
-    public const string NoCancelReason = "No reason was given.";
-
     private readonly List<Func<Guid, string?, string, bool>> _otherCancellers = new();
 
     public void AddCanceller(Func<Guid, string?, string, bool> cancel)
@@ -32,7 +28,7 @@ public partial class PrismaReviewEngine
     public bool CancelRun(Guid runId, string? editKey, string? reason)
     {
         if (!CanEdit(runId, editKey)) return false;
-        string clean = CleanCancelReason(reason);
+        string clean = RunCancelReason.Clean(reason);
         if (Coordinator.Cancel(runId, clean))
         {
             _log.LogInformation("Run {RunId}: its owner asked to cancel it.", runId);
@@ -48,13 +44,6 @@ public partial class PrismaReviewEngine
         return others.Any(cancel => cancel(runId, editKey, clean));
     }
 
-    public static string CleanCancelReason(string? reason)
-    {
-        string clean = ReviewInputGuard.Normalize(reason, singleLine: true).Trim();
-        if (clean.Length > MaxCancelReasonLength) clean = clean[..MaxCancelReasonLength].TrimEnd();
-        return clean.Length == 0 ? NoCancelReason : clean;
-    }
-
     private async Task EndCancelledAsync(RunContext ctx)
     {
         var request = Coordinator.CancelRequest(ctx.RunId);
@@ -62,7 +51,7 @@ public partial class PrismaReviewEngine
         ctx.State.Stats.ProcessingStage = RunStages.StageCancelled;
         ctx.State.Stats.QueuePosition = 0;
         ctx.State.CancelledUtc = request?.RequestedUtc ?? DateTime.UtcNow;
-        ctx.State.CancelReason = request?.Reason ?? NoCancelReason;
+        ctx.State.CancelReason = request?.Reason ?? RunCancelReason.None;
         ctx.State.FailureMessage = $"The run was cancelled by the person who started it. Reason: {ctx.State.CancelReason}";
         ctx.State.CompletedUtc = DateTime.UtcNow;
         try { await PublishAsync(ctx); }

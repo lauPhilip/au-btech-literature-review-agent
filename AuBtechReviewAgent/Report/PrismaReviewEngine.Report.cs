@@ -168,7 +168,7 @@ public partial class PrismaReviewEngine
         string venue = !string.IsNullOrEmpty(log.VenueType) ? log.VenueType : ClassifyVenueFromCitation(log.ApaCitation);
         int parsedYear = log.Year > 0 ? log.Year : ExtractYearFromCitation(log.ApaCitation);
 
-        var (cleanCategory, platformFull) = SourceOfPaper(log.PaperId);
+        var (cleanCategory, platformFull) = PaperSource.Of(log.PaperId);
 
         string quartile = "N/A";
         if (venue is "Journals" or "Transactions" && !string.IsNullOrWhiteSpace(log.VenueName))

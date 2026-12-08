@@ -215,6 +215,6 @@ public class RemovedRecordsTests : IDisposable
     [Fact]
     public void TitlesIgnoreCaseAndPunctuation()
     {
-        Assert.Equal(PrismaReviewEngine.NormalizeTitle("Agent Loops for Safety."), PrismaReviewEngine.NormalizeTitle("agent loops  for safety"));
+        Assert.Equal(PaperTitle.Normalize("Agent Loops for Safety."), PaperTitle.Normalize("agent loops  for safety"));
     }
 }
