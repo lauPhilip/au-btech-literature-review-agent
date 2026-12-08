@@ -17,7 +17,8 @@ namespace AuBtechReviewAgent;
 // identified in the flow diagram than the cap (#150). The extra search strings are reported as actually run, against
 // how many sources and with what each added (#562), since a source stops taking strings once its cap is filled; older
 // runs without yields state only the rule; the sentence names them as the additional strings rather than opening on a
-// quotation mark (#1204). The seed step of citation chaining, shared by every kind of review, is
+// quotation mark (#1204), and when every additional string ran everywhere it does not quote them again after the list;
+// a source whose search for a string failed is named as a failure, not counted as run (#1164). The seed step of citation chaining, shared by every kind of review, is
 // written from the seed record on file. A model's name is bracketed once, with further details after commas (#120), and
 // a low kappa despite high agreement gets a sentence explaining that most agreement is expected by chance when nearly
 // every record gets the same decision (#122).
@@ -189,11 +190,19 @@ public static partial class MethodsSectionWriter
         if (skipped.Count > 0)
             groups.Add($"{JoinNatural(skipped.Select(Quoted).ToList())} {(skipped.Count == 1 ? "was" : "were")} not run, because every source had already filled its cap");
         var sb = new StringBuilder(rule);
-        sb.Append(groups.Count == 1 && everywhere.Count > 0
-            ? $"The additional search {(everywhere.Count == 1 ? "string" : "strings")} {groups[0]}"
-            : "Of the additional search strings, " + groups[0]);
-        for (int i = 1; i < groups.Count; i++) sb.Append(i == groups.Count - 1 ? "; and " : "; ").Append(groups[i]);
-        sb.Append(". ");
+        string where = sources == 1 ? "the one source" : sources == 2 ? "both sources" : $"all {Sources(sources)}";
+        if (everywhere.Count == extra.Count)
+            sb.Append(extra.Count == 1 ? $"The additional search string was run against {where}. " : extra.Count == 2 ? $"Both additional search strings were run against {where}. " : $"All {extra.Count} additional search strings were run against {where}. ");
+        else
+        {
+            sb.Append(groups.Count == 1 && everywhere.Count > 0
+                ? $"The additional search {(everywhere.Count == 1 ? "string" : "strings")} {groups[0]}"
+                : "Of the additional search strings, " + groups[0]);
+            for (int i = 1; i < groups.Count; i++) sb.Append(i == groups.Count - 1 ? "; and " : "; ").Append(groups[i]);
+            sb.Append(". ");
+        }
+        foreach (var y in yields.Where(y => y.Failed > 0))
+            sb.Append($"The search for {Quoted(y)} failed at {(y.Failed == 1 ? "one" : y.Failed.ToString(System.Globalization.CultureInfo.InvariantCulture))} of the {Sources(y.Searches)} it was sent to; the search strategy table names {(y.Failed == 1 ? "it" : "them")}. ");
         var ran = yields.Where(y => y.Searches > 0).ToList();
         if (ran.Count >= 2 && SearchSaturation.Hint(yields) is { } hint)
             sb.Append("Taken in the order they were run, the search strings added " + string.Join(", ", ran.Select(y => y.New)) +
