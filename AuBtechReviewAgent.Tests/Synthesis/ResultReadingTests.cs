@@ -86,6 +86,9 @@ public class ResultReadingTests
         Assert.Contains("reads agreement or consistency into the results", ReviewWriter.DiscussionReadingProblem(RunAgreement, RunThemes, RunEvidence()));
         Assert.Null(ReviewWriter.DiscussionReadingProblem(
             "Orchestration and learning address different failure points, so a framework needs both. Neither has been tested in the field at scale.", RunThemes, RunEvidence()));
+        // Issue #1150: one result sentence printed again in the discussion is a retelling too.
+        string again = "Orchestration and learning address different failure points, so a framework needs both. " + RunThemeSentence;
+        Assert.Contains("says a sentence of the results again nearly word for word", ReviewWriter.DiscussionReadingProblem(again, RunThemes, RunEvidence()));
     }
 
     [Fact]

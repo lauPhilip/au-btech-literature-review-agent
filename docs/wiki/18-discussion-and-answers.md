@@ -62,7 +62,7 @@ These checks hold the discussion's text. All but the first are soft.
 | `ReadingBasisSentence` | An uncited sentence that says what the studies were read from. A cited one is a source's own claim and is left alone |
 | `CitedReadingBasisProblem` | A cited sentence that mentions "abstract-only" or "full text", since the citation makes the study look as if it said so |
 | `UncitedAttribution` | An uncited sentence that reads as a finding; first among the soft checks (see the next section) |
-| Retelling (`ReviewWriter.Readings.cs`) | A paragraph in which at least two sentences, and at least half, retell a sentence of the results, and a sentence that claims the results agree, converge or are consistent |
+| Retelling (`ReviewWriter.Readings.cs`) | A paragraph in which at least two sentences, and at least half, retell a sentence of the results; a single sentence that says a result sentence again nearly word for word (#1150); and a sentence that claims the results agree, converge or are consistent |
 | `OwnReadingCitedProblem`, `UnknownThemeNamedProblem` | A sentence of the review's own reading with one citation, and "the X theme" when the words of X are not all in one theme title |
 | `StockPhraseProblem`, `DesignClaimProblem` | As for the themes ([page 12](12-thematic-synthesis.md#checks-on-a-themes-text)); notes go to the discussion's warnings |
 | `CitationLoadProblem` | A sentence with four or more references. Here it is soft and last, because a discussion groups studies more than any other section |

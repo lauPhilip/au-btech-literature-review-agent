@@ -21,11 +21,12 @@ namespace AuBtechReviewAgent;
 // to: the text since the previous marker, or, for a marker that opens its clause ("[4] finds X"), the text up to the
 // next one, so "high accuracy [2] with high error rates [5]" judges [5] on its own part. A paragraph retells the
 // results when at least two of its sentences, and at least half of them, share most content words of the shorter
-// sentence with a sentence of the results. What this review read a source from is in the ledger, not in the source
-// (issue #747). After the results, a finding whose figures another answer or the discussion already gives is not asked
-// for again: the figure guard allows one place after the results, and the two guards sent the Kozak discussion back in
-// turn (460d00ba, #1184), so the figure guard wins and the answer refers to the result without its figure. The checks
-// are public for unit tests.
+// sentence with a sentence of the results; a single sentence that says a result sentence again nearly word for word
+// (IsNearVerbatim) is a retelling too (issue #1150, where the Tasarsu discussion printed a result sentence again).
+// What this review read a source from is in the ledger, not in the source (issue #747). After the results, a finding
+// whose figures another answer or the discussion already gives is not asked for again: the figure guard allows one
+// place after the results, and the two guards sent the Kozak discussion back in turn (460d00ba, #1184), so the figure
+// guard wins and the answer refers to the result without its figure. The checks are public for unit tests.
 public static partial class ReviewWriter
 {
     public static string VerifiedFigureRule(WritingProfile profile) =>
@@ -96,6 +97,9 @@ public static partial class ReviewWriter
     {
         if (RetoldParagraph(discussion, themeTexts) is { } retold)
             return $"discussion paragraph {retold.Paragraph} retells the results (\"{retold.Sentence.Trim()}\"); the results are printed above, so say what they mean together instead of repeating them.";
+        var results = themeTexts.SelectMany(t => CitationSupportChecker.SplitSentences(t ?? "")).ToList();
+        if (CitationSupportChecker.SplitSentences(discussion ?? "").FirstOrDefault(s => results.Any(r => IsNearVerbatim(s, r))) is { } again)
+            return $"\"{again.Trim()}\" says a sentence of the results again nearly word for word; the results are printed above, so say what the result means instead of repeating it.";
         if (AgreementSentence(discussion) is { } agreement)
             return $"\"{agreement.Trim()}\" reads agreement or consistency into the results; results that measure different things in different settings neither agree nor conflict. Say what each measured, and claim agreement only between sources that measure the same outcome.";
         return CitedReadingBasisProblem(discussion, "the discussion") ?? UnquantifiedFindingProblem(discussion, evidence);
