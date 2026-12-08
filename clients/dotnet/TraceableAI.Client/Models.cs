@@ -60,7 +60,7 @@ public sealed record ReviewDownloads(string Archive, string BibTex, string Ris, 
 
 public sealed record ReviewCounts(int Identified, int Screened, int Excluded, int Included);
 
-public sealed record ReviewVerdicts(int Checked, int Supported, int PartlySupported, int NotSupported, int Unverifiable);
+public sealed record ReviewVerdicts(int Checked, int Supported, int PartlySupported, int NotSupported, int Unverifiable, int InsufficientEvidence = 0);
 
 /// <summary>Where a review stands. Step is 0 while it waits for a slot, 1 to 7 while it works, 7 when done.</summary>
 public sealed record ReviewStatus(
