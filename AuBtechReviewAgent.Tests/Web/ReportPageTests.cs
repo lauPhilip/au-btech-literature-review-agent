@@ -23,7 +23,7 @@ public class ReportPageTests
         string? page = ReportPageSource.Read();
         if (page == null) return; // not run from the repository (packaged tests)
 
-        foreach (string id in new[] { "AbstractId", "IntroductionId", "MethodologyId", "StudiesId", "ResultsId", "AnswersId", "DiscussionId", "ConclusionId", "DeclarationsId", "ReferencesId", "AppendixId" })
+        foreach (string id in new[] { "AbstractId", "IntroductionId", "MethodologyId", "StudiesId", "ResultsId", "OverviewId", "AnswersId", "DiscussionId", "ConclusionId", "DeclarationsId", "ReferencesId", "AppendixId" })
             Assert.Contains($"id=\"@AuBtechReviewAgent.ReportOutline.{id}\" data-report-section", page);
         Assert.Contains("id=\"@AuBtechReviewAgent.ReportOutline.ThemeId(k)\" data-report-section", page);
         Assert.Contains("<ReportContents Entries=\"Outline\"", page);
