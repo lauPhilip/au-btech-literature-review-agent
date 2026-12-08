@@ -87,16 +87,21 @@ public class ReferenceEnricherTests : IDisposable
         Assert.DoesNotContain(_asked, u => u.Contains("crossref"));
     }
 
-    [Fact]
-    public async Task AnAnswerAboutAnotherWorkIsNotUsed()
+    // Issue #1193: OpenAlex answered a preprint's DOI with the merged published version, whose volume and pages then
+    // filled the preprint's reference.
+    [Theory]
+    [InlineData("api.crossref.org", ReferenceAnswersTests.CrossrefJson, "Crop yields in wheat", "10.1145/3796507", "names another title")]
+    [InlineData("api.openalex.org", ReferenceAnswersTests.OpenAlexPublishedJson, "Exploiting knowledge graphs for fault diagnosis",
+        "10.21203/rs.3.rs-2241907/v1", "answered with another record (10.1007/s13042-024-02236-x)")]
+    public async Task AnAnswerAboutAnotherWorkOrRecordIsNotUsed(string host, string answer, string title, string doi, string reason)
     {
-        var enricher = new ReferenceEnricher(Answers(new() { ["api.crossref.org"] = ReferenceAnswersTests.CrossrefJson }));
-        var log = Log("S2_2", "Crop yields in wheat", new() { "Ola Nordmann" }, "Field Crops Research", "10.1145/3796507");
+        var enricher = new ReferenceEnricher(Answers(new() { [host] = answer }));
+        var log = Log("S2_2", title, new() { "Ola Nordmann" }, "Field Crops Research", doi);
 
         var (logs, audit) = await enricher.EnrichAsync(new[] { log }, _run);
 
         Assert.Same(log, logs[0]);
-        Assert.Contains("names another title", Assert.Single(audit.References[0].NotUsed));
+        Assert.Contains(reason, Assert.Single(audit.References[0].NotUsed));
     }
 
     [Fact]

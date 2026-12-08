@@ -74,6 +74,24 @@ public class ReferenceRealityCheckTests : IDisposable
         Assert.Equal(new[] { "not found", "fetched" }, entry.Lookups.Select(l => l.Status));
     }
 
+    // Issue #1141: arXiv's year is the preprint's, so an earlier one is no fault for a paper cited from its conference.
+    [Theory]
+    [InlineData("arXiv", 2023, 2024, "International Conference on Learning Representations", false)]
+    [InlineData("arXiv", 2023, 2024, "arXiv", true)]
+    [InlineData("arXiv", 2023, 2024, "", true)]
+    [InlineData("arXiv", 2025, 2024, "International Conference on Machine Learning", true)]
+    [InlineData("Crossref", 2023, 2024, "Journal of Tests", true)]
+    public void AYearIsADifferenceUnlessItIsTheEarlierPreprintsYear(string service, int registryYear, int citedYear, string venue, bool differs)
+    {
+        var entry = new ReferenceRealityEntry();
+        var log = Log("Y", "Agent loops", null, "Lee, A.", citedYear) with { VenueName = venue };
+
+        ReferenceRealityCheck.Compare(entry, log, new RegistryRecord(service, "Agent loops", "Lee, Ann", new[] { registryYear }));
+
+        Assert.Equal(differs, entry.Differences.Any(d => d.Field == "year"));
+        Assert.Contains("year", entry.Compared);
+    }
+
     [Fact]
     public async Task AReferenceWithoutADoiIsFoundByACloseTitleOrNotFound()
     {

@@ -14,11 +14,14 @@ namespace AuBtechReviewAgent;
 // guessed), else the name it gives. A chapter's containers run from the series to the book, so its venue is the last
 // one (#678); a posted preprint's container is the server, not a venue. Two titles name the same work when they have
 // the same words, ignoring case and punctuation, or one has a subtitle the other leaves out: a DOI a database gave to
-// the wrong record must not bring another work's authors.
+// the wrong record must not bring another work's authors. The DOI the service gives for the work is kept, because
+// OpenAlex can answer a preprint's DOI with the merged published version, which is another record (#1193).
 public sealed class ReferenceAnswer
 {
     public string Service { get; init; } = "";
     public string Title { get; init; } = "";
+
+    public string? Doi { get; init; }
 
     public List<string> Authors { get; init; } = new();
 
@@ -54,6 +57,7 @@ public static class ReferenceAnswers
         {
             Service = Crossref,
             Title = First(m, "title"),
+            Doi = Null(Str(m, "DOI")),
             Authors = authors,
             StructuredNames = structured,
             Venue = type == "posted-content" ? "" : book ?? First(m, "container-title"),
@@ -94,6 +98,7 @@ public static class ReferenceAnswers
         {
             Service = OpenAlex,
             Title = Str(w, "title") is { Length: > 0 } t ? t : Str(w, "display_name"),
+            Doi = Null(Regex.Replace(Str(w, "doi"), @"^https?://(dx\.)?doi\.org/", "", RegexOptions.IgnoreCase)),
             Authors = authors,
             Venue = venue,
             Details = new ReferenceDetails
