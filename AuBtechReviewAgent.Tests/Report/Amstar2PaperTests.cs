@@ -41,6 +41,8 @@ public class Amstar2PaperTests : IDisposable
         string tex = await ReviewPaperTests.SystematicMainTexAsync(_root);
 
         Assert.Single(Regex.Matches(tex, "Read against AMSTAR 2 \\(Shea et al\\., 2017\\)"));
+        Assert.DoesNotContain("No second person screened the records.", tex);
+        Assert.Single(Regex.Matches(tex, "the review has 2 critical weaknesses"));
         int limits = tex.IndexOf("Read against AMSTAR 2", StringComparison.Ordinal);
         int appendix = tex.IndexOf(@"\section*{Appendix}", StringComparison.Ordinal);
         Assert.True(limits > 0 && limits < appendix, "the weaknesses are in the limitations, before the appendix");
