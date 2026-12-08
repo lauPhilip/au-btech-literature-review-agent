@@ -33,7 +33,7 @@ public static class Glossary
         new Entry("screening", "Screening",
             "Deciding for each record whether it meets the inclusion criteria, based on its title and abstract."),
         new Entry("dual-screening", "Dual screening",
-            "Every record is screened twice by two independent prompts. Where they disagree, the record is kept and flagged for a person to look at."),
+            "Every record is screened twice by two independent prompts. Where they disagree, a third reading decides, and the record is flagged for a person to look at."),
         new Entry("kappa", "Cohen's kappa",
             "How much two screenings agree beyond what chance would give: 1 is perfect agreement, 0 is no better than chance. Above about 0.6 is usually seen as good."),
         new Entry("pabak", "PABAK",
