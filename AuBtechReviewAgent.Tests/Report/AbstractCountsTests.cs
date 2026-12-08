@@ -149,8 +149,14 @@ public class AbstractCountsTests : IDisposable
 
         var run = frame with { Identified = 533, Screened = 276 };
         Assert.Equal("the findings give the 533 records identified and the 276 records screened again, but the counts written in code just before them already give them; "
-            + "leave the records out of the findings and start with what the studies found.",
+            + "leave the counts out of the findings and start with what the studies found.",
             run.RepeatedCountsProblem("Of 533 records, 29 duplicates and 228 outside the year range were removed, leaving 276 screened, and one study was included."));
+        var razaq = frame with { Included = 34, Themes = 6 };
+        Assert.StartsWith("the findings give the 34 studies included and the 6 themes again", razaq.RepeatedCountsProblem("Agents act alone. The 34 studies formed six themes."));
+        Assert.NotNull(razaq.RepeatedCountsProblem("The review included 34 studies on agents."));
+        Assert.Null(razaq.RepeatedCountsProblem("Twelve of the 34 studies reported faster recovery."));
+        Assert.Null(razaq.RepeatedCountsProblem("Six themes describe recovery."));
+        Assert.StartsWith("the findings give the 1 study included again", (frame with { Included = 1 }).RepeatedCountsProblem("One study was included."));
         Assert.StartsWith("the findings give the 276 records screened again", run.RepeatedCountsProblem("Supervisors recover faults; 276 records were screened."));
         Assert.Null(run.RepeatedCountsProblem("Supervisors recover faults in 276 of the agent runs."));
         Assert.Null(run.RepeatedCountsProblem("Supervisors recover faults."));
@@ -159,5 +165,9 @@ public class AbstractCountsTests : IDisposable
         Assert.Contains("Machine learning models improved alert triage",
             ReviewWriter.InterpretationRepeatsProblem(results, "Machine learning models improved alert triage accuracy across security operations centres."));
         Assert.Null(ReviewWriter.InterpretationRepeatsProblem(results, "Together, the studies suggest automation helps analysts but rests on small samples."));
+        const string conclusion = "Automation may help security analysts triage alerts, but the evidence rests on small samples and short trials.";
+        Assert.StartsWith("the interpretation says the conclusion's sentence",
+            ReviewWriter.InterpretationRepeatsProblem(results, "Automation may help security analysts triage alerts, but evidence rests on small samples and short trials.", conclusion));
+        Assert.Null(ReviewWriter.InterpretationRepeatsProblem(results, "Together, the studies suggest automation helps analysts but rests on small samples.", conclusion));
     }
 }

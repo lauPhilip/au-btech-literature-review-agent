@@ -124,7 +124,7 @@ public static partial class ReviewWriter
                 (a => ThinOverclaimProblem(a.Text, evidence, "the discussion"), "a claim stronger than one study carries"),
                 (a => FigurePlacementProblem(synthesis, evidence.BaseFacts,
                     (a.Answers ?? new()).Select((t, i) => ($"answer {i + 1}", t ?? "")).Append(("the discussion", a.Text!)).ToList()), "a repeated result figure"),
-                (a => DiscussionReadingProblem(a.Text!, sections.Select(x => x.Text), evidence) ?? (a.Answers ?? new()).Select(t => UnquantifiedFindingProblem(t, evidence)).FirstOrDefault(p => p != null),
+                (a => DiscussionReadingProblem(a.Text!, sections.Select(x => x.Text), evidence) ?? (a.Answers ?? new()).Select((t, i) => UnquantifiedFindingProblem(t, evidence, FigureKeys(string.Join("\n", (a.Answers ?? new()).Where((_, j) => j != i).Append(a.Text ?? "")), evidence.BaseFacts))).FirstOrDefault(p => p != null),
                     "a retold result, an agreement the results do not show or a result without its figures"),
                 (a => OwnReadingCitedProblem(a.Text, "the discussion") ?? UnknownThemeNamedProblem(a.Text, evidence.Themes.Select(t => t.Name), "the discussion"),
                     "the review's own reading cited to one study, or a theme that is not one of the review's"),
@@ -134,6 +134,8 @@ public static partial class ReviewWriter
                 (a => AnswerFigureProblem(a.Answers, profile), "a figure without what it measures, or a plural for one source"),
                 (a => CitationLoadProblem(a.Text), LoadSendBack),
                 (a => AnswersOnce(a.Answers), "an answer stronger than the certainty of its evidence"),
+                (a => (a.Answers ?? new()).Select((t, i) => CertaintyReasonProblem(t, $"answer {i + 1}")).FirstOrDefault(p => p != null) ?? CertaintyReasonProblem(a.Text, "the discussion"),
+                    "a reason of its own for a certainty rating"),
                 (a => causeFromSurveys(a.Text), "a cause claimed from cross-sectional, qualitative or case-study designs"),
                 (a => stockPhrase(a.Text), "a stock phrase of model-written text")), Hard, a => asked.Count == 0 ? null : a.Answers, "discussion call", warn),
                 repairAttempts: FigureSendBacks + 1);

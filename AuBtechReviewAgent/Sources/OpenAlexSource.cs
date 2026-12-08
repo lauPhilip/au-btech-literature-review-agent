@@ -15,7 +15,8 @@ namespace AuBtechReviewAgent;
 // 200, an OR filter at most 100 values). An odd entry or root is read as missing, so it does not cost a paper (#816).
 // Preprint servers (type "repository") and arXiv get a blank venue, which the citation builder reads as a preprint; the
 // DOI is stored bare like the other sources; abstracts arrive as an inverted index and are put back in word order.
-// A search is limited to the run's years with the publication_year filter (issue #1114); chaining is not.
+// A search is limited to the run's years with the publication_year filter (issue #1114); chaining is not. The citation
+// count of an included record whose own database gave none (IEEE Xplore) is looked up by DOI, so it can be a seed (#1195).
 public class OpenAlexSource : IAcademicSource, ICitationGraph
 {
     private const string Api = "https://api.openalex.org";
@@ -57,6 +58,13 @@ public class OpenAlexSource : IAcademicSource, ICitationGraph
     public Task<CitationNeighbours> GetCitationNeighboursAsync(string doi, int perDirection) => NeighboursAsync(doi, perDirection, perDirection);
 
     public const int MaxPoolPerDirection = 100;
+
+    public async Task<int?> GetCitedByCountAsync(string doi)
+    {
+        string json = await GetAsync($"{Api}/works/doi:{Uri.EscapeDataString(doi)}?select=cited_by_count");
+        using var doc = JsonDocument.Parse(json);
+        return doc.RootElement.ValueKind == JsonValueKind.Object && SourceJson.Int(doc.RootElement, "cited_by_count") is >= 0 and var n ? n : null;
+    }
 
     public Task<CitationNeighbours> GetCitationPoolAsync(string doi, int poolPerDirection)
     {

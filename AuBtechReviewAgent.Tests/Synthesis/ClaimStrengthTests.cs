@@ -117,6 +117,8 @@ public class ClaimStrengthTests
         string rule = ReviewWriter.ClaimStrengthRule(new[] { new AnswerCertainty("RQ1", "low") }, "the conclusion");
         Assert.Contains("low or very low certainty", rule);
         Assert.Contains("moderate", rule);
+        Assert.Contains("Give no reason of your own for a certainty rating", rule); // #1151
+        Assert.Contains("Give no reason of your own for a certainty rating", ReviewWriter.AbstractHedgeRule(new[] { new AnswerCertainty("RQ1", "low") }));
     }
 
     // The design half.
@@ -195,5 +197,20 @@ public class ClaimStrengthTests
         string rule = ReviewWriter.DesignClaimRule(true, WritingProfile.Systematic);
         Assert.Contains("cross-sectional, qualitative, descriptive or case-study", rule);
         Assert.Contains("\"was associated with\" or \"participants reported\"", rule);
+    }
+
+    [Theory]
+    [InlineData("The evidence is of low certainty, reflecting quantitative nonrandomized designs.", true)]
+    [InlineData("The rating reflects varied contexts without a common comparison.", true)]
+    [InlineData("Certainty is very low because most studies were small.", true)]
+    [InlineData("Moderate-certainty evidence, driven by consistent trials, supports replay.", true)]
+    [InlineData("The evidence for these answers is of low certainty.", false)]
+    [InlineData("Because most studies were read from the abstract, the evidence is of low certainty.", false)]
+    [InlineData("Replay reflects the operators' habits [2].", false)]
+    [InlineData("One author wrote \"low certainty because of bias\" [3].", false)]
+    public void AReasonGivenForACertaintyRatingIsSentBack(string text, bool sentBack)
+    {
+        Assert.Equal(sentBack, ReviewWriter.CertaintyReasonSentence(text) != null); // #1151: the recorded reasons are printed in code
+        Assert.Equal(sentBack, ReviewWriter.CertaintyReasonProblem("Background. " + text, "the abstract")?.StartsWith("the abstract: \"" + text) == true);
     }
 }

@@ -74,7 +74,7 @@ Every finished systematic run checks its own paper once the report files are wri
 | 8 | References complete and consistent | a cited number is not in the list, or a work is listed twice; an entry's title or first author differs from its record at Crossref, OpenAlex or arXiv; the text names an author with a year ("Smith et al. (2023)") that is not an entry's first author with that year | an entry is cited nowhere, or lacks a year, venue or DOI; an entry's year differs from its record, it was not found, or its check failed |
 | 9 | Key terms used consistently | never | a theme is not named in the discussion, answers or conclusion, or a question's words are not in the answers. Words that only frame a question, such as "terms", "extent", "enable" and "improve", are left out (#1155) |
 | 10 | Readability | never | a part's Flesch reading ease is below 10, or a sentence has more than 40 words. Every part also gives its mean sentence length, its share of sentences over 25 words and its share in the passive voice |
-| 11 | Synthesis across studies | never | a theme has 4 or more sentences in a row that each cite one study, a different one from the sentence before (`ReviewWriter.OneStudyRuns`) |
+| 11 | Synthesis across studies | never | a theme has 4 or more sentences in a row that each cite one study, a different one from the sentence before; a sentence that only joins such summaries with "and" counts as its clauses (`ReviewWriter.OneStudyRuns`, #1185) |
 | 12 | Claim strength | never | an answer or the conclusion uses a verb stronger than the certainty of its evidence |
 | 13 | Earlier reviews | the protocol excludes secondary studies and the run included one | the run included secondary studies and the discussion cites none of them |
 

@@ -113,6 +113,15 @@ public class LanguageEditorTests
             "Agents built on AutoGen use LangChain [2].", "Agents built on a large model use a framework [2]."));
         Assert.Null(LanguageEditor.CheckRewrite(
             "Crucially, the PRISMA flow is followed [2].", "The review follows the PRISMA flow [2]."));
+
+        // Issue #1180, the Kozak rerun 460d00ba: the edit dropped "a tension" and "reported" and widened the subject.
+        Assert.StartsWith("Rewrite dropped a hedge or contrast word (2 before, 1 after)", LanguageEditor.CheckRewrite(
+            "The results point to a tension between a reported willingness to pay a 14 percent premium and the cost of adoption.",
+            "Farmers show a willingness to pay a 14 percent premium. They report that adoption costs more."));
+        Assert.StartsWith("Rewrite added a word that widens a claim (all)", LanguageEditor.CheckRewrite(
+            "Growers in the study may adopt robots when labour is scarce.", "All growers may adopt robots when labour is scarce."));
+        Assert.Null(LanguageEditor.CheckRewrite(
+            "Some studies suggest that supervisors recover faults.", "Some studies suggest supervisors can recover faults."));
     }
 
     // Issue #676: the edited abstract of run 8942b961 said "We removed 0 duplicates." The author is software.
@@ -167,7 +176,7 @@ public class LanguageEditorTests
         Assert.Contains("every count with the items it counts", chat.Prompts[1]);
         Assert.EndsWith("where the text before the edit listed all 3 with it. The text before the edit was kept.", delta.Note);
 
-        const string kept = "Three patterns may be dominant: layered governance with validation agents, gossip protocols with Byzantine fault tolerance, and formal resource preallocation.";
+        const string kept = "The first theme suggests three patterns may be dominant: layered governance with validation agents, gossip protocols with Byzantine fault tolerance, and formal resource preallocation.";
         var (edited, applied) = await LanguageEditor.RefineAcademicProseAsync(new FakeChatService().Returns(kept), "Abstract", Listed);
         Assert.Equal(kept, edited);
         Assert.True(applied.Applied);

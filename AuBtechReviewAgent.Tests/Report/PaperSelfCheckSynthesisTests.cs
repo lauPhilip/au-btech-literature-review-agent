@@ -34,6 +34,11 @@ public class PaperSelfCheckSynthesisTests
         var evidence = Assert.Single(check.Evidence);
         Assert.Equal(("Theme: Theme 2", "synthesis-2", "Smith found a loop [1]."), (evidence.Part, evidence.Field, evidence.Text));
         Assert.Equal("4 sentences in 1 run of 4 or more, each citing one different study.", evidence.Detail);
+
+        // Issue #1185: pairs of summaries joined with "and" are still a list.
+        var joined = PaperSelfCheck.SynthesisCheck(Input("Smith found a loop [1], and Jones found a gate [2]. Lee reported a log [3], and Kim built a replay [4]."));
+        Assert.Equal(CheckOutcome.Note, joined.Outcome);
+        Assert.Contains("joins one-study summaries", joined.Explanation);
     }
 
     [Fact]

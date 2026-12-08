@@ -21,7 +21,9 @@ namespace AuBtechReviewAgent;
 // that is not a common opener of a count ("Across 12 studies", "In 40 cases"), unless a percent sign, a decimal or a
 // fold follows; issue #452's guard misread such names. A number with a letter glued after it is no figure either ("mid-to-
 // high 90s", "3D", "5G", "2.5D"), except a fold written "10x" (issue #1190: "90s" was read as the figure 90 and a theme was
-// told to drop a finding it alone gave). The figure finders are public for unit tests.
+// told to drop a finding it alone gave). Where a figure is held against a repeat, it is compared with its percent sign
+// (FigureKeys): "14 kWh" and "14 percent" are two figures, not one given twice (issue #1184). The figure finders are
+// public for unit tests.
 public static partial class ReviewWriter
 {
     public const int FigureSendBacks = 2;
@@ -38,17 +40,25 @@ public static partial class ReviewWriter
 
     private static readonly Regex Figure = new(@"(?<![\p{L}\d.,])(?<!\p{L}-)(?:" + DigitsPattern + @")(?!\d|[.,]\d|[\p{L}-[xX×]])", RegexOptions.Compiled);
 
-    public static HashSet<string> ResultFigures(string text, string facts = "")
+    public static HashSet<string> ResultFigures(string text, string facts = "") =>
+        FiguresIn(text, facts).Select(f => f.Value).ToHashSet();
+
+    public static HashSet<string> FigureKeys(string text, string facts = "") =>
+        FiguresIn(text, facts).Select(f => f.Percent ? f.Value + "%" : f.Value).ToHashSet();
+
+    private static readonly Regex PercentAfter = new(@"^\s*(?:[-–]\s*\d{1,3}(?:,\d{3})*(?:[.,]\d+)?\s*)?(?:%|percent\b|per\s*cent\b)", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+    private static IEnumerable<(string Value, bool Percent)> FiguresIn(string text, string facts)
     {
         var own = NumbersIn(facts ?? "");
         string plain = Regex.Replace(text ?? "", @"\[[^\]]*\]", "");
         return Figure.Matches(plain)
             .Where(m => !IsNameNumber(plain, m))
-            .Select(m => m.Value.TrimEnd('.', ','))
-            .Where(n => !(n.Length == 4 && int.TryParse(n, out int y) && y >= 1900 && y <= 2099))
-            .Select(NumberValue)
-            .Where(n => !own.Contains(n))
-            .ToHashSet();
+            .Select(m => (Digits: m.Value.TrimEnd('.', ','), Percent: PercentAfter.IsMatch(plain[(m.Index + m.Length)..])))
+            .Where(n => !(n.Digits.Length == 4 && int.TryParse(n.Digits, out int y) && y >= 1900 && y <= 2099))
+            .Select(n => (Value: NumberValue(n.Digits), n.Percent))
+            .Where(n => !own.Contains(n.Value))
+            .ToList();
     }
 
     private static readonly Regex WordBefore = new(@"(\p{L}[\p{L}\-]*)\s$", RegexOptions.Compiled);
@@ -74,11 +84,11 @@ public static partial class ReviewWriter
     public static string? FigurePlacementProblem(string results, string facts, IReadOnlyList<(string Name, string Text)> parts,
         IEnumerable<string>? usedBefore = null, IReadOnlyCollection<string>? noFigures = null)
     {
-        var figures = ResultFigures(results, facts);
+        var figures = FigureKeys(results, facts);
         if (figures.Count == 0) return null;
         var placed = new Dictionary<string, string>();
         foreach (var (where, text) in (usedBefore ?? Array.Empty<string>()).Select(t => ("an earlier section", t)).Concat(parts.Select(p => (p.Name, p.Text))))
-            foreach (var n in ResultFigures(text, facts).Where(figures.Contains).OrderBy(n => n, StringComparer.Ordinal))
+            foreach (var n in FigureKeys(text, facts).Where(figures.Contains).OrderBy(n => n, StringComparer.Ordinal))
             {
                 if (noFigures?.Contains(where) == true)
                     return $"{where} uses {n}, a result figure; it says what the results mean, not the figures again, so leave {n} out.";

@@ -14,7 +14,9 @@ namespace AuBtechReviewAgent;
 // one seed after another so OpenAlex is asked politely; its neighbours are ranked the same way, and works without a count
 // or a year come after those that can be ranked, in the graph's order. A failed look-up is noted on its seed and the
 // others go on. Backward, Forward and Identified count records before the duplicate and year checks; WithoutCount is the
-// included records with a DOI that could not be ranked.
+// included records with a DOI that could not be ranked. An included record whose database gave no citation count (IEEE
+// Xplore gives none, #1195) has it looked up in the citation index by DOI first, one after another, and every look-up,
+// with the count found or the error, is on file (CountLookups).
 public sealed class CitationSeed
 {
     public int Rank { get; set; }
@@ -31,6 +33,8 @@ public sealed class CitationSeed
 
 public sealed record SeedCandidate(string PaperId, string Title, int Year, int? CitedByCount, string? Doi);
 
+public sealed record CitedByLookup(string PaperId, string Doi, int? Count, string? Error);
+
 public sealed class SeedChainingRecord
 {
     public int ReferenceYear { get; set; }
@@ -41,6 +45,7 @@ public sealed class SeedChainingRecord
     public int WithoutCount { get; set; }
     public int Identified { get; set; }
     public List<CitationSeed> Seeds { get; set; } = new();
+    public List<CitedByLookup> CountLookups { get; set; } = new();
 }
 
 public sealed record SeedNeighbours(CitationSeed Seed, List<AcademicPaper> Backward, List<AcademicPaper> Forward, IReadOnlyList<string> RawResponses);
@@ -82,6 +87,29 @@ public static class CitationSeeds
             })
             .ToList();
         return record;
+    }
+
+    public static async Task<(List<SeedCandidate> Candidates, List<CitedByLookup> Lookups)> LookUpCountsAsync(ICitationGraph graph,
+        IEnumerable<SeedCandidate> included, Func<string, string> sanitize)
+    {
+        var list = included.ToList();
+        var lookups = new List<CitedByLookup>();
+        for (int i = 0; i < list.Count; i++)
+        {
+            string? doi = Doi.Normalize(list[i].Doi);
+            if (doi == null || list[i].CitedByCount != null) continue;
+            try
+            {
+                int? count = await graph.GetCitedByCountAsync(doi);
+                lookups.Add(new CitedByLookup(list[i].PaperId, doi, count, null));
+                if (count != null) list[i] = list[i] with { CitedByCount = count };
+            }
+            catch (Exception ex) when (ex is not OutOfMemoryException)
+            {
+                lookups.Add(new CitedByLookup(list[i].PaperId, doi, null, sanitize(ex.Message)));
+            }
+        }
+        return (list, lookups);
     }
 
     public static List<AcademicPaper> TopNeighbours(IEnumerable<AcademicPaper> pool, int take, int referenceYear)
