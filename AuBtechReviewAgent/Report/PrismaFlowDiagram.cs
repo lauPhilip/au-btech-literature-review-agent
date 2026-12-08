@@ -18,7 +18,9 @@ namespace AuBtechReviewAgent;
 // be read is kept and read from its abstract, and none is excluded on its full text; the retrieval and eligibility
 // boxes say so rather than show an assessment that did not happen. The reasons a full text could not be read come from
 // the run's FullTextSources ("none (download failed: 403)"), grouped and counted, the most frequent first, and are
-// printed under "Reports not retrieved" only when they add up to the count. Source names and exclusion reasons come
+// printed under that box only when they add up to the count. The box is named "Full text not retrieved, so assessed on
+// the abstract", not PRISMA's "Reports not retrieved", because those reports are still assessed: a reader would
+// otherwise subtract them from the reports assessed (#1169). Source names and exclusion reasons come
 // from the run and are escaped as all text is (#538).
 public class PrismaFlowCounts
 {
@@ -99,6 +101,8 @@ public class PrismaFlowCounts
 
 public static class PrismaFlowDiagram
 {
+    public const string NotRetrievedBox = "Full text not retrieved, so assessed on the abstract";
+
     public static string ToTikz(PrismaFlowCounts c)
     {
         string Box(string name, string position, string text) =>
@@ -132,8 +136,9 @@ public static class PrismaFlowDiagram
         sb.AppendLine(Box("screened", ", below=of id", $"Records screened (n = {c.Screened})"));
         sb.AppendLine($"\\node[sidebox, right=of screened] (excluded) {{Records excluded:\\\\ {string.Join("\\\\ ", excluded)}}};");
         sb.AppendLine(Box("sought", ", below=of screened", $"Reports sought for retrieval (n = {c.Included})"));
-        var notRetrieved = c.NotRetrievedLines().Select(Escape).Append("Kept and read from the abstract only");
-        sb.AppendLine($"\\node[sidebox, right=of sought] (notretrieved) {{Reports not retrieved (n = {c.AbstractOnly}):\\\\ {string.Join("\\\\ ", notRetrieved)}}};");
+        var notRetrieved = c.NotRetrievedLines().Select(Escape).ToList();
+        string reasons = notRetrieved.Count == 0 ? "" : ":\\\\ " + string.Join("\\\\ ", notRetrieved);
+        sb.AppendLine($"\\node[sidebox, right=of sought] (notretrieved) {{{NotRetrievedBox} (n = {c.AbstractOnly}){reasons}}};");
         sb.AppendLine(Box("assessed", ", below=of sought", $"Reports assessed for eligibility (n = {c.Included})\\\\ on title and abstract at screening; full text used (n = {c.FullTextRetrieved}); abstract only (n = {c.AbstractOnly})"));
         sb.AppendLine($"\\node[sidebox, right=of assessed] (reportsexcluded) {{Reports excluded (n = 0):\\\\ the tool does not exclude a study on its full text}};");
         sb.AppendLine(Box("included", ", below=of assessed", $"Studies included in review (n = {c.Included})\\\\ Reports of included studies (n = {c.Included})"));

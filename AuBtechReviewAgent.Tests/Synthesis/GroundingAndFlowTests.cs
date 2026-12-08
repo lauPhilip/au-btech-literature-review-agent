@@ -91,7 +91,7 @@ public class GroundingAndFlowTests
         Assert.Equal(meetsNot, Regex.Matches(tikz, @"\\quad [^\\]* \(n = (\d+)\)").Sum(m => int.Parse(m.Groups[1].Value)) + unspecified);
         Assert.Equal(included, N(tikz, "Reports sought for retrieval"));
         Assert.Equal(included, N(tikz, "Reports assessed for eligibility"));
-        Assert.Equal(included - s.FullTextRetrieved, N(tikz, "Reports not retrieved"));
+        Assert.Equal(included - s.FullTextRetrieved, N(tikz, PrismaFlowDiagram.NotRetrievedBox));
         Assert.Equal(included, N(tikz, "full text used") + N(tikz, "abstract only"));
 
         string methods = MethodsSectionWriter.SelectionProcess(s.FailedPeerReviewCheck > 0, s);
@@ -161,8 +161,8 @@ public class GroundingAndFlowTests
 
         // PRISMA 2020 item 16a: every included study's report is sought, one had no readable full text and was kept.
         Assert.Contains("Reports sought for retrieval (n = 3)", tikz);
-        Assert.Contains("Reports not retrieved (n = 1)", tikz);
-        Assert.Contains("Kept and read from the abstract only", tikz);
+        Assert.Contains("Full text not retrieved, so assessed on the abstract (n = 1)", tikz);
+        Assert.DoesNotContain("Reports not retrieved", tikz);
         Assert.Contains("Reports assessed for eligibility (n = 3)", tikz);
         Assert.Contains("on title and abstract at screening", tikz);
         Assert.Contains("Reports excluded (n = 0)", tikz);
@@ -182,11 +182,12 @@ public class GroundingAndFlowTests
         var flow = PrismaFlowCounts.From(state);
 
         Assert.Equal(new[] { ("Download failed", 1) }, flow.NotRetrievedByReason);
-        Assert.Contains(@"Reports not retrieved (n = 1):\\ Download failed (n = 1)\\ Kept", PrismaFlowDiagram.ToTikz(flow));
+        Assert.Contains(@"Full text not retrieved, so assessed on the abstract (n = 1):\\ Download failed (n = 1)}", PrismaFlowDiagram.ToTikz(flow));
 
         // A run that recorded a reason for more studies than were read from the abstract shows the count alone.
         state.FullTextSources["p3"] = "none (no open-access copy known)";
         Assert.Empty(PrismaFlowCounts.From(state).NotRetrievedLines());
+        Assert.Matches(@"assessed on the abstract \(n = \d+\)\};", PrismaFlowDiagram.ToTikz(PrismaFlowCounts.From(state)));
         Assert.Equal(new[] { ("Download failed", 1), ("No open-access copy known", 1) }, PrismaFlowCounts.NotRetrievedReasons(state.FullTextSources.Values));
     }
 
