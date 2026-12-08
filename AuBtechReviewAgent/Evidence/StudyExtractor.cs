@@ -22,7 +22,8 @@ namespace AuBtechReviewAgent;
 // extraction keeps only findings that are results of the study (FindingCheck, #1196): one that is still background or
 // has no verb after the second try is left out, and the note says so. The same prompt to the same model is answered
 // from the cache (#430). The fingerprint of the prompt without research questions is part of the multivocal formal
-// appraisal's cache key.
+// appraisal's cache key. The reviewer's own fields (#1028, StudyExtractor.Fields.cs) are asked for after the fixed
+// form, and a prompt without them is as before.
 public static partial class StudyExtractor
 {
     public static readonly IReadOnlyDictionary<string, string[]> MmatCriteria = new Dictionary<string, string[]>
@@ -78,6 +79,7 @@ public static partial class StudyExtractor
         public EvidencedValue? Limitations { get; set; }
         public string AppraisalCategory { get; set; } = "";
         public List<AppraisalAnswer>? Appraisal { get; set; }
+        public Dictionary<string, EvidencedValue>? Fields { get; set; }
     }
 
     public const int AppraisalExcerpts = 6;
@@ -90,6 +92,7 @@ public static partial class StudyExtractor
         string criteriaList = string.Join("\n", MmatCriteria.Select(kv => $"- {kv.Key}: " + string.Join(" | ", kv.Value)));
         var (questionBlock, findingRule, questionField) = QuestionPrompt(focus);
         var (resultRule, kindField) = ResultPrompt(focus);
+        var (fieldRule, fieldsField) = FieldPrompt(focus?.Fields);
         return $$"""
             You are extracting data from one study for a systematic literature review, and appraising its quality with the Mixed Methods Appraisal Tool (MMAT, 2018).
 
@@ -103,13 +106,13 @@ public static partial class StudyExtractor
             - method, sample: a short value of at most {{ShortValueWords}} words in your own words, e.g. "semi-structured interviews" or "24 engineering students". Never copy the quote into the value; the quote is the proof, the value is the answer.
             - limitations: one short sentence of at most {{SentenceWords}} words.
             - keyFindings: 1 to 3 findings, each one short sentence of at most {{SentenceWords}} words.{{findingRule}}{{resultRule}}
-            - Keep every number with its unit and sign as the text gives it (write "40-90%", not "40-90").
+            - Keep every number with its unit and sign as the text gives it (write "40-90%", not "40-90").{{fieldRule}}
 
             TASK 2 - APPRAISAL. First decide if the study is empirical (it has a research question and collects or analyses data to answer it). If not (e.g. a position paper, a system description without evaluation, or a literature review), set appraisalCategory to "not_empirical" and appraisal to []. Otherwise choose ONE category and answer all five of its criteria, each with its id (e.g. "1.1") and "yes", "no" or "cant_tell". A "yes" or "no" needs a verbatim quote that shows it; use "cant_tell" with an empty quote only when the text above does not show it. When passages from the full text are given, most criteria can be answered from them.
             {{criteriaList}}
 
             Respond ONLY with a minified JSON object:
-            {"studyType":"...","method":{"value":"...","quote":"..."},"sample":{"value":"...","quote":"..."},"keyFindings":[{"value":"...","quote":"..."{{questionField}}{{kindField}}}],"limitations":{"value":"...","quote":"..."},"appraisalCategory":"...","appraisal":[{"id":"3.1","answer":"yes","quote":"..."}]}
+            {"studyType":"...","method":{"value":"...","quote":"..."},"sample":{"value":"...","quote":"..."},"keyFindings":[{"value":"...","quote":"..."{{questionField}}{{kindField}}}],"limitations":{"value":"...","quote":"..."}{{fieldsField}},"appraisalCategory":"...","appraisal":[{"id":"3.1","answer":"yes","quote":"..."}]}
             """;
     }
 
@@ -166,12 +169,12 @@ public static partial class StudyExtractor
             try
             {
                 answer = await LlmJson.GetAsync<ExtractionAnswer>(chat, prompt, settings,
-                    a => BasicProblem(a) ?? QuestionProblem(a, focus) ?? FindingProblem(a) ?? StrictProblem(a, canonical, paper.HasFullText));
+                    a => BasicProblem(a) ?? QuestionProblem(a, focus) ?? FieldProblem(a.Fields, focus?.Fields) ?? FindingProblem(a) ?? StrictProblem(a, canonical, paper.HasFullText));
             }
             catch (LlmOutputException)
             {
                 answer = await LlmJson.GetAsync<ExtractionAnswer>(chat, prompt, settings, BasicProblem);
-                string? left = FindingProblem(answer) ?? StrictProblem(answer, canonical, paper.HasFullText);
+                string? left = FindingProblem(answer) ?? FieldProblem(answer.Fields, focus?.Fields) ?? StrictProblem(answer, canonical, paper.HasFullText);
                 if (left != null) result.Note = $"Kept after a second try with a problem the model did not fix: {left}";
             }
 
@@ -184,6 +187,7 @@ public static partial class StudyExtractor
             if (dropped > 0) result.Note = $"{result.Note} Left out {dropped} finding(s) that were not a result of the study.".Trim();
             result.KeyFindings = PickFindings(findings, focus).Select(f => Verify(f, canonical)).ToList();
             result.AppraisalCategory = answer.AppraisalCategory;
+            result.Fields = VerifyFields(answer.Fields, focus?.Fields, canonical);
 
             if (MmatCriteria.TryGetValue(answer.AppraisalCategory, out var criteria))
             {
