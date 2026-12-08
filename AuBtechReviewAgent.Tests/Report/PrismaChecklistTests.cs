@@ -60,6 +60,20 @@ public class PrismaChecklistTests
         Assert.DoesNotContain("SWiM", none.Where); // a run with no synthesis has no SWiM subsection to point to
     }
 
+    [Theory]
+    [InlineData("Agent loops: a systematic review", true)]
+    [InlineData("Fault Diagnosis with Large Language Models: A Systematic Literature Review", true)]
+    [InlineData("Digital twins in farming: a systematic mapping study", true)]
+    [InlineData("Robots in care: a systematic scoping review", true)]
+    [InlineData("Agent loops: a pilot systematic search", false)]
+    [InlineData("A review of systematic errors", false)]
+    public void TheTitleCountsWhenItNamesAnyKindOfSystematicReview(string title, bool names)
+    {
+        var expected = names ? ChecklistStatus.Reported : ChecklistStatus.InPart;
+        Assert.Equal(expected, Row(PrismaChecklist.Rows(Full() with { Title = title }), "1").Status);
+        Assert.Equal(expected, Row(AbstractChecklist.Rows(new AbstractChecklistFacts { Title = title }), "1").Status);
+    }
+
     [Fact]
     public void AFullRunNamesItsSectionsAndTables()
     {
@@ -72,6 +86,7 @@ public class PrismaChecklistTests
         Assert.Contains("Table A.2", Row(rows, "17").Where);
         Assert.Equal(ChecklistStatus.Reported, Row(rows, "15").Status);
         Assert.Equal(ChecklistStatus.InPart, Row(rows, "13f").Status);
+        Assert.Equal("Certainty of the Evidence for Each Answer (Results & Synthesis)", Row(rows, "20d").Where);
         Assert.Equal(ChecklistStatus.InPart, Row(rows, "2").Status);
         var structured = Row(PrismaChecklist.Rows(Full() with { AbstractTable = "Table A.5" }), "2");
         Assert.Equal(ChecklistStatus.Reported, structured.Status);

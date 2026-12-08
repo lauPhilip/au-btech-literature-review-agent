@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
+using System.Text.RegularExpressions;
 
 namespace AuBtechReviewAgent;
 
@@ -14,7 +15,9 @@ namespace AuBtechReviewAgent;
 // names of its appendix tables), is filled in code from the run's report and ledger (PrismaReviewEngine.Archive.cs).
 // A structured abstract has its own table (AbstractChecklist, issue #1030), and item 2 points to it.
 // The appendix table escapes all text and links a named table or figure to its label ("Table A.4" to tab:A.4), so the
-// reader can follow the reference.
+// reader can follow the reference. Item 1 counts a title as naming a systematic review when it says "systematic review",
+// "systematic literature review", "systematic scoping review" or "systematic mapping" (#1143); AbstractChecklist uses
+// the same test. Item 20d points to the certainty table, which prints the sensitivity check of each answer (#1165).
 public enum ChecklistStatus { Reported, InPart, NotDone, NotApplicable, Authors }
 
 public sealed record ChecklistRow(string Item, string Topic, string Where, ChecklistStatus Status, string Reason = "");
@@ -42,6 +45,12 @@ public sealed record PrismaChecklistFacts
 
 public static class PrismaChecklist
 {
+    private static readonly Regex SystematicName = new(
+        @"\bsystematic\s+(?:(?:literature|scoping|mapping)\s+)?review\b|\bsystematic\s+map(?:ping)?\b",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
+    public static bool NamesSystematicReview(string title) => SystematicName.IsMatch(title);
+
     private const string NoStatistics = "the findings were synthesised in words, without a meta-analysis";
 
     private const string EvidenceMap = "Evidence Map of the Thematic Synthesis";
@@ -70,7 +79,7 @@ public static class PrismaChecklist
 
         return new List<ChecklistRow>
         {
-            f.Title.Contains("systematic review", StringComparison.OrdinalIgnoreCase)
+            NamesSystematicReview(f.Title)
                 ? new("1", "Title", "Title", R)
                 : f.IsPilot
                     ? new("1", "Title", "Line above the title", ChecklistStatus.InPart, "the line above the title names the report a pilot systematic search, not a systematic review, because the search was too small; the title names it so too")
@@ -115,7 +124,7 @@ public static class PrismaChecklist
                              : new("20a", "Results of syntheses: contributing studies", "Results & Synthesis", ChecklistStatus.InPart, "the run has no themes to map"),
             new("20b", "Results of statistical syntheses", notAssessed, ChecklistStatus.NotDone, NoStatistics),
             new("20c", "Results: heterogeneity", notAssessed, ChecklistStatus.NotDone, NoStatistics),
-            new("20d", "Results: sensitivity analyses", f.HasCertainty ? "Conclusion" : notAssessed, sensitivity.Item1, sensitivity.Item2),
+            new("20d", "Results: sensitivity analyses", f.HasCertainty ? CertaintyTable + " (Results & Synthesis)" : notAssessed, sensitivity.Item1, sensitivity.Item2),
             new("21", "Reporting biases", notAssessed, ChecklistStatus.NotDone, "the risk of bias due to missing results is not assessed"),
             f.HasCertainty ? new("22", "Certainty of evidence", CertaintyTable + " (Results & Synthesis); Conclusion", R)
                            : new("22", "Certainty of evidence", "", ChecklistStatus.NotDone, "the run rated no answers"),
@@ -169,7 +178,7 @@ public static class PrismaChecklist
 
     internal static string Link(string where)
     {
-        string linked = System.Text.RegularExpressions.Regex.Replace(where, @"\bTable (A\.\d+)\b", @"Table~\ref{tab:$1}");
+        string linked = Regex.Replace(where, @"\bTable (A\.\d+)\b", @"Table~\ref{tab:$1}");
         foreach (var (name, label, kind) in Linked)
             linked = linked.Replace(name, $"{name} ({kind}~\\ref{{{label}}})", StringComparison.Ordinal);
         return linked;

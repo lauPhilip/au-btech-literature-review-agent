@@ -7,31 +7,38 @@ namespace AuBtechReviewAgent;
 
 // The AMSTAR 2 table in LaTeX, all text escaped, followed by the four ROBIS domains (Whiting et al., 2016), one
 // sentence each as the run stands, and the references. The tool does not rate its own concern in ROBIS: a rating is for
-// a reader to give. The critical weaknesses are named plainly for the limitations of the review, built from the table's
-// own rows, so the limitations never say more or less than the table does; they are empty when the table has no
-// weakness to name.
+// a reader to give. The weaknesses are named plainly for the limitations of the review, built from the table's own
+// rows, so the limitations never say more or less than the table does. Only a critical item rated No is a critical
+// weakness (AMSTAR 2 marks 2, 4, 7, 9, 11, 13 and 15 critical; a not-applicable item is none), and items the limitations
+// already state (screening and extraction by one model, without a person) are not said twice (#1156).
 public static partial class Amstar2Checklist
 {
     public static string CriticalWeaknesses(IReadOnlyList<AmstarRow> rows)
     {
         AmstarRow R(string item) => rows.Single(r => r.Item == item);
-        var parts = new List<string>();
-        if (R("5").Status == AmstarStatus.No) parts.Add("No second person screened the records.");
-        else if (R("5").Status == AmstarStatus.PartialYes) parts.Add("A second person checked only some of the screening decisions.");
-        if (R("2").Status != AmstarStatus.Yes)
-            parts.Add(R("2").Status == AmstarStatus.No ? "No protocol was recorded." : "The protocol was written before the search but not registered or published.");
-        if (R("4").Status != AmstarStatus.Yes)
-            parts.Add("The search used bibliographic databases only, with no study registry, no grey literature and no expert, which a systematic run does not search.");
-        if (R("6").Status == AmstarStatus.No || R("9").Status == AmstarStatus.PartialYes)
-            parts.Add("One model extracted the data and appraised the studies, once, with no second person.");
+        var critical = rows.Where(r => r.Critical && r.Status == AmstarStatus.No)
+            .Select(r => $"Item {r.Item} ({r.Question.ToLowerInvariant()}): {r.Reason}.").ToList();
+        var partial = new List<string>();
+        if (R("2").Status == AmstarStatus.PartialYes) partial.Add("The protocol was written before the search but not registered or published.");
+        if (R("4").Status == AmstarStatus.PartialYes)
+            partial.Add("The search used bibliographic databases only, with no study registry, no grey literature and no expert, which a systematic run does not search.");
         if (R("11").Status == AmstarStatus.NotApplicable)
-            parts.Add("No meta-analysis was done, and the risk of bias due to missing results was not assessed.");
-        if (parts.Count == 0) return "";
-        return "Read against AMSTAR 2 (Shea et al., 2017), the review has critical weaknesses, which the table in the appendix gives item by item. " + string.Join(" ", parts);
+            partial.Add("No meta-analysis was done, and the risk of bias due to missing results was not assessed.");
+        const string lead = "Read against AMSTAR 2 (Shea et al., 2017), ";
+        const string table = "as the table in the appendix gives item by item.";
+        if (critical.Count == 0)
+            return partial.Count == 0 ? "" : lead + "no critical item of the review fails, but some are met only in part or do not apply, " + table + " " + string.Join(" ", partial);
+        string count = critical.Count == 1 ? "a critical weakness" : $"{critical.Count} critical weaknesses";
+        return lead + $"the review has {count}, " + table + " " + string.Join(" ", critical)
+            + (partial.Count == 0 ? "" : " Other items are met only in part or do not apply. " + string.Join(" ", partial));
     }
 
-    public static string Weaknesses(ReviewState state) =>
-        CriticalWeaknesses(Rows(AmstarFacts.From(state, state.Stats.Included, !string.IsNullOrWhiteSpace(state.ProtocolSha256), false, false, null, null, null)));
+    public static string Weaknesses(ReviewState state, bool hasCertainty = false)
+    {
+        var names = PrismaReviewEngine.NamesFor(state);
+        return CriticalWeaknesses(Rows(AmstarFacts.From(state, state.Stats.Included, !string.IsNullOrWhiteSpace(state.ProtocolSha256), hasCertainty, false,
+            names.Search, names.Extraction, names.Appraisal)));
+    }
 
     public static IReadOnlyList<(string Domain, string Sentence)> RobisDomains(AmstarFacts f)
     {

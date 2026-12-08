@@ -32,7 +32,7 @@ public static class AbstractChecklist
         var R = ChecklistStatus.Reported;
         string In(string heading) => $"{heading} (Abstract)";
         bool studies = f.IncludedStudies > 0;
-        var title = f.Title.Contains("systematic review", StringComparison.OrdinalIgnoreCase)
+        var title = PrismaChecklist.NamesSystematicReview(f.Title)
             ? new ChecklistRow("1", "Title", "Title", R)
             : new ChecklistRow("1", "Title", "Title", ChecklistStatus.InPart, f.IsPilot
                 ? "the title names the report a pilot systematic search, because the search was too small"
