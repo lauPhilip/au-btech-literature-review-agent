@@ -205,7 +205,7 @@ public class ReviewClosingTests : IDisposable
         Assert.Contains("\"researchAnswer2\"", audit);
 
         // main.tex lists the questions in the method, and the Conclusion answers them as prose (issue #968): no list of
-        // the questions with their answers comes before it; the answers stay in the report as its material.
+        // the questions with their answers comes before it.
         Assert.True(report.ConclusionAnswersQuestions);
         using var archive = new ZipArchive(new MemoryStream(engine.GenerateWorkspaceArchiveFromDisk(runId)));
         using var reader = new StreamReader(archive.GetEntry("main.tex")!.Open());
@@ -217,8 +217,11 @@ public class ReviewClosingTests : IDisposable
         Assert.True(conclusion >= 0 && conclusion < conclusionText);
         // Issue #987: the certainty of the answers follows the prose as its own sentence, written in code from the rating.
         Assert.Matches(@"\.\s+The evidence for (?:each answer|the answer to the first question) is of (?:high|moderate|low|very low) certainty", tex[conclusionText..]);
-        Assert.DoesNotContain(@"\textbf{RQ1. How do agent loops recover from faults?}", tex);
         Assert.DoesNotContain("Supervisor checks let agent loops recover from faults", tex[conclusion..]);
+        // Issue #1147: the full cited answers close the results, before the discussion, so the certainty table's brief has its whole text.
+        int answers = tex.IndexOf(@"\subsection{Answers to the Research Questions}", StringComparison.Ordinal);
+        int answer = tex.IndexOf(@"\textbf{RQ1. How do agent loops recover from faults?} Supervisor checks let agent loops recover from faults", StringComparison.Ordinal);
+        Assert.True(answers >= 0 && answers < answer && answer < tex.IndexOf(@"\section{Discussion}", StringComparison.Ordinal));
     }
 
     [Fact]
