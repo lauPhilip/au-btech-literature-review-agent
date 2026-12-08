@@ -19,6 +19,17 @@ public class JournalRankingMatcherTests
         Assert.Equal("N/A", JournalRankingMatcher.LookupQuartile(null!, 2024));
     }
 
+    [Theory]
+    // Razaq 28a57554 (issue #1142): a leading "The" defeated the exact match, and MDPI's Applied Sciences was matched by
+    // name to another journal called "Applied Sciences".
+    [InlineData("The International Journal of Advanced Manufacturing Technology", null, "Q1")]
+    [InlineData("Applied Sciences", "2076-3417", "Q2")]
+    [InlineData("Applied Sciences", "14545101", "Q4")]
+    [InlineData("Applied Sciences", "9999-9990", "N/A")]
+    [InlineData("", "2076-3417", "Q2")]
+    public void TheIssnDecidesAndALeadingArticleDoesNotMatter(string journal, string? issn, string quartile) =>
+        Assert.Equal(quartile, JournalRankingMatcher.LookupQuartile(journal, 2025, issn == null ? null : new[] { issn }));
+
     [Fact]
     public void ReturnsNAForUnknownJournal()
     {

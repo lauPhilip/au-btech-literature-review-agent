@@ -172,7 +172,7 @@ public partial class PrismaReviewEngine
         string quartile = "N/A";
         if (venue is "Journals" or "Transactions" && !string.IsNullOrWhiteSpace(log.VenueName))
         {
-            quartile = JournalRankingMatcher.LookupQuartile(log.VenueName, parsedYear);
+            quartile = JournalRankingMatcher.LookupQuartile(log.VenueName, parsedYear, log.Details?.Issns);
         }
 
         return new IncludedPaperMetricRow
