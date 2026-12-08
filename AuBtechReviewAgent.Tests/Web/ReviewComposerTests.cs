@@ -88,6 +88,14 @@ public class ReviewComposerTests
         string rejected = await RenderAsync<ReviewComposer>(new UiStateContainer(), new() { ["Method"] = ReviewMethods.Default, ["InputCheck"] = check });
         Assert.Contains("id=\"f-questions\"", rejected);
         Assert.Contains("aria-invalid=\"true\"", rejected);
+
+        Assert.Contains("Add extraction fields", withText);
+        Assert.DoesNotContain("id=\"f-fields\"", withText);
+        string fields = await RenderAsync<ReviewComposer>(new UiStateContainer { ExtractionFields = "Setting [industrial, laboratory]" }, new() { ["Method"] = ReviewMethods.Default });
+        Assert.Contains("id=\"f-fields\"", fields);
+        Assert.Contains("placeholder=\"One per line, e.g. Setting: where the study was done [industrial, laboratory, other] (RQ1)\"", fields);
+        var badField = new InputCheck(null!, new[] { "Extraction fields: there are 7; the limit is 6." }, Array.Empty<InputFlag>());
+        Assert.Contains("id=\"f-fields\"", await RenderAsync<ReviewComposer>(new UiStateContainer(), new() { ["Method"] = ReviewMethods.Default, ["InputCheck"] = badField }));
     }
 
     [Fact]
