@@ -73,12 +73,16 @@ public static partial class ReviewWriter
         WithSoftGuards(hard, step, note, sendBacks, (soft, what));
 
     public static TryValidator<T> WithSoftGuards<T>(Func<T, string?> hard, string step, Action<string>? note, int sendBacks,
+        params (Func<T, string?> Check, string What)[] soft) =>
+        WithSoftGuards<T>((answer, _) => hard(answer), step, note, sendBacks, soft);
+
+    public static TryValidator<T> WithSoftGuards<T>(TryValidator<T> hard, string step, Action<string>? note, int sendBacks,
         params (Func<T, string?> Check, string What)[] soft)
     {
         int sentBack = 0;
         return (answer, lastTry) =>
         {
-            if (hard(answer) is { } problem) return problem;
+            if (hard(answer, lastTry) is { } problem) return problem;
             foreach (var (check, what) in soft)
             {
                 if (check(answer) is not { } softProblem) continue;

@@ -15,13 +15,15 @@ namespace AuBtechReviewAgent;
 // is as small as it can be, and a clause that opens with "but", "while" or "whereas" becomes a sentence that opens with
 // "By contrast,". Nothing else changes: no marker is dropped, moved or added. A sentence that cannot be split that way
 // (one clause cites too many, or a part has no words besides its markers, as in a list of markers) is left as it is.
-// Each split and each sentence left over the rule is written to the notes, for the run's files.
+// Each split and each sentence left over the rule is written to the notes, for the run's files. A theme's subsection
+// is checked the same way on its last try, but a sentence that cannot be split is left out rather than kept (#1299):
+// in Tasarsu run 368c1e4c a 33-study theme was lost because its last two tries each had one sentence citing 8 and 4.
 public static partial class ReviewWriter
 {
     private static readonly Regex ClauseAfterMarker = new(
         @"(?<=\])(?:[ \t]*;[ \t]+|,?[ \t]+(?<link>and|but|while|whereas)[ \t]+)", RegexOptions.Compiled);
 
-    public static string SplitOverCited(string? text, string part, List<string> notes)
+    public static string SplitOverCited(string? text, string part, List<string> notes, bool dropUnsplit = false)
     {
         if (string.IsNullOrEmpty(text)) return text ?? "";
         var result = new StringBuilder(text.Length);
@@ -35,6 +37,13 @@ public static partial class ReviewWriter
                 result.Append(text, copied, at - copied).Append(split);
                 copied = at + sentence.Length;
                 notes.Add($"In {part}, a sentence that cited {references.Count} references was split in code at its clauses: \"{sentence}\" became \"{split}\"");
+            }
+            else if (dropUnsplit)
+            {
+                result.Append(text, copied, at - copied);
+                copied = at + sentence.Length;
+                while (copied < text.Length && text[copied] == ' ') copied++;
+                notes.Add($"In {part}, a sentence still cites {references.Count} references after every try, and it could not be split at its clauses, so it was left out: \"{sentence}\"");
             }
             else
                 notes.Add($"In {part}, a sentence still cites {references.Count} references after every try, and it could not be split at its clauses, so it was kept: \"{sentence}\"");
