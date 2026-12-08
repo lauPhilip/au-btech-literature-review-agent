@@ -17,6 +17,7 @@ namespace AuBtechReviewAgent;
 // DOI is stored bare like the other sources; abstracts arrive as an inverted index and are put back in word order.
 // A search is limited to the run's years with the publication_year filter (issue #1114); chaining is not. The citation
 // count of an included record whose own database gave none (IEEE Xplore) is looked up by DOI, so it can be a seed (#1195).
+// FindReviewsAsync asks for works of type "review" on the run's topic, up to its last year, for the earlier reviews (#1025).
 public class OpenAlexSource : IAcademicSource, ICitationGraph
 {
     private const string Api = "https://api.openalex.org";
@@ -38,6 +39,15 @@ public class OpenAlexSource : IAcademicSource, ICitationGraph
     public string QueryUrl(string query, int maxResults) =>
         $"{Api}/works?search={Uri.EscapeDataString(query)}&per-page={Math.Clamp(maxResults, 1, 200)}"
         + (Years.Active ? $"&filter=publication_year:{Years.From}-{Years.To}" : "");
+
+    public static string ReviewsUrl(string query, int limit, int toYear) =>
+        $"{Api}/works?search={Uri.EscapeDataString(query)}&filter=type:review{(toYear > 0 ? $",publication_year:<{toYear + 1}" : "")}&per-page={Math.Clamp(limit, 1, 50)}";
+
+    public async Task<PriorReviewHits?> FindReviewsAsync(string query, int limit, int toYear)
+    {
+        string json = await GetAsync(ReviewsUrl(query, limit, toYear));
+        return new PriorReviewHits(ParseWorks(json), json);
+    }
 
     public static IDictionary<string, string>? AuthHeaders(string? apiKey) =>
         string.IsNullOrWhiteSpace(apiKey) ? null : new Dictionary<string, string> { ["Authorization"] = "Bearer " + apiKey.Trim() };
@@ -64,6 +74,14 @@ public class OpenAlexSource : IAcademicSource, ICitationGraph
         string json = await GetAsync($"{Api}/works/doi:{Uri.EscapeDataString(doi)}?select=cited_by_count");
         using var doc = JsonDocument.Parse(json);
         return doc.RootElement.ValueKind == JsonValueKind.Object && SourceJson.Int(doc.RootElement, "cited_by_count") is >= 0 and var n ? n : null;
+    }
+
+    public async Task<string?> GetAbstractAsync(string doi)
+    {
+        string json = await GetAsync($"{Api}/works/doi:{Uri.EscapeDataString(doi)}?select=abstract_inverted_index");
+        using var doc = JsonDocument.Parse(json);
+        string text = doc.RootElement.ValueKind == JsonValueKind.Object ? PlaceholderAbstract.Clean(RebuildAbstract(doc.RootElement)).Trim() : "";
+        return text.Length == 0 ? null : text;
     }
 
     public Task<CitationNeighbours> GetCitationPoolAsync(string doi, int poolPerDirection)

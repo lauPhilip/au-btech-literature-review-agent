@@ -12,9 +12,11 @@ namespace AuBtechReviewAgent;
 // and Inclusion are required; the Objective is optional, as on the form. Up to four extra SearchStrings may be given;
 // left out, the model proposes them during the run. Years of 0 mean no limit. Databases are SourceCatalog keys; left
 // out, every database the caller's keys can reach is searched. Up to eight ArxivCategories, such as cs.SE, limit the
-// arXiv search. Up to four ResearchQuestions are answered one by one in the conclusion. Frame is the optional PICOC or
-// SPIDER frame of the question (#1026): Kind "picoc", "spider" or "none", and Elements from an element key such as
-// "population" or "phenomenon" to one line of at most 200 characters. VisualSummary is an ArtifactKinds
+// arXiv search. Up to four ResearchQuestions are answered one by one in the conclusion. Up to six ExtractionFields add
+// the reviewer's own fields to the extraction form (#1028): a name, a description, optional allowed values and the
+// research question each serves. Frame is the optional PICOC or SPIDER frame of the question (#1026): Kind "picoc",
+// "spider" or "none", and Elements from an element key such as "population" or "phenomenon" to one line of at most 200
+// characters. VisualSummary is an ArtifactKinds
 // key such as "concept-map", "table" or "none", and VisualSummaryNote says what it should show. MaxResultsPerSource is
 // 1 to 50 (default 5). The form asks once before a run whose fields contain instruction-like phrases; through the API the
 // caller confirms with AcceptFlaggedInput, and the phrases are then written to the protocol.
@@ -47,6 +49,8 @@ public sealed class StartReviewBody
     public List<string>? ArxivCategories { get; init; }
 
     public List<string>? ResearchQuestions { get; init; }
+
+    public List<ExtractionField>? ExtractionFields { get; init; }
 
     public QuestionFrameBody? Frame { get; init; }
 

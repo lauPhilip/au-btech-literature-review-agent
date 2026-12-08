@@ -102,6 +102,44 @@ public class RemovedRecordsTests : IDisposable
         Assert.Empty(ledger);
     }
 
+    private sealed class AbstractIndex : ICitationGraph
+    {
+        public string SourceName => "OpenAlex";
+        public List<string> Asked { get; } = new();
+        public Task<CitationNeighbours> GetCitationNeighboursAsync(string doi, int perDirection) => throw new NotSupportedException();
+        public Task<string?> GetAbstractAsync(string doi)
+        {
+            lock (Asked) Asked.Add(doi);
+            return doi == "10.1000/down" ? throw new HttpRequestException("down") : Task.FromResult(doi == "10.1000/known" ? "Electric tractors cut running costs on family farms." : null);
+        }
+    }
+
+    [Fact]
+    public async Task ARecordStillWithoutAnAbstractIsLookedUpByItsDoiAndTheLedgerNamesTheIndex()
+    {
+        // Issue #1300: every Scopus record of the 8 December benchmark runs was screened from its title alone.
+        var index = new AbstractIndex();
+        var ledger = new List<AbstractFillRecord>();
+        var candidates = new List<(AcademicPaper Paper, string SourceName)>
+        {
+            (Paper("S1", "Electric tractor system for family farming", 2025, "10.1000/known", ""), "ScienceDirect API"),
+            (Paper("S2", "Not in the index", 2025, "10.1000/unknown", ""), "ScienceDirect API"),
+            (Paper("S3", "Index down", 2025, "10.1000/down", ""), "ScienceDirect API"),
+            (Paper("S4", "No DOI", 2025, null, ""), "ScienceDirect API"),
+            (Paper("A1", "Has one", 2025, "10.1000/has"), "arXiv API"),
+        };
+
+        var filled = await AbstractLookup.FillAsync(candidates, index, ledger);
+
+        Assert.Equal("Electric tractors cut running costs on family farms.", filled[0].Paper.Abstract);
+        Assert.Equal(new[] { "", "", "" }, filled.Skip(1).Take(3).Select(f => f.Paper.Abstract));
+        Assert.Equal("An abstract about agents.", filled[4].Paper.Abstract);
+        Assert.Equal(candidates.Select(c => c.Paper.Id), filled.Select(f => f.Paper.Id));
+        var fill = Assert.Single(ledger);
+        Assert.Equal(("S1", "10.1000/known", "OpenAlex (looked up by DOI)"), (fill.PaperId, fill.Doi, fill.AbstractFrom));
+        Assert.DoesNotContain("10.1000/has", index.Asked);
+    }
+
     [Theory]
     [InlineData(2026, "Document Classification: Article", 2025, "A real abstract.", "OA1", "Outside year range", null)]
     [InlineData(2025, "", 2025, "A real abstract.", "OA1", "Duplicate", "OA1")]

@@ -153,6 +153,7 @@ public record ReviewRequest(
     string Method = "systematic",
     IReadOnlyList<string>? ResearchQuestions = null,
     IReadOnlyList<string>? ArxivCategories = null,
+    IReadOnlyList<ExtractionField>? ExtractionFields = null,
     QuestionFrame? Frame = null
 );
 

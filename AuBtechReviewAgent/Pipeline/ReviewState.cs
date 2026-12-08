@@ -18,7 +18,10 @@ namespace AuBtechReviewAgent;
 // step (#980); a run stopped by a restart gets the last reading from progress-step.json. FullTextSources say where each
 // included paper's full text came from or why there is none. RemovedBeforeScreening lists every record taken out before
 // screening with its reason, so the funnel's numbers trace to real papers, and AbstractFills every record whose missing
-// abstract was filled from another source's copy of the same DOI before screening, with that source (#1170). Extractions
+// abstract was filled from another source's copy of the same DOI before screening, or looked up by its DOI in OpenAlex,
+// with that source (#1170, #1300). PriorReviews are the earlier reviews on the
+// same subject that the search for reviews kept as background, outside the flow (#1025; every record it found is in
+// prior-reviews.json). Extractions
 // hold the data extraction and MMAT appraisal (also extraction.json), ThematicSynthesis the codebook (also
 // thematic-codebook.json), RunSettings the model, app version, temperatures and prompt fingerprints (details in llm-calls.json), and InputFlags the instruction-like
 // phrases in the reviewer's own text that the reviewer confirmed (ReviewInputGuard). FailureMessage says why a run
@@ -95,6 +98,9 @@ public class ReviewState
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public List<AbstractFillRecord>? AbstractFills { get; set; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<PriorReview>? PriorReviews { get; set; }
 
     public bool DualScreeningRequested { get; set; }
     public bool CitationChainingRequested { get; set; }

@@ -11,6 +11,8 @@ namespace AuBtechReviewAgent;
 // run with research questions, and Kind is "contrary" for a result against the study's main finding or the condition
 // under which its results differ (#1181), and null otherwise. Note says what the code did beyond the model's answer, Acronyms the long forms the code
 // wrote out from the paper itself (#984), and FromCache that the extraction was reused (same prompt, version and model).
+// Fields holds the reviewer's own extraction fields in their order (#1028, StudyExtractor.Fields.cs), and is left out of
+// a run without them, so its extraction.json is as before.
 public class EvidencedValue
 {
     public string Value { get; set; } = "";
@@ -55,6 +57,9 @@ public class StudyExtraction
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public bool? FromCache { get; set; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<ExtractedField>? Fields { get; set; }
 
     [JsonIgnore] public int AppraisalYes => Appraisal.Count(a => a.Answer == "yes");
 }
