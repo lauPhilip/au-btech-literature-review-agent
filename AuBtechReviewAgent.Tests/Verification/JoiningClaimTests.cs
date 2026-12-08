@@ -58,6 +58,6 @@ public class JoiningClaimTests
         Assert.Contains("Attributed to [7]: \"Human oversight is applied selectively rather than uniformly, with intervention scaled to risk: HIL-integrated", chat.Prompts[0]);
         Assert.Contains("must support its element as a case of that lead-in", chat.Prompts[0]);
         Assert.Equal(CitationSupportChecker.NotSupported, Assert.Single(results).Verdict);
-        Assert.Equal("citation-check-v2", CitationSupportChecker.CheckPromptVersion); // cached verdicts of v1 are not reused
+        Assert.Equal("citation-check-v3", CitationSupportChecker.CheckPromptVersion); // cached verdicts of earlier prompts are not reused
     }
 }

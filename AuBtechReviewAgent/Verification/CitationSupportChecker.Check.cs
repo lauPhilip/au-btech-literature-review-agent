@@ -23,7 +23,9 @@ namespace AuBtechReviewAgent;
 // absence from the most relevant full-text passages is treated as not supported. A placeholder (the document type, "No
 // abstract metadata available") is not text from the paper: it is no excerpt, and a quote that is one never supports a
 // sentence, so the citation could not be judged (issue #1197). References are checked a few at a time
-// and the results sorted afterwards, so the order of the answers does not matter.
+// and the results sorted afterwards, so the order of the answers does not matter. A "supported" verdict whose claim gives
+// a figure, a counted noun or a named method that no excerpt gives becomes partly supported (ClaimElementCheck, #1152);
+// a concept-map link is not held to it, since its sentence joins two box labels that each sum up several studies.
 //
 // The second, independent check looks at what the first did not find fully supported. It does not see the first verdict
 // and gets twice as many excerpts; the final verdict is the better of the two only when that verdict rests on a verbatim
@@ -170,6 +172,7 @@ public static partial class CitationSupportChecker
                 - "partially_supported": the core of the attributed claim is in the excerpts, but a specific element it adds is not: a number, a qualifier (such as "always" or "most"), a scope, a causal link or a comparison.
                 - "not_supported": the excerpts address the topic but say something different, or contradict the claim.
                 - "not_in_excerpts": the excerpts do not mention the topic of the attributed claim at all.
+                - Check each specific element of the attributed claim on its own: the method or technique it names, the domain or application, and every number with what it counts. A general quote does not support a specific element it does not state: a claim that names reinforcement learning is not supported by a quote about another method, and "100 runs" is not supported by "100 machines". When the core is there but such an element is not, answer "partially_supported" and name the element in the reason.
                 - When several papers are cited together for one claim or a list, this paper supports it if it supports the claim in substance or the element of the list it evidently contributes.
                 - When the attributed part opens with the sentence's lead-in (the words before a colon), this paper must support its element as a case of that lead-in. A figure or a term the paper uses in another sense or another field does not: answer "not_supported" and say so in the reason.
                 - Judge only against the excerpts, not your own knowledge.
@@ -224,6 +227,11 @@ public static partial class CitationSupportChecker
                         {
                             r.Verdict = Unverifiable;
                             r.Reason = $"Model said '{v.Verdict}' but its quote could not be found in {v.Excerpt ?? "the excerpts"}. {v.Reason}".Trim();
+                        }
+                        else if (r.Verdict == Supported && !r.Field.StartsWith(ArtifactLinks.FieldPrefix, StringComparison.Ordinal) && ClaimElementCheck.Missing(r.AttributedText, excerpts.Select(e => e.Text)) is { } missing)
+                        {
+                            r.Verdict = Partial;
+                            r.Reason = $"{missing} {v.Reason}".Trim();
                         }
                     }
                     results.Add(r);
