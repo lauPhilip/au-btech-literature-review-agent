@@ -40,6 +40,49 @@ public class ThemeCallChecksTests
     public void OrdinaryNeighbouringSentencesPass(string text) =>
         Assert.Null(ReviewWriter.RepeatedNeighbourProblem(text, "the subsection"));
 
+    // Issue #1150: a sentence said earlier in the same text, not only just before. Razaq 28a57554 cited he2025 for the
+    // same claim at lines 407 and 415; El-Attar 983144f1 printed lines 595 and 603 word for word.
+    [Theory]
+    [InlineData("LLM agents raise diagnosis accuracy for bearing faults [3]. Graph models link symptoms to causes [5]. Accuracy of bearing fault diagnosis rises with LLM agents [3].", true)]
+    [InlineData("The evidence does not explain why some growers accept a premium while others face blocked adoption.\n\nCosts differ by farm size [2].\n\nThe evidence does not explain why some growers accept a premium while others face blocked adoption.", true)]
+    [InlineData("LLM agents raise diagnosis accuracy for bearing faults [3]. Graph models link symptoms to causes [5]. LLM agents raise diagnosis accuracy for bearing faults to 92% [3].", false)]
+    [InlineData("A design gap in combining local-first deployment with enterprise-grade security is reported for agent platforms [4]. Audits help [2]. A design gap in combining local-first deployment with enterprise-grade security also limits orchestration tools [6].", false)]
+    [InlineData("One framework routes every tool call through a policy gateway [4]. Audits help [2]. The gateway logs each decision for a later audit [4].", false)]
+    public void ASentenceSaidEarlierInTheSameTextIsSentBack(string text, bool sentBack)
+    {
+        string? problem = ReviewWriter.SaidEarlierProblem(text, "the subsection");
+        Assert.Equal(sentBack, problem != null);
+        if (sentBack) Assert.Contains("says again what an earlier sentence says", problem);
+    }
+
+    // Issue #1174, El-Attar rerun 983144f1: line 417 left a question open and line 586 settled it; line 466 read agreement into the studies.
+    [Fact]
+    public void TheDiscussionMayNotSettleWhatTheResultsLeaveOpen()
+    {
+        const string results = "The divergence in detection rates is large [3, 5]. The evidence does not explain whether this reflects different evaluation criteria.";
+        Assert.Contains("states as settled what the results leave open",
+            ReviewWriter.SettledOpenQuestionProblem("The divergence is not explained by the different evaluation criteria used.", new[] { results }));
+        Assert.Null(ReviewWriter.SettledOpenQuestionProblem("The divergence may reflect different evaluation criteria.", new[] { results }));
+        Assert.Null(ReviewWriter.SettledOpenQuestionProblem("Alert volume is driven by sensor count [2].", new[] { results }));
+        Assert.Null(ReviewWriter.SettledOpenQuestionProblem("The divergence is not explained by the different evaluation criteria used.", new[] { "The divergence in detection rates is large [3, 5]." }));
+    }
+
+    [Theory]
+    [InlineData("These studies agree that combining model types addresses limitations of single-model approaches.", true)]
+    [InlineData("False positive reduction emerges as a consistent benefit [1].", true)]
+    [InlineData("About 55% of high-severity alerts would be judged false positives [1].", false)]
+    public void AThemeMayNotReadAgreementIntoItsStudies(string sentence, bool sentBack) =>
+        Assert.Equal(sentBack, ReviewWriter.ThemeAgreementProblem("Triage models rank alerts [2]. " + sentence) != null);
+
+    [Fact]
+    public void ADiscussionSentenceCopiedFromTheResultsIsSentBack()
+    {
+        const string result = "Rule-based diagnosis misses rare faults that only appear under heavy load [2].";
+        Assert.Contains("copies a sentence of the results", ReviewWriter.CopiedResultsProblem("Diagnosis needs data. " + result, new[] { "Audits help [1]. " + result }));
+        Assert.Null(ReviewWriter.CopiedResultsProblem("Together, rule-based diagnosis and missed faults point to a need for data [2].", new[] { result }));
+        Assert.Null(ReviewWriter.CopiedResultsProblem("Rule-based diagnosis misses rare faults that only appear under heavy load in 40% of plants [2].", new[] { result }));
+    }
+
     [Fact]
     public void TheOwnReadingCheckOnTheThemeCallCatchesBothSentencesOfTheRun()
     {
