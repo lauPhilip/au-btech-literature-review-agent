@@ -16,7 +16,7 @@ public class ModelAnswerNullFuzzTests
     /// <summary>The answer types, by name; nested private ones as Outer+Inner.</summary>
     public static readonly string[] AnswerTypes =
     {
-        "ModelThemeList", "ModelPlacement", "ModelTensions", "ModelQualityAnswers", "ModelExtraction", "ModelMapAnswer", "ScreeningAnswer",
+        "ModelThemeList", "ModelPlacement", "ModelTensions", "ModelQualityAnswers", "ModelExtraction", "ModelMapAnswer", "ScreeningAnswer", "ThirdReadingAnswer",
         "MultivocalSynthesiser+SupportAnswer",
         "ReviewWriter+SummaryAnswer", "ReviewWriter+FrontMatterAnswer", "ReviewWriter+CritiqueAnswer", "ReviewWriter+TextAnswer",
         "ReviewWriter+OutlineAnswer", "ReviewWriter+SectionAnswer", "ReviewWriter+ThemeAnswer", "ReviewWriter+DiscussionAnswer", "ReviewWriter+ClosingAnswer",
@@ -35,6 +35,7 @@ public class ModelAnswerNullFuzzTests
         [typeof(ModelTensions)] = a => ModelTensions.Problem((ModelTensions)a),
         [typeof(ModelQualityAnswers)] = a => ModelQualityAnswers.Validate((ModelQualityAnswers)a),
         [typeof(ScreeningAnswer)] = a => ScreeningAnswer.Validate((ScreeningAnswer)a),
+        [typeof(ThirdReadingAnswer)] = a => ThirdReading.Validate((ThirdReadingAnswer)a, "Agent architecture", "Agronomy"),
     };
 
     [Theory]
