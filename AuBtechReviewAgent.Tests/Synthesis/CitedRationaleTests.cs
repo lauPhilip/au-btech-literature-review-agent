@@ -105,7 +105,7 @@ public class CitedRationaleTests : IDisposable
 
         string folder = Path.Join(_root, runId.ToString("N"));
         var report = System.Text.Json.JsonSerializer.Deserialize<PrismaReport>(File.ReadAllText(Path.Join(folder, "prisma-report.json")))!;
-        Assert.Equal("Agent loops act on tools and data without a person approving each step [1].", report.RationaleItem);
+        Assert.Equal("Agent loops act on tools and data without a person approving each step [1, 2].", report.RationaleItem);
         var ledger = System.Text.Json.JsonSerializer.Deserialize<List<StyleDeltaLog>>(File.ReadAllText(Path.Join(folder, "stylistic-transformation-ledger.json")))!;
         var dropped = Assert.Single(ledger, d => d.FieldName == ReviewWriter.RationaleCitedOnlyField);
         Assert.Contains(General, dropped.Note);
