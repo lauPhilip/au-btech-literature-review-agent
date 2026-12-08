@@ -4,7 +4,8 @@ The archive holds the run's ledger, transparent-process.json (ReviewState, writt
 default PascalCase names). Every record the search found is in it once or more: in RemovedBeforeScreening when it
 was dropped before screening (RemovedRecord: a duplicate, outside the year range or over the per-source cap), and
 in Phases.Screening when it was screened (ScreeningLog: Decision "Included", "Excluded" or "Error"). A record the
-ledger does not hold was never found by the run's search.
+ledger does not hold was never found by the run's search. A record with Decision "Error" is in Phases.Screening but
+was not screened, so the report counts it apart (not_screened), as the flow diagram does (#1144).
 """
 import json
 import zipfile
@@ -72,6 +73,10 @@ class Run:
     @property
     def screened(self):
         return [r for r in self.records if r.stage == Record.SCREENED]
+
+    @property
+    def not_screened(self):
+        return [r for r in self.screened if r.decision.lower() == "error"]
 
     @property
     def removed(self):

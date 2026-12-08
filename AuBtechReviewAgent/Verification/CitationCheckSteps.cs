@@ -16,6 +16,11 @@ namespace AuBtechReviewAgent;
 // its reference (LeftOutByRewrite), which is in neither list of citation-audit.json; LostInSenseCheck is what the sense
 // check of the repaired paragraphs lost (none in practice). Paragraph writes the paragraph of the methods that reports the
 // check, every number of it in citation-audit.json, and ends on the summary of the final checks.
+//
+// The second check's counts add up (#1162): of the citations it went over, it raised some to supported, some only to
+// partly supported (SecondRaisedToPartial) and left the rest unchanged; those still below supported, with any the second
+// check could not judge (ToRepairUnjudged), are the citations that went to the repair, and the sentence says so when the
+// parts make the whole. An audit written before #1162 has no SecondRaisedToPartial, and keeps the older sentence.
 public sealed record CitationCheckSteps
 {
     public int FirstChecked { get; init; }
@@ -27,6 +32,8 @@ public sealed record CitationCheckSteps
 
     public int SecondChecked { get; init; }
     public int SecondRaised { get; init; }
+    public int? SecondRaisedToPartial { get; init; }
+    public int ToRepairUnjudged { get; init; }
 
     public int ToRepair { get; init; }
     public bool RepairRan { get; init; }
@@ -51,7 +58,9 @@ public sealed record CitationCheckSteps
         FirstUnverifiable = checks.Count(r => r.FirstVerdict == CitationSupportChecker.Unverifiable),
         SecondChecked = checks.Count(r => r.SecondVerdict != null),
         SecondRaised = checks.Count(r => r.ResolvedBy == "second check"),
+        SecondRaisedToPartial = checks.Count(r => r.ResolvedBy == "second check" && r.Verdict == CitationSupportChecker.Partial),
         ToRepair = checks.Count(CitationRepairer.NeedsRepair),
+        ToRepairUnjudged = checks.Count(r => r.SecondVerdict == null && CitationRepairer.NeedsRepair(r)),
         FinalChecked = checks.Count,
     };
 
@@ -73,6 +82,29 @@ public sealed record CitationCheckSteps
     private static string Citations(int n) => $"{n} citation{(n == 1 ? "" : "s")}";
     private static string Was(int n) => n == 1 ? "was" : "were";
 
+    private int SecondUnchanged => SecondChecked - SecondRaised;
+
+    private string SecondCheckSentence()
+    {
+        string opening = $"The {SecondChecked} that {Was(SecondChecked)} not fully supported went through a second, independent check with more of the paper's text, which ";
+        if (SecondRaisedToPartial is not int partial) return opening + $"raised the verdict for {SecondRaised} of them.";
+        int toSupported = SecondRaised - partial;
+        string raised = partial == 0
+            ? $"raised the verdict to supported for {toSupported} of them"
+            : $"raised the verdict to supported for {toSupported} of them and only to partly supported for {partial}";
+        return opening + raised + $", and left {SecondUnchanged} unchanged.";
+    }
+
+    private string RepairParts()
+    {
+        if (SecondRaisedToPartial is not int partial || SecondChecked == 0) return "";
+        if (SecondUnchanged + partial + ToRepairUnjudged != ToRepair) return "";
+        var parts = new List<string> { $"the {SecondUnchanged} the second check left unchanged" };
+        if (partial > 0) parts.Add($"the {partial} it raised only to partly supported");
+        if (ToRepairUnjudged > 0) parts.Add($"{Citations(ToRepairUnjudged)} it could not judge");
+        return ": " + (parts.Count == 1 ? parts[0] : string.Join(", ", parts.Take(parts.Count - 1)) + " and " + parts[^1]);
+    }
+
     public string Paragraph(CitationSupportSummary final)
     {
         if (FirstChecked == 0 && Removed == 0) return "No inline citations were available for the automated support check.";
@@ -83,11 +115,10 @@ public sealed record CitationCheckSteps
                 (FirstInsufficientEvidence > 0 ? $"{FirstInsufficientEvidence} could not be judged because only the abstract was available and it does not mention the claim, " : "") +
                 $"and {FirstUnverifiable} could not be verified.",
         };
-        if (SecondChecked > 0)
-            text.Add($"The {SecondChecked} that {(SecondChecked == 1 ? "was" : "were")} not fully supported went through a second, independent check with more of the paper's text, which raised the verdict for {SecondRaised} of them.");
+        if (SecondChecked > 0) text.Add(SecondCheckSentence());
         if (RepairRan)
         {
-            text.Add($"After both checks, {Citations(ToRepair)} {Was(ToRepair)} still not fully supported and went to the repair.");
+            text.Add($"After both checks, {Citations(ToRepair)} {Was(ToRepair)} still not fully supported and went to the repair{RepairParts()}.");
             var done = new List<string>();
             if (Rewritten > 0) done.Add($"rewrote {Rewritten} cited sentence{(Rewritten == 1 ? "" : "s")}");
             if (Dropped > 0) done.Add($"dropped {Citations(Dropped)}, with the sentence when nothing else backed it");
