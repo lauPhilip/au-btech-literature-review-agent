@@ -36,9 +36,14 @@ namespace AuBtechReviewAgent;
 // not a wrong one (403), whether or not a client or proxy drops an empty header line. The plan route is the dry run:
 // the same body as a start, answered without a run, a file or a model call. X-Dev-Token carries the developer token
 // (issue #1135) to ReviewApi, which alone decides whether it is valid; it is read from the header only, never a URL.
+// The model key (#1366) is X-Model-Key with its provider in X-Model-Provider (Mistral when left out), or X-Mistral-Key as
+// before, which always means Mistral; X-Model-Key wins when both are sent. A developer-token call may name a provider
+// with no key, to run on the server's key for it. The per-key call limit counts whichever model key was sent.
 public static class ApiEndpoints
 {
     public const string MistralKeyHeader = "X-Mistral-Key";
+    public const string ModelKeyHeader = "X-Model-Key";
+    public const string ModelProviderHeader = "X-Model-Provider";
     public const string ElsevierKeyHeader = "X-Elsevier-Key";
     public const string IeeeKeyHeader = "X-Ieee-Key";
     public const string ScholarKeyHeader = "X-Semantic-Scholar-Key";
@@ -85,7 +90,7 @@ public static class ApiEndpoints
                     : RateLimitPartition.GetNoLimiter("site")),
                 PartitionedRateLimiter.Create<HttpContext, string>(context =>
                 {
-                    string key = KeyCleaner.SanitizeApiKey(context.Request.Headers[MistralKeyHeader].ToString());
+                    string key = ModelKeyFrom(context.Request).Key;
                     return IsApiPath(context.Request.Path) && key.Length > 0
                         ? PerMinute(store, "key:" + fingerprint.Of(key))
                         : RateLimitPartition.GetNoLimiter("site");
@@ -211,9 +216,19 @@ public static class ApiEndpoints
     public static ApiCallerKeys? KeysFrom(HttpRequest request)
     {
         string Read(string header) => KeyCleaner.SanitizeApiKey(request.Headers[header].ToString());
-        string mistral = Read(MistralKeyHeader), devToken = request.Headers[DevTokenHeader].ToString().Trim();
-        return mistral.Length == 0 && devToken.Length == 0 ? null
-            : new ApiCallerKeys(mistral, Read(ElsevierKeyHeader), Read(IeeeKeyHeader), Read(ScholarKeyHeader), devToken);
+        var (model, provider) = ModelKeyFrom(request);
+        string devToken = request.Headers[DevTokenHeader].ToString().Trim();
+        return model.Length == 0 && devToken.Length == 0 ? null
+            : new ApiCallerKeys(model, Read(ElsevierKeyHeader), Read(IeeeKeyHeader), Read(ScholarKeyHeader), devToken, provider);
+    }
+
+    public static (string Key, string Provider) ModelKeyFrom(HttpRequest request)
+    {
+        string model = KeyCleaner.SanitizeApiKey(request.Headers[ModelKeyHeader].ToString());
+        string named = request.Headers[ModelProviderHeader].ToString().Trim();
+        if (model.Length > 0) return (model, named);
+        string mistral = KeyCleaner.SanitizeApiKey(request.Headers[MistralKeyHeader].ToString());
+        return mistral.Length > 0 ? (mistral, ModelProvider.Mistral.Name) : ("", named);
     }
 
     public static string EditKeyFrom(HttpRequest request) =>
