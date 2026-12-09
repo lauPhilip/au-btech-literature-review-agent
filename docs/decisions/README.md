@@ -28,3 +28,4 @@ To add a decision, take the next number, write the file, and add a row below in 
 | [0018](0018-half-abstract-only.md) | 2026-12-08 | quality | accepted | Half of an answer's sources read from the abstract only lowers its certainty |
 | [0019](0019-server-source-keys-for-testing.md) | 2026-12-09 | security | accepted | The server's Elsevier and IEEE keys are for test runs only |
 | [0020](0020-slim-answer-store.md) | 2026-12-09 | ledger | accepted | Runs keep a slice of the model's answers, never the prompts |
+| [0021](0021-rapid-review-design.md) | 2026-12-09 | product | accepted | The rapid review is a fast topic overview in a short brief |

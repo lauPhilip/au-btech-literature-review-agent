@@ -5,7 +5,7 @@ The documentation that is not a folder guide. Each code folder of the app has it
 | Path | What it is |
 |---|---|
 | `wiki/` | The developer wiki, copied to the Wiki tab on every merge and served on the site at `/docs`. Start at [wiki/README.md](wiki/README.md) |
-| `roadmap/` | The plans: the review modules ([review-modules.md](roadmap/review-modules.md)), the multivocal review's open work ([mlr-todo.md](roadmap/mlr-todo.md)), what comes next ([next.md](roadmap/next.md)), the redesign and the history |
+| `roadmap/` | The plans: the review modules ([review-modules.md](roadmap/review-modules.md)), the multivocal review's open work ([mlr-todo.md](roadmap/mlr-todo.md)), the rapid review's design ([rapid-review.md](roadmap/rapid-review.md)), what comes next ([next.md](roadmap/next.md)), the redesign and the history |
 | `decisions/` | The decision log: one short file per choice made on purpose, with an index in [decisions/README.md](decisions/README.md) |
 | `changelog/` | The notes of older versions, moved out of `CHANGELOG.md` so that it stays under 300 lines |
 | `benchmark/` | The published reviews a run is compared with (`tools/Benchmark/`), with their own README |
