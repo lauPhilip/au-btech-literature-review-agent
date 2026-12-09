@@ -114,6 +114,8 @@ public partial class Home
     internal bool? criteriaOpen;
     internal AuBtechReviewAgent.ReviewState? runInfo;
 
+    internal string yearReason = "";
+
     internal const string LabelClass = "ui-label";
     internal const string InputClass = "ui-input";
 
@@ -130,7 +132,7 @@ public partial class Home
 
     internal string? pendingFocus;
 
-    internal static readonly HashSet<string> CriteriaFields = new() { "f-inclusion", "f-exclusion", "f-sources", "f-arxiv-categories", "f-directive" };
+    internal static readonly HashSet<string> CriteriaFields = new() { "f-inclusion", "f-exclusion", "f-sources", "f-arxiv-categories", "f-directive", "f-year-reason" };
 
     internal bool finishedWhileOpen;
     internal string notifyPermission = "unsupported";
