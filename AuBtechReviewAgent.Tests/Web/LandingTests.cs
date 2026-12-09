@@ -80,7 +80,7 @@ public class LandingTests
 
         Assert.Contains("@layout LandingLayout", page);
         Assert.Contains("<CitationLoop />", page);
-        Assert.Contains("Literature reviews where every citation is checked", page);
+        Assert.Contains("Literature reviews you can trace to the source", page);
         Assert.Contains("href=\"/start\"", page);
         Assert.Contains("href=\"/about\"", page);
         // The hero is the headline and the two buttons only.
