@@ -9,7 +9,8 @@ namespace AuBtechReviewAgent.Modules.Multivocal.Pages;
 // prerender; the hidden Honeypot field stops a bot that fills it. Proposed strings fill the empty places first and never
 // go past WebReviewPlan.MaxStrings, and they are remembered so the protocol can say which ones the person kept. The
 // summary line says how many searches the run will use before it starts, because each one costs a Tavily credit. The
-// edit key lives only in the browser that planned the run.
+// edit key lives only in the browser that planned the run; planning starts the run there and then (WebReviewRunner),
+// and the page follows it as the runner reports, reading the run's files again on each change.
 public partial class WebReviewPage
 {
     [Parameter] public Guid? RunId { get; set; }
@@ -23,7 +24,11 @@ public partial class WebReviewPage
 
     internal AuBtechReviewAgent.WebReviewPlan plan = new();
     private AuBtechReviewAgent.PlannedWebRun? planned;
-    private string protocolText = "";
+    private AuBtechReviewAgent.WebRunStatus? status;
+    private AuBtechReviewAgent.WebSearchFile? search;
+    private AuBtechReviewAgent.WebPagesFile? pages;
+    private string protocolText = "", stage = "";
+    private string? editKey;
     private string? error, proposalError, honeypot;
     private bool proposing, saving, flagsConfirmed;
 
@@ -31,13 +36,57 @@ public partial class WebReviewPage
 
     private List<string> FlagLines => plan.Flags().Select(f => f.ToString()).ToList();
 
-    protected override void OnInitialized() =>
+    protected override void OnInitialized()
+    {
         PrerenderClientAddress ??= AuBtechReviewAgent.RunQuotaService.NormalizeClientAddress(HttpContextAccessor.HttpContext?.Connection.RemoteIpAddress);
+        Runner.Changed += OnRunChanged;
+    }
 
-    protected override void OnParametersSet()
+    public void Dispose() => Runner.Changed -= OnRunChanged;
+
+    protected override void OnParametersSet() => Reload();
+
+    private void Reload()
     {
         planned = RunId is Guid id ? Planner.Load(id) : null;
-        protocolText = RunId is Guid run ? Runs.ReadProtocol(run) ?? "" : "";
+        if (planned == null) return;
+        protocolText = Runs.ReadProtocol(planned.RunId) ?? "";
+        stage = Runs.LoadHeader(planned.RunId)?.Stage ?? "";
+        status = Runner.StatusOf(planned.RunId);
+        search = Searcher.Load(planned.RunId);
+        pages = Reader.Load(planned.RunId);
+    }
+
+    private void OnRunChanged(Guid id)
+    {
+        if (planned?.RunId != id) return;
+        _ = InvokeAsync(() => { Reload(); StateHasChanged(); });
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender || planned == null) return;
+        try { editKey = await JS.InvokeAsync<string?>("traceableReview.getEditKey", planned.RunId.ToString()); }
+        catch (Exception ex) when (ex is JSException or JSDisconnectedException or InvalidOperationException or TaskCanceledException)
+        {
+            Logger.LogDebug("Could not read the edit key: {Message}", ex.Message);
+        }
+        StateHasChanged();
+    }
+
+    private bool CanStart => planned != null && editKey != null && status?.Running != true && stage != AuBtechReviewAgent.WebPageReader.StageRead;
+
+    private string StageLine() => stage switch
+    {
+        AuBtechReviewAgent.WebPageReader.StageRead => "Pages read. Findings and the report are the next steps being built.",
+        AuBtechReviewAgent.MultivocalPlanner.StagePlanned => "Planned, not searched yet",
+        _ => AuBtechReviewAgent.WebReviewRunner.StepFor(stage),
+    };
+
+    private void StartAsync()
+    {
+        if (planned == null || !Runner.Start(planned.RunId, editKey)) return;
+        Reload();
     }
 
     private AuBtechReviewAgent.WebReviewPlan Copy() =>
@@ -111,8 +160,9 @@ public partial class WebReviewPage
         try
         {
             var lines = FlagLines;
-            var (runId, editKey) = await Planner.CreateAsync(Copy(), flagsConfirmed ? lines : null);
-            try { await JS.InvokeVoidAsync("traceableReview.saveEditKey", runId.ToString(), editKey); }
+            var (runId, newKey) = await Planner.CreateAsync(Copy(), flagsConfirmed ? lines : null);
+            Runner.Start(runId, newKey);
+            try { await JS.InvokeVoidAsync("traceableReview.saveEditKey", runId.ToString(), newKey); }
             catch (Exception ex) when (ex is JSException or JSDisconnectedException or InvalidOperationException or TaskCanceledException)
             {
                 Logger.LogDebug("Could not keep the edit key in this browser: {Message}", ex.Message);
