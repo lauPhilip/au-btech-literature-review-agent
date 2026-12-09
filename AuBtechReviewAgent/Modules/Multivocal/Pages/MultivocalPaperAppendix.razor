@@ -1,0 +1,53 @@
+@* The paper's data appendix after the references (issue #1445, decision 0028): Tables A.1 to A.3 from
+   MultivocalAppendix, the same tables main.tex writes, each with its caption above, three rules and its note under it.
+   A reference number in a cell links to its reference in the list above. A wide table scrolls sideways on a phone. *@
+
+<section id="@AuBtechReviewAgent.ReportOutline.AppendixId" data-report-section class="mt-10 scroll-mt-20 space-y-8 border-t border-line pt-8">
+    <h2 class="font-display text-xl font-semibold tracking-tight text-heading">Appendix</h2>
+    @{ int number = 0; }
+    @foreach (var table in AuBtechReviewAgent.MultivocalAppendix.Tables(Input))
+    {
+        number++;
+        var current = table;
+        string label = $"Table A.{number}";
+        <div class="overflow-x-auto print:overflow-visible" tabindex="0" role="region" aria-label="@label">
+            <table class="w-full min-w-[560px] border-y border-ink text-left text-sm leading-snug print:min-w-0">
+                <caption class="pb-2 text-left font-semibold text-heading">@label. @current.Caption</caption>
+                <thead class="border-b border-line text-muted">
+                    <tr>@foreach (var h in current.Headers) { <th scope="col" class="py-1.5 pr-3 font-semibold">@h</th> }</tr>
+                </thead>
+                <tbody>
+                    @foreach (var row in current.Rows)
+                    {
+                        <tr class="align-top">
+                            @foreach (var cell in row)
+                            {
+                                <td class="break-words py-1.5 pr-3">
+                                    @if (ReferenceNumber(cell) is int reference)
+                                    {
+                                        <a href="@($"#ref-{reference}")" class="text-heading underline underline-offset-2">@cell</a>
+                                    }
+                                    else
+                                    {
+                                        @cell
+                                    }
+                                </td>
+                            }
+                        </tr>
+                    }
+                </tbody>
+            </table>
+            @if (!string.IsNullOrWhiteSpace(current.Note))
+            {
+                <p class="mt-1 text-xs italic text-muted">@current.Note</p>
+            }
+        </div>
+    }
+</section>
+
+@code {
+    [Parameter, EditorRequired] public AuBtechReviewAgent.MultivocalReportInput Input { get; set; } = default!;
+
+    private static int? ReferenceNumber(string cell) =>
+        cell.Length > 2 && cell[0] == '[' && cell[^1] == ']' && int.TryParse(cell[1..^1], System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out int n) ? n : null;
+}
