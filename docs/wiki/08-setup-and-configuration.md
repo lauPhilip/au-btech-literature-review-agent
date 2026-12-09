@@ -136,7 +136,7 @@ flowchart LR
 | `Runs:RetentionDays` | 7 | How long a run's results and link are kept |
 | `Runs:ScreeningReviewTimeoutHours` | 24 | How long a run waits for the human screening review |
 | `Runs:DemoRunId` | empty | A finished run shown on the landing page as "See an example report"; kept and read-only |
-| `ReviewModules:Preview` | empty | Modules shown as a preview while they are being built, such as `["multivocal"]`; `appsettings.Development.json` sets that value. Their pages open, their cards get a "Preview" chip, and the model card and privacy page describe them (`ReviewModulesOptions.Shows`). It is read only in Development and ignored everywhere else. In production a review is opened and described only once its card is switched on (`Available: true` in its module), the one switch that makes it public |
+| `ReviewModules:Preview` | empty | Modules, or single cards of a live module, shown as a preview while they are being built, such as `["multivocal", "rapid"]`; `appsettings.Development.json` sets that value. A card key opens only that card, so `rapid` previews the rapid review without opening the living one. Their pages open, their cards get a "Preview" chip, and the model card and privacy page describe them (`ReviewModulesOptions.Shows`). It is read only in Development and ignored everywhere else. In production a review is opened and described only once its card is switched on (`Available: true` in its module), the one switch that makes it public |
 
 ### The site
 
