@@ -55,7 +55,7 @@ public class RaiseChecklistTests
     {
         foreach (var item in new[] { "1", "2", "10" }) Assert.Equal(ChecklistStatus.Authors, Row(Full, item).Status);
         Assert.Equal(ChecklistStatus.NotDone, Row(Full with { HasProtocol = false }, "13").Status);
-        Assert.DoesNotContain("Limitations of the Review Process", Row(Full with { HasReviewLimitations = false }, "11").Where);
+        Assert.DoesNotContain(ReportHeadings.ReviewLimitations, Row(Full with { HasReviewLimitations = false }, "11").Where);
     }
 
     [Fact]

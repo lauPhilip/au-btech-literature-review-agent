@@ -54,7 +54,7 @@ public class PrismaChecklistTests
     {
         var row = Row(PrismaChecklist.Rows(Full()), "13d");
 
-        Assert.Equal("Synthesis Methods (Methodology), Synthesis Reporting to SWiM (Methodology), " + MethodsSectionWriter.NotAssessedHeading + " (Methodology)", row.Where);
+        Assert.Equal(ReportHeadings.SynthesisMethods + " (Methodology), " + ReportHeadings.Swim + " (Methodology), " + MethodsSectionWriter.NotAssessedHeading + " (Methodology)", row.Where);
         Assert.Equal(ChecklistStatus.Reported, row.Status);
         var none = Row(PrismaChecklist.Rows(Full() with { HasSynthesisMethods = false }), "13d");
         Assert.DoesNotContain("SWiM", none.Where); // a run with no synthesis has no SWiM subsection to point to
@@ -80,13 +80,13 @@ public class PrismaChecklistTests
         var rows = PrismaChecklist.Rows(Full());
 
         Assert.Equal(ChecklistStatus.Reported, Row(rows, "1").Status);
-        Assert.Contains("Research Questions", Row(rows, "4").Where);
-        Assert.Equal("Search Execution (Methodology), Table A.4", Row(rows, "7").Where);
+        Assert.Contains(ReportHeadings.ResearchQuestions, Row(rows, "4").Where);
+        Assert.Equal(ReportHeadings.Search + " (Methodology), Table A.4", Row(rows, "7").Where);
         Assert.Equal("Table A.3", Row(rows, "18").Where);
         Assert.Contains("Table A.2", Row(rows, "17").Where);
         Assert.Equal(ChecklistStatus.Reported, Row(rows, "15").Status);
         Assert.Equal(ChecklistStatus.InPart, Row(rows, "13f").Status);
-        Assert.Equal("Certainty of the Evidence for Each Answer (Results & Synthesis)", Row(rows, "20d").Where);
+        Assert.Equal(ReportHeadings.CertaintyTable + " (" + ReportHeadings.Results + ")", Row(rows, "20d").Where);
         Assert.Equal(ChecklistStatus.InPart, Row(rows, "2").Status);
         var structured = Row(PrismaChecklist.Rows(Full() with { AbstractTable = "Table A.5" }), "2");
         Assert.Equal(ChecklistStatus.Reported, structured.Status);
@@ -140,12 +140,12 @@ public class PrismaChecklistTests
         string tex = PrismaChecklist.Latex(rows, "tab:A.5", PaperLatex.Escape);
 
         Assert.Contains(@"\caption{PRISMA 2020 checklist}\label{tab:A.5}", tex);
-        Assert.Contains(@"25 & Support & Support \& Funding (Declarations) & Reported\\ \addlinespace", tex);
-        Assert.Contains("12 & Effect measures & What This Review Did Not Assess (Methodology) & Not done by the tool: the findings were synthesised in words", tex);
-        Assert.Contains("26 & Competing interests & Competing Interests (Declarations) & For the authors: only the authors can declare them", tex);
-        Assert.Contains(@"Search Execution (Methodology), Table~\ref{tab:A.4}", tex);
+        Assert.Contains("25 & Support & " + PaperLatex.Escape(ReportHeadings.Funding) + @" (Declarations) & Reported\\ \addlinespace", tex);
+        Assert.Contains("12 & Effect measures & " + ReportHeadings.NotAssessed + " (Methodology) & Not done by the tool: the findings were synthesised in words", tex);
+        Assert.Contains("26 & Competing interests & " + ReportHeadings.CompetingInterests + " (Declarations) & For the authors: only the authors can declare them", tex);
+        Assert.Contains(ReportHeadings.Search + @" (Methodology), Table~\ref{tab:A.4}", tex);
         Assert.Contains(@"PRISMA 2020 flow diagram (Figure~\ref{fig:flow})", tex);
-        Assert.Contains(@"Evidence Map of the Thematic Synthesis (Table~\ref{tab:evidence-map})", tex);
+        Assert.Contains(ReportHeadings.EvidenceMap + @" (Table~\ref{tab:evidence-map})", tex);
         Assert.Equal(rows.Count, tex.Split(@"\\ \addlinespace").Length - 1);
     }
 
@@ -159,7 +159,7 @@ public class PrismaChecklistTests
         Assert.Contains("(items 13d and 13e)", text);
         Assert.Contains("No sensitivity analysis was run (item 13f)", text);
         Assert.Contains("was not assessed (item 14)", text);
-        Assert.DoesNotContain("Certainty of the Evidence", text);
+        Assert.DoesNotContain(ReportHeadings.Certainty, text);
     }
 
     [Fact]
@@ -167,7 +167,7 @@ public class PrismaChecklistTests
     {
         string text = MethodsSectionWriter.NotAssessed(sensitivityCheck: true);
 
-        Assert.Contains("described under Certainty of the Evidence (item 13f)", text);
+        Assert.Contains("described under " + ReportHeadings.Certainty + " (item 13f)", text);
         Assert.DoesNotContain("No sensitivity analysis", text);
     }
 
