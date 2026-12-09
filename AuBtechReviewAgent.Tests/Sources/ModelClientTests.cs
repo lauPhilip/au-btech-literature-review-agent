@@ -119,17 +119,17 @@ public class ModelClientTests
         Assert.IsType<OpenAICompatibleChatService>(LlmFactory.Create(new LlmOptions(), "test-key"));
     }
 
-    private class RejectsEffortHandler : HttpMessageHandler
+    private class RejectsEffortHandler(string field = "reasoning_effort") : HttpMessageHandler
     {
         public List<string> Bodies { get; } = new();
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
             string body = await request.Content!.ReadAsStringAsync(cancellationToken);
             Bodies.Add(body);
-            if (body.Contains("reasoning_effort"))
+            if (body.Contains($"\"{field}\":"))
                 return new HttpResponseMessage(HttpStatusCode.BadRequest)
                 {
-                    Content = new StringContent("""{"message":"Extra inputs are not permitted: reasoning_effort"}""", Encoding.UTF8, "application/json"),
+                    Content = new StringContent($$"""{"message":"Unsupported parameter: '{{field}}' is not supported with this model."}""", Encoding.UTF8, "application/json"),
                 };
             return new HttpResponseMessage(HttpStatusCode.OK)
             {
@@ -138,20 +138,24 @@ public class ModelClientTests
         }
     }
 
-    [Fact]
-    public async Task AModelThatRejectsReasoningEffortIsAskedAgainWithoutIt()
+    [Theory]
+    [InlineData("reasoning_effort")]
+    [InlineData("temperature")]
+    [InlineData("top_p")]
+    public async Task AModelThatRejectsAFieldIsAskedAgainWithoutIt(string field)
     {
-        var handler = new RejectsEffortHandler();
-        var chat = new OpenAICompatibleChatService(LlmFactory.MistralBaseUrl, "mistral-large-2411", "key", new HttpClient(handler), "low");
+        var handler = new RejectsEffortHandler(field);
+        var chat = new OpenAICompatibleChatService("https://api.openai.com/v1", "gpt-6.2-astra", "key", new HttpClient(handler), "low");
 
-        Assert.Equal("ok", (await chat.GetChatMessageContentAsync("first")).Content);
-        Assert.Equal("ok", (await chat.GetChatMessageContentAsync("second")).Content);
+        Assert.Equal("ok", (await chat.GetChatMessageContentAsync("first", LlmJson.JsonMode(0.0))).Content);
+        Assert.Equal("ok", (await chat.GetChatMessageContentAsync("second", LlmJson.JsonMode(0.0))).Content);
 
         // One rejected call, then the parameter is left out for the rest of the run.
         Assert.Equal(3, handler.Bodies.Count);
-        Assert.Contains("reasoning_effort", handler.Bodies[0]);
-        Assert.DoesNotContain("reasoning_effort", handler.Bodies[1]);
-        Assert.DoesNotContain("reasoning_effort", handler.Bodies[2]);
+        Assert.Contains($"\"{field}\":", handler.Bodies[0]);
+        Assert.DoesNotContain($"\"{field}\":", handler.Bodies[1]);
+        Assert.DoesNotContain($"\"{field}\":", handler.Bodies[2]);
+        Assert.Contains("\"response_format\":", handler.Bodies[2]);
     }
 
     [Fact]
@@ -167,6 +171,12 @@ public class ModelClientTests
             new OpenAICompatibleChatService(LlmFactory.MistralBaseUrl, "mistral-large-2411", "key", new HttpClient(new RejectsEffortHandler()), "low"), "mistral-large-2411");
         await dropped.GetChatMessageContentAsync("hello");
         Assert.Null(dropped.Calls.Single().ReasoningEffort);
+
+        // A model that refuses temperature 0 runs at its own default, and the log records no temperature.
+        var unset = new RecordingChatCompletionService(
+            new OpenAICompatibleChatService("https://api.openai.com/v1", "gpt-6.2-astra", "key", new HttpClient(new RejectsEffortHandler("temperature")), "low"), "gpt-6.2-astra");
+        await unset.GetChatMessageContentAsync("hello", LlmJson.JsonMode(0.0));
+        Assert.Null(unset.Calls.Single().Temperature);
     }
 
     [Fact]
@@ -175,6 +185,12 @@ public class ModelClientTests
         Assert.False(OpenAICompatibleChatService.RejectsReasoningEffort(HttpStatusCode.Unauthorized, "reasoning_effort"));
         Assert.False(OpenAICompatibleChatService.RejectsReasoningEffort(HttpStatusCode.BadRequest, "invalid model"));
         Assert.True(OpenAICompatibleChatService.RejectsReasoningEffort(HttpStatusCode.UnprocessableEntity, "reasoning_effort: unexpected value"));
+
+        string sent = """{"temperature":0,"top_p":1}""";
+        Assert.Null(OpenAICompatibleChatService.RejectedSamplingField(HttpStatusCode.Unauthorized, "temperature", sent));
+        Assert.Null(OpenAICompatibleChatService.RejectedSamplingField(HttpStatusCode.BadRequest, "temperature", "{}"));
+        Assert.Equal("top_p", OpenAICompatibleChatService.RejectedSamplingField(HttpStatusCode.BadRequest, "temperature and top_p cannot both be specified", sent));
+        Assert.Equal("temperature", OpenAICompatibleChatService.RejectedSamplingField(HttpStatusCode.BadRequest, "temperature must be 1", """{"temperature":0}"""));
     }
 
     [Fact]
