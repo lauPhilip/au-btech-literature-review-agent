@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -10,6 +11,8 @@ namespace AuBtechReviewAgent;
 // run (ServerSourceKeys), as decision 0019 does for Elsevier and IEEE. Anything else is refused with a plain reason
 // before a run starts, and never falls back to the server's key. A server on an OpenAI-compatible endpoint, such as a
 // local model, always uses that endpoint, so a caller's key is not sent anywhere. The key is never written to a file.
+// A caller may name their own local model server (OpenAICompatible with an http(s) address and a model name) only where
+// Llm:AllowLocalModels is on, in a self-hosted or Docker install (#1403, decision 0024); its key is optional.
 public sealed record ModelChoice(LlmOptions Options, string Key, string? Refusal = null)
 {
     public ModelProvider Provider => Options.ProviderProfile;
@@ -24,6 +27,7 @@ public sealed record ModelChoice(LlmOptions Options, string Key, string? Refusal
         string own = keys?.HasModelKey == true ? keys.MistralApiKey!.Trim() : "";
         string named = keys?.Provider?.Trim() ?? "";
         var asked = named.Length == 0 ? own.Length > 0 ? ModelProvider.Mistral : server.ProviderProfile : ModelProvider.Find(named);
+        if (asked == ModelProvider.OpenAICompatible) return Local(server, serverKey, keys!, own);
         if (asked is not { IsHosted: true }) return new(server, serverKey, NotAProvider(named));
         if (asked == server.ProviderProfile) return new(server, own.Length > 0 ? own : serverKey);
         bool developer = keys?.ServerSourceKeys == true;
@@ -35,7 +39,21 @@ public sealed record ModelChoice(LlmOptions Options, string Key, string? Refusal
     }
 
     public static IReadOnlyList<ModelProvider> Offered(LlmOptions server) =>
-        server.IsOpenAICompatible ? new[] { server.ProviderProfile } : ModelProvider.All.Where(server.Offers).ToList();
+        server.IsOpenAICompatible ? new[] { server.ProviderProfile }
+        : ModelProvider.All.Where(p => server.Offers(p) || (p == ModelProvider.OpenAICompatible && server.AllowLocalModels)).ToList();
+
+    public const string LocalOff = "A local model can only be used when TraceableAI runs on your own computer or in your own Docker install. Run it there, or use a key for a hosted provider.";
+
+    private static ModelChoice Local(LlmOptions server, string serverKey, UserApiKeys keys, string own)
+    {
+        if (!server.AllowLocalModels) return new(server, serverKey, LocalOff);
+        string url = keys.LocalBaseUrl?.Trim().TrimEnd('/') ?? "";
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var address) || (address.Scheme != Uri.UriSchemeHttp && address.Scheme != Uri.UriSchemeHttps))
+            return new(server, serverKey, "Give the address of your local model server, such as http://localhost:11434/v1 for Ollama.");
+        string model = keys.LocalModel?.Trim() ?? "";
+        if (model.Length == 0) return new(server, serverKey, "Give the name of your local model, such as llama3.1.");
+        return new(server.ForLocal(url, model, own), own);
+    }
 
     private static string NotAProvider(string named) =>
         $"\"{(named.Length <= 40 ? named : named[..40] + "…")}\" is not a model provider. Use one of: {string.Join(", ", ModelProvider.All.Where(p => p.IsHosted).Select(p => p.Name))}.";
