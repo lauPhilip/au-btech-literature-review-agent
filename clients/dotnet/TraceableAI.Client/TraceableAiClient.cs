@@ -16,11 +16,13 @@ public static class ApiRoutes
     public const string Report = "/api/v1/reviews/{id}/report";
     public const string Evidence = "/api/v1/reviews/{id}/evidence";
     public const string Citations = "/api/v1/reviews/{id}/citations";
+    public const string Reframe = "/api/v1/reviews/{id}/reframe";
 
     /// <summary>Every method and address template the client uses.</summary>
     public static readonly IReadOnlyList<(string Method, string Template)> All = new[]
     {
         ("POST", Reviews), ("POST", Plan), ("GET", Review), ("DELETE", Review), ("GET", Report), ("GET", Evidence), ("GET", Citations),
+        ("POST", Reframe),
     };
 }
 
@@ -120,6 +122,16 @@ public sealed class TraceableAiClient : IDisposable
         if (string.IsNullOrWhiteSpace(editKey)) throw new ArgumentException("The edit key came back when the review started.", nameof(editKey));
         string path = Fill(ApiRoutes.Review, id) + (string.IsNullOrWhiteSpace(reason) ? "" : "?reason=" + Uri.EscapeDataString(reason));
         return SendAsync<ReviewCancelled>(HttpMethod.Delete, path, null, request => request.Headers.Add("X-Edit-Key", editKey), cancellationToken);
+    }
+
+    /// <summary>Answers a review paused for too few studies (<see cref="ReviewReframe.Waiting"/>): continue with the studies
+    /// found when <paramref name="query"/> is null, or stop it so a new review can search with the query (send it as
+    /// SearchWords, with this id as ReframesRun).</summary>
+    public Task<ReframeAnswered> AnswerReframeAsync(Guid id, string editKey, string? query = null, CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(editKey)) throw new ArgumentException("The edit key came back when the review started.", nameof(editKey));
+        object body = string.IsNullOrWhiteSpace(query) ? new { @continue = true } : new { query };
+        return SendAsync<ReframeAnswered>(HttpMethod.Post, Fill(ApiRoutes.Reframe, id), body, request => request.Headers.Add("X-Edit-Key", editKey), cancellationToken);
     }
 
     /// <summary>Downloads a file of a finished review from the address its status names (<see cref="ReviewStatus.Downloads"/>).</summary>
