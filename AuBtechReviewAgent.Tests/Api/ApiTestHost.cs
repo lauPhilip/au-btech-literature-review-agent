@@ -58,13 +58,14 @@ internal sealed class ApiTestHost : WebApplicationFactory<Program>
     /// <param name="rewriteAnswer">Changes the fake model's answer to a prompt (prompt, answer), such as to make it quote a paper's injected instruction.</param>
     /// <param name="papers">Papers the fake sources return besides their usual ones, such as an attack paper.</param>
     /// <param name="devToken">Quota:AdminToken, the server's developer token, or null for none.</param>
-    public ApiTestHost(bool? enabled = true, string environment = "Development", ManualResetEventSlim? gate = null, AcademicPaper[]? papers = null, bool throwingRoutes = false, Func<string, string, string>? rewriteAnswer = null, string? devToken = null)
+    /// <param name="serverSourceKey">The server's own Elsevier and IEEE key, or empty for none.</param>
+    public ApiTestHost(bool? enabled = true, string environment = "Development", ManualResetEventSlim? gate = null, AcademicPaper[]? papers = null, bool throwingRoutes = false, Func<string, string, string>? rewriteAnswer = null, string? devToken = null, string serverSourceKey = "")
     {
         _devToken = devToken;
         _throwingRoutes = throwingRoutes;
         _enabled = enabled;
         _environment = environment;
-        Engine = new PrismaReviewEngine(ServerKey, "", null, null, null, new RunsOptions())
+        Engine = new PrismaReviewEngine(ServerKey, serverSourceKey, serverSourceKey.Length > 0 ? serverSourceKey : null, null, null, new RunsOptions())
         {
             WorkspaceRoot = Root,
             ChatFactory = key =>
