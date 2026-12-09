@@ -156,6 +156,7 @@ public partial class PrismaReviewEngine
                 YearFrom = yearFrom,
                 YearTo = yearTo,
                 YearReason = RapidProfile.Applies(request) ? request.YearReason : null,
+                Living = LivingProfile.Applies(request) ? LivingProfile.PlanOf(request) : null,
                 HumanScreeningReviewRequested = request.HumanScreeningReview,
                 BlindSampleRequested = request.BlindScreeningSample,
                 DualScreeningRequested = request.DualScreening,
