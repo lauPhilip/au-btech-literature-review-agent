@@ -72,7 +72,7 @@
         {
             <div class="-ml-3 flex flex-wrap gap-x-1">
                 <button type="button" @onclick="ShowQuestions" class="ui-btn-ghost min-h-[44px] justify-start px-3 text-left">
-                    <span><span aria-hidden="true">+ </span>Add research questions <span class="font-normal text-muted max-sm:hidden">(optional, up to @AuBtechReviewAgent.ReviewInputGuard.MaxResearchQuestions)</span></span>
+                    <span><span aria-hidden="true">+ </span>Add research questions <span class="font-normal text-muted max-sm:hidden">(optional, up to @MaxQuestions)</span></span>
                 </button>
                 @if (!FrameShown)
                 {
@@ -127,8 +127,10 @@
     [Parameter] public EventCallback OnLoadExample { get; set; }
     [Parameter] public EventCallback OnOpenKeys { get; set; }
 
-    private static readonly string ResearchQuestionsHelp =
-        $"Up to {AuBtechReviewAgent.ReviewInputGuard.MaxResearchQuestions}, one per line. The protocol lists them, and the conclusion answers each one.";
+    private int MaxQuestions => Method.Key == AuBtechReviewAgent.RapidProfile.Key ? AuBtechReviewAgent.RapidProfile.MaxResearchQuestions : AuBtechReviewAgent.ReviewInputGuard.MaxResearchQuestions;
+
+    private string ResearchQuestionsHelp =>
+        $"Up to {MaxQuestions}, one per line. The protocol lists them, and the conclusion answers each one.";
     public const int ResearchQuestionsMaxLength = AuBtechReviewAgent.ReviewInputGuard.MaxResearchQuestions * (AuBtechReviewAgent.ReviewInputGuard.MaxResearchQuestion + 10);
 
     private bool questionsOpened;
