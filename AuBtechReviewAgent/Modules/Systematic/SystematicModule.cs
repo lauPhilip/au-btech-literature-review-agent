@@ -2,7 +2,8 @@ using System.Collections.Generic;
 
 namespace AuBtechReviewAgent;
 
-// The systematic review (PRISMA 2020), and its rapid and living variants. Its runs are done by PrismaReviewEngine; the
+// The systematic review (PRISMA 2020), and its rapid and living variants. The rapid card's fixed rules are in
+// RapidProfile (decision 0021); it stays off until a real run has been read. The module's runs are done by PrismaReviewEngine; the
 // PRISMA-only files move into this folder step by step. It lists the ledger and audit files of a systematic review in
 // the order they appear in the archive.
 public sealed class SystematicModule : IReviewModule
@@ -36,8 +37,8 @@ public sealed class SystematicModule : IReviewModule
             "Cochrane rapid review guidance",
             "Garritty et al. (2024), Updated recommendations for the Cochrane rapid review methods guidance for rapid reviews of effectiveness, BMJ 384:e076335",
             "https://doi.org/10.1136/bmj-2023-076335",
-            "A systematic review made faster by simplifying chosen steps, with every shortcut stated in the report.",
-            new[] { "Protocol written first", "Shortcuts chosen and recorded", "Every citation checked against the paper" },
+            "A fast overview of a topic in a short brief. It searches less widely, never checks less, and states every shortcut.",
+            new[] { "Protocol written first", "Two databases or more, a set year range", "A second screening of includes, unsure records and a 20% sample", "Every citation checked against the paper" },
             Available: false),
         new ReviewMethod(
             "living",
