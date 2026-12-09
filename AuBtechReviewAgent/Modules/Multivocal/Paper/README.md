@@ -13,6 +13,7 @@ The report and the paper of a run, and their references. The report is written i
 | `MultivocalSelfCheck.cs` | The paper's self-check in code, saved as `self-check.json` |
 | `MultivocalPaperParts.cs` | The module's own parts of the paper, in code, with `.Data.cs`, `.Answers.cs` and `.Pools.cs` |
 | `MultivocalPaperLatex.cs` | The paper in the shared shape for `main.tex` (class `MultivocalPaper`), with `.Discussion.cs` |
+| `MultivocalAppendix.cs` | The paper's appendix tables (sources, quotations, guidelines), for the page and `main.tex` |
 | `MultivocalFormalText.cs` | What the paper says about the formal pool, with `.Paper.cs` |
 | `MultivocalFrontMatter.cs`, `MultivocalArticleInfo.cs` | The facts the abstract may use, and the front page |
 | `GreyReferences.cs` | The references and their BibTeX and RIS files, with `.Formal.cs` for formal sources |
