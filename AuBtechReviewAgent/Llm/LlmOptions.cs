@@ -18,6 +18,7 @@ namespace AuBtechReviewAgent;
 // model only when the server uses one, and no second screener, since the server's names belong to its own provider.
 // PreviewProviders lists the providers a visitor may bring a key for besides Mistral and the server's own; a provider
 // is listed only after a benchmark run on it (decision 0020), so the list is empty by default (Offers).
+// OfferOtherProviders offers every hosted provider at once.
 //
 // QualityParallelism is how many items one run sends to the main model at once (extraction, coding, writing, and every
 // stage when there is no fast model); reasoning models take 30 to 110 seconds a call, so the calls are bound by waiting,
@@ -143,8 +144,10 @@ public class LlmOptions
 
     public List<string> PreviewProviders { get; set; } = new();
 
+    public bool OfferOtherProviders { get; set; }
+
     public bool Offers(ModelProvider provider) =>
-        provider.IsHosted && (provider == ModelProvider.Mistral || provider == ProviderProfile
+        provider.IsHosted && (provider == ModelProvider.Mistral || provider == ProviderProfile || OfferOtherProviders
             || PreviewProviders.Any(p => provider.Name.Equals((p ?? "").Trim(), StringComparison.OrdinalIgnoreCase)));
 
     public LlmOptions ForProvider(ModelProvider provider)
