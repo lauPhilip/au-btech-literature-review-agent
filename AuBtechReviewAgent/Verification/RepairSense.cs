@@ -20,7 +20,8 @@ namespace AuBtechReviewAgent;
 // shares the most sentences with the one the sentence was in. After a rewrite, unchanged sentences keep their verdicts
 // under their new position and the rewritten ones take the fresh verdicts. Each paragraph looked at is written to
 // citation-audit.json (SenseChecks) with its outcome (reads well, rewritten, rewrite kept back, not checked) and the
-// paragraph before and after this step.
+// paragraph before and after this step. A sentence left pointing back to a removed one is found in code
+// (RepairSense.Dangling.cs, issue #1360).
 public sealed record RepairSenseCheck(string Field, string Before, string After, string Outcome, string Note);
 
 public static partial class RepairSense
@@ -54,9 +55,16 @@ public static partial class RepairSense
             foreach (int index in touched)
             {
                 string paragraph = paragraphs[index];
-                if (paragraph.Contains('\n') || CitationSupportChecker.SplitSentences(paragraph).Count < 2) continue;
+                string? dangling = paragraph.Contains('\n') ? null : DanglingSentence(paragraph, earlier.GetValueOrDefault(field, ""), field, repairs);
+                if (paragraph.Contains('\n') || (dangling == null && CitationSupportChecker.SplitSentences(paragraph).Count < 2)) continue;
                 var changed = repairs.Where(r => r.Field == field && Changes.Contains(r.Action) && (r.After.Length == 0 ? ParagraphOf(r.Before, earlier.GetValueOrDefault(field, ""), paragraphs) == index : paragraph.Contains(r.After, StringComparison.Ordinal))).ToList();
-                var (entry, rewrite, fresh) = await ParagraphAsync(chat, field, paragraph, changed, checks, sources, verifiedQuotes, options);
+                var (entry, rewrite, fresh) = await ParagraphAsync(chat, field, paragraph, changed, checks, sources, verifiedQuotes, options, dangling);
+                if (rewrite == null && dangling != null && CitationSupportChecker.SplitSentences(paragraph).Count > 1)
+                {
+                    rewrite = WithoutSentence(paragraph, dangling);
+                    fresh = new List<CitationSupportResult>();
+                    entry = new RepairSenseCheck(field, paragraph, rewrite, DanglingLeftOut, $"{entry.Note} The sentence \"{dangling}\" points back to a sentence the repair removed, so it was left out.");
+                }
                 log.Add(entry);
                 if (rewrite == null) continue;
                 paragraphs[index] = rewrite;
