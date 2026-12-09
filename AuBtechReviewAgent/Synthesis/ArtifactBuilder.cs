@@ -23,7 +23,8 @@ namespace AuBtechReviewAgent;
 // #1202). It is sent back, and on the last try the label is emptied and recorded in DroppedLabels, so the link is checked
 // as a plain relation. A diagram box that cites more than ReviewWriter.MaxReferencesPerSentence studies, and a
 // concept-map box with no link, are sent back (issue #1161: boxes cited up to nine studies and four boxes stood alone);
-// on the last try they are kept, so no box and no citation is lost in code. A box that gives a result figure the answers
+// on the last try they are kept, so no box and no citation is lost in code. Two concept-map boxes that name the same
+// concept are sent back, and on the last try merged in code (ConceptBoxes, issue #1503). A box that gives a result figure the answers
 // or the discussion already give is sent back, and on the last try the figure is taken out of the box in code and
 // recorded in FiguresTakenOut (issue #1131: run 6e46fb61 gave 92.3% in an answer and again in the map). If the artifact
 // cannot be built, Error says so.
@@ -100,7 +101,7 @@ public static class ArtifactBuilder
         {
             var answer = await LlmJson.GetAsync<Answer>(chat, prompt, PrismaReviewEngine.JsonMode(0.2),
                 (a, lastTry) => Validate(a, requested, referenceCount) ?? (lastTry ? null : ConceptBoxesProblem(a, requested) ?? LinkLabelsProblem(a)
-                    ?? PlacedFigureProblem(a, placed) ?? BoxLoadProblem(a, requested) ?? UnlinkedBoxProblem(a, requested)));
+                    ?? PlacedFigureProblem(a, placed) ?? BoxLoadProblem(a, requested) ?? SameConceptProblem(a, requested) ?? UnlinkedBoxProblem(a, requested)));
             string kind = requested == ArtifactKinds.Custom ? Normalize(a: answer.Format) : requested;
             artifact.Kind = kind;
             artifact.Title = Clean(answer.Title, 120);
@@ -125,6 +126,7 @@ public static class ArtifactBuilder
                     if (LinkLabelProblem(label) is { } pointer) artifact.DroppedLabels.Add($"{label} ({pointer})");
                     artifact.Edges.Add(new ArtifactEdge { From = from, To = to, Label = LinkLabelProblem(label) == null ? label : "" });
                 }
+                ConceptBoxes.Merge(artifact, "");
             }
             else if (kind == ArtifactKinds.Table)
             {
@@ -215,6 +217,10 @@ public static class ArtifactBuilder
                 return $"the box \"{node.Label}\" cites {n} studies; a box cites at most {ReviewWriter.MaxReferencesPerSentence}: keep the studies it comes from most directly, or split it into two concepts.";
         return null;
     }
+
+    private static string? SameConceptProblem(Answer a, string requested) =>
+        (requested == ArtifactKinds.Custom ? Normalize(a.Format) : requested) == ArtifactKinds.ConceptMap
+            ? ConceptBoxes.SameConceptProblem((a.Nodes ?? new()).Select(n => (n.Id, n.Label))) : null;
 
     private static string? UnlinkedBoxProblem(Answer a, string requested)
     {
