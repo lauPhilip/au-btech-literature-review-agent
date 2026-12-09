@@ -20,7 +20,8 @@
    string, with the searches the run will use shown before it starts. It opens only where the multivocal module is in
    preview (Development); in production the page says the review is not available, and the grey card keeps its
    current review until the lean one is finished. /web-review/{id} shows a planned run as it searches, screens and reads
-   its pages (WebReviewPageRun), with its protocol, and then its findings and themes (WebReviewPageFindings). *@
+   its pages (WebReviewPageRun), with its protocol, then its findings and themes (WebReviewPageFindings), and a link to
+   its report once it is written and checked (WebReportPage). *@
 
 <SeoHead Title="Web review" Path="/web-review" NoIndex="true"
          Description="Plan a lean grey literature review of what the web says about one question, with every citation checked against its page." />
@@ -38,6 +39,13 @@
     else if (planned != null)
     {
         <WebReviewPageRun Stage="@StageLine()" Status="@status" Search="@search" Pages="@pages" CanStart="@CanStart" OnStart="StartAsync" Protocol="@protocolText" />
+        @if (stage == AuBtechReviewAgent.WebReportWriter.StageReported)
+        {
+            <div class="bg-page border border-line shadow-sm p-4 flex flex-wrap items-center justify-between gap-2">
+                <p class="text-sm text-ink">The report is written and every citation in it is checked against its page.</p>
+                <a href="@($"/web-report/{planned.RunId}")" class="ui-btn-primary ui-btn-sm">Open the report</a>
+            </div>
+        }
         @if (findings != null)
         {
             <WebReviewPageFindings Findings="@findings" Themes="@themes" Pages="@pages" />
