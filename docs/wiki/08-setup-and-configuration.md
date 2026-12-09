@@ -26,18 +26,20 @@ The committed `appsettings.json` holds `YOUR_..._PLACEHOLDER` values for the thr
 
 On the server, the same settings are environment variables in `web.config`, with a double underscore between section and name (`OpenSources__ContactEmail`, `Quota__AdminToken`). Where each secret lives is set out on [page 17](17-operations-and-deployment.md#configuration-and-secrets).
 
-## Running on OpenAI or Gemini
+## Running on OpenAI, Gemini or Claude
 
-Mistral is the default, but the same review runs on OpenAI or Google's Gemini ([decision 0020](../decisions/0020-model-providers.md)). Set the provider and its key; nothing else has to change:
+Mistral is the default, but the same review runs on OpenAI, Google's Gemini or Anthropic's Claude ([decision 0020](../decisions/0020-model-providers.md)). Set the provider and its key; nothing else has to change:
 
 ```
 dotnet user-secrets set "Llm:Provider" "OpenAI"
 dotnet user-secrets set "OPENAI_API_KEY" "your-key-here"
 ```
 
-For Gemini, use `Gemini` and `GEMINI_API_KEY`. Each provider brings its own address and models (`Llm/ModelProvider.cs`). A `Llm:Model` or `Llm:FastModel` left at Mistral's default names is replaced by the provider's own, which on 9 December 2026 are `gpt-6.2-astra` and `gpt-6-luna` for OpenAI and `gemini-pro-latest` and `gemini-flash-latest` for Gemini. Set them to pin other models, and add their prices under `Metrics:Prices` for the cost estimate. A provider name that is not known stops the app at startup.
+For Gemini, use `Gemini` and `GEMINI_API_KEY`; for Claude, `Anthropic` and `ANTHROPIC_API_KEY`. Each provider brings its own address and models (`Llm/ModelProvider.cs`). A `Llm:Model` or `Llm:FastModel` left at Mistral's default names is replaced by the provider's own, which on 9 December 2026 are `gpt-6.2-astra` and `gpt-6-luna` for OpenAI `gemini-pro-latest` and `gemini-flash-latest` for Gemini, and `claude-opus-5-5` and `claude-haiku-5-5` for Claude. Set them to pin other models, and add their prices under `Metrics:Prices` for the cost estimate. A provider name that is not known stops the app at startup.
 
-Every decision is asked for at temperature 0. Some models refuse a temperature or `top_p`; the client then leaves that field out for the rest of the run and asks again, and `llm-calls.json` records no temperature for those calls, so the run's record shows that they ran at the model's own default. A visitor's own Mistral key is only used while the server runs on Mistral; on another provider every run uses the server's key until keys for other providers can be entered (issue #1120).
+Every decision is asked for at temperature 0. Some models refuse a temperature or `top_p`; the client then leaves that field out for the rest of the run and asks again, and `llm-calls.json` records no temperature for those calls, so the run's record shows that they ran at the model's own default.
+
+Claude is called on its own Messages API through the official Anthropic SDK (`Llm/AnthropicChatService.cs`), because its OpenAI layer is meant for testing only and refuses JSON mode. Current Claude models take no temperature, so every Claude call runs at the model's default and `llm-calls.json` records none; the JSON answer is asked for in the prompt and checked in code like any other. `Llm:ReasoningEffort` and `Llm:StageReasoningEffort` go into Claude's `output_config.effort`, with `none` sent as `low`. On the models that have one, a declined request is passed to Anthropic's recommended fallback model (`fallbacks: "default"`), and the call log names the model that answered. A visitor's own Mistral key is only used while the server runs on Mistral; on another provider every run uses the server's key until keys for other providers can be entered (issue #1120).
 
 ## Running with a local model
 
@@ -90,12 +92,12 @@ Every setting can be set in `appsettings.json` (non-secret values only), in user
 
 | Setting | Default | What it does |
 |---|---|---|
-| `Llm:Provider` | Mistral | `Mistral`, `OpenAI`, `Gemini` or `OpenAICompatible`. The server key is `MISTRAL_API_KEY`, `OPENAI_API_KEY` or `GEMINI_API_KEY` |
+| `Llm:Provider` | Mistral | `Mistral`, `OpenAI`, `Gemini`, `Anthropic` or `OpenAICompatible`. The server key is `MISTRAL_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY` or `ANTHROPIC_API_KEY` |
 | `Llm:Model` | mistral-large-latest | The main model. Everything that writes or reasons uses it |
 | `Llm:BaseUrl` / `Llm:ApiKey` | empty | Address and optional key of an OpenAI-compatible server |
 | `Llm:MistralBaseUrl` | https://api.mistral.ai/v1 | Mistral only: where its API is called. The default is Mistral's global endpoint at list price, which names no processing region. `https://api.eu.mistral.ai/v1` (`LlmFactory.MistralEuUrl`) has prompts, papers and answers processed in the EU, at 1.1 times the list price, so it is off by default to keep costs down. Check with `GET /v1/models` on the EU endpoint that both models are served there first. A visitor's own key goes to the same address. Only an https address is used; anything else falls back to the default (`LlmFactory.MistralEndpoint`) |
-| `Llm:ReasoningEffort` | low | Mistral, OpenAI and Gemini: the `reasoning_effort` sent with every call (`low`, `medium` or `high`). Mistral Large 4, which `mistral-large-latest` can point to, always reasons and uses `high` when the setting is left out, which makes a review several times slower. Empty leaves it out. A model that rejects it is asked again without it, and the run stops sending that value |
-| `Llm:StageReasoningEffort` | empty | Mistral, OpenAI and Gemini: a map from stage name to the `reasoning_effort` (`none`, `low`, `medium` or `high`) sent for that stage's calls to `Llm:Model`, such as `"StageReasoningEffort": { "style": "none" }`. A stage not in the map gets `Llm:ReasoningEffort`, so the empty default changes nothing. The stage names are the labels in `llm-calls.json` (`LlmOptions.KnownStages`). Any other effort stops the app at startup, and a stage name no call uses, or a stage that goes to the fast model or the second screener, gives a warning in the log. A rejected effort is dropped for that value only, and `llm-calls.json` records the effort each call was sent, null when none was |
+| `Llm:ReasoningEffort` | low | Mistral, OpenAI, Gemini and Claude: the `reasoning_effort` sent with every call (`low`, `medium` or `high`). Mistral Large 4, which `mistral-large-latest` can point to, always reasons and uses `high` when the setting is left out, which makes a review several times slower. Empty leaves it out. A model that rejects it is asked again without it, and the run stops sending that value |
+| `Llm:StageReasoningEffort` | empty | Mistral, OpenAI, Gemini and Claude: a map from stage name to the `reasoning_effort` (`none`, `low`, `medium` or `high`) sent for that stage's calls to `Llm:Model`, such as `"StageReasoningEffort": { "style": "none" }`. A stage not in the map gets `Llm:ReasoningEffort`, so the empty default changes nothing. The stage names are the labels in `llm-calls.json` (`LlmOptions.KnownStages`). Any other effort stops the app at startup, and a stage name no call uses, or a stage that goes to the fast model or the second screener, gives a warning in the log. A rejected effort is dropped for that value only, and `llm-calls.json` records the effort each call was sent, null when none was |
 | `Llm:FastModel` | mistral-small-latest (code: empty) | A second model for the short, high-volume checks (`LlmOptions.FastStages`). Empty uses `Llm:Model` for everything. See below |
 | `Llm:FastReasoningEffort` | none | The `reasoning_effort` sent to the fast model; `none` switches reasoning off on Mistral Small 4. A model that rejects it is asked again without it |
 | `Llm:SecondScreenerModel` | empty | Optional model for the second, independent screening. See below |
