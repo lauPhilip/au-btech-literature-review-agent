@@ -162,7 +162,8 @@ At most 5 records from each source went on to screening, across all search strin
 Duplicates did not count towards this limit, so a source can show more records identified in the flow diagram.
 Duplicates were removed across all sources by identifier, DOI and normalised title (10 removed).
 Every record removed at this stage is listed with its reason in the run ledger.
-No date, language or document-type limits were applied.
+No language or document-type limits were applied.
+As an update of version 1, the search asked the sources only for records from YEAR on, the year of the previous version's search; 4 records found that an earlier version had screened were not screened again.
 
 \subsection{Selection automation}\label{sec:selection-automation}
 
@@ -172,6 +173,7 @@ Full texts were retrieved only for included records and were not used for the sc
 Of 1 record screened, 1 was included and 0 excluded.
 No human reviewer took part in screening during the run.
 Every decision and its rationale is recorded in the run ledger (transparent-process.\allowbreak{}json) so that a human reviewer can verify it.
+These screening counts are this update's own; with the 3 studies carried over from earlier versions, the review includes 4 studies (see the flow diagram).
 
 \subsection{Data collection and quality appraisal}\label{sec:data-collection-and-quality-appraisal}
 
@@ -260,7 +262,7 @@ Figure~\ref{fig:flow} shows the flow of records through the review, and Figure~\
 \draw[arrow] (assessed) -- (reportsexcluded);
 \end{tikzpicture}
 
-\caption{PRISMA 2020 flow diagram of this run}\label{fig:flow}
+\caption{PRISMA 2020 flow diagram of this update}\label{fig:flow}
 \end{figure}
 \vspace{6pt}
 \begin{figure}[H]
@@ -321,7 +323,7 @@ Loops and audits complement each other~\cite{doe2025agent,example2025agent}.
 
 This review has limits of its own.
 The records were screened by the language model mistral-large-latest (Mistral API), and no human reviewer checked the decisions within the tool.
-No open-access full text was found for the included study, so it was read from its abstract only.
+No open-access full text was found for the newly included study, so it was read from its abstract only.
 The search took at most 5 records per source.
 The extraction, the synthesis and the text were written by the language model mistral-large-latest (Mistral API); every cited sentence was checked against its source, but the review should be read by a person before it is relied on.
 This was a pilot run, not a comprehensive search: the search was capped below the 50 records per source that a full search needs and identified 15 records, so relevant studies are likely to be missing and the findings show what a small sample of the literature says, not the state of the field.

@@ -61,8 +61,8 @@ public static class LivingKit
             new[] { "main.tex", "references.bib", "references.ris" },
             new[]
             {
-                ("selection process", report["SelectionProcessItem"]?.GetValue<string>() ?? "", MethodsSectionWriter.SelectionProcess(state.PeerReviewOnlyToggle, state.Stats,
-                    state.HumanScreeningReviewRequested, state.HumanScreeningReviewOutcome, model)),
+                ("selection process", report["SelectionProcessItem"]?.GetValue<string>() ?? "", LivingMethodText.ForUpdate(state, "", MethodsSectionWriter.SelectionProcess(state.PeerReviewOnlyToggle, state.Stats,
+                    state.HumanScreeningReviewRequested, state.HumanScreeningReviewOutcome, model)).Selection),
                 InTex("version strip", PaperLatex.Escape(LivingPaperText.Strip(state, "2"))),
                 InTex("living mode", PaperLatex.Prose(LivingMethodText.Methods(state, LivingParent.ReadLedger(folder)))),
             },
