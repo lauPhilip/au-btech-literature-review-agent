@@ -162,8 +162,8 @@ public class ReviewClosingTests : IDisposable
         using var archive = new ZipArchive(new MemoryStream(engine.GenerateWorkspaceArchiveFromDisk(runId)));
         using var reader = new StreamReader(archive.GetEntry("main.tex")!.Open());
         string tex = reader.ReadToEnd();
-        foreach (var heading in new[] { @"\subsection{Limitations of the Evidence}", @"\subsection{Limitations of the Review Process}",
-                     @"\subsection{Implications for Practice and Policy}", @"\subsection{Directions for Future Research}", @"\section{Conclusion}" })
+        foreach (var heading in new[] { @"\subsection{" + ReportHeadings.EvidenceLimitations + @"}", @"\subsection{" + ReportHeadings.ReviewLimitations + @"}",
+                     @"\subsection{" + ReportHeadings.Implications + @"}", @"\subsection{" + ReportHeadings.FutureResearch + @"}", @"\section{Conclusion}" })
             Assert.Contains(heading, tex);
         Assert.True(tex.IndexOf(@"\section{Discussion}", StringComparison.Ordinal) < tex.IndexOf(@"\section{Conclusion}", StringComparison.Ordinal));
         Assert.True(tex.IndexOf(@"\section{Conclusion}", StringComparison.Ordinal) < tex.IndexOf(@"\section{Declarations}", StringComparison.Ordinal));
@@ -216,7 +216,7 @@ public class ReviewClosingTests : IDisposable
         using var archive = new ZipArchive(new MemoryStream(engine.GenerateWorkspaceArchiveFromDisk(runId)));
         using var reader = new StreamReader(archive.GetEntry("main.tex")!.Open());
         string tex = reader.ReadToEnd();
-        Assert.Contains(@"\subsection{Research Questions}", tex);
+        Assert.Contains(@"\subsection{" + ReportHeadings.ResearchQuestions + @"}", tex);
         Assert.Contains(@"\textbf{RQ2.} How are agent actions audited?", tex);
         int conclusion = tex.IndexOf(@"\section{Conclusion}", StringComparison.Ordinal);
         int conclusionText = tex.IndexOf("Together, the themes suggest that safe agent loops need both recovery and oversight", StringComparison.Ordinal);
@@ -225,7 +225,7 @@ public class ReviewClosingTests : IDisposable
         Assert.Matches(@"\.\s+The evidence for (?:each answer|the answer to the first question) is of (?:high|moderate|low|very low) certainty", tex[conclusionText..]);
         Assert.DoesNotContain("Supervisor checks let agent loops recover from faults", tex[conclusion..]);
         // Issue #1147: the full cited answers close the results, before the discussion, so the certainty table's brief has its whole text.
-        int answers = tex.IndexOf(@"\subsection{Answers to the Research Questions}", StringComparison.Ordinal);
+        int answers = tex.IndexOf(@"\subsection{" + ReportHeadings.Answers + @"}", StringComparison.Ordinal);
         int answer = tex.IndexOf(@"\textbf{RQ1. How do agent loops recover from faults?} Supervisor checks let agent loops recover from faults", StringComparison.Ordinal);
         Assert.True(answers >= 0 && answers < answer && answer < tex.IndexOf(@"\section{Discussion}", StringComparison.Ordinal));
 
