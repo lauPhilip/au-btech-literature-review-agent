@@ -162,6 +162,8 @@ public partial class PrismaReviewEngine
             var amstarFacts = AmstarFacts.From(state, records.Count, !string.IsNullOrWhiteSpace(report.ProtocolItem), certainty != null,
                 PaperDeclarations.Funding(report.SupportItem) != PaperDeclarations.ToComplete, appendixTables.Search, appendixTables.Extraction, appendixTables.Appraisal);
             appendixLatex += Amstar2Checklist.Latex(Amstar2Checklist.Rows(amstarFacts), amstarFacts, $"tab:A.{nextTable++}", EscapeLatexText);
+            if (LivingPaperText.VersionOf(state) != null)
+                appendixLatex += LivingPaperText.HistoryLatex(state, LivingChain.Read(GetWorkspaceFolderPath(sessionId)), $"tab:A.{nextTable++}", EscapeLatexText);
             if (RapidProfile.IsRapid(state.Method))
                 appendixLatex += PrismaRrChecklist.Latex(PrismaRrChecklist.Rows(PrismaRrFacts.From(state)), $"tab:A.{nextTable++}", EscapeLatexText);
         }
@@ -193,11 +195,12 @@ public partial class PrismaReviewEngine
         string bibtex = BibliographyExporter.ToBibTeX(listed);
         bool hasProtocol = File.Exists(Path.Join(GetWorkspaceFolderPath(sessionId), "protocol.md"));
         bool rapid = RapidProfile.IsRapid(state?.Method);
+        var living = LivingPaperText.Part(state, records);
         var paper = new ReviewPaper
         {
             UnfinishedNotice = UnfinishedNotice(state),
-            KindLabel = rapid ? "AI-GENERATED RAPID REVIEW" : SearchAdequacy.IsPilot(state) ? "AI-GENERATED PILOT SYSTEMATIC SEARCH" : "AI-GENERATED SYSTEMATIC LITERATURE REVIEW",
-            Title = title,
+            KindLabel = living != null ? LivingPaperText.KindLabel : rapid ? "AI-GENERATED RAPID REVIEW" : SearchAdequacy.IsPilot(state) ? "AI-GENERATED PILOT SYSTEMATIC SEARCH" : "AI-GENERATED SYSTEMATIC LITERATURE REVIEW",
+            Title = living != null ? LivingPaperText.Title(title, living.Version) : title,
             ProtocolHash = string.IsNullOrWhiteSpace(report.ProtocolHash) ? "not recorded" : report.ProtocolHash,
             Keywords = state == null ? Array.Empty<string>() : ArticleKeywords.From(state.SearchQuery,
                 state.SearchPerspectives.Count > 0 ? state.SearchPerspectives : new List<string> { state.SearchQuery },
@@ -228,6 +231,7 @@ public partial class PrismaReviewEngine
             AppendixLatex = appendixLatex,
             ReferenceKeys = PaperLatex.BibKeys(bibtex),
             Article = ArticleInfo.ForSystematic(sessionId, state, report, title, report.AbstractItem ?? "", hasProtocol),
+            Living = living,
             Brief = rapid && state != null ? new RapidBrief(RapidSummaryText.Scope(state), RapidShortcutText.Latex(state, EscapeLatexText), RapidEvidenceTable.Latex(state.Extractions, EscapeLatexText)) : null,
         };
 
