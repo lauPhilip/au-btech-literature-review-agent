@@ -116,6 +116,7 @@ public partial class Home
     internal AuBtechReviewAgent.ReviewState? runInfo;
 
     internal string yearReason { get; set; } = "";
+    internal string audience { get; set; } = "";
     internal AuBtechReviewAgent.LivingPlan livingPlan { get; set; } = new();
 
     internal const string LabelClass = "ui-label";
