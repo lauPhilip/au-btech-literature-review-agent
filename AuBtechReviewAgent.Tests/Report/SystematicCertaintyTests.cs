@@ -124,8 +124,8 @@ public class SystematicCertaintyTests : IDisposable
         Assert.NotNull(file.Answers[0].Overall);
         Assert.NotNull(file.Answers[1].NotRated);
         Assert.Equal(0.5, file.Rule.ConcernShare);
-        Assert.Contains("\\subsection{Certainty of the Evidence}\\label{sec:certainty-of-the-evidence}\n\n" + PaperLatex.Prose(EvidenceCertainty.Method()), tex);
-        Assert.Contains(@"\caption{\normalsize Certainty of the Evidence for Each Answer}\label{tab:certainty}", tex);
+        Assert.Contains("\\subsection{" + ReportHeadings.Certainty + "}\\label{sec:certainty-of-the-evidence}\n\n" + PaperLatex.Prose(EvidenceCertainty.Method()), tex);
+        Assert.Contains(@"\caption{\normalsize " + ReportHeadings.CertaintyTable + @"}\label{tab:certainty}", tex);
         Assert.Contains(PaperLatex.Escape(file.Answers[0].Phrase) + "\\par", tex);
         Assert.Contains("(certainty not rated: no evidence bears on this question)\\par", tex);
         // Each answer names its certainty, so the sentences above the table are not repeated in the Conclusion (#811).
