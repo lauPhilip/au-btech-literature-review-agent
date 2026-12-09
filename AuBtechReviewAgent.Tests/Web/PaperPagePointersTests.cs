@@ -28,8 +28,8 @@ public class PaperPagePointersTests
     }
 
     /// <summary>Every section component of the paper page, as one text.</summary>
-    private static string? PaperPage(string root) => string.Join("\n",
-        Directory.GetFiles(Path.Join(root, "AuBtechReviewAgent", "Components", "Pages"), "SpecMatrix*.razor").OrderBy(f => f, StringComparer.Ordinal).Select(File.ReadAllText));
+    private static string? PaperPage(string root) => PageSource.WithHeadings(string.Join("\n",
+        Directory.GetFiles(Path.Join(root, "AuBtechReviewAgent", "Components", "Pages"), "SpecMatrix*.razor").OrderBy(f => f, StringComparer.Ordinal).Select(File.ReadAllText)));
 
     [Fact]
     public void ThePageAndMainTexTakeTheAmstarTextFromTheSameCode()
