@@ -121,6 +121,11 @@ public partial class Home
             prefillNotice = "That run could not be found, so the form was not changed. Runs are deleted after a few days.";
             return;
         }
+        PrefillFrom(old);
+    }
+
+    internal void PrefillFrom(AuBtechReviewAgent.ReviewState old)
+    {
         currentSessionId = Guid.Empty;
         stage = "";
         runInfo = null;
