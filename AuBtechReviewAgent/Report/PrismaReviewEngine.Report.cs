@@ -26,7 +26,8 @@ namespace AuBtechReviewAgent;
 // PDF hides (#534), is taken out before anything reads it, and what was removed is on file (#369).
 //
 // Extraction and MMAT appraisal run for every included study, a few at a time, and go to extraction.json and the
-// ledger; each value carries a quote checked against the paper's text. With research questions the extraction looks for
+// ledger; each value carries a quote checked against the paper's text. A living update reuses an earlier version's
+// extraction and full-text source for a study it carries over, and counts only its own full texts (decision 0029). With research questions the extraction looks for
 // what answers them (#430), and an identical earlier extraction is reused. Gaps in the references are filled before
 // they are numbered, since a fuller author list can change the order, and that one ordering numbers the list shown to
 // the model, its [n] markers, the extraction table and the LaTeX bibliography. The outline takes about two excerpts per
@@ -75,7 +76,8 @@ public partial class PrismaReviewEngine
             ctx.Chunks[included[i].Id] = chunks;
             ctx.State.FullTextSources[included[i].Id] = result.Source;
             if (WebAddress.IsHttp(result.Url)) ctx.State.FullTextUrls[included[i].Id] = result.Url!;
-            if (result.Chunks.Count > 0) ctx.State.Stats.FullTextRetrieved++;
+            KeepEarlierFullTextSource(ctx, included[i].Id);
+            if (result.Chunks.Count > 0 && !CarriedFromEarlier(ctx, included[i].Id)) ctx.State.Stats.FullTextRetrieved++;
             ctx.State.FullTextFlags?.RemoveAll(f => f.PaperId == included[i].Id);
             var flags = HiddenText.Flags(string.Join("\n", chunks.Select(c => c.Text)), hidden);
             if (flags != null || removed != null)
@@ -98,7 +100,7 @@ public partial class PrismaReviewEngine
             {
                 StudyExtraction result;
                 using (LlmStage.Begin("extraction"))
-                    result = await StudyExtractor.ExtractAsync(ctx.Chat, p, focus: focus);
+                    result = EarlierExtraction(ctx, p) ?? await StudyExtractor.ExtractAsync(ctx.Chat, p, focus: focus);
                 int n = Interlocked.Increment(ref extracted);
                 ReportProgress(ctx.RunId, ctx.State, RunProgress.Extraction, (double)n / papers.Count, Of(n, papers.Count, "studies"));
                 return result;

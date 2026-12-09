@@ -171,10 +171,11 @@ public partial class PrismaReviewEngine
                 },
             }
         };
+        ctx.Earlier = LoadEarlierVersion(ctx.Workspace, request);
         foreach (var key in selectedKeys)
         {
             if (!availability.TryGetValue(key, out bool ok) || !ok) { ctx.State.UnavailableSources.Add(key); continue; }
-            ctx.Sources.Add(CreateSource(key, activeElsevier, activeIeee, activeScholar, ctx.State.ArxivCategories, new SearchYears(yearFrom, yearTo)));
+            ctx.Sources.Add(CreateSource(key, activeElsevier, activeIeee, activeScholar, ctx.State.ArxivCategories, SearchYearsFor(ctx.Earlier, yearFrom, yearTo)));
         }
 
         Directory.CreateDirectory(ctx.Workspace);
@@ -182,6 +183,7 @@ public partial class PrismaReviewEngine
         try
         {
             await RunHeader.WriteAsync(ctx.Workspace, header);
+            BeginUpdate(ctx);
 
             await WriteProtocolAsync(ctx);
 
@@ -220,6 +222,7 @@ public partial class PrismaReviewEngine
                 stop.ThrowIfCancellationRequested();
                 ctx.State.Stats.ProcessingStage = RunStages.StageSynthesizing;
                 await PublishAsync(ctx);
+                CarryEarlierStudies(ctx);
                 await CheckRetractionsAsync(ctx);
                 await RetrieveFullTextsAsync(ctx);
                 Checkpoint(ctx);
