@@ -29,7 +29,7 @@ public class PaperDeclarationsTests
     public void ThePlaceholdersAreCompetingInterestsEthicsAndContributions()
     {
         var sections = PaperDeclarations.Placeholders();
-        Assert.Equal(new[] { "Competing Interests", "Ethics Approval", "Author Contributions" }, sections.Select(s => s.Heading));
+        Assert.Equal(new[] { ReportHeadings.CompetingInterests, ReportHeadings.Ethics, ReportHeadings.Contributions }, sections.Select(s => s.Heading));
         Assert.StartsWith(PaperDeclarations.ToComplete, sections[0].Text);
         Assert.StartsWith("Not required; the review involved no human participants", sections[1].Text);
         Assert.Contains("CRediT", sections[2].Text);

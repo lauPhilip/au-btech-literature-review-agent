@@ -120,8 +120,8 @@ public class ThematicSynthesisRunTests : IDisposable
         using var texReader = new StreamReader(archive.GetEntry("main.tex")!.Open());
         string tex = texReader.ReadToEnd();
         Assert.Contains(@"\subsection{Fault recovery and oversight}", tex);
-        Assert.Contains("Evidence Map of the Thematic Synthesis", tex);
-        Assert.Contains(@"\subsection{Synthesis Methods}", tex);
+        Assert.Contains(ReportHeadings.EvidenceMap, tex);
+        Assert.Contains(@"\subsection{" + ReportHeadings.SynthesisMethods + @"}", tex);
     }
 
     [Fact]

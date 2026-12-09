@@ -54,7 +54,7 @@ public class ReviewPaperTests : IDisposable
     {
         string tex = await SystematicMainTexAsync(_root);
 
-        Assert.Contains(@"\section{Results \& Synthesis}", tex);
+        Assert.Contains(@"\section{" + PaperLatex.Escape(ReportHeadings.Results) + "}", tex);
         Assert.Contains(@"\subsection{Recovery and oversight}", tex);
         Assert.Contains("PRISMA 2020 flow diagram", tex);
         // Issue #133: Table 3.1 names the database as the paper page does.
