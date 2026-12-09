@@ -6,15 +6,15 @@ namespace AuBtechReviewAgent;
 // The Grey Literature Review card is on (G-9, after a run was checked by hand); the Multivocal Literature Review card
 // stays "coming soon" until the formal pool is built (block I), because a card that promises academic and grey sources
 // must deliver both. The plan is docs/roadmap/mlr-todo.md. Its archive files are the plan with its protocol
-// fingerprint, every step's file, the reference enrichment of the formal pool and the report; the raw answers are core
-// files.
+// fingerprint, every step's file, the reference enrichment of the formal pool, the report and the model answers the code
+// rejected (llm-answers.json.gz, #1367); the raw answers are core files.
 public sealed class MultivocalModule : IReviewModule
 {
     public string Key => "multivocal";
     public string Name => "Multivocal review";
     public string RoutePrefix => "/mlr";
 
-    public IReadOnlyList<string> ArchiveFiles { get; } = new[] { RunHeader.FileName, RunStore.ProtocolFile, MultivocalPlanner.PlanFile, MultivocalSearcher.LedgerFile, MultivocalScreener.ScreeningFile, MultivocalPages.PagesFile, MultivocalQualityAssessor.QualityFile, MultivocalMapper.MapFile, MultivocalExtractor.ExtractionFile, MultivocalSynthesiser.SynthesisFile, MultivocalReporter.ReportFile, GreyReferences.BibFile, GreyReferences.RisFile, GreyReferences.ScreenedFile, ReferenceEnrichmentFile.FileName, ReferenceRealityFile.FileName, MultivocalWriter.PaperFile, MultivocalWriter.AuditFile, MultivocalWriter.OutlineFile, MultivocalWriter.PeerReviewFile, PaperSelfCheckFile.FileName, RunStepFile.FileName };
+    public IReadOnlyList<string> ArchiveFiles { get; } = new[] { RunHeader.FileName, RunStore.ProtocolFile, MultivocalPlanner.PlanFile, MultivocalSearcher.LedgerFile, MultivocalScreener.ScreeningFile, MultivocalPages.PagesFile, MultivocalQualityAssessor.QualityFile, MultivocalMapper.MapFile, MultivocalExtractor.ExtractionFile, MultivocalSynthesiser.SynthesisFile, MultivocalReporter.ReportFile, GreyReferences.BibFile, GreyReferences.RisFile, GreyReferences.ScreenedFile, ReferenceEnrichmentFile.FileName, ReferenceRealityFile.FileName, MultivocalWriter.PaperFile, MultivocalWriter.AuditFile, MultivocalWriter.OutlineFile, MultivocalWriter.PeerReviewFile, PaperSelfCheckFile.FileName, RunStepFile.FileName, LlmAnswerLog.FileName };
 
     public IReadOnlyList<ReviewMethod> Cards { get; } = new[]
     {

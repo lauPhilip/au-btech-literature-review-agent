@@ -22,6 +22,8 @@ namespace AuBtechReviewAgent;
 // nothing) asked for it, and the source says whether it is in its pool's random audit sample, the only sources Cohen's
 // kappa is computed over. When the reviewer confirms or changes a decision, the decision is theirs and the model's is
 // kept. A formal source (an academic database's record) is marked; the mark is left out of a grey source's entry.
+// Temperature is the temperature the screenings ran at, in the method's words, when it was not 0: a model that takes
+// none ran at its default (#1376). Null, and left out of the file, means temperature 0, as in every run before.
 //
 // The file names the model of the second screenings when it was not the first model (Llm:SecondScreenerModel, #792), so
 // kappa is agreement between two models; it is left out when one model made both. It keeps the seed of the audit sample
@@ -81,6 +83,12 @@ public sealed class MultivocalScreeningFile
 
     [JsonIgnore]
     public bool HasSecondModel => MethodsSectionWriter.TwoScreeningModels(Model, SecondModel);
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Temperature { get; set; }
+
+    [JsonIgnore]
+    public string TemperatureText => Temperature ?? MethodsSectionWriter.ZeroTemperature;
 
     public string InclusionCriteria { get; set; } = "";
     public string ExclusionCriteria { get; set; } = "";

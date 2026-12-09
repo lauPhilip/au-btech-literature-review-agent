@@ -24,7 +24,10 @@ namespace AuBtechReviewAgent;
 // come from the cache. Before each step a run-step file is saved, as a trace if the server stops (#980). Each step
 // catches its own model failures, so a refused key is asked about after the step (#983). With a chat factory, every
 // model call of a start goes through one recording service (LlmRecording), labelled with the step, and is added to the
-// run's llm-calls.json after each step; the log is a by-product and never stops the run. The metrics of a run checked
+// run's llm-calls.json after each step; the log is a by-product and never stops the run. The answers the code rejected
+// are added to llm-answers.json.gz after each step in the same way (#1367, decision 0022), after those of earlier starts.
+// A multivocal run has no developer-token path, so KeepAllAnswers stands in for it: set on a development server (a
+// developer's own machine, where multivocal runs are made for replay), it keeps every answer; otherwise only rejected ones. The metrics of a run checked
 // in this start come from its files and the call log written after the last step.
 //
 // The status of a run on this server holds the step it is on, its last progress line, why it stopped, and when this
@@ -52,6 +55,8 @@ public sealed partial class MultivocalRunner
     private readonly ConcurrentDictionary<Guid, MultivocalRunStatus> _status = new();
 
     public event Action<Guid>? Changed;
+
+    public bool KeepAllAnswers { get; init; }
 
     public MultivocalRunner(RunStore runs, MultivocalSearcher searcher, MultivocalScreener screener, MultivocalQualityAssessor quality,
         MultivocalMapper mapper, MultivocalExtractor extractor, MultivocalSynthesiser synthesiser, MultivocalPages pages, MultivocalWriter? writer = null,
@@ -141,8 +146,9 @@ public sealed partial class MultivocalRunner
         try
         {
             string folder = _runs.FolderOf(runId);
-            var recorder = _chat == null ? null : new RecordingChatCompletionService(_chat(), _model);
+            var recorder = _chat == null ? null : new RecordingChatCompletionService(_chat(), _model, keepAllAnswers: KeepAllAnswers);
             var earlier = recorder == null ? new List<LlmCallRecord>() : MultivocalRunLog.LoadCalls(folder)?.Calls ?? new List<LlmCallRecord>();
+            var earlierAnswers = recorder == null ? Array.Empty<LlmAnswerRecord>() : LlmAnswerLog.TryRead(folder);
             using var recording = recorder == null ? null : LlmRecording.Begin(recorder);
             bool checkedNow = false;
             for (int guard = 0; guard < 12; guard++)
@@ -159,7 +165,7 @@ public sealed partial class MultivocalRunner
                 ModelKeyRefusedException? refused = null;
                 try { ended = await RunStepAsync(runId, editKey, stage, progress); }
                 catch (Exception ex) when (ModelKeyRefusedException.From(ex) is { } fromStep) { refused = fromStep; }
-                finally { await SaveCallsAsync(folder, earlier, recorder); }
+                finally { await SaveCallsAsync(folder, earlier, earlierAnswers, recorder); }
                 if ((recorder?.KeyRefused ?? refused) is { } keyRefused)
                 {
                     await StopForRefusedKeyAsync(runId, stage, step, keyRefused);
@@ -237,10 +243,15 @@ public sealed partial class MultivocalRunner
         return false;
     }
 
-    private async Task SaveCallsAsync(string folder, IReadOnlyList<LlmCallRecord> earlier, RecordingChatCompletionService? recorder)
+    private async Task SaveCallsAsync(string folder, IReadOnlyList<LlmCallRecord> earlier, IReadOnlyList<LlmAnswerRecord> earlierAnswers,
+        RecordingChatCompletionService? recorder)
     {
         if (recorder == null || recorder.Calls.Count == 0) return;
-        try { await MultivocalRunLog.WriteCallsAsync(folder, earlier, recorder.Calls, _model); }
+        try
+        {
+            await MultivocalRunLog.WriteCallsAsync(folder, earlier, recorder.Calls, _model);
+            await recorder.Answers.WriteAsync(folder, earlierAnswers);
+        }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             _log.LogWarning("The call log was not written: {Message}", ex.Message);
