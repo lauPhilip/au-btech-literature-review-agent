@@ -22,7 +22,8 @@ namespace AuBtechReviewAgent;
 // stage, model, temperature, reasoning effort, duration, token usage and SHA-256 hashes of the prompt and the response.
 // Prompts themselves are not stored (they hold whole paper excerpts), only their fingerprints. The model a call goes to
 // (StageRoutedChatService) is known before the call, so a failed call has it too. The temperature is read by name, so
-// this class does not depend on the connector's settings type; a call whose model refused a temperature records none.
+// this class does not depend on the connector's settings type; a call whose model refused a temperature records none,
+// and TemperatureText then tells the methods text that the stage ran at the model's default (#1371).
 //
 // Once the run's owner cancels, no new call is made or recorded; the check sits between two model calls. The first 401
 // or 403 of a run stops every later call (#983), and a run whose calls all failed is known as such. LlmStage labels the
@@ -203,6 +204,10 @@ public class RecordingChatCompletionService : IChatCompletionService
         _inner.GetStreamingChatMessageContentsAsync(chatHistory, executionSettings, kernel, cancellationToken);
 
     public RunSettingsRecord Summarize(string appVersion) => Summarize(Calls, _model, appVersion);
+
+    public static string TemperatureText(IChatCompletionService chat, params string[] stages) =>
+        chat is RecordingChatCompletionService recorded && recorded.Calls.Any(c => stages.Contains(c.Stage) && c.Outcome == "ok" && c.Temperature == null)
+            ? MethodsSectionWriter.DefaultTemperature : MethodsSectionWriter.ZeroTemperature;
 
     public static RunSettingsRecord Summarize(IReadOnlyList<LlmCallRecord> calls, string model, string appVersion)
     {
