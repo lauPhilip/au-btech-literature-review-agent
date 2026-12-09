@@ -37,3 +37,4 @@ To add a decision, take the next number, write the file, and add a row below in 
 | [0027](0027-mlr-report-structure.md) | 2026-12-09 | report | accepted | The multivocal report keeps Garousi's sections and takes the systematic report's order and look |
 | [0028](0028-shared-report-style.md) | 2026-12-09 | design | accepted | Every report shares one style, kept in design/ |
 | [0029](0029-living-review-design.md) | 2026-12-09 | product | accepted | The living review is a chain of versions that the owner updates |
+| [0030](0030-high-start-at-ninety-percent.md) | 2026-12-09 | quality | accepted | An answer's certainty starts at high when at least 90% of its studies are empirical |
