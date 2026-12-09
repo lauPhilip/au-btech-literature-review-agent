@@ -22,7 +22,8 @@ namespace AuBtechReviewAgent;
 // chaining, shared by every kind of review, is written from the seed record on file, naming the citation counts looked
 // up in OpenAlex (#1195). A model's name is bracketed once, with further details after commas (#120), and
 // a low kappa despite high agreement gets a sentence explaining that most agreement is expected by chance when nearly
-// every record gets the same decision (#122).
+// every record gets the same decision (#122). A rapid run's targeted second screening is described by TargetedScreeningText
+// instead of the sentence that every record was screened twice (decision 0021).
 public static partial class MethodsSectionWriter
 {
     public const string ScreeningModelName = "Mistral Large (mistral-large-latest)";
@@ -233,7 +234,7 @@ public static partial class MethodsSectionWriter
     }
 
     public static string SelectionProcess(bool peerReviewOnly, ReviewStats stats, bool humanReviewRequested = false, string? humanReviewOutcome = null, string? modelName = null, string? secondModelName = null,
-        string? thirdModelName = null, string temperature = ZeroTemperature)
+        string? thirdModelName = null, string temperature = ZeroTemperature, TargetedScreeningRecord? targeted = null)
     {
         string model = string.IsNullOrWhiteSpace(modelName) ? ScreeningModelName : modelName;
         var sb = new StringBuilder();
@@ -244,9 +245,9 @@ public static partial class MethodsSectionWriter
         if (stats.DualScreened > 0)
         {
             int agreed = stats.DualScreened - stats.ScreeningDisagreements;
-            sb.Append(DualScreeningSentence(model, secondModelName, temperature));
-            sb.Append($"The two screenings agreed on {agreed} of {stats.DualScreened} record{(stats.DualScreened == 1 ? "" : "s")}");
-            sb.Append(stats.ScreeningKappa is double k ? $" (Cohen's kappa = {k.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)}); " : "; ");
+            sb.Append(targeted == null ? DualScreeningSentence(model, secondModelName, temperature) : TargetedScreeningText.Method(targeted, model, secondModelName, temperature));
+            sb.Append($"The two screenings agreed on {agreed} of {stats.DualScreened} record{(stats.DualScreened == 1 ? "" : "s")}{(targeted == null ? "" : " screened twice")}");
+            sb.Append(stats.ScreeningKappa is double k && targeted is null or { EveryRecordTwice: true } ? $" (Cohen's kappa = {k.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)}); " : "; ");
             sb.Append(DisagreementSentence(stats, string.IsNullOrWhiteSpace(thirdModelName) ? model : thirdModelName, temperature));
             sb.Append(KappaNote(agreed, stats.DualScreened, stats.ScreeningKappa));
             sb.Append(Agreement.Sentence(agreed, stats.DualScreened));
