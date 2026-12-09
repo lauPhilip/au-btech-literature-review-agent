@@ -57,6 +57,9 @@ public class RapidBriefTests
         Assert.Equal("This brief is a fast starting point on “agent loops”, not a full systematic review. The reviewer's aim: “Map agent loop safety”. "
             + "RQ1: How do loops recover. It covers studies in English published from 2020 to 2026, because “Agent loops took off after 2020”. "
             + "The box below lists every shortcut it took and the bias each may bring, and the full method is in the appendix.", RapidSummaryText.Scope(Rapid()));
+        var forManagers = Rapid();
+        forManagers.Audience = "Hospital IT managers.";
+        Assert.Contains("because “Agent loops took off after 2020”. The reviewer made it for “Hospital IT managers”. The box below", RapidSummaryText.Scope(forManagers));
     }
 
     [Fact]

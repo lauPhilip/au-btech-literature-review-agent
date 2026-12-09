@@ -69,7 +69,7 @@ The writing stages that make a systematic paper long are dropped; the ones that 
 | Concept map or table artifact | Kept, optional |
 | Citation check, repair and sense check | Kept, unchanged |
 
-The self-check (`SystematicSelfCheck.cs`) gets the six PRISMA-RR items as extra rows for rapid runs, so a missing item shows on the paper page like any other fault. Built in #1443: the rows and an appendix table come from `Report/PrismaRrChecklist.cs`; item 3 stays a note until the form asks who the overview is for (R1).
+The self-check (`SystematicSelfCheck.cs`) gets the six PRISMA-RR items as extra rows for rapid runs, so a missing item shows on the paper page like any other fault. Built in #1443: the rows and an appendix table come from `Report/PrismaRrChecklist.cs`; item 3 stays a note. Since #1460 the form asks, optionally, who the overview is for (R1): the answer goes into the protocol and the scope, and item 3 is then reported in part.
 
 ## Shared code
 

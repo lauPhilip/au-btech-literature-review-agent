@@ -1,6 +1,6 @@
 # The grey literature review as a lean web review
 
-On 9 December 2026 Lau found that the Grey Literature Review card felt too close to the full multivocal review of Garousi et al. (2019), when it is meant to search the internet and review what it finds. This note is the plan for turning the card into a lean web review. It was agreed on the same day (decision [0026](../decisions/0026-lean-grey-review.md)). W-1 (the Tavily source), W-2 (the plan and its one-screen form at `/web-review`, Development only) and W-3 (search and one screening in one step, then page snapshots) are built; the rest is not.
+On 9 December 2026 Lau found that the Grey Literature Review card felt too close to the full multivocal review of Garousi et al. (2019), when it is meant to search the internet and review what it finds. This note is the plan for turning the card into a lean web review. It was agreed on the same day (decision [0026](../decisions/0026-lean-grey-review.md)). W-1 (the Tavily source), W-2 (the plan and its one-screen form at `/web-review`, Development only), W-3 (search and one screening in one step, then page snapshots) and W-4 (findings with quotes checked against each snapshot, then themes) are built; the rest is not.
 
 ## Why it changes
 

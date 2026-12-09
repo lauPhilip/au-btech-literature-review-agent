@@ -114,6 +114,9 @@ public class DiscussionUnwrittenRunTests : IDisposable
         state.Method = ReviewMethod.SystematicKey;
         Assert.Equal(("", ""), (RapidLimitsText.Method(state), RapidLimitsText.Limitations(state)));
         Assert.Equal("", RapidLimitsText.Protocol(new ReviewRequest("q", "o", "i", "e", 50, YearFrom: 2018, YearTo: 2025)));
+        var rapid = new ReviewRequest("q", "o", "i", "e", 50, YearFrom: 2018, YearTo: 2025, Method: RapidProfile.Key);
+        Assert.DoesNotContain("Who the overview is for", RapidLimitsText.Protocol(rapid));
+        Assert.EndsWith("seed studies.\n- Who the overview is for (the reviewer's words): “Hospital IT managers”.", RapidLimitsText.Protocol(rapid with { Audience = " Hospital IT managers. " }));
     }
 
     [Fact]

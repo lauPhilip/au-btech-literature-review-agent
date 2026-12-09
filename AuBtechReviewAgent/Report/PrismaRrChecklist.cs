@@ -10,8 +10,9 @@ namespace AuBtechReviewAgent;
 // 2020, for a rapid run's brief (decision 0021, #1443). Each item gets where the brief reports it and an honest status,
 // written in code from the ledger like the other checklists: the planned decision point is the kappa fallback of the
 // targeted second screening, which the protocol states before the search (item 1); the differences from a systematic
-// review are the rows of the shortcut table (item 2). The tool does not ask who the overview is for (item 3), and only
-// the authors can name themselves, a contact and the people they thank (items 4 and 5); those are marked so, never
+// review are the rows of the shortcut table (item 2). The form asks who the overview is for (item 3, #1460, optional): when
+// it is given, the scope says so and the item is in part reported, since only the authors know whether those people took
+// part and at which stages; when it is not, the item is not done. Only the authors can name themselves, a contact and the people they thank (items 4 and 5); those are marked so, never
 // claimed. Item 6 is reported: the front page says the brief has not been peer reviewed. The same rows are the rapid
 // run's extra self-check rows (PaperSelfCheck.PrismaRr.cs) and its appendix table.
 public sealed record PrismaRrFacts
@@ -20,6 +21,7 @@ public sealed record PrismaRrFacts
     public bool EveryRecordTwice { get; init; }
     public double? AuditKappa { get; init; }
     public int Shortcuts { get; init; }
+    public bool AudienceGiven { get; init; }
 
     public static PrismaRrFacts From(ReviewState state) => new()
     {
@@ -27,6 +29,7 @@ public sealed record PrismaRrFacts
         EveryRecordTwice = state.TargetedScreening?.EveryRecordTwice == true,
         AuditKappa = state.TargetedScreening?.AuditKappa,
         Shortcuts = RapidShortcutText.Rows(state).Count,
+        AudienceGiven = !string.IsNullOrWhiteSpace(state.Audience),
     };
 }
 
@@ -58,8 +61,11 @@ public static class PrismaRrChecklist
                 ? new("RR2", "How the review differs from a systematic review", MethodBox, R,
                     $"the shortcut table names {f.Shortcuts} {(f.Shortcuts == 1 ? "shortcut" : "shortcuts")}, what this run did and the bias each may bring")
                 : new("RR2", "How the review differs from a systematic review", "", ChecklistStatus.NotDone, "the brief has no shortcut table"),
-            new("RR3", "Involvement of knowledge users", "", ChecklistStatus.NotDone,
-                "the tool does not ask who the overview is for or whether they took part; the authors can add it"),
+            f.AudienceGiven
+                ? new("RR3", "Involvement of knowledge users", PaperLatex.ScopeHeading, ChecklistStatus.InPart,
+                    "the scope names who the overview is for, as the reviewer stated it; whether they took part, and at which stages, only the authors can add")
+                : new("RR3", "Involvement of knowledge users", "", ChecklistStatus.NotDone,
+                    "the reviewer did not say who the overview is for, and the tool cannot know whether they took part; the authors can add it"),
             new("RR4", "Authorship and a corresponding author", ReportHeadings.Contributions + " (Declarations)", ChecklistStatus.Authors,
                 "the authors name themselves and give a contact"),
             new("RR5", "Acknowledgements", "", ChecklistStatus.Authors, "only the authors know who helped without being an author"),

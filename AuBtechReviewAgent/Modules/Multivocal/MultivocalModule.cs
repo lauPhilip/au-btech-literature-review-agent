@@ -8,14 +8,14 @@ namespace AuBtechReviewAgent;
 // must deliver both. The plan is docs/roadmap/mlr-todo.md. Its archive files are the plan with its protocol
 // fingerprint, every step's file, the reference enrichment of the formal pool, the report and the model answers the code
 // rejected (llm-answers.json.gz, #1367); the raw answers are core files. A lean web run (decision 0026) adds its plan,
-// web-search.json and web-pages.json.
+// web-search.json, web-pages.json, web-findings.json and web-themes.json.
 public sealed class MultivocalModule : IReviewModule
 {
     public string Key => "multivocal";
     public string Name => "Multivocal review";
     public string RoutePrefix => "/mlr";
 
-    public IReadOnlyList<string> ArchiveFiles { get; } = new[] { RunHeader.FileName, RunStore.ProtocolFile, MultivocalPlanner.PlanFile, MultivocalSearcher.LedgerFile, MultivocalScreener.ScreeningFile, MultivocalPages.PagesFile, MultivocalQualityAssessor.QualityFile, MultivocalMapper.MapFile, MultivocalExtractor.ExtractionFile, MultivocalSynthesiser.SynthesisFile, MultivocalReporter.ReportFile, GreyReferences.BibFile, GreyReferences.RisFile, GreyReferences.ScreenedFile, ReferenceEnrichmentFile.FileName, ReferenceRealityFile.FileName, MultivocalWriter.PaperFile, MultivocalWriter.AuditFile, MultivocalWriter.OutlineFile, MultivocalWriter.PeerReviewFile, PaperSelfCheckFile.FileName, RunStepFile.FileName, LlmAnswerLog.FileName, WebReviewPlanner.PlanFile, WebSearcher.SearchFile, WebPageReader.PagesFile };
+    public IReadOnlyList<string> ArchiveFiles { get; } = new[] { RunHeader.FileName, RunStore.ProtocolFile, MultivocalPlanner.PlanFile, MultivocalSearcher.LedgerFile, MultivocalScreener.ScreeningFile, MultivocalPages.PagesFile, MultivocalQualityAssessor.QualityFile, MultivocalMapper.MapFile, MultivocalExtractor.ExtractionFile, MultivocalSynthesiser.SynthesisFile, MultivocalReporter.ReportFile, GreyReferences.BibFile, GreyReferences.RisFile, GreyReferences.ScreenedFile, ReferenceEnrichmentFile.FileName, ReferenceRealityFile.FileName, MultivocalWriter.PaperFile, MultivocalWriter.AuditFile, MultivocalWriter.OutlineFile, MultivocalWriter.PeerReviewFile, PaperSelfCheckFile.FileName, RunStepFile.FileName, LlmAnswerLog.FileName, WebReviewPlanner.PlanFile, WebSearcher.SearchFile, WebPageReader.PagesFile, WebFinder.FindingsFile, WebThemer.ThemesFile };
 
     public IReadOnlyList<ReviewMethod> Cards { get; } = new[]
     {

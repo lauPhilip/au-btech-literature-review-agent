@@ -1,0 +1,88 @@
+@* The findings and themes of a web review on its page (WebReviewPage, docs/roadmap/grey-review.md step W-4): the counts
+   written in code (findings kept, rejected and pages the model could not use), then each theme with its findings, each
+   finding with the page it comes from and its quote, then the findings in no theme. Before the themes exist, the
+   findings are listed by page. Rejected findings are folded away with the reason code gave. Page names are the page's
+   own title from its snapshot, and addresses are linked only when they are http(s) (rule 7). *@
+
+<div class="bg-page border border-line shadow-sm p-4 space-y-3">
+    <h2 class="text-sm font-semibold text-heading">Findings and themes</h2>
+    <p class="text-xs text-muted">@CountLine()</p>
+    @if (Themes != null)
+    {
+        @foreach (var theme in Themes.Themes)
+        {
+            var t = theme;
+            <div class="space-y-1">
+                <h3 class="text-sm font-semibold text-ink">@t.Name</h3>
+                <p class="text-xs text-muted">@Plural(t.Findings.Count, "finding") from @Plural(t.Pages, "page")</p>
+                @List(t.Findings)
+            </div>
+        }
+        @if (Themes.Unplaced.Count > 0)
+        {
+            <div class="space-y-1">
+                <h3 class="text-sm font-semibold text-ink">Not in a theme</h3>
+                @List(Themes.Unplaced)
+            </div>
+        }
+    }
+    else
+    {
+        @List(Findings.All.Select(f => f.Id).ToList())
+    }
+    @if (Findings.RejectedCount > 0)
+    {
+        <details>
+            <summary class="text-xs text-heading cursor-pointer">Findings not kept (@Findings.RejectedCount)</summary>
+            <ul class="list-disc pl-4 space-y-2 mt-1">
+                @foreach (var withRejected in Findings.Pages.Where(x => x.Rejected.Count > 0))
+                {
+                    var p = withRejected;
+                    @foreach (var rejected in p.Rejected)
+                    {
+                        var r = rejected;
+                        <li class="text-xs text-ink">@r.Text <span class="text-muted">(@NameOf(p.Url))</span>: <span class="text-not-supported">@r.Reason</span> <span class="italic text-muted">"@r.Quote"</span></li>
+                    }
+                }
+            </ul>
+        </details>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public AuBtechReviewAgent.WebFindingsFile Findings { get; set; } = default!;
+    [Parameter] public AuBtechReviewAgent.WebThemesFile? Themes { get; set; }
+    [Parameter] public AuBtechReviewAgent.WebPagesFile? Pages { get; set; }
+
+    private RenderFragment List(List<string> ids) => __builder =>
+    {
+        <ul class="list-disc pl-4 space-y-2">
+            @foreach (var id in ids)
+            {
+                var finding = Findings.All.FirstOrDefault(f => f.Id == id);
+                var source = Findings.PageOf(id);
+                if (finding == null || source == null) continue;
+                <li class="text-sm text-ink">
+                    @finding.Text
+                    <span class="text-xs text-muted">[@finding.Id,
+                        @if (AuBtechReviewAgent.WebAddress.IsHttp(source.Url)) { <a href="@source.Url" target="_blank" rel="noopener nofollow" class="text-heading underline underline-offset-2">@NameOf(source.Url)</a> }
+                        else { @source.Url }]</span>
+                    <p class="text-xs text-muted italic border-l-2 border-line pl-3 mt-1">"@finding.Quote"</p>
+                </li>
+            }
+        </ul>
+    };
+
+    private string NameOf(string url) => Pages?.Pages.FirstOrDefault(p => p.Url == url)?.Title is { Length: > 0 } title ? title : url;
+
+    private string CountLine()
+    {
+        int pages = Findings.Pages.Count, used = Findings.Pages.Count(p => p.Findings.Count > 0), failed = Findings.Pages.Count(p => p.Error != null);
+        string line = $"{Plural(Findings.Kept, "finding")} from {used} of {Plural(pages, "page")} read, each with a quote found on its page. {Plural(Findings.RejectedCount, "finding")} not kept because the quote was not on the page or repeated another.";
+        if (failed > 0) line += $" The model's answer could not be used for {Plural(failed, "page")}.";
+        if (Themes != null) line += $" {Plural(Themes.Themes.Count, "theme")}{(Themes.Unplaced.Count > 0 ? $", with {Plural(Themes.Unplaced.Count, "finding")} in none" : "")}.";
+        return line;
+    }
+
+    private static string Plural(int n, string word) => $"{n} {word}{(n == 1 ? "" : "s")}";
+}

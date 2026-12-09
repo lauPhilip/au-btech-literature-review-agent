@@ -95,7 +95,7 @@
             </ReviewComposer>
 
             <div class="mx-auto w-full max-w-[760px] min-w-0 lg:max-w-none">
-                <CriteriaPanel @bind-Open="criteriaOpen" MethodName="@ReviewMethod.Name" MinSources="@(IsRapid ? AuBtechReviewAgent.RapidProfile.MinSources : 1)" AskYearReason="IsRapid" @bind-YearReason="yearReason" Living="@(IsLiving ? livingPlan : null)" LivingChanged="p => livingPlan = p" SourceAvailability="sourceAvailability"
+                <CriteriaPanel @bind-Open="criteriaOpen" MethodName="@ReviewMethod.Name" MinSources="@(IsRapid ? AuBtechReviewAgent.RapidProfile.MinSources : 1)" AskYearReason="IsRapid" @bind-YearReason="yearReason" @bind-Audience="audience" Living="@(IsLiving ? livingPlan : null)" LivingChanged="p => livingPlan = p" SourceAvailability="sourceAvailability"
                                InputCheck="inputCheck" Busy="isSearching" OnChanged="FormChanged" OnOpenKeys="OpenKeyModal">
                     <MoreOptions>
                         <div class="flex flex-wrap gap-2">
