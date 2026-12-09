@@ -282,7 +282,7 @@ Figure~\ref{fig:flow} shows the flow of records through the review, and Figure~\
 \centering
 \begin{tikzpicture}[scale=0.65]
 \begin{axis}[ybar, xtick={1,2}, xticklabels={2025,2026}, xmin=0.5, xmax=2.5, ymin=0, ymax=4, ylabel={Papers}, xlabel={Year}, nodes near coords, width=\textwidth, height=5.5cm, bar width=10pt]
-\addplot[fill=blue!50] coordinates {(1,1) (2,1)};
+\addplot[fill=navyLight] coordinates {(1,1) (2,1)};
 \end{axis}
 \end{tikzpicture}
 \caption{Papers per Year}\label{fig:years}
@@ -290,9 +290,9 @@ Figure~\ref{fig:flow} shows the flow of records through the review, and Figure~\
 \begin{minipage}{0.32\textwidth}
 \centering
 \begin{tikzpicture}[scale=0.55]
-\draw[fill=teal!40] (0,0) circle (1.2cm); \node at (0,0) {\scriptsize 2};
+\draw[fill=navy!55] (0,0) circle (1.2cm); \node at (0,0) {\scriptsize 2};
 \matrix [draw,below,matrix of nodes,font=\tiny,at={(current bounding box.south)},yshift=-0.4cm] {
-\node[fill=teal!40,label=right:(2) Google Scholar] {}; & \\
+\node[fill=navy!55,label=right:(2) Google Scholar] {}; & \\
 };
 \end{tikzpicture}
 \caption{Platform Distribution}\label{fig:platforms}
@@ -300,10 +300,10 @@ Figure~\ref{fig:flow} shows the flow of records through the review, and Figure~\
 \begin{minipage}{0.32\textwidth}
 \centering
 \begin{tikzpicture}[scale=0.55]
-\draw[fill=blue!50] (0,0) -- (0:1.2cm) arc (0:180:1.2cm) -- cycle; \node at (90:0.8cm) {\scriptsize 1};
-\draw[fill=customIndigo!50] (0,0) -- (180:1.2cm) arc (180:360:1.2cm) -- cycle; \node at (270:0.8cm) {\scriptsize 1};
+\draw[fill=navy!55] (0,0) -- (0:1.2cm) arc (0:180:1.2cm) -- cycle; \node at (90:0.8cm) {\scriptsize 1};
+\draw[fill=navyLight] (0,0) -- (180:1.2cm) arc (180:360:1.2cm) -- cycle; \node at (270:0.8cm) {\scriptsize 1};
 \matrix [draw,below,matrix of nodes,font=\tiny,at={(current bounding box.south)},yshift=-0.4cm] {
-\node[fill=blue!50,label=right:(1) Journals] {}; & \node[fill=customIndigo!50,label=right:(1) Conferences] {}; \\
+\node[fill=navy!55,label=right:(1) Journals] {}; & \node[fill=navyLight,label=right:(1) Conferences] {}; \\
 };
 \end{tikzpicture}
 \caption{Venue Share}\label{fig:venues}
