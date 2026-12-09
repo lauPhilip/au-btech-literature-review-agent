@@ -76,6 +76,7 @@ public class ReviewMethodTests : IDisposable
         { "Why these years: a rapid review states in one line why", r => r with { YearReason = null } },
         { "Why these years: a rapid review states in one line why", r => r with { YearReason = "  " } },
         { "Why these years is 301 characters long; the limit is 300.", r => r with { YearReason = new string('a', 301) } },
+        { "Who is this overview for is 201 characters long; the limit is 200.", r => r with { Audience = new string('a', 201) } },
         { "Citation chaining is off in a rapid review", r => r with { CitationChaining = true } },
     };
 
