@@ -9,7 +9,10 @@ namespace AuBtechReviewAgent;
 // how many found records an earlier version had already screened, and how many screening decisions and included
 // studies it carried over. RequestFor makes the request of an update from the previous version's ledger: the same
 // question, criteria, sources, years, limits, plan and the exact search strings that version sent, so the search can
-// be repeated and nothing new is proposed by the model. The update's own key is the caller's.
+// be repeated and nothing new is proposed by the model. The update's own key is the caller's. Versions have two parts
+// (step L5): an update that adds a study, finds one retracted or changes the method is the next major version (2, 3);
+// one that does none of these is a quiet update, a minor version (2.1, 2.2) with a short note instead of a paper, and
+// its minor part counts the quiet updates in a row, which the plan's retirement rule reads (LivingVersion).
 public sealed class LivingUpdateRecord
 {
     public Guid ParentRunId { get; set; }
@@ -19,6 +22,28 @@ public sealed class LivingUpdateRecord
     public int ScreenedEarlier { get; set; }
     public int CarriedRecords { get; set; }
     public int CarriedIncluded { get; set; }
+    public bool Quiet { get; set; }
+}
+
+public static class LivingVersion
+{
+    public static (int Major, int Minor) Parse(string? version)
+    {
+        var parts = (version ?? "").Split('.');
+        int major = int.TryParse(parts[0], System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out int m) && m > 0 ? m : 1;
+        int minor = parts.Length > 1 && int.TryParse(parts[1], System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out int n) ? n : 0;
+        return (major, minor);
+    }
+
+    public static string Next(string? parent, bool quiet)
+    {
+        var (major, minor) = Parse(parent);
+        return quiet ? $"{major}.{minor + 1}" : (major + 1).ToString(System.Globalization.CultureInfo.InvariantCulture);
+    }
+
+    public static string Major(string? version) => Parse(version).Major.ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+    public static int QuietInARow(string? version) => Parse(version).Minor;
 }
 
 public static class LivingUpdate

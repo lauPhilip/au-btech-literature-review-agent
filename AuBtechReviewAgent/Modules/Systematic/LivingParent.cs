@@ -17,13 +17,13 @@ namespace AuBtechReviewAgent;
 // not signed; run.json to name the systematic module and the living card; the ledger to be a living review's with its
 // plan; and living-chain.json, when there is one, to be well formed. Every file is parsed as data, never followed.
 // Seed unpacks the accepted archive into the new run's parent/ folder, refusing any entry whose path leaves it, and
-// writes the new run's living-chain.json: the parent's chain with the parent added. The parent's version is its place
-// in the chain; minor versions (an update with no new study) come with the update run.
+// writes the new run's living-chain.json: the parent's chain with the parent added. The parent's version is the one its
+// ledger gives itself (1 for the first version), so a minor version such as 2.1 keeps its number in the chain.
 public sealed record LivingParentCheck(IReadOnlyList<string> Problems, Guid RunId, string ManifestSha256, ReviewState? Ledger, LivingChain Chain, DateTime StartedUtc = default)
 {
     public bool Accepted => Problems.Count == 0 && Ledger != null;
 
-    public string Version => (Chain.Versions.Count + 1).ToString(System.Globalization.CultureInfo.InvariantCulture);
+    public string Version => Ledger?.LivingUpdate?.Version is { Length: > 0 } version ? version : "1";
 }
 
 public static class LivingParent
