@@ -22,7 +22,11 @@ namespace AuBtechReviewAgent;
 // The repair looks at citations that are not supported or partly supported (the sentence claims more than the paper
 // says), and at positive verdicts whose quote was not found. Not at "insufficient evidence": with only an abstract there
 // is nothing to rewrite the sentence from. A dropped citation takes the clause it alone backed with it (#1194,
-// CitationRepairer.Clause.cs). DefaultReview is how the prompts name the review when no other kind is given.
+// CitationRepairer.Clause.cs). A drop or rewrite that leaves a sentence with no citation is not applied when the sentence
+// still reads as a finding (ReviewWriter.UncitedAttribution): in El-Attar run dd375a23 dropping [3] left "because a
+// controlled experiment reports generalization limitations" with nothing to point to (#1194). The sentence keeps its
+// verdict, so the second pass rewrites it again or removes it. The limitations, future research and conclusion may name
+// kinds of study, as in the writing check (issue #561). DefaultReview is how the prompts name the review when no other kind is given.
 public record CitationRepair(string Field, string Before, string After, string Action, IReadOnlyList<int> FlaggedReferences, string InitialVerdicts, string Note, int Pass = 1);
 
 public static partial class CitationRepairer
@@ -32,6 +36,10 @@ public static partial class CitationRepairer
     private sealed class RepairAnswer { public List<RepairItem>? Repairs { get; set; } }
     private sealed record RepairBatch(string Field, List<(int Id, string Sentence, List<CitationSupportResult> Checks)> Items, List<RepairItem> Answers, string? Error);
     private sealed class RepairItem { public int Id { get; set; } public string Action { get; set; } = ""; public string? Sentence { get; set; } public string? Reason { get; set; } }
+
+    private static bool NamesKindsOfStudy(string field) =>
+        SectionRole(field) is { } role && (role.StartsWith("Future research", StringComparison.Ordinal) || role.StartsWith("Limitations", StringComparison.Ordinal) ||
+                                           role.StartsWith("Conclusion", StringComparison.Ordinal));
 
     public static string RemoveReference(string sentence, int reference)
     {
@@ -171,6 +179,12 @@ public static partial class CitationRepairer
                     }
                 }
 
+                if (replacement.Length > 0 && CitationSupportChecker.ReferencesIn(replacement).Count == 0 && ReviewWriter.UncitedAttribution(replacement, designsAllowed: NamesKindsOfStudy(field)) != null)
+                {
+                    repairs.Add(new CitationRepair(field, item.Sentence, item.Sentence, "not applied", flaggedRefs, verdicts,
+                        $"The proposed {action.Replace('_', ' ')} leaves the sentence with no citation, yet it still reads as a finding of a source; the sentence is unchanged and keeps its verdict."));
+                    continue;
+                }
                 if (replacement == item.Sentence)
                 {
                     repairs.Add(new CitationRepair(field, item.Sentence, item.Sentence, "not applied", flaggedRefs, verdicts,
