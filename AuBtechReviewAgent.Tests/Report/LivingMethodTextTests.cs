@@ -26,6 +26,8 @@ public class LivingMethodTextTests
         { "Inclusion criteria", s => s.InclusionCriteria = "Agent architecture in industry", LivingMethodText.KeptAsMade },
         { "Sources", s => s.SelectedSources = new() { "arxiv", "openalex" }, null },
         { "Screening prompt", s => s.ScreeningPrompt = null, null },
+        { "Years eligible", s => s.YearTo = 2026, null },
+        { "Years eligible", s => s.YearFrom = 2018, LivingMethodText.KeptAsMade },
     };
 
     [Theory]
