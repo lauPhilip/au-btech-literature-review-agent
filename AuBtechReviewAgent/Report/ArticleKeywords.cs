@@ -29,7 +29,9 @@ namespace AuBtechReviewAgent;
 // "model performance and accuracy configurations") names no concept and is not offered. A search-string phrase of more
 // than three words gives its parts between qualifying and joining words, each of two or three words or an acronym
 // ("artificial intelligence in SIEM and SOAR" gives "artificial intelligence", "SIEM" and "SOAR", but "in industry"
-// gives nothing); a phrase with no such word is still left out.
+// gives nothing); a phrase with no such word is still left out. A "to" after a noun that takes an infinitive
+// ("willingness to pay", "intention to use") is part of the phrase, not a qualifier, so "willingness to pay electric
+// tractors" gives no keyword instead of "pay electric tractors" (#1491).
 public static class ArticleKeywords
 {
     public const int Min = 4;
@@ -166,7 +168,8 @@ public static class ArticleKeywords
         var part = new List<string>();
         foreach (var word in words.Append("and"))
         {
-            if (!Qualifiers.Contains(word) && !Joins.Contains(word) && !word.Equals("of", StringComparison.OrdinalIgnoreCase))
+            if (!Qualifiers.Contains(word) && !Joins.Contains(word) && !word.Equals("of", StringComparison.OrdinalIgnoreCase)
+                || Infinitive(part, word))
             {
                 part.Add(word);
                 continue;
@@ -176,6 +179,14 @@ public static class ArticleKeywords
             part.Clear();
         }
     }
+
+    private static readonly HashSet<string> TakesInfinitive = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "willingness", "intention", "intentions", "intent", "readiness", "ability", "propensity", "decision", "motivation", "right",
+    };
+
+    private static bool Infinitive(List<string> before, string word) =>
+        word.Equals("to", StringComparison.OrdinalIgnoreCase) && before.Count > 0 && TakesInfinitive.Contains(before[^1]);
 
     public static IEnumerable<string> SubjectPhrases(string phrase)
     {
