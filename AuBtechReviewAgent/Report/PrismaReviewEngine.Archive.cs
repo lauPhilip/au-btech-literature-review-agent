@@ -200,7 +200,7 @@ public partial class PrismaReviewEngine
                 state.ThematicSynthesis?.Themes.Select(t => t.Name)),
             GeneratedAt = report.GeneratedAt ?? DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss UTC"),
             Models = AiMarking.Clean(new[] { state?.RunSettings?.Model, state?.RunSettings?.FastModel, state?.RunSettings?.SecondScreenerModel }),
-            Abstract = rapid && state != null ? RapidSummaryText.Summary(state, report.AbstractItem, state.ThematicSynthesis is { Themes.Count: > 0 } && report.SynthesisSections.Count > 0) : report.AbstractItem ?? "",
+            Abstract = rapid && state != null ? RapidSummaryText.Summary(state, report.AbstractItem, state.ThematicSynthesis is { Themes.Count: > 0 } && (report.SynthesisSections?.Count ?? 0) > 0) : report.AbstractItem ?? "",
             Rationale = report.RationaleItem ?? "",
             Objectives = report.ObjectivesItem ?? "",
             Methods = methods,
