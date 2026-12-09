@@ -63,15 +63,15 @@ public static class ApiEndpoints
     public static IServiceCollection AddReviewApiCore(this IServiceCollection services)
     {
         services.TryAddSingleton(sp => new ApiKeyFingerprint(LimitSecret.FromConfiguration(sp.GetRequiredService<IConfiguration>())));
-        AddMistralKeyCheck(services);
+        AddModelKeyCheck(services);
         services.TryAddSingleton<ReviewApi>();
         return services;
     }
 
-    public static IServiceCollection AddMistralKeyCheck(this IServiceCollection services)
+    public static IServiceCollection AddModelKeyCheck(this IServiceCollection services)
     {
-        services.AddHttpClient(nameof(MistralKeyCheck));
-        services.TryAddSingleton<IMistralKeyCheck, MistralKeyCheck>();
+        services.AddHttpClient(nameof(ModelKeyCheck));
+        services.TryAddSingleton<IModelKeyCheck, ModelKeyCheck>();
         return services;
     }
 

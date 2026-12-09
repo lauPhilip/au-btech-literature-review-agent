@@ -15,7 +15,8 @@
    is one native select instead of six tiles (issue #730), so it works by keyboard and screen reader as it is.
    Choosing a kind fills in its default instruction, unless the reviewer wrote their own, and the note shows for
    Custom or whenever it is not the kind's default, so text the reviewer wrote, or an example or a draft brought in,
-   is never sent unseen. *@
+   is never sent unseen. A rapid review asks why it searches only these years (AskYearReason, #1430), one line under
+   the years. *@
 
 @{
     string body = Open switch { null => "hidden lg:block", true => "block", _ => "hidden" };
@@ -60,6 +61,16 @@
                                 class="min-h-[32px] border px-3 py-1 text-xs @(chosen ? "border-heading bg-active text-heading" : "border-line-field text-muted hover:bg-soft")">@label</button>
                     }
                 </div>
+                @if (AskYearReason)
+                {
+                    <div class="mt-2">
+                        <label for="f-year-reason" class="ui-label">Why these years <span class="font-normal text-muted">(required)</span></label>
+                        <input id="f-year-reason" type="text" aria-required="true" aria-describedby="h-year-reason" aria-invalid="@FieldHelp.Invalid(InputCheck, "Why these years")"
+                               maxlength="@AuBtechReviewAgent.RapidProfile.MaxYearReason" value="@YearReason" @oninput="SetYearReason"
+                               placeholder="e.g. the tools studied first appeared in 2018" class="ui-input" />
+                        <FieldHelp Id="h-year-reason" Text="One line, kept in the protocol and the limitations." Value="@YearReason" Max="AuBtechReviewAgent.RapidProfile.MaxYearReason" />
+                    </div>
+                }
             </div>
             <div id="f-sources" tabindex="-1" role="group" aria-labelledby="l-sources">
                 <span id="l-sources" class="ui-label">Databases <span class="font-normal text-muted">(at least @(MinSources == 1 ? "one" : "two") · @SourceCountText())</span></span>
@@ -147,6 +158,9 @@
     [Parameter] public EventCallback<bool?> OpenChanged { get; set; }
     [Parameter] public string MethodName { get; set; } = "Systematic review";
     [Parameter] public int MinSources { get; set; } = 1;
+    [Parameter] public bool AskYearReason { get; set; }
+    [Parameter] public string YearReason { get; set; } = "";
+    [Parameter] public EventCallback<string> YearReasonChanged { get; set; }
     [Parameter] public IReadOnlyDictionary<string, bool> SourceAvailability { get; set; } = new Dictionary<string, bool>();
     [Parameter] public AuBtechReviewAgent.InputCheck? InputCheck { get; set; }
     [Parameter] public bool Busy { get; set; }
@@ -170,6 +184,13 @@
     }
 
     private Task Changed() => OnChanged.InvokeAsync();
+
+    private async Task SetYearReason(ChangeEventArgs e)
+    {
+        YearReason = e.Value?.ToString() ?? "";
+        await YearReasonChanged.InvokeAsync(YearReason);
+        await Changed();
+    }
 
     private async Task SetYears(int from)
     {

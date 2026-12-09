@@ -13,14 +13,15 @@ namespace AuBtechReviewAgent;
 // Gemini answers a key it does not know. A timeout, a network error, a 429 or a 5xx says nothing about the key, so the
 // run starts as it did before the check: an outage must not stop every start, and a run with a bad key still fails at
 // its first model call. The answer is never cached by key, and the key is sent in the one header and never logged or
-// stored. The interface keeps its first name; the call without a provider asks Mistral.
+// stored. The call without a provider asks Mistral,
+// the default (#1388 renamed this from MistralKeyCheck once it asked every provider).
 //
 // FormKeyCheck is the same check on the start form (issue #983): runs af89469e and cdcc827d were started from the form
 // with an expired key, because only the API asked first. Only a key the reviewer typed is checked, and only against the
 // provider it was given for (ModelChoice); with no own key or a local model there is no refusal, and a provider the
 // server does not offer, or another provider chosen with no key, is refused with ModelChoice's reason before anything
 // is asked. A key for the visitor's own local model server is not checked (#1403).
-public interface IMistralKeyCheck
+public interface IModelKeyCheck
 {
     Task<bool> IsRefusedAsync(string endpoint, string key, CancellationToken cancellationToken = default);
 
@@ -28,7 +29,7 @@ public interface IMistralKeyCheck
         IsRefusedAsync(endpoint, key, cancellationToken);
 }
 
-public sealed class MistralKeyCheck(IHttpClientFactory clients, TimeSpan? timeout = null) : IMistralKeyCheck
+public sealed class ModelKeyCheck(IHttpClientFactory clients, TimeSpan? timeout = null) : IModelKeyCheck
 {
     public static readonly TimeSpan Timeout = TimeSpan.FromSeconds(5);
 
@@ -51,7 +52,7 @@ public sealed class MistralKeyCheck(IHttpClientFactory clients, TimeSpan? timeou
                 request.Headers.Add("anthropic-version", AnthropicVersion);
             }
             else request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", key);
-            using var response = await clients.CreateClient(nameof(MistralKeyCheck)).SendAsync(request, HttpCompletionOption.ResponseHeadersRead, limit.Token);
+            using var response = await clients.CreateClient(nameof(ModelKeyCheck)).SendAsync(request, HttpCompletionOption.ResponseHeadersRead, limit.Token);
             return response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden
                 || (provider == ModelProvider.Gemini && response.StatusCode == HttpStatusCode.BadRequest);
         }
@@ -69,7 +70,7 @@ public static class FormKeyCheck
     public static string RefusedBy(ModelProvider provider) =>
         $"{provider.Name} refused your key: it may have expired or been revoked. Check it in your {provider.Name} account. No review was started, and none of your runs was used.";
 
-    public static async Task<string?> RefusalAsync(IMistralKeyCheck check, LlmOptions llm, UserApiKeys? keys, CancellationToken cancellationToken = default)
+    public static async Task<string?> RefusalAsync(IModelKeyCheck check, LlmOptions llm, UserApiKeys? keys, CancellationToken cancellationToken = default)
     {
         if (keys == null || llm.IsOpenAICompatible) return null;
         var choice = ModelChoice.For(llm, "", null, keys);

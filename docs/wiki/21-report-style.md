@@ -20,16 +20,17 @@ A report is built from shared parts. The front page (`ArticleFront`) is the same
 
 Each review decides its section names and order, its length and its columns. Everything else, from the type to the table rules, comes from the shared style.
 
+The systematic paper writes each heading and caption once, in `Report/ReportHeadings.cs`. main.tex, the report page, the self-check and the reporting checklists (PRISMA 2020, PRISMA-S, SWiM, RAISE and AMSTAR 2) all take the text from there. A checklist points to a part by its heading, so a heading that changes in one place changes in every pointer too. The LaTeX labels are made from the heading's words in lower case, so a change of case keeps every label and every link into the paper.
+
 ## The output page
 
 The systematic report's page (`SpecMatrix.razor`, [page 6](06-web-app-and-operations.md#the-review-output-page)) is the model for every review's output page: a toolbar, a contents list from `ReportOutline`, the report as A4 sheets, and a citation panel with the Download card. The multivocal paper page (`MultivocalPaperPage.razor`) uses the same parts but lays them out itself. Issue #1421 moves both onto one shared shell, so that each review gives only its outline and its sections, and the rapid brief starts on it.
 
 ## Where the reports still differ
 
-When the style was agreed on 9 December 2026, the code still differed from it in a few places. Each is an issue, and this table is updated as they close. main.tex already sets its text in Charter, its title and headings in navy, its flow diagram in square boxes and its count charts in navy tints (#1419, PR 1425).
+When the style was agreed on 9 December 2026, the code still differed from it in a few places. Each is an issue, and this table is updated as they close. main.tex already sets its text in Charter, its title and headings in navy, its flow diagram in square boxes and its count charts in navy tints (#1419, PR 1425). The systematic report's headings and captions are in sentence case, on the page and in main.tex, as the multivocal paper's already were (#1420). Only the case changed: the words, the PRISMA item numbers, the section numbers and every label and anchor are the same as before.
 
 | Difference | Issue |
 |---|---|
-| The systematic report's headings and captions are in Title Case | #1420 |
 | The multivocal paper page has its own header, no A4 sheets and its downloads in a menu | #1421 |
 | The multivocal paper's own headings, declarations and G14 section | #1411 |

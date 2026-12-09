@@ -16,7 +16,7 @@ public class FormKeyCheckTests
     [Fact]
     public async Task ARefusedOwnKeyStopsTheStartWithAPlainMessage()
     {
-        var check = new FakeMistralKeyCheck();
+        var check = new FakeModelKeyCheck();
         check.Refuse("expired-key");
 
         string? refusal = await FormKeyCheck.RefusalAsync(check, Mistral, new UserApiKeys("expired-key"));
@@ -29,7 +29,7 @@ public class FormKeyCheckTests
     [Fact]
     public async Task AWorkingKeyNoOwnKeyOrALocalModelStartsAsBefore()
     {
-        var check = new FakeMistralKeyCheck();
+        var check = new FakeModelKeyCheck();
         check.Refuse("expired-key");
 
         Assert.Null(await FormKeyCheck.RefusalAsync(check, Mistral, new UserApiKeys("good-key")));
@@ -55,6 +55,6 @@ public class FormKeyCheckTests
             b.UseSetting("Api:Enabled", "false");
             b.UseSetting("MISTRAL_API_KEY", "server-key");
         });
-        Assert.IsType<MistralKeyCheck>(host.Services.GetRequiredService<IMistralKeyCheck>());
+        Assert.IsType<ModelKeyCheck>(host.Services.GetRequiredService<IModelKeyCheck>());
     }
 }

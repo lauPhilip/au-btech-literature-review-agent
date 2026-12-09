@@ -82,10 +82,13 @@ Every response is looked up in the `ReviewCache` first. The key is the source, t
 |---|---|
 | Duplicate | Same source id, DOI or normalised title as a record seen earlier, or the same study under a title that differs by a word (`NearDuplicate`) |
 | Outside the year range | The year is outside the range; a record with no year is kept |
+| Not in English | Rapid review only: the source names another language for the record; a record with no language is kept |
 | Over the per-source cap | The database has already filled its cap with candidates |
 | Candidate | Everything else; it goes on to screening |
 
 The cap is checked last, so it counts only records that go on to screening. A database can show more records identified than its cap, and the methods text says so.
+
+A rapid review keeps English records only, as its fixed shortcuts say ([decision 0021](../decisions/0021-rapid-review-design.md), #1429). OpenAlex and Crossref name a record's language, and `RecordLanguage` reads it as a two-letter code into `AcademicPaper.Language`; the other sources name none. A record whose language is known and is not English is removed after the year check, with the reason "Not in English", and counted in `ReviewStats.OtherLanguage`. A record with no language is kept, because a missing field says nothing about the text, and counted in `LanguageUnknown`. A copy removed for its year or its language gives way to a later copy of the same work that passes both. The flow diagram, the run view's funnel, the per-source table (with a "Not in English" column) and the counts in the abstract show the removals only when there are some, so a systematic run's report is unchanged.
 
 ### Saturation
 

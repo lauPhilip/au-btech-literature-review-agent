@@ -54,7 +54,7 @@ public static class CertaintyLatex
         sb.AppendLine(@"\vspace{6pt}");
         sb.AppendLine(@"{\scriptsize");
         sb.AppendLine(@"\begin{tabularx}{\textwidth}{>{\hsize=0.25\hsize}Y >{\hsize=1.3\hsize}Y >{\hsize=0.35\hsize}Y >{\hsize=0.9\hsize}Y >{\hsize=0.45\hsize}Y >{\hsize=1.75\hsize}Y}");
-        sb.Append(PaperLatex.TableHead(@"\normalsize Certainty of the Evidence for Each Answer", "tab:certainty",
+        sb.Append(PaperLatex.TableHead(@"\normalsize " + ReportHeadings.CertaintyTable, "tab:certainty",
             @"\textbf{RQ} & \textbf{Answer in brief} & \textbf{Studies} & \textbf{Concerns} & \textbf{Certainty} & \textbf{Reasons}"));
         foreach (var a in file.Answers)
         {

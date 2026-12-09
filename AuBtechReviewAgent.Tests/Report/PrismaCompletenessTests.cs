@@ -23,7 +23,7 @@ public class PrismaCompletenessTests : IDisposable
         Assert.Contains("Reports sought for retrieval (n = 2)", tex);
         Assert.Contains("Reports assessed for eligibility (n = 2)", tex);
         Assert.Contains("Reports excluded (n = 0)", tex);
-        Assert.Contains(@"\subsection{What This Review Did Not Assess}", tex);
+        Assert.Contains(@"\subsection{" + ReportHeadings.NotAssessed + @"}", tex);
         Assert.Contains(@"\caption{Search strategy per source}", tex);
         Assert.Contains("& agent loops &", tex);
         Assert.Contains(@"\caption{PRISMA 2020 checklist}", tex);
@@ -36,7 +36,7 @@ public class PrismaCompletenessTests : IDisposable
 
         int checklist = tex.IndexOf(@"\caption{PRISMA 2020 checklist}", StringComparison.Ordinal);
         Assert.True(checklist > tex.IndexOf(@"\section*{Appendix}", StringComparison.Ordinal));
-        Assert.True(checklist > tex.IndexOf("Statements on the Use of AI for Submission", StringComparison.Ordinal));
+        Assert.True(checklist > tex.IndexOf(ReportHeadings.AiStatements, StringComparison.Ordinal));
         Assert.DoesNotContain(@"\caption", tex[(checklist + 10)..]);
 
         string table = tex[checklist..tex.IndexOf(@"\end{tabularx}", checklist, StringComparison.Ordinal)];

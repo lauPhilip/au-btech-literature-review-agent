@@ -13,7 +13,7 @@ namespace AuBtechReviewAgent;
 // multi-perspective search), and SearchStringYields how many records each string found that no earlier one had.
 // SelectedSources and UnavailableSources (ticked but with no usable key) feed the PRISMA item 6 text written in code,
 // MaxResultsPerSource is the hard per-source cap (item 7), YearFrom and YearTo the year window applied after retrieval
-// (0 is no limit), and ArxivCategories the arXiv limit (#774). ProtocolHash is the short fingerprint of the protocol, and
+// (0 is no limit) and YearReason a rapid review's stated reason for it (#1430, left out when there is none), and ArxivCategories the arXiv limit (#774). ProtocolHash is the short fingerprint of the protocol, and
 // ProtocolSha256 the hash of protocol.md as written before the search. MemoryReadings hold the server's memory at each
 // step (#980); a run stopped by a restart gets the last reading from progress-step.json. FullTextSources say where each
 // included paper's full text came from or why there is none. RemovedBeforeScreening lists every record taken out before
@@ -38,6 +38,8 @@ namespace AuBtechReviewAgent;
 // IdentifiedViaSeedChaining part of that. ScreeningKappa and CodingKappa are Cohen's kappa between the two screenings and
 // the two theme codings. CitationsRemoved are citations the second repair pass removed as still unsupported and are not
 // in CitationsChecked; CitationsInsufficientEvidence are abstract-only papers whose abstract does not mention the claim.
+// OtherLanguage counts the records a rapid run removed because their source names a language other than English, and
+// LanguageUnknown the records it kept with no language named (#1429); both are left out of the ledger when 0.
 // The progress fields feed the dashboard (RunProgress): the plan, the current step, how far it is (0 to 1) and a detail
 // such as "12 of 40 records". ProgressSubject, what the step works on now, is shown live only and never written.
 // SourceTextFlags are the instruction-like phrases in one included paper's full text (#366) and what was removed because
@@ -80,6 +82,8 @@ public class ReviewState
 
     public int YearFrom { get; set; }
     public int YearTo { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? YearReason { get; set; }
 
     public string ProtocolHash { get; set; } = string.Empty;
 
@@ -158,6 +162,10 @@ public class ReviewStats
     public int CappedBeyondMaxResults { get; set; }
     public int InvalidCitationsStripped { get; set; }
     public int OutsideDateRange { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public int OtherLanguage { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public int LanguageUnknown { get; set; }
     public int ScreeningErrors { get; set; }
     public int HumanReviewed { get; set; }
     public int HumanOverrides { get; set; }

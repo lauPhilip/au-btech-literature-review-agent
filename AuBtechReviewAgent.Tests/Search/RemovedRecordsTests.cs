@@ -24,8 +24,56 @@ public class RemovedRecordsTests : IDisposable
         public Task<List<AcademicPaper>> FetchPapersAsync(string query, int maxResults = 5) => Task.FromResult(_papers.ToList());
     }
 
-    private static AcademicPaper Paper(string id, string title, int year, string? doi = null, string abstractText = "An abstract about agents.") =>
-        new(id, title, abstractText, $"Published: {year}", new() { "Jane Doe" }, "Future Internet", doi);
+    private static AcademicPaper Paper(string id, string title, int year, string? doi = null, string abstractText = "An abstract about agents.", string? language = null) =>
+        new(id, title, abstractText, $"Published: {year}", new() { "Jane Doe" }, "Future Internet", doi, Language: language);
+
+    private PrismaReviewEngine Engine(IAcademicSource arxiv, IAcademicSource openAlex, ReviewModulesOptions? modules = null) =>
+        new("test-key", "", null, null, null, new RunsOptions())
+        {
+            WorkspaceRoot = _root,
+            Modules = modules ?? new(),
+            ChatFactory = _ => new FakeChatService().RespondsWith(prompt =>
+                prompt.Contains("Propose exactly 3 additional") ? """{"perspectives":[]}"""
+                : prompt.Contains("Evaluate the following academic paper") ? """{"decision":"Included","reasoning":"ok","briefSummary":"s"}"""
+                : "{}"),
+            SourceFactory = key => key == "arxiv" ? arxiv : openAlex,
+            FullTextFetcher = (_, _) => Task.FromResult(new FullTextResult(Array.Empty<DocumentChunk>(), "none (test)", null)),
+        };
+
+    [Theory]
+    [InlineData("rapid", 2, 1)]
+    [InlineData("systematic", 0, 0)]
+    public async Task ARapidRunRemovesRecordsInAnotherLanguageAndCountsThoseWithNone(string method, int otherLanguage, int unknown)
+    {
+        var arxiv = new ListSource("arXiv API", new()
+        {
+            Paper("http://arxiv.org/abs/1", "Agent loops for safety", 2025, language: "en"),
+            Paper("http://arxiv.org/abs/2", "Agenten im Netz", 2025, language: "de"),
+            Paper("http://arxiv.org/abs/3", "Agent memory", 2025),
+        });
+        var openAlex = new ListSource("OpenAlex", new()
+        {
+            Paper("OPENALEX_Wa", "Agents dans la grille", 2024, "10.1000/fr", language: "fr"),
+            Paper("OPENALEX_Wb", "Agent planning", 2024, language: "eng"),
+        });
+        var runId = Guid.NewGuid();
+
+        await Engine(arxiv, openAlex, new() { Preview = { "rapid" } }).RunReviewAsync(runId, new ReviewRequest("agents", "o", "i", "e", 5,
+            SelectedSources: new[] { "arxiv", "openalex" }, YearFrom: 2020, YearTo: 2026, Method: method, YearReason: "Agents took off after 2020."));
+
+        var state = new PrismaReviewEngine("test-key", "", null, null, null, new RunsOptions()) { WorkspaceRoot = _root }.LoadState(runId)!;
+        Assert.Equal(otherLanguage, state.Stats.OtherLanguage);
+        Assert.Equal(unknown, state.Stats.LanguageUnknown);
+        Assert.Equal(otherLanguage == 0 ? Array.Empty<string>() : new[] { "OPENALEX_Wa", "http://arxiv.org/abs/2" },
+            state.RemovedBeforeScreening.Where(r => r.Reason == RemovedRecord.OtherLanguage).Select(r => r.PaperId).OrderBy(id => id, StringComparer.Ordinal));
+        Assert.Equal(5 - otherLanguage, state.Stats.TotalIdentified - state.RemovedBeforeScreening.Count);
+        var flow = PrismaFlowCounts.From(state);
+        Assert.True(flow.IsConsistent);
+        Assert.Equal(otherLanguage > 0, PrismaFlowDiagram.ToTikz(flow).Contains($"Not in English (n = {otherLanguage})"));
+        var rows = SourceCounts.From(state);
+        Assert.Equal(otherLanguage == 0 ? new[] { 0, 0 } : new[] { 1, 1 }, rows.Select(r => r.OtherLanguage));
+        Assert.Equal(otherLanguage > 0, SourceCounts.Latex(rows, "tab:counts", t => t).Contains("Not in English"));
+    }
 
     [Fact]
     public async Task RemovedRecordsAreListedWithTheirReasonAndMatchTheCounters()

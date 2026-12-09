@@ -67,7 +67,7 @@ public partial class PrismaReviewEngine
         sb.AppendLine($"\\addplot[fill=navyLight] coordinates {{{yearPoints}}};");
         sb.AppendLine(@"\end{axis}");
         sb.AppendLine(@"\end{tikzpicture}");
-        sb.AppendLine(@"\caption{Papers per Year}\label{fig:years}");
+        sb.AppendLine($@"\caption{{{ReportHeadings.Years}}}\label{{fig:years}}");
         sb.AppendLine(@"\end{minipage}\hfill");
 
         sb.AppendLine(@"\begin{minipage}{0.32\textwidth}");
@@ -75,7 +75,7 @@ public partial class PrismaReviewEngine
         sb.AppendLine(@"\begin{tikzpicture}[scale=0.55]");
         sb.Append(LatexPie(platformSlices));
         sb.AppendLine(@"\end{tikzpicture}");
-        sb.AppendLine(@"\caption{Platform Distribution}\label{fig:platforms}");
+        sb.AppendLine($@"\caption{{{ReportHeadings.Platforms}}}\label{{fig:platforms}}");
         sb.AppendLine(@"\end{minipage}\hfill");
 
         sb.AppendLine(@"\begin{minipage}{0.32\textwidth}");
@@ -88,7 +88,7 @@ public partial class PrismaReviewEngine
             ("Preprints", preprintCount, "gray!40"),
         }.Concat(bookCount > 0 ? new[] { ("Book chapters", bookCount, "gray!15") } : Array.Empty<(string, int, string)>()).ToList()));
         sb.AppendLine(@"\end{tikzpicture}");
-        sb.AppendLine(@"\caption{Venue Share}\label{fig:venues}");
+        sb.AppendLine($@"\caption{{{ReportHeadings.Venues}}}\label{{fig:venues}}");
         sb.AppendLine(@"\end{minipage}");
         sb.AppendLine(@"\end{figure}");
         sb.AppendLine(@"\vspace{10pt}");

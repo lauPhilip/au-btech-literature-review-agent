@@ -122,7 +122,7 @@ public class ScreeningOutcomeTests : IDisposable
                            : """{"decision":"Excluded","reasoning":"Crops.","briefSummary":"C","confidence":"high","exclusionReason":"off-topic"}""";
         }
         var wheat = Enumerable.Range(1, 22).Select(n => new AcademicPaper($"WHEAT_{n}", $"Wheat study {n}", "Wheat yields in a field trial.", "Published: 2024", new() { "Ola Nordmann" }, "Field Crops Research")).ToArray();
-        var request = Request(cap: RapidProfile.MaxRecordsPerSource) with { Method = RapidProfile.Key, SelectedSources = new[] { "arxiv", "openalex" }, YearFrom = 2020, YearTo = 2026 };
+        var request = Request(cap: RapidProfile.MaxRecordsPerSource) with { Method = RapidProfile.Key, SelectedSources = new[] { "arxiv", "openalex" }, YearFrom = 2020, YearTo = 2026, YearReason = "Agent loops took off after 2020." };
 
         var runId = Guid.NewGuid();
         var engine = Engine(Respond, new PipelineTests.FakeSource(wheat), modules: new() { Preview = { RapidProfile.Key } });

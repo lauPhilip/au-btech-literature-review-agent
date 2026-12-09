@@ -171,7 +171,7 @@ public class RunQuotaServiceTests : IDisposable
 
         Assert.Equal(new DateTime(2026, 9, 26, 0, 0, 0, DateTimeKind.Utc), status.ResetsUtc);
         Assert.Contains("in 14 h (midnight UTC)", status.Message);
-        Assert.Contains("your own Mistral key", status.Message);
+        Assert.Contains("your own model key", status.Message);
     }
 
     [Fact]

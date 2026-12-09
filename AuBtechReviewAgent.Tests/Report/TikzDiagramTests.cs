@@ -136,7 +136,7 @@ public class TikzDiagramTests : IDisposable
             TitleItem = "Agent loops",
             SynthesisResultsItem = "Overview.[TIKZ_START]\\node (a) {A};\\openin1=/etc/passwd \\read1 to \\x[TIKZ_END]",
         });
-        Assert.DoesNotContain("Grounded Architectural Synthesis System Model Diagram", tex);
+        Assert.DoesNotContain(ReportHeadings.Diagram, tex);
         Assert.Contains("% A diagram the model wrote was left out: it did not pass the check in code (diagram-check.json).", tex);
         Assert.DoesNotContain("/etc/passwd", tex);
         Assert.DoesNotContain(@"\openin", tex);

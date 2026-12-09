@@ -2,7 +2,7 @@
 @* Section 3 of the report page: the characteristics of the included studies, with Figures 3.1 to 3.4. The page passes itself as Page; its state stays there. *@
 
 <section id="@AuBtechReviewAgent.ReportOutline.StudiesId" data-report-section class="scroll-mt-20 space-y-5">
-    <h2 class="font-display text-xl font-semibold tracking-tight text-heading">3. Characteristics of the Included Studies</h2>
+    <h2 class="font-display text-xl font-semibold tracking-tight text-heading">3. @ReportHeadings.Studies</h2>
 
 <div class="space-y-2">
     <p>@Page.DataParagraph()</p>
@@ -36,7 +36,7 @@
                     </div>
                 }
             </div>
-            <figcaption class="ui-caption">Figure 3.1: Included Publications per Year</figcaption>
+            <figcaption class="ui-caption">Figure 3.1: @ReportHeadings.YearsOnPage</figcaption>
         </figure>
 
         <figure class="ui-figure print-keep">
@@ -53,7 +53,7 @@
                     </div>
                 }
             </div>
-            <figcaption class="ui-caption">Figure 3.2: Included Papers by Source</figcaption>
+            <figcaption class="ui-caption">Figure 3.2: @ReportHeadings.SourcesOnPage</figcaption>
         </figure>
     </div>
 
@@ -79,7 +79,7 @@
                     <div class="flex items-center gap-1.5"><div class="w-2.5 h-2.5 bg-red-600 "></div> Preprints (@Page.preprintCount)</div>
                 </div>
             </div>
-            <figcaption class="ui-caption">Figure 3.3: Distribution by Publishing Venue Type</figcaption>
+            <figcaption class="ui-caption">Figure 3.3: @ReportHeadings.VenuesOnPage</figcaption>
         </figure>
 
         <figure class="ui-figure print-keep">
@@ -110,7 +110,7 @@
                 }
             </div>
             <p class="text-xs text-muted">Quartiles from SCImago Journal Rank (SJR), exact title match only.</p>
-            <figcaption class="ui-caption">Figure 3.4: Journal Quartile and Venue Tier</figcaption>
+            <figcaption class="ui-caption">Figure 3.4: @ReportHeadings.TiersOnPage</figcaption>
         </figure>
     </div>
 </div>

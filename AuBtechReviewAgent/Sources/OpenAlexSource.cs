@@ -17,6 +17,7 @@ namespace AuBtechReviewAgent;
 // DOI is stored bare like the other sources; abstracts arrive as an inverted index and are put back in word order.
 // A search is limited to the run's years with the publication_year filter (issue #1114); chaining is not. The citation
 // count of an included record whose own database gave none (IEEE Xplore) is looked up by DOI, so it can be a seed (#1195).
+// A work's language (ISO 639-1) is kept as RecordLanguage reads it, for the rapid review's English-only rule (#1429).
 // FindReviewsAsync asks for works of type "review" on the run's topic, up to its last year, for the earlier reviews (#1025).
 public class OpenAlexSource : IAcademicSource, ICitationGraph
 {
@@ -171,7 +172,8 @@ public class OpenAlexSource : IAcademicSource, ICitationGraph
                 Doi: doi,
                 Url: SourceJson.Web($"https://openalex.org/{id}"),
                 PdfUrl: pdf,
-                CitedByCount: citedBy));
+                CitedByCount: citedBy,
+                Language: RecordLanguage.Normalize(Str(w, "language"))));
         }
         return papers;
     }

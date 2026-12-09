@@ -101,7 +101,7 @@ public class SwimChecklistTests
         Assert.Equal(ChecklistStatus.Reported, Row(Full, "9").Status);
         var f = Full with { HasEvidenceLimitations = false, HasReviewLimitations = false };
         Assert.Equal(ChecklistStatus.InPart, Row(f, "9").Status);
-        Assert.DoesNotContain("Limitations of the Evidence", Row(f, "9").Where);
+        Assert.DoesNotContain(ReportHeadings.EvidenceLimitations, Row(f, "9").Where);
         Assert.Contains("nowhere else", SwimChecklist.Methods(f));
         Assert.Contains("limitations of the evidence and of the review process", SwimChecklist.Methods(Full));
     }

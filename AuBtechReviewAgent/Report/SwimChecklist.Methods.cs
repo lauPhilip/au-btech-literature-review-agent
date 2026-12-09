@@ -17,18 +17,18 @@ public static partial class SwimChecklist
             : $"SWiM item 1, grouping studies for synthesis: the run coded no themes, so {studies} {(f.Included == 1 ? "was" : "were")} grouped by the themes of an outline step written by the model. ");
         sb.Append("SWiM item 2, the standardised metric: none was used, because no effect size or direction of effect was derived, so each finding stays a statement with its quote. ");
         sb.Append(themes
-            ? "SWiM item 3, the synthesis method: thematic synthesis after Thomas and Harden (2008), described under Synthesis Methods, with no vote counting and no statistical test. "
+            ? "SWiM item 3, the synthesis method: thematic synthesis after Thomas and Harden (2008), described under " + ReportHeadings.SynthesisMethods + ", with no vote counting and no statistical test. "
             : "SWiM item 3, the synthesis method: a narrative synthesis, with no vote counting and no statistical test. ");
         sb.Append($"SWiM item 4, the criteria for prioritising results: no result was ranked by its size, direction or risk of bias; in a theme of more than {ReviewWriter.CiteEveryUpTo} studies the text rests on the studies that report its claims most directly, and the studies it does not cite are listed. ");
         sb.Append("SWiM item 5, the investigation of heterogeneity: none was made, since there was no subgroup analysis, meta-regression or other exploration of why results differ. ");
         sb.Append(f.HasCertainty
-            ? "SWiM item 6, the certainty of the evidence: it was rated in code for the answer to each research question, as described under Certainty of the Evidence. "
+            ? "SWiM item 6, the certainty of the evidence: it was rated in code for the answer to each research question, as described under " + ReportHeadings.Certainty + ". "
             : "SWiM item 6, the certainty of the evidence: it was not rated, because the run has no answers to research questions to rate. ");
         sb.Append(f.HasEvidenceMap
             ? "SWiM item 7, the data presentation methods: an evidence map shows which studies contribute to which theme, and tables in the appendix list the studies; no plot of effects was drawn, since no effect was derived. "
             : "SWiM item 7, the data presentation methods: tables in the appendix list the studies; there is no evidence map, because the run has no themes to map, and no plot of effects was drawn. ");
-        sb.Append("SWiM item 8, where the results are reported: in the section Results & Synthesis, by theme, with a citation for each statement. ");
-        sb.Append("SWiM item 9, the limitations of the synthesis: they are named under What This Review Did Not Assess"
+        sb.Append("SWiM item 8, where the results are reported: in the section " + ReportHeadings.Results + ", by theme, with a citation for each statement. ");
+        sb.Append("SWiM item 9, the limitations of the synthesis: they are named under " + ReportHeadings.NotAssessed
             + (f.HasEvidenceLimitations && f.HasReviewLimitations ? ", and in the discussion of the limitations of the evidence and of the review process."
                 : f.HasEvidenceLimitations ? ", and in the discussion of the limitations of the evidence."
                 : f.HasReviewLimitations ? ", and in the discussion of the limitations of the review process." : ", and nowhere else, because the run wrote no discussion of limitations."));

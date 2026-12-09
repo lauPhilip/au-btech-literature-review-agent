@@ -86,7 +86,7 @@
                                 <p class="text-sm text-partly">@blocker</p>
                                 @if (!quotaStatus.Allowed && quotaStatus.Tier == AuBtechReviewAgent.QuotaTier.Free)
                                 {
-                                    <button type="button" @onclick="OpenKeyModal" class="ui-btn-secondary ui-btn-sm">Add your own Mistral key</button>
+                                    <button type="button" @onclick="OpenKeyModal" class="ui-btn-secondary ui-btn-sm">Add your own model key</button>
                                 }
                             }
                         </div>
@@ -95,7 +95,7 @@
             </ReviewComposer>
 
             <div class="mx-auto w-full max-w-[760px] min-w-0 lg:max-w-none">
-                <CriteriaPanel @bind-Open="criteriaOpen" MethodName="@ReviewMethod.Name" MinSources="@(IsRapid ? AuBtechReviewAgent.RapidProfile.MinSources : 1)" SourceAvailability="sourceAvailability"
+                <CriteriaPanel @bind-Open="criteriaOpen" MethodName="@ReviewMethod.Name" MinSources="@(IsRapid ? AuBtechReviewAgent.RapidProfile.MinSources : 1)" AskYearReason="IsRapid" @bind-YearReason="yearReason" SourceAvailability="sourceAvailability"
                                InputCheck="inputCheck" Busy="isSearching" OnChanged="FormChanged" OnOpenKeys="OpenKeyModal">
                     <MoreOptions>
                         <div class="flex flex-wrap gap-2">

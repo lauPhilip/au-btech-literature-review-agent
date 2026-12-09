@@ -11,7 +11,8 @@ namespace AuBtechReviewAgent;
 //
 // AcademicPaper carries the bare DOI ("10.1016/j.epsr.2025.109876") when the source returns one, a landing-page URL for
 // when there is none, a direct link to a legal open-access PDF when the source knows one, and the times cited as the
-// source counted them on the day of the search (null when it gives none). In IncludedPaperMetricRow, ReferenceNumber is
+// source counted them on the day of the search (null when it gives none), and the language the source's metadata names as
+// a lower-case ISO 639-1 code (RecordLanguage; null when it names none, and then left out of every file). In IncludedPaperMetricRow, ReferenceNumber is
 // the 1-based place in the run's reference list that the [n] markers, the extraction table and the LaTeX bibliography
 // all use; IntegrityNote is a correction, an expression of concern or a published version for Table A.1, and
 // SummaryNote says what code left out of the summary because the full text did not support it. Origin is the screening
@@ -37,7 +38,8 @@ namespace AuBtechReviewAgent;
 // list searches the primary query only. Method is the kind of review (only available ones run), ResearchQuestions are
 // answered one by one in the conclusion (at most ReviewInputGuard.MaxResearchQuestions), and ArxivCategories limits the
 // arXiv search (null or empty: every field of arXiv). Frame is the optional PICOC or SPIDER frame of the question
-// (QuestionFrame, #1026); null keeps a run exactly as before.
+// (QuestionFrame, #1026); null keeps a run exactly as before. YearReason is the reviewer's one-line reason for the year
+// range, which a rapid review requires and keeps in its protocol (RapidProfile, #1430); other runs leave it null.
 public record AcademicPaper(
     string Id, 
     string Title, 
@@ -48,7 +50,8 @@ public record AcademicPaper(
     string? Doi = null,
     string? Url = null,
     string? PdfUrl = null,
-    int? CitedByCount = null
+    int? CitedByCount = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Language = null
 );
 
 public class IncludedPaperMetricRow
@@ -164,7 +167,8 @@ public record ReviewRequest(
     QuestionFrame? Frame = null,
     bool BlindScreeningSample = false,
     bool ReframeWhenTooFew = false,
-    Guid? ReframesRun = null
+    Guid? ReframesRun = null,
+    string? YearReason = null
 );
 
 public record RemovedRecord(
@@ -180,4 +184,5 @@ public record RemovedRecord(
     public const string Duplicate = "Duplicate";
     public const string OutsideYearRange = "Outside year range";
     public const string OverCap = "Over per-source cap";
+    public const string OtherLanguage = "Not in English";
 }
