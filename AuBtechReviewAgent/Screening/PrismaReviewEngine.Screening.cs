@@ -18,7 +18,9 @@ namespace AuBtechReviewAgent;
 // call fails is it resolved towards inclusion, as in human dual screening. A record without an abstract was
 // judged on its title alone, so its decision is low-confidence. A placeholder abstract ("No abstract metadata available",
 // PlaceholderAbstract) is emptied here for every origin, so records found by citation chaining, which skip AbstractCopies,
-// are screened as having none (#1235). Cohen's kappa is computed once all records are screened.
+// are screened as having none (#1235). Cohen's kappa is computed once all records are screened; a rapid run screens
+// by the targeted rule instead (PrismaReviewEngine.TargetedScreening.cs), and its kappa is the audit sample's unless every
+// record was screened twice.
 public partial class PrismaReviewEngine
 {
     private sealed record ScreeningOutcome(
@@ -37,12 +39,13 @@ public partial class PrismaReviewEngine
         if (candidates.Count == 0) return;
         candidates = candidates.Select(c => (PlaceholderAbstract.IsPlaceholder(c.Paper.Abstract) ? c.Paper with { Abstract = "" } : c.Paper, c.SourceName)).ToList();
         foreach (var (paper, _) in candidates) ctx.Papers[paper.Id] = paper;
+        if (RapidProfile.Applies(ctx.Request)) { await ScreenTargetedAsync(ctx, candidates, origin); return; }
 
         using var throttle = new SemaphoreSlim(Llm.ParallelismFor("screening"));
         var work = candidates.Select(async c =>
         {
             await throttle.WaitAsync();
-            try { return await ScreenOneAsync(ctx, c.Paper, c.SourceName); }
+            try { return await ScreenOneAsync(ctx, c.Paper, c.SourceName, ctx.Request.DualScreening); }
             finally { throttle.Release(); }
         }).ToList();
 
@@ -60,7 +63,7 @@ public partial class PrismaReviewEngine
         }
     }
 
-    private async Task<ScreeningOutcome> ScreenOneAsync(RunContext ctx, AcademicPaper paper, string sourceName)
+    private async Task<ScreeningOutcome> ScreenOneAsync(RunContext ctx, AcademicPaper paper, string sourceName, bool dual)
     {
         var flags = PromptSafety.Scan(paper.Title, paper.Abstract, paper.JournalSource);
         try
@@ -77,7 +80,7 @@ public partial class PrismaReviewEngine
             Task<(ScreeningAnswer Answer, bool FromCache)>? secondTask = null;
             using (LlmStage.Begin("screening"))
                 firstTask = ScreenWithCacheAsync(ctx, paper, secondScreener: false);
-            if (ctx.Request.DualScreening)
+            if (dual)
                 using (LlmStage.Begin("screening-second"))
                     secondTask = ScreenWithCacheAsync(ctx, paper, secondScreener: true);
 
@@ -232,6 +235,7 @@ public partial class PrismaReviewEngine
     private static void FinishDualScreeningStats(RunContext ctx)
     {
         if (ctx.DualPairs.Count == 0) return;
+        if (ctx.State.TargetedScreening is { EveryRecordTwice: false } targeted) { ctx.State.Stats.ScreeningKappa = targeted.AuditKappa; return; }
         ctx.State.Stats.ScreeningKappa = Math.Round(ScreeningConfusion.From(ctx.DualPairs).CohensKappa, 3);
     }
 }
