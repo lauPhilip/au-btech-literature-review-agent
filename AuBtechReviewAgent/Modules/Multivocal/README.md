@@ -10,7 +10,8 @@ The folders only sort the files. Every C# file still declares the namespace `AuB
 |---|---|---|
 | `Plan/` | The plan, its checks and the protocol, and the start of a run | [Plan/README.md](Plan/README.md) |
 | `Search/` | The grey and formal searches, and the pages kept of the found sources | [Search/README.md](Search/README.md) |
-| `GreySources/` | The free grey literature searches, behind `IGreySource` | [GreySources/README.md](GreySources/README.md) |
+| `GreySources/` | The free grey literature searches and the Tavily web search, behind `IGreySource` | [GreySources/README.md](GreySources/README.md) |
+| `Web/` | The lean grey literature review through Tavily (decision 0026), being built | [Web/README.md](Web/README.md) |
 | `WebPages/` | Fetching a page politely and keeping its readable text | [WebPages/README.md](WebPages/README.md) |
 | `Screening/` | The screening against the plan's criteria, and the second screening | [Screening/README.md](Screening/README.md) |
 | `Quality/` | The quality checklist and its scores, and what the model is given of a long page | [Quality/README.md](Quality/README.md) |

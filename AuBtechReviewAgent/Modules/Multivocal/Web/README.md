@@ -1,0 +1,12 @@
+# Modules/Multivocal/Web
+
+The lean grey literature review: a web review through the Tavily search API, which the Grey Literature Review card will run once it is finished (decision [0026](../../../../docs/decisions/0026-lean-grey-review.md), plan in [docs/roadmap/grey-review.md](../../../../docs/roadmap/grey-review.md)). Garousi's full method stays in the other folders of this module, on the Multivocal Literature Review card. Until the last step of the plan is done, the lean review opens only where the multivocal module is in preview (Development), and the grey card in production keeps its current review.
+
+A lean run keeps its plan in `web-plan.json`, not in `multivocal-plan.json`, so a run planned with Garousi's method is never read as a web run and keeps its own pages. The Tavily search itself is in `../GreySources/TavilySource.cs`.
+
+| File | What it does |
+|---|---|
+| `WebReviewPlan.cs` | The one-screen plan: the question, dates, sites, hits per string and the search strings, with its checks |
+| `WebStringProposer.cs` | The model's three proposed search strings, checked in code |
+| `WebProtocolText.cs` | The protocol, written in code before anything is searched |
+| `WebReviewPlanner.cs` | Starts a run from a complete plan and keeps `web-plan.json` |
