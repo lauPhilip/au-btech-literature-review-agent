@@ -47,7 +47,7 @@ public class MultivocalAnswersTests : IDisposable
         Assert.Equal(MultivocalWriter.DiscussionUnwrittenText, interpretation.Text);
         Assert.Contains(built.DiscussionNotes, n => n.Heading == MultivocalPaper.ReviewLimitationsHeading);
         Assert.Null(built.Conclusion);
-        string ai = built.Declarations[0].Text;
+        string ai = built.Declarations.Single(d => d.Heading == "Use of artificial intelligence").Text;
         Assert.DoesNotContain("the discussion", ai);
         Assert.DoesNotContain("conclusion", ai);
         Assert.Contains("writing the theme sections and the title, abstract and introduction", ai);
