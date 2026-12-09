@@ -170,7 +170,7 @@
     private static string PaperNote(AuBtechReviewAgent.MultivocalPaperFile p)
     {
         int answers = p.Results.Count(r => r.Kind == "code");
-        return $"theme sections written; {answers} question{(answers == 1 ? "" : "s")} answered in code" + (p.SummaryItems.Count > 0 ? "; a summary for practitioners" : "");
+        return $"theme sections written; {answers} question{(answers == 1 ? "" : "s")} answered in code";
     }
 
     private static RenderFragment Verdict(string label, int count, string classes) =>

@@ -35,7 +35,9 @@ namespace AuBtechReviewAgent;
 // The screener stretched key terms to fit: any graph became a knowledge graph, any output an algorithm (#1189). The
 // procedure now defines those terms and asks for a quote that holds the key term, and a "yes" whose quote holds no word
 // of the part (KeyTermCheck) becomes unclear, with a note. A part that asks only for outcomes is shown by a figure or a
-// word of evaluation instead, and its note says so (OutcomeEvidenceCheck, #1297).
+// word of evaluation instead, and its note says so (OutcomeEvidenceCheck, #1297). A learned agent, policy or neural
+// solver, and the plan or strategy it outputs, is not an algorithm unless the study reads out a procedure that runs
+// without the model: Tasarsu run 1161fec5 included treatment plans and trading agents as algorithms (#1359).
 public sealed class CriterionCheck
 {
     public string Part { get; set; } = "";
@@ -65,7 +67,7 @@ public static partial class CriterionParts
         """;
 
     public const string KeyTermRule = """
-        Hold each part to its key term as the criterion means it, not to something like it: first name what the study itself produces or uses, then check that this is what the key term names. A knowledge graph is a graph of entities and their relations, not any neural network that works on graphs; an algorithm is a procedure, heuristic or program, not a solution, a design or a molecule that one finds. A quote for "yes" must contain the key term itself or its usual abbreviation, such as "LLM" for "large language model".
+        Hold each part to its key term as the criterion means it, not to something like it: first name what the study itself produces or uses, then check that this is what the key term names. A knowledge graph is a graph of entities and their relations, not any neural network that works on graphs; an algorithm is a procedure, heuristic or program, not a solution, a design or a molecule that one finds. A model trained to do the task itself, such as a reinforcement-learning agent, a learned policy or a neural solver, is not a new algorithm, and neither is the plan, strategy or schedule it outputs; it counts only when the study reads out a procedure, heuristic or program that can be run without the model. A quote for "yes" must contain the key term itself or its usual abbreviation, such as "LLM" for "large language model".
         """;
 
     public const string AnswerField = """

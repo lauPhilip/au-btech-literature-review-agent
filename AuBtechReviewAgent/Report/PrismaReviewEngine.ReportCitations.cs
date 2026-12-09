@@ -245,7 +245,7 @@ public partial class PrismaReviewEngine
                     : $" The requested artifact could not be built: {artifact.Error}"),
             Artifact = artifact,
             CoverageSummary = coverage.Sentence,
-            DiscussionItem = string.IsNullOrWhiteSpace(cleanDiscussionValidated) && useThematic ? DiscussionUnwrittenText : cleanDiscussionValidated,
+            DiscussionItem = string.IsNullOrWhiteSpace(cleanDiscussionValidated) && useThematic && !RapidProfile.IsRapid(finalState.Method) ? DiscussionUnwrittenText : cleanDiscussionValidated,
             EvidenceLimitationsItem = closing == null ? "" : textOf["evidenceLimitationsItem"],
             ReviewLimitationsItem = string.Join(" ", new[]
             {
@@ -256,7 +256,7 @@ public partial class PrismaReviewEngine
             FutureResearchItem = closing == null ? "" : textOf["futureResearchItem"],
             FutureResearchPoints = closing == null ? new() : ReviewWriter.PointsIn(closing.FuturePoints, textOf["futureResearchItem"]),
             ConclusionAnswersQuestions = closing != null && WritingProfile.Systematic.ConclusionAnswersQuestions,
-            ConclusionItem = closing == null ? ClosingUnwrittenText(run.UseThematic && thematic?.Evidence != null, run.Answers != null, run.AnswersFromEvidence) : textOf["conclusionItem"],
+            ConclusionItem = closing == null ? RapidProfile.IsRapid(finalState.Method) ? "" : ClosingUnwrittenText(run.UseThematic && thematic?.Evidence != null, run.Answers != null, run.AnswersFromEvidence) : textOf["conclusionItem"],
             ResearchAnswers = run.Answers == null ? new List<ResearchAnswer>() : finalState.ResearchQuestions
                 .Select((question, i) => new ResearchAnswer { Number = i + 1, Question = question, Answer = textOf[$"researchAnswer{i + 1}"],
                     Note = SecondaryStudy.AnswerNote(textOf[$"researchAnswer{i + 1}"], secondary) })

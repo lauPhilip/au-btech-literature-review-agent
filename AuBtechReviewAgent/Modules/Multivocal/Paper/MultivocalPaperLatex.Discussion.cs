@@ -91,7 +91,6 @@ public static partial class MultivocalPaper
         if (!string.IsNullOrWhiteSpace(paper.Discussion))
             parts.Add(paper.Answers.Any(a => a.Kind == "written") ? "the answers to the research questions and the discussion" : "the discussion");
         if (!string.IsNullOrWhiteSpace(paper.Conclusion)) parts.Add("the limitations of the evidence, the implications and the conclusion");
-        if (paper.SummaryItems.Count > 0) parts.Add("the summary for practitioners");
         parts.Add("the title, abstract and introduction");
         return string.Join(", ", parts.Take(parts.Count - 1)) + " and " + parts[^1];
     }

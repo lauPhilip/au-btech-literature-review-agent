@@ -75,7 +75,6 @@ public partial class MultivocalPaperPage
             MultivocalWriter.LimitationsField => 2001,
             MultivocalWriter.ImplicationsField => 2002,
             MultivocalWriter.FutureResearchField => 2003,
-            MultivocalWriter.SummaryField => 3000,
             _ => 4000,
         };
     }

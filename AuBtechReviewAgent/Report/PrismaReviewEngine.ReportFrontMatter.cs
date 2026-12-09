@@ -135,7 +135,7 @@ public partial class PrismaReviewEngine
                     ReviewWriter.FigureKeys(string.Join("\n", (thematic?.Answers ?? Array.Empty<string>()).Append(discussionText)), includedFacts + "\n" + screeningFacts));
         }
 
-        async Task<ClosingSections?> ClosingAsync() => useThematic && thematic!.Evidence != null
+        async Task<ClosingSections?> ClosingAsync() => useThematic && thematic!.Evidence != null && !RapidProfile.IsRapid(finalState.Method)
             ? await ReviewWriter.WriteClosingAsync(chat, WritingProfile.Systematic, query, explicitObjective,
                 FrontMatterFacts(finalState, thematic.Codebook, includedFacts, screeningFacts), resultSections, discussionText,
                 thematic.Evidence, referenceCount, message =>

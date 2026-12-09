@@ -41,6 +41,8 @@ namespace AuBtechReviewAgent;
 // sensitivity sentences are repeated only when an answer names no certainty of its own, since the results already print
 // them (#811). A run that was interrupted, failed or was cancelled opens main.tex with a notice naming the step it
 // stopped at (#981). The reference list and its exports end with the earlier reviews the introduction cites (#1025).
+// A rapid run (decision 0021) is labelled a rapid review and ends with the gaps written in code (RapidBriefText) in place
+// of a conclusion.
 public partial class PrismaReviewEngine
 {
     private static string EscapeLatexText(string input) => PaperLatex.Escape(input);
@@ -185,10 +187,11 @@ public partial class PrismaReviewEngine
         var listed = records.Concat(state?.BackgroundReferences ?? new()).ToList();
         string bibtex = BibliographyExporter.ToBibTeX(listed);
         bool hasProtocol = File.Exists(Path.Join(GetWorkspaceFolderPath(sessionId), "protocol.md"));
+        bool rapid = RapidProfile.IsRapid(state?.Method);
         var paper = new ReviewPaper
         {
             UnfinishedNotice = UnfinishedNotice(state),
-            KindLabel = SearchAdequacy.IsPilot(state) ? "AI-GENERATED PILOT SYSTEMATIC SEARCH" : "AI-GENERATED SYSTEMATIC LITERATURE REVIEW",
+            KindLabel = rapid ? "AI-GENERATED RAPID REVIEW" : SearchAdequacy.IsPilot(state) ? "AI-GENERATED PILOT SYSTEMATIC SEARCH" : "AI-GENERATED SYSTEMATIC LITERATURE REVIEW",
             Title = title,
             ProtocolHash = string.IsNullOrWhiteSpace(report.ProtocolHash) ? "not recorded" : report.ProtocolHash,
             Keywords = state == null ? Array.Empty<string>() : ArticleKeywords.From(state.SearchQuery,
@@ -209,10 +212,12 @@ public partial class PrismaReviewEngine
             CoverageNote = report.CoverageSummary,
             Answers = AnswersSection(report, certainty),
             ResultsLatex = resultsLatex,
+            DiscussionHeading = rapid ? "Limitations" : "Discussion",
             Discussion = report.DiscussionItem ?? "",
             DiscussionOpeningHeading = "General Interpretation",
             DiscussionNotes = discussionNotes,
-            Summary = ConclusionSection(report, certainty),
+            Summary = rapid ? null : ConclusionSection(report, certainty),
+            Conclusion = rapid ? new PaperSection(RapidBriefText.GapsHeading, RapidBriefText.Gaps(state?.ThematicSynthesis, records.Count)) : null,
             Declarations = declarations,
             References = listed.Select(r => r.ApaCitation).ToList(),
             AppendixLatex = appendixLatex,

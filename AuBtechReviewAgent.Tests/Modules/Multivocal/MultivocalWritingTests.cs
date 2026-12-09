@@ -7,9 +7,9 @@ namespace AuBtechReviewAgent.Tests;
 
 /// <summary>
 /// Writing and checking the paper of a multivocal run (MLR G-8), with a fake model, on the small run of the paper
-/// tests: the shared writing steps in order, the questions answered in code in their place, the summary for
-/// practitioners, the front matter written last, and the citation check against the kept page texts, in which a
-/// source whose page was not kept is unverifiable.
+/// tests: the shared writing steps in order, the questions answered in code in their place, no summary for
+/// practitioners (decided 9 December 2026), the front matter written last, and the citation check against the kept page texts,
+/// in which a source whose page was not kept is unverifiable.
 /// </summary>
 public class MultivocalWritingTests
 {
@@ -29,8 +29,6 @@ public class MultivocalWritingTests
         if (prompt.Contains("You are writing the sections that follow the discussion of"))
             return """{"limitations":"The evidence rests on blog posts and documentation that are not peer reviewed.","implications":"Practitioners can keep a running summary of the conversation [1].","futureResearch":"Comparative studies of summaries and retrieval in agents are missing from the theme on short contexts.","conclusion":"Short contexts are the shared practice, and the evidence for them is thin."}""";
         if (prompt.Contains("strict but constructive peer reviewer")) return """{"comments":[]}""";
-        if (prompt.Contains("You are writing the summary for practitioners"))
-            return """{"lead":"For developers who build LLM agents.","items":["Keep a running summary of the conversation [1, 2].","Retrieve only the documents the agent needs [2].","Treat framework advice from forums with care [3]."]}""";
         if (prompt.Contains("You are writing the title, abstract, rationale and objectives"))
             return """{"title":"Context engineering for LLM agents: a grey literature review","abstract":"We screened 4 grey sources twice and extracted 3; their findings form 2 themes. Summaries and retrieval keep agent contexts short.","rationale":"One developer guide suggests that agents keep a running summary of the conversation [1].","objectives":"To map the practices developers use to decide what goes into an agent's context window."}""";
         if (prompt.Contains("rigorous academic copyeditor"))
@@ -64,8 +62,6 @@ public class MultivocalWritingTests
         Assert.Contains("no theme that could be written up", paper.Results[2].Text);
 
         Assert.Contains("Theme: Short contexts", outline);
-        Assert.Equal(3, paper.SummaryItems.Count);
-        Assert.Equal("For developers who build LLM agents.", paper.SummaryLead);
         Assert.Equal("Context engineering for LLM agents: a grey literature review", paper.Title);
         Assert.Contains("extracted 3", paper.Abstract);
         Assert.Equal(new[] { "Title", "Abstract", "Rationale", "Objectives" }, paper.Style.Select(s => s.FieldName));
@@ -89,7 +85,7 @@ public class MultivocalWritingTests
         Assert.Contains(model.Prompts, p => p.Contains("You are writing the title") && p.Contains("Included at screening, before the quality check: 3; excluded at screening: 1.") && p.Contains("kept for the synthesis: 3"));
         // Issue #461: the front matter knows which sources are 3rd-tier, so the rationale does not open on one as fact.
         Assert.Contains(model.Prompts, p => p.Contains("You are writing the title") && p.Contains("WEAK EVIDENCE") && p.Contains("it is a 3rd-tier grey source"));
-        Assert.Contains(model.Prompts, p => p.Contains("You are writing the summary for practitioners") && p.Contains("WRITTEN FOR: " + MultivocalReporter.Audience(input.Planned.Plan.Audience)));
+        Assert.DoesNotContain(model.Prompts, p => p.Contains("summary for practitioners"));
         // The prompts number the questions as the plan does, the model answers only RQ1, and the front matter gets the answers and the conclusion.
         string discussion = Assert.Single(model.Prompts, p => p.Contains("You are writing the Discussion section"));
         Assert.Contains("RQ1.1: Which tools and frameworks support these practices?", discussion);
@@ -137,11 +133,10 @@ public class MultivocalWritingTests
         var checks = audit.SupportChecks;
         Assert.Contains(checks, c => c.Field == MultivocalWriter.RationaleField);
         Assert.Contains(checks, c => c.Field == "synthesis-1");
-        Assert.Contains(checks, c => c.Field == MultivocalWriter.SummaryField);
         Assert.DoesNotContain(checks, c => c.Field.StartsWith("answer-")); // counted in code, not written
         // Source 3's page was not kept: its citations are unverifiable, never judged on its search summary or old quotes.
         Assert.All(checks.Where(c => c.Reference == 3), c => Assert.Equal(CitationSupportChecker.Unverifiable, c.Verdict));
-        Assert.Equal(2, checks.Count(c => c.Reference == 3)); // the discussion and the third summary item
+        Assert.Equal(1, checks.Count(c => c.Reference == 3)); // the discussion
         // The answer the model wrote and the parts after the discussion are checked too (issue #461).
         Assert.Contains(checks, c => c.Field == "rq-answer-RQ1");
         Assert.Contains(checks, c => c.Field == MultivocalWriter.ImplicationsField);
@@ -150,7 +145,6 @@ public class MultivocalWritingTests
         Assert.NotNull(paper.CheckedUtc);
         Assert.Equal(3, audit.SourcesCited);
         Assert.Empty(audit.NotCited);
-        Assert.Equal(3, paper.SummaryItems.Count); // the items survive the check one per line
     }
 
     [Fact]
@@ -214,7 +208,7 @@ public class MultivocalWritingTests
         Assert.Contains(@"\textbf{RQ1.1. Which tools", built.DiscussionNotes[0].Latex);
         Assert.Contains("could not be verified", built.DiscussionNotes[^1].Text);
         Assert.Equal("Conclusion", built.Conclusion!.Heading);
-        Assert.Equal("Summary for practitioners", built.Summary!.Heading);
+        Assert.Null(built.Summary);
         Assert.Equal(new[] { "Use of artificial intelligence", "Registration and protocol", "Availability", "Support and funding", "Competing Interests", "Ethics Approval", "Author Contributions" },
             built.Declarations.Select(d => d.Heading));
         Assert.Contains("This run used version ", built.Declarations[2].Text);
@@ -222,17 +216,12 @@ public class MultivocalWritingTests
         Assert.Equal(3, built.References.Count);
 
         string tex = PaperLatex.Build(built);
-        Assert.Contains(@"\section{Summary for practitioners}", tex);
-        Assert.True(tex.IndexOf(@"\section{Conclusion}") > tex.IndexOf(@"\section{Summary for practitioners}"));
+        Assert.DoesNotContain("Summary for practitioners", tex);
+        Assert.True(tex.IndexOf(@"\section{Conclusion}") > tex.IndexOf(@"\section{Discussion}"));
         Assert.True(tex.IndexOf(@"\subsection{Answers to the research questions}") < tex.IndexOf(@"\subsection{Interpretation}"));
         Assert.Contains("the answers to the research questions and the discussion", built.Declarations[0].Text);
-        Assert.Contains(@"\item Keep a running summary of the conversation~\cite{ana2025keeping,acme2026retrieval}.", tex);
         Assert.Equal(3, CountOf(tex, @"\bibitem{")); // each with the key of the same source in references.bib
         Assert.Equal(CountOf(tex, @"\begin{"), CountOf(tex, @"\end{"));
-
-        // The summary is shown one item per paragraph; its sentences are the ones the check numbered.
-        Assert.Equal(CitationSupportChecker.SplitSentences(paper.SummaryItems.Aggregate((a, b) => a + "\n" + b)),
-            CitationSupportChecker.SplitSentences(string.Join("\n\n", paper.SummaryItems)));
     }
 
     private static int CountOf(string text, string part) => (text.Length - text.Replace(part, "").Length) / part.Length;

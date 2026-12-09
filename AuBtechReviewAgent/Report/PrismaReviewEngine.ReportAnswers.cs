@@ -13,7 +13,8 @@ namespace AuBtechReviewAgent;
 // (#446), else answers assembled in code from the verified findings. In place of a missing conclusion it says in code
 // why and where the answers come from; in place of a discussion that failed its checks on every try it says so (#723)
 // and keeps the theme subsections, which one failed discussion threw away in run 34d1af9a. The reasons are on file in
-// thematic-codebook.json.
+// thematic-codebook.json. A rapid run writes neither a discussion nor closing parts on purpose (decision 0021), so it gets
+// no notice in their place.
 public partial class PrismaReviewEngine
 {
     private static (IReadOnlyList<string>? Answers, bool FromEvidence) AnswersFor(ReviewState state, ThematicResult? thematic, ClosingSections? closing)
@@ -44,7 +45,7 @@ public partial class PrismaReviewEngine
 
     private static void NoteMissingClosing(ReportRun run)
     {
-        if (run.Closing != null || run.Thematic == null) return;
+        if (run.Closing != null || run.Thematic == null || RapidProfile.IsRapid(run.State.Method)) return;
         lock (run.Thematic.Codebook)
         {
             var notes = run.Thematic.Codebook.WritingNotes ??= new();

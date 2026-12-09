@@ -19,7 +19,7 @@ namespace AuBtechReviewAgent;
 // with an expired key, because only the API asked first. Only a key the reviewer typed is checked, and only against the
 // provider it was given for (ModelChoice); with no own key or a local model there is no refusal, and a provider the
 // server does not offer, or another provider chosen with no key, is refused with ModelChoice's reason before anything
-// is asked.
+// is asked. A key for the visitor's own local model server is not checked (#1403).
 public interface IMistralKeyCheck
 {
     Task<bool> IsRefusedAsync(string endpoint, string key, CancellationToken cancellationToken = default);
@@ -74,7 +74,7 @@ public static class FormKeyCheck
         if (keys == null || llm.IsOpenAICompatible) return null;
         var choice = ModelChoice.For(llm, "", null, keys);
         if (choice.Refused) return choice.Refusal;
-        if (!keys.HasModelKey) return null;
+        if (!keys.HasModelKey || !choice.Provider.IsHosted) return null;
         return await check.IsRefusedAsync(choice.Provider, LlmFactory.Endpoint(choice.Options), choice.Key, cancellationToken) ? RefusedBy(choice.Provider) : null;
     }
 }
