@@ -1,0 +1,143 @@
+@* One part of a living review's report page (decision 0029, step L5), chosen by Part: "changes" is the "Changes in
+   this version" section before the introduction (PRISMA-LSR item L3), "mode" the living mode at the head of the
+   methods (items L1 and L2), and "appendix" the version history (L4), the method compared with the previous version
+   and the four PRISMA-LSR items. Every text and row comes from the code that writes them in main.tex (LivingPaperText,
+   LivingMethodText, PrismaLsrChecklist), from the run's ledger and its unpacked parent. A run that is not a living
+   review shows nothing. The page passes itself as Page. *@
+
+@if (state != null)
+{
+    @if (Part == "changes")
+    {
+        <section id="@AuBtechReviewAgent.ReportOutline.LivingChangesId" data-report-section data-living-changes class="scroll-mt-20 space-y-3">
+            <h2 class="font-display text-xl font-semibold tracking-tight text-heading">@AuBtechReviewAgent.LivingPaperText.ChangesHeading</h2>
+            <p class="text-ink">@AuBtechReviewAgent.LivingPaperText.Changes(state, Page.tableRecords)</p>
+        </section>
+    }
+    else if (Part == "mode")
+    {
+        <div class="space-y-2" data-living-mode>
+            <h3 class="font-display text-base font-semibold text-heading">@AuBtechReviewAgent.LivingMethodText.Heading</h3>
+            <p class="text-ink">@AuBtechReviewAgent.LivingMethodText.Methods(state, earlier)</p>
+        </div>
+    }
+    else if (Part == "appendix")
+    {
+        <div class="space-y-6 pt-2 max-w-full overflow-hidden" data-living-appendix>
+            <div class="space-y-2">
+                <h3 class="font-display text-base font-semibold text-heading">@AuBtechReviewAgent.LivingPaperText.HistoryCaption</h3>
+                <div class="border border-line bg-page overflow-x-auto print:overflow-visible" tabindex="0" role="region" aria-label="Scrolls sideways">
+                    <table class="w-full text-left border-collapse text-xs leading-relaxed table-fixed min-w-[700px] print:min-w-0">
+                        <thead>
+                            <tr class="bg-soft border-b border-line text-ink font-bold font-mono text-xs uppercase">
+                                <th class="p-2 border-r border-line w-[12%]">Version</th>
+                                <th class="p-2 border-r border-line w-[18%]">Started</th>
+                                <th class="p-2 border-r border-line w-[30%]">Run</th>
+                                <th class="p-2 w-[40%]">Manifest SHA-256</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-line text-ink">
+                            @foreach (var link in chain.Versions)
+                            {
+                                <tr>
+                                    <td class="p-2 font-mono font-bold text-heading border-r border-line align-top">@link.Version</td>
+                                    <td class="p-2 border-r border-line align-top">@Day(link.StartedUtc)</td>
+                                    <td class="p-2 border-r border-line align-top break-all font-mono">@link.RunId</td>
+                                    <td class="p-2 align-top break-all font-mono">@link.ManifestSha256</td>
+                                </tr>
+                            }
+                            <tr>
+                                <td class="p-2 font-mono font-bold text-heading border-r border-line align-top">@Page.livingVersion (this)</td>
+                                <td class="p-2 border-r border-line align-top">@Day(state.Stats.RunStartedUtc ?? state.Timestamp)</td>
+                                <td class="p-2 border-r border-line align-top italic">this run</td>
+                                <td class="p-2 align-top italic">in this archive's manifest</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            @if (methodRows != null)
+            {
+                <div class="space-y-2">
+                    <h3 class="font-display text-base font-semibold text-heading">@AuBtechReviewAgent.LivingMethodText.ChangesCaption</h3>
+                    <div class="border border-line bg-page overflow-x-auto print:overflow-visible" tabindex="0" role="region" aria-label="Scrolls sideways">
+                        <table class="w-full text-left border-collapse text-xs leading-relaxed table-fixed min-w-[700px] print:min-w-0">
+                            <thead>
+                                <tr class="bg-soft border-b border-line text-ink font-bold font-mono text-xs uppercase">
+                                    <th class="p-2 border-r border-line w-[18%]">Part of the method</th>
+                                    <th class="p-2 border-r border-line w-[28%]">Version @state.LivingUpdate!.ParentVersion</th>
+                                    <th class="p-2 border-r border-line w-[28%]">This version</th>
+                                    <th class="p-2 w-[26%]">Applied to earlier studies</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-line text-ink">
+                                @foreach (var row in methodRows)
+                                {
+                                    <tr>
+                                        <td class="p-2 font-bold text-heading border-r border-line align-top">@row.Item</td>
+                                        <td class="p-2 border-r border-line align-top break-words">@row.Earlier</td>
+                                        <td class="p-2 border-r border-line align-top break-words">@(row.Changed || row.Now != row.Earlier ? row.Now : "unchanged")</td>
+                                        <td class="p-2 align-top break-words">@(row.Changed ? row.AppliedToEarlier : "–")</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            }
+            <div class="space-y-2" data-prisma-lsr>
+                <h3 class="font-display text-base font-semibold text-heading">@AuBtechReviewAgent.PrismaLsrChecklist.Caption</h3>
+                <div class="border border-line bg-page overflow-x-auto print:overflow-visible" tabindex="0" role="region" aria-label="Scrolls sideways">
+                    <table class="w-full text-left border-collapse text-xs leading-relaxed table-fixed min-w-[700px] print:min-w-0">
+                        <thead>
+                            <tr class="bg-soft border-b border-line text-ink font-bold font-mono text-xs uppercase">
+                                <th class="p-2 border-r border-line w-[6%]">Item</th>
+                                <th class="p-2 border-r border-line w-[28%]">Topic</th>
+                                <th class="p-2 border-r border-line w-[26%]">Where reported</th>
+                                <th class="p-2 w-[40%]">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-line text-ink">
+                            @foreach (var row in lsrRows)
+                            {
+                                <tr>
+                                    <td class="p-2 font-mono font-bold text-heading border-r border-line align-top">@row.Item</td>
+                                    <td class="p-2 border-r border-line align-top break-words">@row.Topic</td>
+                                    <td class="p-2 border-r border-line align-top break-words">@(row.Where.Length == 0 ? "–" : row.Where)</td>
+                                    <td class="p-2 align-top break-words">@AuBtechReviewAgent.PrismaChecklist.StatusText(row)</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+                <p class="text-xs text-muted">Written in code from the run's record. The items follow @AuBtechReviewAgent.PrismaLsrChecklist.Reference.</p>
+            </div>
+        </div>
+    }
+}
+
+@code {
+    [Parameter, EditorRequired] public SpecMatrix Page { get; set; } = default!;
+    [Parameter, EditorRequired] public string Part { get; set; } = "";
+
+    private AuBtechReviewAgent.ReviewState? state;
+    private AuBtechReviewAgent.ReviewState? earlier;
+    private AuBtechReviewAgent.LivingChain chain = AuBtechReviewAgent.LivingChain.Empty;
+    private IReadOnlyList<AuBtechReviewAgent.LivingMethodRow>? methodRows;
+    private IReadOnlyList<AuBtechReviewAgent.ChecklistRow> lsrRows = Array.Empty<AuBtechReviewAgent.ChecklistRow>();
+
+    protected override void OnParametersSet()
+    {
+        state = Page.livingVersion != null ? Page.LoadLedger() : null;
+        if (state == null) return;
+        string folder = Page.ReportFolder();
+        earlier = state.LivingUpdate != null ? AuBtechReviewAgent.LivingParent.ReadLedger(folder) : null;
+        if (Part != "appendix") return;
+        chain = AuBtechReviewAgent.LivingChain.Read(folder) ?? AuBtechReviewAgent.LivingChain.Empty;
+        methodRows = earlier != null ? AuBtechReviewAgent.LivingMethodText.Rows(earlier, state) : null;
+        lsrRows = AuBtechReviewAgent.PrismaLsrChecklist.Rows(AuBtechReviewAgent.PrismaLsrFacts.From(state, earlier != null,
+            methodRows != null ? "the method table below" : "", "the version history above"));
+    }
+
+    private static string Day(DateTime utc) => utc.ToString("d MMMM yyyy", System.Globalization.CultureInfo.InvariantCulture);
+}
