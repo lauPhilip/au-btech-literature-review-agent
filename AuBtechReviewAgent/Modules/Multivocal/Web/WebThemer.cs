@@ -12,7 +12,8 @@ namespace AuBtechReviewAgent;
 // The themes step of a lean grey literature review (docs/roadmap/grey-review.md, step W-4): the model groups the kept
 // findings into at most MaxThemes themes and names each one. It is given the question and each finding with its id and
 // the page's address, as data; the quotes stay on file. The answer is JSON checked in code: one to MaxThemes themes,
-// each with a distinct name of MinName to MaxName characters and no instruction-like text, and at least one finding;
+// each with a distinct name of MinName to MaxName characters and no phrase aimed at the model (a strong PromptSafety
+// hit; "System prompt design" is a fair name), and at least one finding;
 // every id must be a kept finding and may sit in one theme only. Findings in no theme are listed by code. The number of
 // pages behind each theme is counted in code. With no kept findings the model is not asked. The run goes from "Found"
 // through "Theming" to "Themed", and back to "Found" when the step fails. Raise PromptVersion when the prompt changes.
@@ -127,7 +128,7 @@ public sealed class WebThemer
             string name = theme.Name?.Trim() ?? "";
             if (name.Length < MinName || name.Length > MaxName) return $"every theme needs a name of {MinName} to {MaxName} characters.";
             if (!names.Add(name)) return $"two themes are both called \"{name}\".";
-            if (PromptSafety.Find(name) != null) return "a theme's name must only say what its findings share.";
+            if (PromptSafety.AnyStrong(PromptSafety.Find(name))) return "a theme's name must only say what its findings share.";
             if (theme.Findings.Count == 0) return $"the theme \"{name}\" has no findings.";
             foreach (var id in theme.Findings.Select(i => i?.Trim() ?? ""))
             {

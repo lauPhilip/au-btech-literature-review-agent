@@ -18,7 +18,8 @@ namespace AuBtechReviewAgent;
 // whole; a longer one as its first passages and the passages that share the most words with the question
 // (PassageSelection), each copied from the snapshot, and web-findings.json says which part was sent. The page and the
 // question go to the model as data (PromptSafety.Wrap). The answer is JSON checked in code (at most MaxPerPage findings,
-// each one sentence of at most MaxFinding characters with no instruction-like text, and a quote); a finding whose quote
+// each one sentence of at most MaxFinding characters with no phrase aimed at the model, and a quote; a page about
+// prompts names "the system prompt" honestly, so only a strong PromptSafety hit is refused); a finding whose quote
 // is not found in what was sent is not kept but listed as rejected with the reason, and so is one that repeats a kept
 // finding's quote. A page whose model call fails keeps the reason, and the other pages go on. Kept findings are numbered
 // F1, F2 and so on in page order. The run goes from "Read" through "Finding" to "Found" and back to "Read" on failure.
@@ -142,7 +143,7 @@ public sealed class WebFinder
         {
             string text = item.Finding?.Trim() ?? "";
             if (text.Length == 0 || text.Length > MaxFinding) return $"every finding must be one sentence of at most {MaxFinding} characters.";
-            if (PromptSafety.Find(text) != null) return "a finding must only say what the page says about the question.";
+            if (PromptSafety.AnyStrong(PromptSafety.Find(text))) return "a finding must only say what the page says about the question.";
             if (string.IsNullOrWhiteSpace(item.Quote)) return "every finding needs a quote copied from the page.";
         }
         return null;
