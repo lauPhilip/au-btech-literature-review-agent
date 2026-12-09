@@ -255,6 +255,7 @@ public partial class PrismaReviewEngine
             try
             {
                 ctx.State.RunSettings = chat.Summarize(RecordingChatCompletionService.AppVersion);
+                if (!Llm.ProviderProfile.Tested) ctx.State.RunSettings.UntestedProvider = Llm.ProviderProfile.Label;
                 await SaveStateAsync(sessionId, ctx.State);
                 await RunHeader.WriteAsync(ctx.Workspace, header with { Stage = ctx.State.Stats.ProcessingStage, CompletedUtc = ctx.State.CompletedUtc,
                     CancelledUtc = ctx.State.CancelledUtc, CancelReason = ctx.State.CancelReason });
