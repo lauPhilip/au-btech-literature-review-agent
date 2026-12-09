@@ -41,6 +41,9 @@ public sealed record StartReviewRequest
 
     /// <summary>True to start a run whose fields read like instructions to the model; the phrases go to the protocol.</summary>
     public bool AcceptFlaggedInput { get; init; }
+
+    /// <summary>For a plan only: true to count each search string's matches in each database. A start ignores it.</summary>
+    public bool CountMatches { get; init; }
 }
 
 /// <summary>A field of the reviewer's own on the extraction form: its name, what it asks, the values it may take (none for
@@ -202,7 +205,15 @@ public sealed record ReviewPlan(
     IReadOnlyList<PlanDatabase> Databases,
     IReadOnlyList<string> Keys,
     string? Protocol,
-    string Note);
+    string Note,
+    PlanMatches? Matches = null);
+
+public sealed record PlanDatabaseMatches(string Key, string Name, int? Total, string? Error);
+
+public sealed record PlanStringMatches(string SearchString, bool NearZero, IReadOnlyList<PlanDatabaseMatches> Databases);
+
+/// <summary>Each search string's total per database, from the databases themselves, when the plan was asked with CountMatches.</summary>
+public sealed record PlanMatches(IReadOnlyList<PlanStringMatches> Strings, string? Warning, string Note);
 
 /// <summary>A downloaded file of a finished review.</summary>
 public sealed record ReviewFile(byte[] Content, string? MediaType, string? FileName);

@@ -30,7 +30,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Check a review's fields before starting it: the protocol, the search strings, the input check and the databases and keys, with nothing started. Needs X-Mistral-Key, which is not used. */
+        /** Check a review's fields before starting it: the protocol, the search strings, the input check and the databases and keys, with nothing started. With countMatches, each search string's matches per database. Needs X-Mistral-Key, which is not used. */
         post: operations["PlanReview"];
         delete?: never;
         options?: never;
@@ -184,6 +184,13 @@ export interface components {
             searched: boolean;
             keyUsed: string;
         };
+        ApiPlanDatabaseMatches: {
+            key: string;
+            name: string;
+            /** Format: int32 */
+            total: null | number | string;
+            error: null | string;
+        };
         ApiPlanFlag: {
             field: string;
             phrase: string;
@@ -193,6 +200,11 @@ export interface components {
             needsAcceptFlaggedInput: boolean;
             flaggedInputAccepted: boolean;
             flags: components["schemas"]["ApiPlanFlag"][];
+        };
+        ApiPlanMatches: {
+            strings: components["schemas"]["ApiPlanStringMatches"][];
+            warning: null | string;
+            note: string;
         };
         ApiPlanSearch: {
             query: string;
@@ -205,6 +217,11 @@ export interface components {
         ApiPlanSource: {
             key: string;
             strings: string[];
+        };
+        ApiPlanStringMatches: {
+            searchString: string;
+            nearZero: boolean;
+            databases: components["schemas"]["ApiPlanDatabaseMatches"][];
         };
         ApiPrismaCounts: {
             /** Format: int32 */
@@ -287,6 +304,7 @@ export interface components {
             keys: string[];
             protocol: null | string;
             note: string;
+            matches?: null | components["schemas"]["ApiPlanMatches"];
         };
         ApiReviewReport: {
             /** Format: uuid */
@@ -461,6 +479,7 @@ export interface components {
             dualScreening?: null | boolean;
             citationChaining?: boolean;
             acceptFlaggedInput?: boolean;
+            countMatches?: boolean;
         };
     };
     responses: never;

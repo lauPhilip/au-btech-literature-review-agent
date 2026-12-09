@@ -37,6 +37,10 @@ public class ClientFlowTests
         var plan = await client.PlanAsync(Request());
         Assert.True(plan.CanStart);
         Assert.Empty(host.KeysSeenByModel); // a plan starts nothing and asks no model
+        Assert.Null(plan.Matches);
+        var counted = await client.PlanAsync(Request() with { CountMatches = true });
+        Assert.NotEmpty(counted.Matches!.Strings);
+        Assert.Contains("No model was asked", counted.Matches.Note);
 
         var started = await client.StartAsync(Request());
         Assert.NotEqual(Guid.Empty, started.Id);

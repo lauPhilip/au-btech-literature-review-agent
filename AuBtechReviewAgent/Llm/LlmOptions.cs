@@ -16,8 +16,9 @@ namespace AuBtechReviewAgent;
 // Claude takes no temperature, so the protocol plans its decisions at the model's default (PlannedTemperature, #1371).
 // ForProvider gives the settings for a run on another provider's key (#1366): that provider's default models, a fast
 // model only when the server uses one, and no second screener, since the server's names belong to its own provider.
-// PreviewProviders lists the providers a visitor may bring a key for besides Mistral and the server's own; a provider
-// is listed only after a benchmark run on it (decision 0020), so the list is empty by default (Offers).
+// OfferOtherProviders (on by default) lets a visitor bring a key for any hosted provider besides Mistral and the
+// server's own (Offers). Lau chose to offer OpenAI, Gemini and Claude without a benchmark by TraceableAI, labelled as
+// not tested (decision 0024, ModelProvider.Tested); a deployment switches it off to offer only Mistral.
 //
 // QualityParallelism is how many items one run sends to the main model at once (extraction, coding, writing, and every
 // stage when there is no fast model); reasoning models take 30 to 110 seconds a call, so the calls are bound by waiting,
@@ -141,11 +142,10 @@ public class LlmOptions
 
     public string PlannedTemperature => TakesTemperature ? MethodsSectionWriter.ZeroTemperature : MethodsSectionWriter.DefaultTemperature;
 
-    public List<string> PreviewProviders { get; set; } = new();
+    public bool OfferOtherProviders { get; set; } = true;
 
     public bool Offers(ModelProvider provider) =>
-        provider.IsHosted && (provider == ModelProvider.Mistral || provider == ProviderProfile
-            || PreviewProviders.Any(p => provider.Name.Equals((p ?? "").Trim(), StringComparison.OrdinalIgnoreCase)));
+        provider.IsHosted && (provider == ModelProvider.Mistral || provider == ProviderProfile || OfferOtherProviders);
 
     public LlmOptions ForProvider(ModelProvider provider)
     {

@@ -39,6 +39,23 @@ public class ThemeCallRunTests
     }
 
     [Fact]
+    public async Task ALostThemeHasEachRejectedTryAndTheReasonOnFile()
+    {
+        // El-Attar run 3363621a (#1357): blanks and a hard check lost a theme, and its coverage held no note.
+        var model = new FakeChatService().Returns("").Returns(Answer("Agents log calls.")).Returns(Answer("Agents log calls.")).Returns(Answer("Agents log calls.")).Returns(Answer("Agents log calls."));
+
+        var (section, coverage) = await Write(model, RunEvidence(figureFor5: false));
+
+        Assert.Null(section);
+        Assert.Equal(ThematicSynthesis.UnwrittenTheme, coverage.FillPass);
+        Assert.Collection(coverage.WritingNotes!,
+            n => Assert.StartsWith("Try 1 of the subsection was sent back: The answer held no JSON object", n),
+            n => Assert.Equal("Try 2 of the subsection was sent back: the text must carry inline [n] citations.", n),
+            n => Assert.StartsWith("Try 3 of", n), n => Assert.StartsWith("Try 4 of", n), n => Assert.StartsWith("Try 5 of", n),
+            n => { Assert.StartsWith("The subsection could not be written: ", n); Assert.EndsWith("the text must carry inline [n] citations.", n); });
+    }
+
+    [Fact]
     public async Task TheRunsComparativeWithoutAFigureAndItsWhoReportedWhatSentenceAreSentBack()
     {
         string fixedFigures = "The evaluation evidence contrasts 100% consensus accuracy with up to 33% Byzantine nodes in controlled settings [2] with unsafe behavior in 38% of real-tool episodes [5].";

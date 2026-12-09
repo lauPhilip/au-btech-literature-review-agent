@@ -52,6 +52,7 @@ Some actions run over the live connection, which the HTTP limiter never sees. Mo
 |---|---|---|
 | `start-review` | Start review on the form; Start the review and Continue on the multivocal pages | 20 |
 | `propose-strings` | Propose search strings, on both forms | 30 |
+| `count-matches` | "Check matches" under Search strings on the review form, which asks every selected database once for each string (issue #1385) | 20 |
 | `recheck` | Check again on Review Output (on top of five per run) | 30 |
 | `editor-check` | "Check and save" in the report's checked editor, for a sentence that cites a study (`SpecMatrix.Edits.cs`); the refusal shows in the edit box | 60 |
 | `verify-upload` | Checking an archive on `/verify` | 20 |

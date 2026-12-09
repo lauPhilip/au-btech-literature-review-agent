@@ -1,0 +1,81 @@
+@* Match counts before a run (issue #1385), under Search strings on the review form. "Check matches" asks each selected
+   database how many records match each string; the panel shows the totals as a table, a string by row and a database
+   by column, and the warning SearchHits writes in code when a string finds next to nothing. A dash is a database that
+   did not answer or gave no total, with the reason on hover; nothing is guessed. The counts are the databases' own
+   totals, so they say nothing about fit, and the panel says so. A change to the strings after a check is pointed out. *@
+
+<div class="mt-3 border-t border-line pt-3">
+    <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <button type="button" @onclick="OnCheck" disabled="@Disabled"
+                class="ui-btn ui-btn-sm border border-line-field text-ink hover:border-heading disabled:opacity-50">
+            @(Busy ? "Counting…" : Check == null ? "Check matches" : "Check again")
+        </button>
+        <span class="text-[11px] text-muted">Asks each database how many records match each string. No model is used.</span>
+    </div>
+    @if (Check != null && Check.Strings.Count > 0)
+    {
+        var databases = Check.Strings[0].Databases;
+        <div class="mt-2 overflow-x-auto border border-line" tabindex="0" role="region" aria-label="Matches per search string and database">
+            <table class="w-full text-xs">
+                <caption class="sr-only">How many records each database reports for each search string</caption>
+                <thead class="bg-soft text-left text-muted">
+                    <tr>
+                        <th scope="col" class="px-2 py-1.5 font-medium">Search string</th>
+                        @foreach (var d in databases)
+                        {
+                            <th scope="col" class="px-2 py-1.5 text-right font-medium whitespace-nowrap">@d.Source</th>
+                        }
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var s in Check.Strings)
+                    {
+                        var row = s;
+                        <tr class="border-t border-line">
+                            <th scope="row" class="max-w-[24ch] truncate px-2 py-1.5 text-left font-normal text-ink" title="@row.SearchString">
+                                @row.SearchString
+                                @if (row.NearZero)
+                                {
+                                    <span class="ml-1 text-partly">(next to nothing)</span>
+                                }
+                            </th>
+                            @foreach (var d in row.Databases)
+                            {
+                                var cell = d;
+                                <td class="px-2 py-1.5 text-right text-ink whitespace-nowrap" title="@cell.Error">@Total(cell)</td>
+                            }
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <p class="mt-1.5 text-[11px] text-muted">
+            These are the databases' own totals. Some rank by relevance and report many matches for almost any words, so a high
+            number does not mean the studies fit. A dash means the database did not answer or gave no total.
+        </p>
+        @if (Check.Warning != null)
+        {
+            <p class="mt-1.5 text-[11px] text-partly" role="status">@Check.Warning</p>
+        }
+        @if (Stale)
+        {
+            <p class="mt-1.5 text-[11px] text-partly">Your search strings changed after the check. Check again to count them.</p>
+        }
+    }
+    @if (Error != null)
+    {
+        <p class="mt-1.5 text-[11px] text-not-supported" role="alert">@Error</p>
+    }
+</div>
+
+@code {
+    [Parameter] public AuBtechReviewAgent.SearchHitCheck? Check { get; set; }
+    [Parameter] public bool Busy { get; set; }
+    [Parameter] public bool Disabled { get; set; }
+    [Parameter] public bool Stale { get; set; }
+    [Parameter] public string? Error { get; set; }
+    [Parameter] public EventCallback OnCheck { get; set; }
+
+    private static string Total(AuBtechReviewAgent.SourceHits hits) =>
+        hits.Total is { } n ? n.ToString("N0", System.Globalization.CultureInfo.InvariantCulture) : "—";
+}

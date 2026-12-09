@@ -25,7 +25,7 @@ public class MultivocalAnswersTests : IDisposable
     public async Task ADiscussionThatFailsEveryTryIsSaidInCodeAndNotClaimedAsWritten()
     {
         var input = MultivocalPaperTests.Input();
-        var model = new FakeChatService().RespondsWith(p => p.Contains("You are writing the Discussion section") ? "not an answer" : MultivocalWritingTests.Respond(p));
+        var model = new FakeChatService().RespondsWith(p => p.Contains("You are writing the Discussion section") ? "{not an answer" : MultivocalWritingTests.Respond(p));
 
         var (paper, _) = await MultivocalWriter.WritePaperAsync(model, input, Kept, "fake-model", parallelism: 1);
 
