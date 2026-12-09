@@ -26,11 +26,10 @@ The systematic report's page (`SpecMatrix.razor`, [page 6](06-web-app-and-operat
 
 ## Where the reports still differ
 
-When the style was agreed on 9 December 2026, the code still differed from it in a few places. Each is an issue, and this table is updated as they close.
+When the style was agreed on 9 December 2026, the code still differed from it in a few places. Each is an issue, and this table is updated as they close. main.tex already sets its text in Charter, its title and headings in navy, its flow diagram in square boxes and its count charts in navy tints (#1419, PR 1425).
 
 | Difference | Issue |
 |---|---|
-| main.tex uses TeX Gyre Termes and a navy of #003B5C, its count charts use LaTeX's own blues, and its flow-diagram boxes have rounded corners | #1419 |
 | The systematic report's headings and captions are in Title Case | #1420 |
 | The multivocal paper page has its own header, no A4 sheets and its downloads in a menu | #1421 |
 | The multivocal paper's own headings, declarations and G14 section | #1411 |

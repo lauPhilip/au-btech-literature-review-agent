@@ -8,7 +8,7 @@ The colours, fonts, sizes and rules are kept as data in [tokens.json](tokens.jso
 
 Every report has one front page. It carries the masthead with the wordmark, the kind of review and its guideline, the note that an AI system wrote it, the title, the byline, the article info and the abstract. Only the kind line and the guideline change from one review to another.
 
-Text to read is serif and text to use is sans. Report prose, the title and the section headings are set in Charter on the page, and should be in XCharter in main.tex (issue #1419). Labels, tables, chips and buttons are set in Inter, and the wordmark and buttons in Poppins, or AU Passata where it is installed.
+Text to read is serif and text to use is sans. Report prose, the title and the section headings are set in Charter on the page and in XCharter in main.tex, or Bitstream Charter where XCharter is not installed. Labels, tables, chips and buttons are set in Inter, and the wordmark and buttons in Poppins, or AU Passata where it is installed.
 
 Navy is the only brand colour. Any other colour means a citation verdict, and is always shown with a word or an icon. Count charts, such as studies by year, use navy and its tints.
 
