@@ -7,10 +7,10 @@ using Microsoft.Extensions.Logging;
 namespace AuBtechReviewAgent;
 
 // Runs a planned lean grey literature review from where it stands, without a click between the steps
-// (docs/roadmap/grey-review.md, step W-3): search and screen, then read the included pages. Which step comes next is read
-// from the run's stage, so a run stopped part way continues from its step; a run left "Searching" by a restart is
-// planned again first. Findings, themes and the report follow in later steps (W-4, W-5), so a run ends once its pages
-// are read. It runs on the server, so closing the page does not stop it. The status of a run on this server holds its
+// (docs/roadmap/grey-review.md, steps W-3 and W-4): search and screen, read the included pages, list each page's
+// findings with checked quotes, then group them into themes. Which step comes next is read from the run's stage, so a
+// run stopped part way continues from its step; a run left "Searching" by a restart is planned again first. The report
+// follows in a later step (W-5), so a run ends once its findings are grouped. It runs on the server, so closing the page does not stop it. The status of a run on this server holds its
 // step, last progress line and why it stopped; a second start while it runs is refused.
 public sealed record WebRunStatus(bool Running, string Step, string? Progress, string? Error);
 
@@ -21,15 +21,19 @@ public sealed class WebReviewRunner
     private readonly RunStore _runs;
     private readonly WebSearcher _searcher;
     private readonly WebPageReader _reader;
+    private readonly WebFinder _finder;
+    private readonly WebThemer _themer;
     private readonly ConcurrentDictionary<Guid, WebRunStatus> _status = new();
 
     public event Action<Guid>? Changed;
 
-    public WebReviewRunner(RunStore runs, WebSearcher searcher, WebPageReader reader)
+    public WebReviewRunner(RunStore runs, WebSearcher searcher, WebPageReader reader, WebFinder finder, WebThemer themer)
     {
         _runs = runs;
         _searcher = searcher;
         _reader = reader;
+        _finder = finder;
+        _themer = themer;
     }
 
     public WebRunStatus? StatusOf(Guid runId) => _status.TryGetValue(runId, out var status) ? status : null;
@@ -52,6 +56,8 @@ public sealed class WebReviewRunner
     {
         MultivocalPlanner.StagePlanned or WebSearcher.StageSearching => "Searching and screening",
         WebSearcher.StageScreened or WebPageReader.StageReading => "Reading the pages",
+        WebPageReader.StageRead or WebFinder.StageFinding => "Listing the findings",
+        WebFinder.StageFound or WebThemer.StageTheming => "Grouping the findings into themes",
         _ => "Done",
     };
 
@@ -76,7 +82,7 @@ public sealed class WebReviewRunner
         string step = "Starting";
         try
         {
-            for (int guard = 0; guard < 4; guard++)
+            for (int guard = 0; guard < 6; guard++)
             {
                 var header = _runs.LoadHeader(runId) ?? throw new InvalidOperationException("This run could not be found.");
                 step = StepFor(header.Stage);
@@ -87,7 +93,9 @@ public sealed class WebReviewRunner
                 if (header.Stage == WebSearcher.StageSearching)
                     await RunHeader.WriteAsync(_runs.FolderOf(runId), header with { Stage = MultivocalPlanner.StagePlanned });
                 if (header.Stage is MultivocalPlanner.StagePlanned or WebSearcher.StageSearching) await _searcher.SearchAndScreenAsync(runId, editKey, progress);
-                else await _reader.ReadAsync(runId, editKey, progress);
+                else if (header.Stage is WebSearcher.StageScreened or WebPageReader.StageReading) await _reader.ReadAsync(runId, editKey, progress);
+                else if (header.Stage is WebPageReader.StageRead or WebFinder.StageFinding) await _finder.FindAsync(runId, editKey, progress);
+                else await _themer.ThemeAsync(runId, editKey, progress);
             }
             Set(runId, new WebRunStatus(false, "Done", null, null));
         }
