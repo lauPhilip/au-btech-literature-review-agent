@@ -117,7 +117,7 @@
         "tags": [
           "AuBtechReviewAgent"
         ],
-        "summary": "Check a review's fields before starting it: the protocol, the search strings, the input check and the databases and keys, with nothing started. Needs X-Mistral-Key, which is not used.",
+        "summary": "Check a review's fields before starting it: the protocol, the search strings, the input check and the databases and keys, with nothing started. With countMatches, each search string's matches per database. Needs X-Mistral-Key, which is not used.",
         "operationId": "PlanReview",
         "requestBody": {
           "content": {
