@@ -5,7 +5,7 @@ The screening of the found sources against the plan's criteria. The screening st
 | File | What it does |
 |---|---|
 | `MultivocalScreener.cs` | Screens the sources with the plan's criteria, with `.Source.cs` and `.Seeds.cs` |
-| `MultivocalSecondScreening.cs` | Says which sources are screened a second time |
+| `MultivocalSecondScreening.cs` | Says which sources are screened a second time; `.Counts.cs` counts them and computes kappa |
 | `MultivocalPilotCheck.cs` | Warns when the first sources of a pool are included too often |
 | `MultivocalScreeningFile.cs` | The shape of the screening file |
 | `MultivocalScreeningText.cs` | What the method, the paper and the run view say about the screening, in code |
