@@ -154,7 +154,7 @@
         string tier = Quota.Tier switch
         {
             AuBtechReviewAgent.QuotaTier.Developer => "Developer access",
-            AuBtechReviewAgent.QuotaTier.OwnKey => "Own Mistral key",
+            AuBtechReviewAgent.QuotaTier.OwnKey => "Own model key",
             _ => "Free tier"
         };
         string counter = Quota.Limit == int.MaxValue ? "unlimited"

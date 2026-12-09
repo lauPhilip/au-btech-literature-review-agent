@@ -166,7 +166,7 @@ public class ModelProviderTests
         Assert.Equal(new[] { "Mistral", "OpenAI", "Gemini", "Anthropic" }, ModelChoice.Offered(server).Select(p => p.Name));
     }
 
-    private sealed class RefuseEveryKey : IMistralKeyCheck
+    private sealed class RefuseEveryKey : IModelKeyCheck
     {
         public List<(string Provider, string Endpoint)> Asked { get; } = new();
 

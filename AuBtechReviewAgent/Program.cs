@@ -211,7 +211,7 @@ builder.Services.AddHostedService<AuBtechReviewAgent.SessionCleanupWorker>();
 AuBtechReviewAgent.SharedRuns.Add(builder.Services, builder.Configuration);
 AuBtechReviewAgent.LoadBalancerHealth.Add(builder.Services, builder.Configuration);
 bool apiEnabled = builder.Configuration.GetValue("Api:Enabled", builder.Environment.IsDevelopment());
-AuBtechReviewAgent.ApiEndpoints.AddMistralKeyCheck(builder.Services);
+AuBtechReviewAgent.ApiEndpoints.AddModelKeyCheck(builder.Services);
 if (apiEnabled) AuBtechReviewAgent.ApiEndpoints.AddReviewApi(builder.Services);
 AuBtechReviewAgent.EmbedSetup.AddEmbed(builder.Services, builder.Configuration, apiEnabled);
 AuBtechReviewAgent.ApiSwitch.Register(builder.Services, apiEnabled);
