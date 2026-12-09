@@ -19,6 +19,7 @@ public class ActionLimiterTests
         Assert.True(limiter.TryTake(ActionLimiter.Recheck, "203.0.113.5", out _)); // each action counts on its own
         Assert.True(limiter.TryTake(ActionLimiter.ProposeStrings, "127.0.0.1", out _)); // the server itself is not limited
         Assert.Equal(20, limiter.PerHour(ActionLimiter.StartReview));
+        Assert.Equal(20, limiter.PerHour(ActionLimiter.CountMatches));
     }
 
     [Fact]
