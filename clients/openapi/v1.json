@@ -1960,6 +1960,9 @@
           },
           "acceptFlaggedInput": {
             "type": "boolean"
+          },
+          "countMatches": {
+            "type": "boolean"
           }
         }
       }

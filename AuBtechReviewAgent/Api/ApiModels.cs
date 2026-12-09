@@ -19,7 +19,8 @@ namespace AuBtechReviewAgent;
 // characters. VisualSummary is an ArtifactKinds
 // key such as "concept-map", "table" or "none", and VisualSummaryNote says what it should show. MaxResultsPerSource is
 // 1 to 50 (default 5). The form asks once before a run whose fields contain instruction-like phrases; through the API the
-// caller confirms with AcceptFlaggedInput, and the phrases are then written to the protocol.
+// caller confirms with AcceptFlaggedInput, and the phrases are then written to the protocol. CountMatches is read only by
+// the plan: it asks each database for the matches of each search string before a start (#1385); a start ignores it.
 //
 // ApiCallerKeys are the caller's own keys from the request headers; they live only as long as the run that uses them,
 // and ToString never prints a key. Model is the model key, for Provider (Mistral when empty, #1366),
@@ -66,6 +67,8 @@ public sealed class StartReviewBody
     public bool CitationChaining { get; init; }
 
     public bool AcceptFlaggedInput { get; init; }
+
+    public bool CountMatches { get; init; }
 }
 
 public sealed class QuestionFrameBody
