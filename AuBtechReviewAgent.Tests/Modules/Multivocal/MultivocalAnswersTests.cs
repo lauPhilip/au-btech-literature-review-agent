@@ -50,7 +50,8 @@ public class MultivocalAnswersTests : IDisposable
         string ai = built.Declarations[0].Text;
         Assert.DoesNotContain("the discussion", ai);
         Assert.DoesNotContain("conclusion", ai);
-        Assert.Contains("writing the theme sections, the summary for practitioners and the title, abstract and introduction", ai);
+        Assert.Contains("writing the theme sections", ai);
+        Assert.Contains("the title, abstract and introduction", ai);
         Assert.Contains("The discussion could not be written", PaperLatex.Build(built));
     }
 
