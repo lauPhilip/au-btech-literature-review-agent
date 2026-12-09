@@ -22,7 +22,8 @@ namespace AuBtechReviewAgent;
 // reads: the concept map's text (#695) is read by check 5 only, and text written in code (limitations, the coverage
 // line, the check summary) is read for references, not judged. The diagram's link check is counted before the cap on
 // dashed links. A reference marked Web is a web page (a grey source of a multivocal review): it has no DOI and no venue
-// to lack, so check 8 does not note them.
+// to lack, so check 8 does not note them. A rapid brief (Brief) has no discussion, answers or closing parts, and its six
+// PRISMA-RR items follow the thirteen checks as extra rows (PaperSelfCheck.PrismaRr.cs, #1443).
 public enum PaperPartKind
 {
     Abstract,
@@ -88,6 +89,10 @@ public sealed class PaperCheckInput
 
     public CitationSupportSummary? CitationsShown { get; init; }
 
+    public bool Brief { get; init; }
+
+    public IReadOnlyList<ChecklistRow>? PrismaRr { get; init; }
+
     public Dictionary<PaperPartKind, string> ExpectedParts { get; init; } = new()
     {
         [PaperPartKind.Discussion] = "discussion",
@@ -152,6 +157,11 @@ public static partial class PaperSelfCheck
             r.Number = i + 1;
             return r;
         }).ToList();
+        foreach (var extra in PrismaRrChecks(input.PrismaRr ?? new List<ChecklistRow>()))
+        {
+            extra.Number = results.Count + 1;
+            results.Add(extra);
+        }
         return new PaperSelfCheckFile
         {
             CheckedUtc = (now ?? DateTime.UtcNow).ToString("yyyy-MM-dd HH:mm:ss 'UTC'", System.Globalization.CultureInfo.InvariantCulture),
