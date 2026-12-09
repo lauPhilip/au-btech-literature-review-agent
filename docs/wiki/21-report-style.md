@@ -1,0 +1,36 @@
+# 21. The report style every review shares
+
+TraceableAI writes more than one kind of review: the systematic review, the multivocal review, and soon the rapid brief and the living review. Each follows its own guideline, so each has its own sections. They should still look like issues of one journal, so a reader who knows one report can read any other. This page explains how the shared style is kept and where the code applies it. The style itself, with every colour, font and size, is in the [design folder](../../design/README.md), and the choice is [decision 0027](../decisions/0027-shared-report-style.md).
+
+## One source for the style
+
+The style is written down once, in `design/README.md` for people and `design/tokens.json` for tools. Three places apply it. The site reads the theme variables in `Styles/tailwind.input.css`, through the `ui-*` classes and `wwwroot/css/report-paper.css` for the report on screen. Printing uses `wwwroot/css/journal-print.css`. main.tex takes its fonts, colours and layout from `Report/PaperLatex.Preamble.cs`, which both kinds of paper share through `PaperLatex.Build` ([page 15](15-paper-and-latex.md)).
+
+A change to a colour, a font or a part is made in the design folder and in these files in the same pull request. Because the systematic review's golden main.tex pins the preamble line by line, such a change also regenerates `Golden/systematic-main.tex` and `Golden/multivocal-main.tex`, once and on purpose.
+
+## What is shared, and what each review decides
+
+A report is built from shared parts. The front page (`ArticleFront`) is the same for every review: only its kind line and its guideline change. Citation markers and cards, tables with their caption above, figures with their caption below, the declarations, the APA 7 reference list and the appendix with the statements on AI use are drawn by the same code in every report. The rapid brief adds one more shared part, a method box that says how the overview was made and lists its shortcuts.
+
+| | Systematic | Multivocal | Rapid brief |
+|---|---|---|---|
+| Guideline | PRISMA 2020 | Garousi et al. (2019) | [Rapid review plan](../roadmap/rapid-review.md) |
+| Sections | PRISMA's | Garousi's, with G-numbers | Scope, method box, findings, evidence table, gaps |
+| Length | Full paper, two columns | Full paper, two columns | Two to four pages, one column |
+
+Each review decides its section names and order, its length and its columns. Everything else, from the type to the table rules, comes from the shared style.
+
+## The output page
+
+The systematic report's page (`SpecMatrix.razor`, [page 6](06-web-app-and-operations.md#the-review-output-page)) is the model for every review's output page: a toolbar, a contents list from `ReportOutline`, the report as A4 sheets, and a citation panel with the Download card. The multivocal paper page (`MultivocalPaperPage.razor`) uses the same parts but lays them out itself. Issue #1421 moves both onto one shared shell, so that each review gives only its outline and its sections, and the rapid brief starts on it.
+
+## Where the reports still differ
+
+When the style was agreed on 9 December 2026, the code still differed from it in a few places. Each is an issue, and this table is updated as they close.
+
+| Difference | Issue |
+|---|---|
+| main.tex uses TeX Gyre Termes and a navy of #003B5C, its count charts use LaTeX's own blues, and its flow-diagram boxes have rounded corners | #1419 |
+| The systematic report's headings and captions are in Title Case | #1420 |
+| The multivocal paper page has its own header, no A4 sheets and its downloads in a menu | #1421 |
+| The multivocal paper's own headings, declarations and G14 section | #1411 |
