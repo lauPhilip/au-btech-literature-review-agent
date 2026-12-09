@@ -17,7 +17,7 @@
    from mlr-paper.json; the method, the data, the answers in code, the notes, the declarations and the references are
    written in code from the run's files each time the page opens, as main.tex is, so the lead and the tables always
    match the map. A review with both pools shows them side by side, in the same table as the run view's funnel
-   (block I-6). *@
+   (block I-6). The data appendix follows the references (MultivocalPaperAppendix, issue #1445). *@
 
 <SeoHead Title="Grey literature review paper" Path="/mlr-paper" NoIndex="true" AiGeneratedBy="@articleInfo?.Models"
          Description="The paper of a grey literature review following the Garousi et al. (2019) guidelines, with every citation checked." />
@@ -160,6 +160,8 @@ else
                             }
                         </ol>
                     </section>
+
+                    <MultivocalPaperAppendix Input="input" />
         </ChildContent>
         <AfterReport>
             @if (selfCheck is { Checks.Count: > 0 })

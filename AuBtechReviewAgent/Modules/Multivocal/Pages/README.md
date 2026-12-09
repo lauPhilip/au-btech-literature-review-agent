@@ -28,4 +28,4 @@ The pages of the multivocal review. They get their usings from `Modules/_Imports
 | `MultivocalMapTab.razor` | The systematic map's versions and attributes |
 | `MultivocalThemesTab.razor` | The themes of each research question |
 
-`MultivocalPaperClosing.razor` is the paper page's sections after the results. The pages are described on [wiki page 6](../../../../docs/wiki/06-web-app-and-operations.md), under "The grey literature review's pages".
+`MultivocalPaperClosing.razor` is the paper page's sections after the results, and `MultivocalPaperAppendix.razor` its appendix after the references. The pages are described on [wiki page 6](../../../../docs/wiki/06-web-app-and-operations.md), under "The grey literature review's pages".

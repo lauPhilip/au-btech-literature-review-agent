@@ -165,6 +165,19 @@ public class MultivocalReportTests
         Assert.Equal(new[] { "S1", "Post A", "Blog posts and practitioner articles", "3rd", "11 of 20", "https://blog.example.org/a", "2026-10-03", "https://web.archive.org/web/20261003000000/https://blog.example.org/a" }, repository.Rows[0]);
         Assert.Equal("", repository.Rows[2][5]); // only http(s) addresses are given
         Assert.Contains("| S2 | Report B \\| 2026 |", report.ToMarkdown()); // a "|" in a title does not break the table
+
+        // Issue #1445: the paper's appendix draws the same rows, by reference number, with the quotations in between.
+        var appendix = MultivocalAppendix.Tables(input);
+        Assert.Equal(new[] { MultivocalAppendix.SourcesCaption, MultivocalAppendix.QuotationsCaption, MultivocalAppendix.GuidelinesCaption }, appendix.Select(t => t.Caption));
+        Assert.Equal(new[] { "[1]", "Post A", "Blog posts and practitioner articles", "3rd", "11 of 20", "2026-10-03" }, appendix[0].Rows[0]);
+        Assert.Equal(repository.Rows.Count, appendix[0].Rows.Count);
+        Assert.All(appendix[1].Rows, r => Assert.Matches(@"^\[\d+\]$", r[2]));
+        Assert.StartsWith("RQ", appendix[1].Rows[0][0]);
+        Assert.Equal(guidelines.Rows.Take(13).Select(r => r[2]), appendix[2].Rows.Take(13).Select(r => r[2]));
+        Assert.StartsWith("This paper and its data appendix", appendix[2].Rows[13][2]);
+        string latex = MultivocalAppendix.Latex(input);
+        Assert.Contains(@"\caption{Sources the results rest on}\label{tab:appendix-sources-the-results-rest-on}", latex);
+        Assert.Contains(@"\begin{tabularx}{\textwidth}{>{\hsize=", latex);
     }
 
     [Theory]

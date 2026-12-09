@@ -26,7 +26,8 @@ namespace AuBtechReviewAgent;
 // are named with what they did, from the run's files: the screening file names the screenings' model and the paper file
 // the citation checks' model. The data appendix's line on the models (#484) uses the same words: one model, or each
 // other model with what it answered; the main model is the paper's, or the synthesis's before the paper is written, and
-// there is no line when no model is on file.
+// there is no line when no model is on file. The appendix holds the data tables (MultivocalAppendix, #1445), then the
+// statements on the use of AI.
 public static partial class MultivocalPaper
 {
     public const string MainTexFile = "main.tex";
@@ -84,7 +85,7 @@ public static partial class MultivocalPaper
             Conclusion = ConclusionSection(paper),
             Declarations = Declarations(input, paper),
             Keywords = MultivocalArticleInfo.For(input, paper, hasProtocol: false).Keywords,
-            AppendixLatex = PaperDeclarations.PublisherVariantsLatex(AiUseTool(input, paper), AiUsePurpose, AiUseShort(input, paper), AiUse(input, paper)),
+            AppendixLatex = MultivocalAppendix.Latex(input) + PaperDeclarations.PublisherVariantsLatex(AiUseTool(input, paper), AiUsePurpose, AiUseShort(input, paper), AiUse(input, paper)),
             References = references.Select(GreyReferences.Line).ToList(),
             ReferenceKeys = PaperLatex.BibKeys(GreyReferences.ToBibTeX(references)),
             Article = article,
