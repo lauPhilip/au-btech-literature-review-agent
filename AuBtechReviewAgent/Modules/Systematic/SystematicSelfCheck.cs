@@ -144,6 +144,7 @@ public static class SystematicSelfCheck
             new("research questions", (state.ResearchQuestions ?? new()).Count, "questions?"),
             new("citations checked", s.CitationsChecked, "citations?"),
         };
+        if (s.OtherLanguage > 0) facts.Add(new("records not in English", s.OtherLanguage, "not in English", "other languages?"));
         if (book != null)
         {
             facts.Add(new("themes", book.Themes.Count, "themes?"));

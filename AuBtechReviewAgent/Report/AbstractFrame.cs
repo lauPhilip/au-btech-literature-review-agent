@@ -188,10 +188,11 @@ public sealed record AbstractFrame(string Objectives, string Methods, string Cou
         var removals = new List<string>();
         if (s.DuplicatesRemoved > 0) removals.Add(Number(s.DuplicatesRemoved, "duplicate", "duplicates"));
         if (s.OutsideDateRange > 0) removals.Add($"{Number(s.OutsideDateRange, "record", "records")} outside the year range");
+        if (s.OtherLanguage > 0) removals.Add($"{Number(s.OtherLanguage, "record", "records")} not in English");
         if (s.CappedBeyondMaxResults > 0) removals.Add($"{Number(s.CappedBeyondMaxResults, "record", "records")} over the per-source cap");
         if (s.FailedPeerReviewCheck > 0) removals.Add($"{Number(s.FailedPeerReviewCheck, "record", "records")} not peer reviewed");
         if (s.ScreeningErrors > 0) removals.Add($"{Number(s.ScreeningErrors, "record", "records")} that could not be screened");
-        int removed = s.DuplicatesRemoved + s.OutsideDateRange + s.CappedBeyondMaxResults + s.FailedPeerReviewCheck + s.ScreeningErrors;
+        int removed = s.DuplicatesRemoved + s.OutsideDateRange + s.OtherLanguage + s.CappedBeyondMaxResults + s.FailedPeerReviewCheck + s.ScreeningErrors;
         string identified = Number(s.TotalIdentified, "record", "records");
         int screened = PrismaFlowCounts.ScreenedByModel(s);
         string screening = removals.Count == 0
