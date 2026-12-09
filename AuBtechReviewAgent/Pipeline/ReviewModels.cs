@@ -157,7 +157,8 @@ public record ReviewRequest(
     IReadOnlyList<string>? ResearchQuestions = null,
     IReadOnlyList<string>? ArxivCategories = null,
     IReadOnlyList<ExtractionField>? ExtractionFields = null,
-    QuestionFrame? Frame = null
+    QuestionFrame? Frame = null,
+    bool BlindScreeningSample = false
 );
 
 public record RemovedRecord(

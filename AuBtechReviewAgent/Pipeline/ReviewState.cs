@@ -27,7 +27,8 @@ namespace AuBtechReviewAgent;
 // thematic-codebook.json), RunSettings the model, app version, temperatures and prompt fingerprints (details in llm-calls.json), and InputFlags the instruction-like
 // phrases in the reviewer's own text that the reviewer confirmed (ReviewInputGuard). FailureMessage says why a run
 // stopped early (Failed, Interrupted or Cancelled). Frame is the PICOC or SPIDER frame the reviewer gave the question
-// (QuestionFrame, #1026), left out of the ledger when there is none.
+// (QuestionFrame, #1026), left out of the ledger when there is none. BlindSample is the blind sample a person screened
+// without the model's decisions, with the agreement and how each disagreement was settled (#1029).
 //
 // In ReviewStats, ScreeningErrors are records the model could not screen and are not counted as screened; HumanOverrides
 // are part of HumanReviewed, IdentifiedViaCitations part of TotalIdentified (PRISMA "other methods"), and
@@ -114,6 +115,11 @@ public class ReviewState
 
     public bool HumanScreeningReviewRequested { get; set; }
     public string? HumanScreeningReviewOutcome { get; set; }
+
+    public bool BlindSampleRequested { get; set; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public BlindSampleRecord? BlindSample { get; set; }
 
     public RunSettingsRecord? RunSettings { get; set; }
 

@@ -25,6 +25,7 @@ public class UiStateContainer
     public DateTime DateTo { get; set; } = DateTime.Today;
     public bool RequirePeerReview { get; set; } = false;
     public bool ReviewScreeningFirst { get; set; } = false;
+    public bool BlindScreeningSample { get; set; } = false;
     public bool DualScreening { get; set; } = true;
     public bool CitationChaining { get; set; } = false;
     public string ArtifactKind { get; set; } = ArtifactKinds.ConceptMap;

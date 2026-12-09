@@ -54,27 +54,34 @@ public partial class PrismaReviewEngine
             }
 
             state.Stats.HumanOverrides++;
-            bool wasPeerReviewFilter = log.BriefSummary == "N/A" && log.Reasoning.StartsWith("Excluded during post-retrieval pre-screening", StringComparison.Ordinal);
-            if (d.Decision == "Included")
-            {
-                state.Stats.Included++;
-                if (wasPeerReviewFilter) state.Stats.FailedPeerReviewCheck--; else state.Stats.Excluded--;
-            }
-            else
-            {
-                state.Stats.Included--;
-                state.Stats.Excluded++;
-            }
-
-            state.Phases.Screening[i] = log with
-            {
-                ModelDecision = log.Decision,
-                Decision = d.Decision,
-                ExclusionReason = d.Decision == "Excluded" ? ExclusionReasons.ByReviewer : null,
-                HumanReviewed = true,
-                HumanNote = note,
-                BriefSummary = log.BriefSummary == "N/A" ? "(Included by the human reviewer; no model summary was produced.)" : log.BriefSummary,
-            };
+            ChangeDecision(state, i, d.Decision, note);
         }
+    }
+
+    public static void ChangeDecision(ReviewState state, int index, string decision, string? note)
+    {
+        var log = state.Phases.Screening[index];
+        if (log.Decision == decision) return;
+        bool wasPeerReviewFilter = log.BriefSummary == "N/A" && log.Reasoning.StartsWith("Excluded during post-retrieval pre-screening", StringComparison.Ordinal);
+        if (decision == "Included")
+        {
+            state.Stats.Included++;
+            if (wasPeerReviewFilter) state.Stats.FailedPeerReviewCheck--; else state.Stats.Excluded--;
+        }
+        else
+        {
+            state.Stats.Included--;
+            state.Stats.Excluded++;
+        }
+
+        state.Phases.Screening[index] = log with
+        {
+            ModelDecision = log.ModelDecision ?? log.Decision,
+            Decision = decision,
+            ExclusionReason = decision == "Excluded" ? ExclusionReasons.ByReviewer : null,
+            HumanReviewed = true,
+            HumanNote = note,
+            BriefSummary = log.BriefSummary == "N/A" ? "(Included by the human reviewer; no model summary was produced.)" : log.BriefSummary,
+        };
     }
 }

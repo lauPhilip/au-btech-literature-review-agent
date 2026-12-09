@@ -72,6 +72,8 @@ public partial class PrismaReviewEngine
             methodsSelection += " " + exclusionSentence;
         if (RetractionCheckText.Sentence(finalState.RetractionCheck) is { Length: > 0 } retractionSentence)
             methodsSelection += " " + retractionSentence;
+        if (BlindSampleText.Methods(finalState.BlindSample) is { } blindSentence)
+            methodsSelection += " " + blindSentence;
         return new SystematicMethods(methodsEligibility, methodsSources, methodsSearch, methodsSelection, inc, exc);
     }
 

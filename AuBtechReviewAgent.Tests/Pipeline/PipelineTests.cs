@@ -77,9 +77,9 @@ public class PipelineTests : IDisposable
         FullTextFetcher = (_, _) => Task.FromResult(new FullTextResult(Array.Empty<DocumentChunk>(), "none (test)", null)),
     };
 
-    private static ReviewRequest Request(bool humanReview = false) => new(
+    private static ReviewRequest Request(bool humanReview = false, bool blindSample = false) => new(
         "agent loops", "Map agent loop safety", "Agent architecture", "Agronomy", 3,
-        SelectedSources: new[] { "arxiv" }, HumanScreeningReview: humanReview);
+        SelectedSources: new[] { "arxiv" }, HumanScreeningReview: humanReview, BlindScreeningSample: blindSample);
 
     [Fact]
     public async Task FullRunProducesAConsistentLedgerCitationChecksAndArchive()
@@ -221,6 +221,54 @@ public class PipelineTests : IDisposable
 
         var report = File.ReadAllText(Path.Join(_root, runId.ToString("N"), "prisma-report.json"));
         Assert.Contains("A human reviewer then checked 2", report);
+    }
+
+    [Fact]
+    public async Task RunPausesForTheBlindSampleScoresItAndAppliesTheSettlement()
+    {
+        var engine = Engine();
+        var runId = Guid.NewGuid();
+        var run = engine.RunReviewAsync(runId, Request(blindSample: true));
+
+        async Task WaitForGate(bool scored)
+        {
+            bool Ready() => engine.IsAwaitingScreeningReview(runId) && engine.LoadState(runId)?.BlindSample?.Scored == scored;
+            var deadline = DateTime.UtcNow.AddSeconds(20);
+            while (!Ready() && DateTime.UtcNow < deadline) await Task.Delay(20);
+            Assert.True(Ready());
+        }
+
+        await WaitForGate(scored: false);
+        var drawn = engine.LoadState(runId)!.BlindSample!;
+        Assert.Equal(new[] { "SCHOLAR_a", "SCHOLAR_b", "SCHOLAR_c" }, drawn.PaperIds.Order());
+        Assert.False(drawn.Scored);
+        Assert.True(engine.SubmitScreeningReview(runId, new[]
+        {
+            new ScreeningOverride("SCHOLAR_a", "Included", null),
+            new ScreeningOverride("SCHOLAR_b", "Excluded", ExclusionReasons.OffTopic),
+            new ScreeningOverride("SCHOLAR_c", "Excluded", ExclusionReasons.InclusionNotMet),
+        }));
+        await WaitForGate(scored: true);
+        Assert.True(engine.SubmitScreeningReview(runId, new[] { new ScreeningOverride("SCHOLAR_c", "Excluded", "Not about loops") }));
+        await run.WaitAsync(TimeSpan.FromSeconds(30));
+
+        var state = engine.LoadState(runId)!;
+        var sample = state.BlindSample!;
+        Assert.Equal(RunStages.StageComplete, state.Stats.ProcessingStage);
+        Assert.Equal(2, sample.Agreed);
+        Assert.Equal(3, sample.Rows.Count);
+        Assert.NotNull(sample.Kappa);
+        Assert.True(sample.Resolved);
+        Assert.Equal(BlindScreeningSample.ByPerson, sample.Rows.Single(r => r.PaperId == "SCHOLAR_c").ResolvedBy);
+        Assert.Equal(1, state.Stats.Included);
+        Assert.Equal(0, state.Stats.HumanReviewed);
+        Assert.True(PrismaFlowCounts.From(state).IsConsistent);
+
+        var report = File.ReadAllText(Path.Join(_root, runId.ToString("N"), "prisma-report.json"));
+        Assert.Contains("blind random sample of 3 of the 3 screened records", report);
+        Assert.Contains($"seed {MultivocalSecondScreening.SeedOf(runId)}", report);
+        Assert.Contains("agreed on 2 of 3 records (Cohen", report);
+        Assert.Contains("decision stood for 1, which changed the final decision", report);
     }
 
     [Fact]

@@ -11,7 +11,7 @@ namespace AuBtechReviewAgent;
 // no study included) with its reason. A status is Yes only when the ledger shows the thing was done as AMSTAR 2 asks;
 // where the tool does less (no second person, no registry, no grey literature) it is Partial yes or No, with the
 // reason. A reason that could have two causes names the true one: item 4 is No for too few databases, no search table,
-// or both. The tool gives no overall confidence rating: AMSTAR 2's authors advise against a score.
+// or both. The tool gives no overall confidence rating: AMSTAR 2's authors advise against a score. Item 5 is Partial yes when a person screened the blind sample (#1029) or checked decisions.
 //
 // AmstarFacts holds what the table needs to know of a run, filled in code from the ledger. Databases counts the
 // databases searched, not the look-ups of citation chaining; Appraised counts included studies with an MMAT appraisal
@@ -39,6 +39,7 @@ public sealed record AmstarFacts
     public double? ScreeningKappa { get; init; }
     public int HumanReviewed { get; init; }
     public int HumanOverrides { get; init; }
+    public string? BlindSample { get; init; }
     public int Included { get; init; }
     public int Extracted { get; init; }
     public int Appraised { get; init; }
@@ -70,6 +71,7 @@ public sealed record AmstarFacts
             ScreeningKappa = s.DualScreened > 0 ? s.ScreeningKappa : null,
             HumanReviewed = AiUseOversight.HumanChecked(state) ? s.HumanReviewed : 0,
             HumanOverrides = AiUseOversight.HumanChecked(state) ? s.HumanOverrides : 0,
+            BlindSample = BlindSampleText.Amstar(state.BlindSample),
             Included = included,
             Extracted = extractions.Count,
             Appraised = extractions.Count(e => e.AppraisalCategory != "not_empirical" && e.Appraisal.Count > 0),
@@ -188,6 +190,10 @@ public static partial class Amstar2Checklist
     private static AmstarRow Duplicate(string item, string question, AmstarFacts f, string dual, string limits)
     {
         string where = "Selection Automation (Methodology); " + limits;
+        if (f.BlindSample != null)
+            return new(item, question, false, where, AmstarStatus.PartialYes,
+                f.BlindSample + (f.HumanReviewed > 0 ? string.Create(CultureInfo.InvariantCulture, $"; a person also checked {f.HumanReviewed} screening decisions and changed {f.HumanOverrides}") : "")
+                + $"; {dual}; the other decisions were made by the model alone");
         return f.HumanReviewed > 0
             ? new(item, question, false, where, AmstarStatus.PartialYes,
                 string.Create(CultureInfo.InvariantCulture, $"a person checked {f.HumanReviewed} screening decisions and changed {f.HumanOverrides}, and {dual}; the other decisions were made by the model alone"))
