@@ -75,7 +75,7 @@ public partial class PrismaReviewEngine
             methodsSelection += " " + retractionSentence;
         if (BlindSampleText.Methods(finalState.BlindSample) is { } blindSentence)
             methodsSelection += " " + blindSentence;
-        methodsSearch = LivingMethodText.ForUpdate(finalState, methodsSearch, methodsSelection).Search;
+        (methodsSearch, methodsSelection) = LivingMethodText.ForUpdate(finalState, methodsSearch, methodsSelection);
         return new SystematicMethods(methodsEligibility, methodsSources, methodsSearch, methodsSelection, inc, exc);
     }
 
