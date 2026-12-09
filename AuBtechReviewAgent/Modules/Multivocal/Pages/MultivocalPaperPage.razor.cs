@@ -6,13 +6,13 @@ namespace AuBtechReviewAgent.Modules.Multivocal.Pages;
 
 // The paper page's state: the run's files, the open citation, and stepping through the citations to look at. A run made
 // by another kind of review is sent to its own page. Only for display, a question answered in code is shown by its
-// answer in code (issue #458). The line under the title says what the review rests on and what was checked, all counted
-// in code, and the heading of the citation-check card gives the citations checked, the same number as that line and the
-// check note, with the removed ones on their own (#467: the card said 1419 where the rest of the page said 1283). The
-// citation-check panel (from 1500 px) steps through the citations that need attention in the paper's reading order.
-// Moving focus and scrolling are conveniences: the citation is open and the bar shows which one it is, so the page
-// works without them, and a failure is only logged at debug level. Tier 0 is an academic source, which has no outlet
-// tier. The paper's self-check (self-check.json, #1097) is shown under the references when the run saved one.
+// answer in code (issue #458). The front page's Article info gives the citations checked from the audit, with the
+// removed ones counted on their own (#467: the card said 1419 where the rest of the page said 1283), as the systematic
+// report's does. The citation-check panel (from 1500 px) steps through the citations that need attention in the
+// paper's reading order. Moving focus and scrolling are conveniences: the citation is open and the bar shows which one
+// it is, so the page works without them, and a failure is only logged at debug level. Tier 0 is an academic source,
+// which has no outlet tier. The paper's self-check (self-check.json, #1097) is shown under the report when the run
+// saved one.
 public partial class MultivocalPaperPage
 {
     [Parameter] public Guid RunId { get; set; }
@@ -27,6 +27,7 @@ public partial class MultivocalPaperPage
     private string? pendingFocus;
     private ArticleInfo? articleInfo;
     private PaperSelfCheckFile? selfCheck;
+    private bool hasProtocol;
 
     protected override void OnParametersSet()
     {
@@ -44,8 +45,9 @@ public partial class MultivocalPaperPage
         checks = audit?.SupportChecks ?? new List<CitationSupportResult>();
         references = input == null ? Array.Empty<GreyReference>() : GreyReferences.Build(input.Ledger, input.Pages, input.Extraction);
         selfCheck = MultivocalSelfCheck.Load(Runs.FolderOf(RunId));
+        hasProtocol = File.Exists(Path.Join(Runs.FolderOf(RunId), "protocol.md"));
         articleInfo = input != null && paper?.CheckedUtc != null
-            ? MultivocalArticleInfo.For(input, paper, File.Exists(Path.Join(Runs.FolderOf(RunId), "protocol.md")))
+            ? MultivocalArticleInfo.For(input, paper, hasProtocol) with { Citations = VerdictTally.From(checks, audit?.RemovedCitations.Count ?? 0) }
             : null;
     }
 
