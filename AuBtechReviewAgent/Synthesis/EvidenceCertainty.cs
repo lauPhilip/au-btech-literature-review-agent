@@ -36,6 +36,8 @@ public sealed class CertaintyRule
 
     public int FewestSources { get; init; } = 2;
 
+    public double HighStartShare { get; init; } = 0.9;
+
     public double ModerateStartShare { get; init; } = 0.5;
 
     public double FailShare { get; init; } = 0.5;
