@@ -28,6 +28,9 @@ Everything a run hands over: the report and its paper, the methods text and the 
 | `SearchYieldText.cs` | The methods' sentence on the new records each search string added |
 | `PrismaFlowDiagram.cs` | The PRISMA 2020 flow diagram, from the ledger |
 | `RapidLimitsText.cs` | A rapid review's search limits in its protocol, method and limitations: the years and their reason, English only, the records per database and no chaining (#1430) |
+| `RapidSummaryText.cs` | A rapid brief's five-sentence summary and its scope paragraph, written in code with one checked sentence from the abstract (#1442) |
+| `RapidShortcutText.cs` | A rapid brief's method box: the counts and the table of its six shortcuts, what the run did and the likely bias (#1442) |
+| `RapidEvidenceTable.cs` | A rapid brief's evidence table, one row per included study from the verified extraction (#1442) |
 | `ReadingBasisText.cs` | What the included studies were read from (full text, abstract only, no text), for the front-matter facts and the limitations of the review (#1171, #1183) |
 | `SearchStrategyTable.cs` | Every search string as sent to each database (item 7) |
 | `SourceCounts.cs` | The records per source (PRISMA-S items 15 and 16) |
@@ -73,7 +76,7 @@ Everything a run hands over: the report and its paper, the methods text and the 
 |---|---|
 | `ReviewPaper.cs` | The paper of every kind of review in one shape |
 | `ReportHeadings.cs` | The systematic paper's headings and captions, shared by main.tex, the report page and the checklists |
-| `PaperLatex.cs` | Writes that shape as `main.tex`, with `.Preamble.cs` and `.Escape.cs` |
+| `PaperLatex.cs` | Writes that shape as `main.tex`, with `.Preamble.cs` and `.Escape.cs`; `.Brief.cs` sets a rapid review's one-column brief |
 | `LatexText.cs`, `LatexBreaks.cs` | Makes text safe for pdflatex, and lets long words break |
 | `TikzDiagram.cs` | Checks a diagram the model wrote before it reaches `main.tex` |
 | `ArticleInfo.cs`, `ArticleKeywords.cs`, `AbstractParts.cs` | The front page: facts, keywords and the abstract's parts |
