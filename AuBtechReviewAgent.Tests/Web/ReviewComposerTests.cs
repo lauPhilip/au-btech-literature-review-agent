@@ -38,6 +38,9 @@ public class ReviewComposerTests
         Assert.Contains("min-h-[44px] justify-start", html);
         Assert.DoesNotContain("id=\"f-frame-kind\"", html);
         Assert.Contains("Frame<span class=\"max-sm:sr-only\"> the question</span> <span class=\"font-normal text-muted max-sm:hidden\">(optional, PICOC or SPIDER)", html);
+
+        string rapid = await RenderAsync<ReviewComposer>(new UiStateContainer(), new() { ["Method"] = ReviewMethods.Find("rapid")! });
+        Assert.Contains($"(optional, up to {RapidProfile.MaxResearchQuestions})", rapid); // a rapid review answers at most two
     }
 
     [Fact]
@@ -173,6 +176,7 @@ public class ReviewComposerTests
         // Scopus needs a key here, so only arXiv counts.
         Assert.Contains("Systematic review · 2020–2026 · 1 database · no visual summary", panel);
         Assert.Contains($"(at least one · 1 of {open})", panel);
+        Assert.Contains($"(at least two · 1 of {open})", await RenderPanelAsync(state, "Rapid Review", minSources: RapidProfile.MinSources));
     }
 
     [Fact]
@@ -240,8 +244,8 @@ public class ReviewComposerTests
         Assert.Null(FieldHelp.Invalid(null, "Search query"));
     }
 
-    private static Task<string> RenderPanelAsync(UiStateContainer state, string methodName) =>
-        RenderAsync<CriteriaPanel>(state, new() { ["SourceAvailability"] = OpenSourcesOnly, ["MethodName"] = methodName });
+    private static Task<string> RenderPanelAsync(UiStateContainer state, string methodName, int minSources = 1) =>
+        RenderAsync<CriteriaPanel>(state, new() { ["SourceAvailability"] = OpenSourcesOnly, ["MethodName"] = methodName, ["MinSources"] = minSources });
 
     private static int Count(string text, string part)
     {

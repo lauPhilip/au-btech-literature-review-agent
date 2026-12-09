@@ -80,7 +80,7 @@ public partial class Home
 
     internal bool hasOwnMistralKey => !string.IsNullOrWhiteSpace(sessionKeys?.MistralApiKey);
     internal AuBtechReviewAgent.QuotaTier currentTier => Quota.ResolveTier(hasOwnMistralKey, adminToken);
-    internal int maxResultsCeiling => Quota.MaxResultsFor(currentTier, 50);
+    internal int maxResultsCeiling => Math.Min(Quota.MaxResultsFor(currentTier, 50), IsRapid ? AuBtechReviewAgent.RapidProfile.MaxRecordsPerSource : int.MaxValue);
     internal AuBtechReviewAgent.UserApiKeys? runKeys => currentTier == AuBtechReviewAgent.QuotaTier.Developer
         ? (sessionKeys ?? new AuBtechReviewAgent.UserApiKeys()) with { ServerSourceKeys = true } : sessionKeys;
 
@@ -90,13 +90,15 @@ public partial class Home
     internal string modalScholar = "";
 
     [Inject] internal AuBtechReviewAgent.RunsOptions RunsOptions { get; set; } = default!;
+    [Inject] internal AuBtechReviewAgent.ReviewModulesOptions ModuleOptions { get; set; } = default!;
 
     [Parameter] public Guid? RunId { get; set; }
 
     [SupplyParameterFromQuery(Name = "from")] public Guid? From { get; set; }
 
     [SupplyParameterFromQuery(Name = "method")] public string? MethodKey { get; set; }
-    internal AuBtechReviewAgent.ReviewMethod ReviewMethod => AuBtechReviewAgent.ReviewMethods.AvailableOrDefault(MethodKey);
+    internal AuBtechReviewAgent.ReviewMethod ReviewMethod => AuBtechReviewAgent.ReviewMethods.AvailableOrDefault(MethodKey, ModuleOptions);
+    internal bool IsRapid => ReviewMethod.Key == AuBtechReviewAgent.RapidProfile.Key;
     internal Guid? prefilledFrom;
     internal string? prefillNotice;
 

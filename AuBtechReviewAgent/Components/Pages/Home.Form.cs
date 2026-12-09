@@ -8,7 +8,9 @@ namespace AuBtechReviewAgent.Components.Pages;
 // shown next to the button, not after a click, and pressing it takes you to the field that can fix it (there is none
 // for the quota). The composer and the criteria panel report every change, so the page re-checks what is missing and
 // saves the draft. The input guard names fields by label, and FieldsByName says where each one lives in the form.
-// Advanced options open by themselves when the arXiv categories, which live there, have a problem.
+// Advanced options open by themselves when the arXiv categories, the extraction fields or a rapid review's records per
+// database or citation chaining, which live there, have a problem. A rapid review needs two databases before it can start
+// (RapidProfile), and its other fixed rules come back from the input guard as errors that name their field.
 //
 // The worked example fills the form so a first-time visitor sees what good input looks like. The exclusion criterion is
 // optional, so an empty one reads "None"; a run from before the criteria were stored (no inclusion criterion either)
@@ -74,6 +76,7 @@ public partial class Home
         if (string.IsNullOrWhiteSpace(searchQuery)) return "Add a search query.";
         if (string.IsNullOrWhiteSpace(inclusionCriteria)) return "Say which studies to include, under Criteria.";
         if (SelectedAvailableSources().Count == 0) return "Select at least one database, under Criteria.";
+        if (IsRapid && SelectedAvailableSources().Count < AuBtechReviewAgent.RapidProfile.MinSources) return "A rapid review searches at least two databases. Select another, under Criteria.";
         return null;
     }
 
@@ -83,6 +86,7 @@ public partial class Home
         if (string.IsNullOrWhiteSpace(searchQuery)) return "f-query";
         if (string.IsNullOrWhiteSpace(inclusionCriteria)) return "f-inclusion";
         if (SelectedAvailableSources().Count == 0) return "f-sources";
+        if (IsRapid && SelectedAvailableSources().Count < AuBtechReviewAgent.RapidProfile.MinSources) return "f-sources";
         return null;
     }
 
@@ -114,6 +118,7 @@ public partial class Home
         ("Search query", "f-query"), ("Review objective", "f-objective"), ("Research question", "f-questions"),
         ("Inclusion criteria", "f-inclusion"), ("Exclusion criteria", "f-exclusion"), ("Artifact target", "f-directive"),
         (AuBtechReviewAgent.Components.Dashboard.ArxivCategoriesField.ErrorPrefix, "f-arxiv-categories"),
+        ("Databases", "f-sources"), ("Records per database", "f-max"),
     };
 
     internal void FocusFirstInvalidField()
@@ -132,7 +137,9 @@ public partial class Home
 
     internal bool AdvancedForced() =>
         AuBtechReviewAgent.Components.Dashboard.FieldHelp.Invalid(inputCheck, AuBtechReviewAgent.Components.Dashboard.ArxivCategoriesField.ErrorPrefix) != null
-        || AuBtechReviewAgent.Components.Dashboard.FieldHelp.Invalid(inputCheck, AuBtechReviewAgent.Components.Dashboard.ExtractionFieldsField.ErrorPrefix) != null;
+        || AuBtechReviewAgent.Components.Dashboard.FieldHelp.Invalid(inputCheck, AuBtechReviewAgent.Components.Dashboard.ExtractionFieldsField.ErrorPrefix) != null
+        || AuBtechReviewAgent.Components.Dashboard.FieldHelp.Invalid(inputCheck, "Records per database") != null
+        || AuBtechReviewAgent.Components.Dashboard.FieldHelp.Invalid(inputCheck, "Citation chaining") != null;
 
     internal string AdvancedSummary()
     {

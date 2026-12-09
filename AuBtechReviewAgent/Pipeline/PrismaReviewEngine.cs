@@ -26,7 +26,7 @@ namespace AuBtechReviewAgent;
 // may not use (ModelChoice) is refused before it registers, and gives its place in line back.
 //
 // A run keeps these rules. Every log line written while it works carries its run id, so a bug report can be matched to
-// the server log. Every caller gets the same input checks (ReviewInputGuard): text is normalised, a field that is too
+// the server log. Every caller gets the same input checks (ReviewInputGuard, with the preview cards of Modules): text is normalised, a field that is too
 // long stops the run before anything is spent, and an admitted run that fails them gives its place in line back. A
 // ticked source without a usable key is not queried and is recorded as unavailable, so the report never implies it was
 // searched. run.json is written first, since it names the module that owns the folder, and protocol.md before anything
@@ -74,6 +74,8 @@ public partial class PrismaReviewEngine
 
     public ReviewCache Cache { get; init; } = ReviewCache.Disabled;
 
+    public ReviewModulesOptions Modules { get; init; } = new();
+
     private static ILogger _log => AppLog.For<PrismaReviewEngine>();
 
     public PrismaReviewEngine(string mistralApiKey, string elsevierApiKey, string? ieeeApiKey = null, string? scholarApiKey = null, string? supportStatement = null, RunsOptions? runsOptions = null)
@@ -101,7 +103,7 @@ public partial class PrismaReviewEngine
     {
         using var logScope = _log.BeginScope(new Dictionary<string, object> { ["RunId"] = sessionId });
 
-        var inputCheck = ReviewInputGuard.Check(request);
+        var inputCheck = ReviewInputGuard.Check(request, Modules);
         if (!inputCheck.IsValid)
         {
             Coordinator.Withdraw(sessionId);
