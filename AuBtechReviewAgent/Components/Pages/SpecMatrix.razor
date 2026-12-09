@@ -12,8 +12,9 @@
 @inject AuBtechReviewAgent.RunStore Runs
 
 @* The report page of a systematic review: the paper as A4 sheets on a desk (wwwroot/js/paged-preview.js draws the
-   pages in the overlay), its contents and its citation-check panel; state and loading are in SpecMatrix.razor.cs and
-   the SpecMatrix.*.cs parts. The gallery has the same pages, contents and check panel; only the run's own actions stay
+   pages in the overlay), its contents and its citation-check panel, laid out by the output page every review shares
+   (Components/Paper/ReportShell.razor, issue #1421); state and loading are in SpecMatrix.razor.cs and the
+   SpecMatrix.*.cs parts. The gallery has the same pages, contents and check panel; only the run's own actions stay
    on its page. Below 1500 px the panel is hidden, so the same Download card sits in the page, folded away (issue #969).
    The venue line is on screen only: on paper the front page names the run, the protocol and the links instead, and a
    venue's name would read as the paper's journal. The paper's check of itself (issue #532) is about the tool, not
@@ -44,13 +45,11 @@
 }
 else
 {
-    string runHref = $"/review/{State.CurrentSessionId}";
-    <div class="mx-auto w-full max-w-[1600px] px-[clamp(16px,3vw,40px)] py-4 sm:py-8 print:max-w-none print:p-0">
-
-        @if (!InGallery) {
-        <div class="mb-4 flex flex-wrap items-center justify-between gap-2 print:hidden">
-            <a href="@runHref" class="ui-btn-ghost min-h-[44px] px-2"><span aria-hidden="true">←</span> Back to the run</a>
-            <div class="flex flex-wrap items-center gap-2">
+    <ReportShell Outline="Outline" PageHref="@ReportHref" RunId="ReportRunId" BackHref="@(InGallery ? null : $"/review/{State.CurrentSessionId}")"
+                 Checks="auditChecks" CheckFilter="@checkFilter" OnCheckFilter="SetCheckFilter" CheckIndex="checkIndex" OnNextCheck="StepCheck"
+                 Attention="AttentionList" AttentionIndex="attentionIndex" OnStepAttention="StepAttention"
+                 ShowDownloads="!InGallery" HasProtocol="hasProtocol" OnPrint="PrintReport">
+        <Actions>
                 @if (CanEditText)
                 {
                     <span class="text-xs text-muted max-sm:hidden">@AuBtechReviewAgent.EditView.UsedLine(editLog)</span>
@@ -86,32 +85,14 @@ else
                         </div>
                     </div>
                 </details>
-            </div>
-        </div>
-        }
-        @if (CanOfferToGallery)
-        {
-            <AuBtechReviewAgent.Components.Gallery.GalleryOffer RunId="State.CurrentSessionId" EditKey="@editKey" ClientAddress="@PrerenderClientAddress" />
-        }
-
-        <div class="grid grid-cols-1 items-start gap-6 lg:grid-cols-[220px_minmax(0,1fr)] xl:gap-8 min-[1500px]:grid-cols-[220px_minmax(0,1fr)_350px] print:block">
-            <div class="max-lg:hidden print:hidden">
-                <ReportContents Entries="Outline" PageHref="@ReportHref" />
-            </div>
-
-            <div class="min-w-0">
-        <CitationAttentionBar Attention="AttentionList" Index="attentionIndex" OnStep="StepAttention" HideFromLarge="true" />
-        @if (!InGallery)
-        {
-            <details class="mb-4 min-[1500px]:hidden print:hidden" data-download-narrow>
-                <summary class="ui-btn-secondary min-h-[44px] cursor-pointer list-none [&::-webkit-details-marker]:hidden">Download<span class="sr-only"> the run's files or print the report</span></summary>
-                <DownloadCard RunId="ReportRunId" HasProtocol="hasProtocol" OnPrint="PrintReport" Class="ui-card mt-2 p-5" TitleId="download-narrow-title" />
-            </details>
-        }
-        <div class="paper-desk p-3 sm:p-6 xl:p-8 print:p-0">
-        <div class="paged-holder mx-auto w-full max-w-[880px] print:max-w-none">
-        <div data-page-overlay aria-hidden="true"></div>
-        <article data-paged-sheet="" class="w-full px-5 py-6 ui-read text-ink sm:px-10 sm:py-10 print:max-w-none print:p-0 print:text-[11pt] print:leading-normal journal">
+        </Actions>
+        <BeforeReport>
+            @if (CanOfferToGallery)
+            {
+                <AuBtechReviewAgent.Components.Gallery.GalleryOffer RunId="State.CurrentSessionId" EditKey="@editKey" ClientAddress="@PrerenderClientAddress" />
+            }
+        </BeforeReport>
+        <ChildContent>
             @if (articleInfo != null)
             {
                 <ArticleFront Info="articleInfo" OnScreen="true" AbstractId="@AuBtechReviewAgent.ReportOutline.AbstractId" UnderPageHeading="InGallery" />
@@ -119,8 +100,6 @@ else
             <SpecMatrixHeader Page="this" />
 
             <div class="space-y-10 pt-8">
-
-
                 <SpecMatrixIntroduction Page="this" />
 
                 <SpecMatrixStudies Page="this" />
@@ -128,7 +107,6 @@ else
                 <SpecMatrixResults Page="this" />
 
                 <SpecMatrixDiscussion Page="this" />
-
             </div>
 
             <section id="@AuBtechReviewAgent.ReportOutline.ReferencesId" data-report-section class="mt-10 scroll-mt-20 border-t border-line pt-8">
@@ -157,30 +135,21 @@ else
             <div class="mt-12 border-t border-line pt-4 text-center text-xs uppercase tracking-[0.14em] text-muted print:hidden">
                 OSSYM 2026 - 8th International Open Search Symposium
             </div>
-
-        </article>
-        <div data-page-top aria-hidden="true"></div>
-        </div>
-        </div>
-        @if (selfCheck != null && selfCheck.Checks.Count > 0)
-        {
-            <div class="mx-auto w-full max-w-[880px]"><SelfCheckTable Result="selfCheck" /></div>
-        }
-        @if (editLog.Edits.Count > 0 || CanEditText)
-        {
-            <div class="mx-auto mt-6 w-full max-w-[880px]">
-                <EditHistory Log="editLog" CanEdit="CanEditText" Undoing="undoing" Message="@undoMessage" Failed="undoFailed" OnUndo="UndoAsync"
-                             FieldLabel="@(f => AuBtechReviewAgent.EditView.FieldLabel(report, f))" SourceTitle="SourceTitleOf" />
-            </div>
-        }
-            </div>
-
-            <div class="hidden min-[1500px]:block print:hidden">
-                <CitationCheckPanel Checks="auditChecks" Filter="@checkFilter" OnFilter="SetCheckFilter" Position="checkIndex" OnNext="StepCheck"
-                                    RunId="ReportRunId" HasProtocol="hasProtocol" ShowDownloads="!InGallery" OnPrint="PrintReport" />
-            </div>
-        </div>
-    </div>
+        </ChildContent>
+        <AfterReport>
+            @if (selfCheck != null && selfCheck.Checks.Count > 0)
+            {
+                <div class="mx-auto w-full max-w-[880px]"><SelfCheckTable Result="selfCheck" /></div>
+            }
+            @if (editLog.Edits.Count > 0 || CanEditText)
+            {
+                <div class="mx-auto mt-6 w-full max-w-[880px]">
+                    <EditHistory Log="editLog" CanEdit="CanEditText" Undoing="undoing" Message="@undoMessage" Failed="undoFailed" OnUndo="UndoAsync"
+                                 FieldLabel="@(f => AuBtechReviewAgent.EditView.FieldLabel(report, f))" SourceTitle="SourceTitleOf" />
+                </div>
+            }
+        </AfterReport>
+    </ReportShell>
 }
 
 @code {
