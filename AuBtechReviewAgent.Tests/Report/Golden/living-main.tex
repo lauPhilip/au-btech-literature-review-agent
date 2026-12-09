@@ -1,0 +1,740 @@
+% AI-generated: this document was written and checked by TraceableAI (Department of Business Development and Technology, Aarhus University) with the language model mistral-large-latest.
+% The method, counts, figures and references are written in code from the run's files; the prose is model
+% text whose citations were checked against their sources. It has not been peer reviewed.
+% Source code: https://github.com/lauPhilip/au-btech-literature-review-agent
+% ----------------------------------------------------------------------------
+% main.tex: Pilot systematic search (PRISMA 2020 and PRISMA-LSR) written by TraceableAI.
+% Title: Agent Loops: a living systematic review (version 2)
+% Run: RUN; tool: TOOL.
+% Generated: DATE. This file is generated; it is not written by hand.
+%
+% How it was made: the method, the counts, the figures, the tables and the reference list were
+% written in code from the run's files. A language model wrote the prose (title, abstract,
+% introduction, results and discussion), and every citation in it was checked against the source
+% it cites (citation-audit.json in the run's archive). All text from sources and from the model is
+% escaped, so none of it can run a LaTeX command.
+%
+% Compile with pdflatex, twice for the cross-references (Overleaf does this for you). Every
+% package is in TeX Live. Text has one sentence per line; LaTeX reads a line break as a space.
+% The references are typeset at the end in the tool's APA 7 form. references.bib in the archive
+% holds the same works under the same keys, so every \cite keeps working if you replace the
+% thebibliography environment with \bibliographystyle{...} and \bibliography{references}.
+%
+% Fonts: XCharter for text where installed (Overleaf has it), else Bitstream Charter, the face the report
+% page uses (design/README.md); TeX Gyre Heros for sans serif and TeX Gyre Cursor for code. Where
+% Aarhus University's AU Passata package (AUPassata.sty) is installed, it sets the sans serif text
+% instead. AU Passata belongs to Aarhus University and is not shipped with this file; staff and
+% students can install it from https://math.medarbejdere.au.dk/latex/au-fonts-for-latex
+% ----------------------------------------------------------------------------
+
+\documentclass[10pt,a4paper]{article}
+
+%% Encoding and fonts
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\IfFileExists{XCharter.sty}{\usepackage{XCharter}}{\usepackage{charter}} % the report page's serif
+\IfFileExists{AUPassata.sty}{\usepackage{AUPassata}}{\usepackage{tgheros}} % AU Passata only where installed
+\usepackage{tgcursor}
+\usepackage{microtype} % fewer badly spaced lines in the narrow columns
+
+%% Page layout: 20 mm on every side, the page number inside the bottom margin
+\usepackage[a4paper,margin=20mm,includefoot]{geometry}
+\usepackage{multicol}
+\usepackage{fancyhdr}
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0pt}
+\fancyfoot[C]{\sffamily\scriptsize\color{greyText} Page \thepage}
+\setlength{\emergencystretch}{2em} % last resort for a line that cannot be filled
+
+%% Maths
+\usepackage{amsmath,amssymb}
+
+%% Tables: booktabs rules; tabularx tables that may run over pages (ltablex)
+\usepackage{booktabs}
+\usepackage{ltablex}
+\usepackage{capt-of} % a caption for a table set inside the two columns
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{\dimexpr#1\linewidth-6pt\relax}}
+\setlength{\LTcapwidth}{\textwidth}
+\counterwithin{table}{section} % Table 4.1 is the first table of section 4
+
+%% Figures, drawn with TikZ and pgfplots
+\usepackage{xcolor}
+\usepackage{float}
+\usepackage{adjustbox}
+\usepackage{pgfplots}
+\usepgfplotslibrary{statistics}
+\pgfplotsset{compat=1.18}
+\usetikzlibrary{matrix,arrows.meta,positioning}
+\definecolor{navy}{HTML}{13294B} % the site's navy, and its tints for count charts (design/tokens.json)
+\definecolor{navyMid}{HTML}{2E4A7A}
+\definecolor{navyLight}{HTML}{ADBDD6}
+\definecolor{navyPale}{HTML}{D6DEEB}
+\definecolor{greyText}{HTML}{4B5563}
+\usepackage{sectsty} % section headings in navy, as on the report page
+\allsectionsfont{\color{navy}}
+
+%% Citations, links and the PDF's metadata (hyperref comes last)
+\usepackage{cite} % sorts and ranges the numbers: [1--4]
+\usepackage{xurl} % a web address may break anywhere
+\usepackage[hidelinks]{hyperref}
+\hypersetup{
+    pdftitle={Agent Loops: a living systematic review (version 2)},
+    pdfauthor={TraceableAI (AI system), Department of Business Development and Technology, Aarhus University},
+    pdfsubject={AI-generated literature review: written and checked by TraceableAI (Department of Business Development and Technology, Aarhus University) with the language model mistral-large-latest. It has not been peer reviewed.},
+    pdfkeywords={AI-generated, literature review, TraceableAI, mistral-large-latest},
+    pdfcreator={TraceableAI (Department of Business Development and Technology, Aarhus University) with the language model mistral-large-latest},
+    pdfproducer={TraceableAI (AI-generated) with pdfLaTeX}
+}
+\urlstyle{same} % links in the text face, as APA sets them
+
+\begin{document}
+
+\begin{center}
+  {\sffamily\bfseries\scriptsize\color{gray} AI-GENERATED LIVING SYSTEMATIC REVIEW\par}
+  \vspace{4pt}
+  {\rmfamily\LARGE\bfseries\color{navy} Agent Loops: a living systematic review (version 2)\par}
+  \vspace{8pt}
+  {\large TraceableAI – artificial researcher\textsuperscript{*}\par}
+  \vspace{4pt}
+  {\sffamily\small\color{greyText} Author names, affiliations and ORCID iDs (0000-{}0000-{}0000-{}0000): to be completed by the authors\par}
+  \vspace{4pt}
+  {\ttfamily\scriptsize\color{gray} Protocol fingerprint: FINGERPRINT \textbar{} Generated: DATE\par}
+  {\sffamily\small\color{navy} Version 2 | searched DAY | updates version 1 | next update due by DAY\par}
+\end{center}
+{\footnotesize\noindent\textsuperscript{*}An AI system; the person who planned the review is responsible for its use. A literature review written and checked by TraceableAI\@. It has not been peer reviewed.\par}
+{\color{lightgray}\hrule}
+
+\begin{abstract}
+We review 3 papers on agent loops.
+\end{abstract}
+\noindent{\small\textbf{Keywords:} agent loops; agent orchestration safety; agent fault recovery\par}
+\vspace{12pt}
+
+\begin{multicols}{2}
+
+\section{Changes in this version}\label{sec:changes-in-this-version}
+
+This is version 2 of this living review.
+It updates version 1, and its search asked the sources for records from YEAR on. 4 records found had been screened in an earlier version and were not screened again; 1 new record was screened. 1 new study was included~\cite{silva2026agent}. 3 studies were carried over from earlier versions with the decisions and extracted values on file.
+
+\section{Introduction}\label{sec:introduction}
+
+\subsection{Rationale}\label{sec:rationale}
+
+Agents need safety.
+
+\subsection{Objectives}\label{sec:objectives}
+
+To map agent loop safety.
+
+\section{Methodology}\label{sec:methodology}
+
+\subsection{Living mode}\label{sec:living-mode}
+
+This is a living review (PRISMA-LSR item L1).
+It is searched again every 3 months, and the next update is due by DAY.
+A new version is made when an update includes a new study, an included study is found retracted or the method changes; an update that finds none of these gives a short update note instead.
+The review retires after 3 updates in a row that include no new study, or when its owner retires it.
+Each update is started by the owner, who brings the model key; the server keeps no key between updates.
+The methods are the same as in version 1 (PRISMA-LSR item L2; see the appendix table).
+
+\subsection{Eligibility criteria}\label{sec:eligibility-criteria}
+
+Records were eligible if they met the inclusion criterion: ``Agent architecture''.
+Records were excluded if they met the exclusion criterion: ``Agronomy''.
+The peer-reviewed-only filter was disabled, so preprints and other non-peer-reviewed records were eligible.
+
+\subsection{Information sources}\label{sec:information-sources}
+
+The following sources were searched on DATE (UTC): arXiv.
+No other databases, registers, websites or reference lists were consulted.
+
+\subsection{Search execution}\label{sec:search-execution}
+
+The primary search string was ``agent loops''.
+To improve recall, 2 additional search strings were proposed by the language model and checked and approved (or edited) by the reviewer before the search: ``agent orchestration safety''; ``agent fault recovery''.
+The search strings were run in order, and a source stopped taking further strings once its cap was filled.
+Both additional search strings were run against the one source.
+The first search string found 5 records, and the next ones, in the order they were run, added 0 and 0 not found by an earlier string, so the search was close to saturation for these phrasings.
+At most 5 records from each source went on to screening, across all search strings.
+Duplicates did not count towards this limit, so a source can show more records identified in the flow diagram.
+Duplicates were removed across all sources by identifier, DOI and normalised title (10 removed).
+Every record removed at this stage is listed with its reason in the run ledger.
+No date, language or document-type limits were applied.
+
+\subsection{Selection automation}\label{sec:selection-automation}
+
+Each remaining record was screened once by a language model (mistral-large-latest, Mistral API, temperature 0) against the eligibility criteria, using its title, authors, date, venue and abstract as returned by the source.
+Text taken from the records was passed to the model inside marked data blocks with the instruction to treat it as data, never as instructions.
+Full texts were retrieved only for included records and were not used for the screening decision.
+Of 1 record screened, 1 was included and 0 excluded.
+No human reviewer took part in screening during the run.
+Every decision and its rationale is recorded in the run ledger (transparent-process.\allowbreak{}json) so that a human reviewer can verify it.
+
+\subsection{Data collection and quality appraisal}\label{sec:data-collection-and-quality-appraisal}
+
+For each included study, a language model (mistral-large-latest, Mistral API, temperature 0) extracted the study type, method, sample, up to three key findings and the stated limitations.
+It read the full text where it could be retrieved (0 of 4 studies) and otherwise the abstract.
+Every extracted value had to come with a verbatim quote, which was checked against the paper's text in code; 2 of 8 quotes were found.
+Study quality was appraised with the Mixed Methods Appraisal Tool (MMAT, 2018): the model chose the study category and answered its five criteria with yes, no or can't tell, each backed by a quote.
+An answer whose quote could not be found in the text was changed to can't tell.
+Of the included studies, 4 were appraised (19 of 20 answers were can't tell).
+MMAT is not used to compute an overall score.
+The appraisal was done by a language model without a second human appraiser, so it should be checked before use (see extraction.json).
+
+\subsection{Synthesis methods}\label{sec:synthesis-methods}
+
+The findings were synthesised narratively by the language model (mistral-large-latest, Mistral API) from the abstracts and selected full-text passages of the included studies, organised by themes proposed in a preceding outline step.
+Thematic coding was not used in this run: no study could be coded.
+Every cited sentence was then checked against the cited paper (see the automated citation check).
+The requested artifact could not be built: The artifact could not be built from the results (LlmOutputException).
+
+\subsection{Synthesis reporting to SWiM}\label{sec:synthesis-reporting-to-swim}
+
+The synthesis is reported to the SWiM guideline for synthesis without meta-analysis (Campbell et al., 2020), item by item.
+SWiM item 1, grouping studies for synthesis: the run coded no themes, so the 4 included studies were grouped by the themes of an outline step written by the model.
+SWiM item 2, the standardised metric: none was used, because no effect size or direction of effect was derived, so each finding stays a statement with its quote.
+SWiM item 3, the synthesis method: a narrative synthesis, with no vote counting and no statistical test.
+SWiM item 4, the criteria for prioritising results: no result was ranked by its size, direction or risk of bias; in a theme of more than 5 studies the text rests on the studies that report its claims most directly, and the studies it does not cite are listed.
+SWiM item 5, the investigation of heterogeneity: none was made, since there was no subgroup analysis, meta-regression or other exploration of why results differ.
+SWiM item 6, the certainty of the evidence: it was not rated, because the run has no answers to research questions to rate.
+SWiM item 7, the data presentation methods: tables in the appendix list the studies; there is no evidence map, because the run has no themes to map, and no plot of effects was drawn.
+SWiM item 8, where the results are reported: in the section Results \& synthesis, by theme, with a citation for each statement.
+SWiM item 9, the limitations of the synthesis: they are named under What this review did not assess, and in the discussion of the limitations of the review process.
+
+\subsection{Automated citation check}\label{sec:automated-citation-check}
+
+An automated check compared the part of each cited sentence attributed to a paper with the text of that paper.
+The first check judged 4 citations: 4 were supported, 0 partly supported, 0 not supported, and 0 could not be verified.
+Of the 4 citations in the final text, 4 were judged supported, 0 partly supported, 0 not supported, and 0 could not be verified.
+Every verdict, with the quoted evidence, every repair and every removed citation is listed in citation-audit.\allowbreak{}json; these are model judgements and should be spot-checked by a human reviewer.
+
+\subsection{What this review did not assess}\label{sec:what-this-review-did-not-assess}
+
+This review did not compute effect measures (PRISMA 2020 item 12).
+The findings were synthesised in words, as themes, without a meta-analysis, so no effect sizes were pooled, no statistical heterogeneity was explored and no subgroup analysis or meta-regression was run (items 13d and 13e).
+No sensitivity analysis was run (item 13f).
+The risk of bias due to missing results, such as unpublished studies or selectively reported outcomes, was not assessed (item 14), so reporting bias cannot be ruled out.
+The authors should add these assessments if their question needs them.
+
+\end{multicols}
+
+\section{Characteristics of the included studies}\label{sec:characteristics-of-the-included-studies}
+
+The 4 included papers were published between 2025 and 2026.
+By the source that first returned them: 4 from Google Scholar.
+By venue type: 3 journal and 1 conference.
+Table~\ref{tab:A.1} in the appendix lists each included study.
+Table~\ref{tab:A.2} gives the data extracted from each study, and Table~\ref{tab:A.3} the quality appraisal of each study with MMAT 2018.
+
+Figure~\ref{fig:flow} shows the flow of records through the review, and Figure~\ref{fig:years} shows the included papers by year, Figure~\ref{fig:platforms} by the source that returned them and Figure~\ref{fig:venues} by venue.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[node distance=0.55cm and 0.9cm, font=\scriptsize,
+  flowbox/.style={draw, align=center, text width=5.2cm, inner sep=4pt, fill=white},
+  sidebox/.style={draw, align=left, text width=4.6cm, inner sep=4pt, fill=black!3},
+  arrow/.style={-{Stealth[length=2mm]}}]
+\node[flowbox] (id) {Records identified from databases (n = 15)\\ Google Scholar Gateway (n = 15)};
+\node[sidebox, right=of id] (removed) {Records removed before screening:\\ Duplicates (n = 10)\\ Screened in an earlier version (n = 4)};
+\node[flowbox, below=of id] (screened) {Records screened (n = 1)};
+\node[sidebox, right=of screened] (excluded) {Records excluded:\\ Did not meet criteria (n = 0)};
+\node[flowbox, below=of screened] (sought) {Reports sought for retrieval (n = 1)};
+\node[sidebox, right=of sought] (notretrieved) {Full text not retrieved, so assessed on the abstract (n = 1)};
+\node[flowbox, below=of sought] (assessed) {Reports assessed for eligibility (n = 1)\\ on title and abstract at screening; full text used (n = 0); abstract only (n = 1)};
+\node[sidebox, right=of assessed] (reportsexcluded) {Reports excluded (n = 0):\\ the tool does not exclude a study on its full text};
+\node[flowbox, below=of assessed] (included) {New studies included in this update (n = 1)\\ Reports of new studies (n = 1)};
+\node[sidebox, right=of included] (earlier) {Studies included in earlier versions (n = 3)\\ Records screened in earlier versions (n = 4)};
+\node[flowbox, below=of included] (total) {Total studies included in review (n = 4)};
+\draw[arrow] (included) -- (total);
+\draw[arrow] (earlier) |- (total);
+\draw[arrow] (id) -- (screened);
+\draw[arrow] (screened) -- (sought);
+\draw[arrow] (sought) -- (assessed);
+\draw[arrow] (assessed) -- (included);
+\draw[arrow] (id) -- (removed);
+\draw[arrow] (screened) -- (excluded);
+\draw[arrow] (sought) -- (notretrieved);
+\draw[arrow] (assessed) -- (reportsexcluded);
+\end{tikzpicture}
+
+\caption{PRISMA 2020 flow diagram of this run}\label{fig:flow}
+\end{figure}
+\vspace{6pt}
+\begin{figure}[H]
+\centering
+\begin{minipage}{0.32\textwidth}
+\centering
+\begin{tikzpicture}[scale=0.65]
+\begin{axis}[ybar, xtick={1,2}, xticklabels={2025,2026}, xmin=0.5, xmax=2.5, ymin=0, ymax=4, ylabel={Papers}, xlabel={Year}, nodes near coords, width=\textwidth, height=5.5cm, bar width=10pt]
+\addplot[fill=navyLight] coordinates {(1,2) (2,2)};
+\end{axis}
+\end{tikzpicture}
+\caption{Papers per year}\label{fig:years}
+\end{minipage}\hfill
+\begin{minipage}{0.32\textwidth}
+\centering
+\begin{tikzpicture}[scale=0.55]
+\draw[fill=navy!55] (0,0) circle (1.2cm); \node at (0,0) {\scriptsize 4};
+\matrix [draw,below,matrix of nodes,font=\tiny,at={(current bounding box.south)},yshift=-0.4cm] {
+\node[fill=navy!55,label=right:(4) Google Scholar] {}; & \\
+};
+\end{tikzpicture}
+\caption{Platform distribution}\label{fig:platforms}
+\end{minipage}\hfill
+\begin{minipage}{0.32\textwidth}
+\centering
+\begin{tikzpicture}[scale=0.55]
+\draw[fill=navy!55] (0,0) -- (0:1.2cm) arc (0:270:1.2cm) -- cycle; \node at (135:0.8cm) {\scriptsize 3};
+\draw[fill=navyLight] (0,0) -- (270:1.2cm) arc (270:360:1.2cm) -- cycle; \node at (315:0.8cm) {\scriptsize 1};
+\matrix [draw,below,matrix of nodes,font=\tiny,at={(current bounding box.south)},yshift=-0.4cm] {
+\node[fill=navy!55,label=right:(3) Journals] {}; & \node[fill=navyLight,label=right:(1) Conferences] {}; \\
+};
+\end{tikzpicture}
+\caption{Venue share}\label{fig:venues}
+\end{minipage}
+\end{figure}
+\vspace{10pt}
+\small
+\vspace{10pt}
+
+\begin{multicols*}{2}
+
+\section{Results \& synthesis}\label{sec:results-synthesis}
+
+\subsection{Overview of the synthesis}\label{sec:overview-of-the-synthesis}
+
+Agent loops recover from faults through supervisor checks~\cite{doe2025agent}.
+Governance layers audit agent actions~\cite{example2025agent}.
+
+\par\smallskip\noindent\textit{The synthesis and discussion cite 2 of the 4 included studies. Not cited:~\cite{lee2026agent,silva2026agent} not coded: the coding call failed (LlmOutputException).}
+
+\section{Discussion}\label{sec:discussion}
+
+\subsection{General interpretation}\label{sec:general-interpretation}
+
+Loops and audits complement each other~\cite{doe2025agent,example2025agent}.
+
+\subsection{Limitations of the review process}\label{sec:limitations-of-the-review-process}
+
+This review has limits of its own.
+The records were screened by the language model mistral-large-latest (Mistral API), and no human reviewer checked the decisions within the tool.
+No open-access full text was found for the included study, so it was read from its abstract only.
+The search took at most 5 records per source.
+The extraction, the synthesis and the text were written by the language model mistral-large-latest (Mistral API); every cited sentence was checked against its source, but the review should be read by a person before it is relied on.
+This was a pilot run, not a comprehensive search: the search was capped below the 50 records per source that a full search needs and identified 15 records, so relevant studies are likely to be missing and the findings show what a small sample of the literature says, not the state of the field.
+Read against AMSTAR 2 (Shea et al., 2017), the review has 2 critical weaknesses, as the table in the appendix gives item by item.
+Item 4 (comprehensive literature search strategy): only 1 database was searched.
+Item 13 (risk of bias accounted for when interpreting the results): the run rated no answers, so nothing on file shows the appraisal entering the interpretation.
+Other items are met only in part or do not apply.
+The protocol was written before the search but not registered or published.
+No meta-analysis was done, and the risk of bias due to missing results was not assessed.
+
+\section{Conclusion}\label{sec:conclusion}
+
+The conclusion, the limitations of the evidence, the implications and the directions for future research were not written, because the thematic synthesis they are written from could not be made.
+The results and the discussion above stand as they are.
+
+\section{Declarations}\label{sec:declarations}
+
+\subsection{Registration and protocol}\label{sec:registration-and-protocol}
+
+The review was not registered.
+Its protocol (search query, objective, eligibility criteria, sources, limits and screening set-up) was written to protocol.md on DATE (UTC) before any search was run, with SHA-256 fingerprint FINGERPRINT\ldots{}; the extra search strings are appended to it as a dated amendment.
+The file is part of the run archive.
+
+\subsection{Support \& funding}\label{sec:support-funding}
+
+To be completed by the authors.
+
+\subsection{Availability of data and code}\label{sec:availability-of-data-and-code}
+
+The code of the tool is openly available at \url{https://github.com/lauPhilip/au-btech-literature-review-agent}.
+This run used a version of the tool.
+The run archive contains the protocol, the raw source responses, the screening ledger, the extraction and appraisal data, the thematic codebook, every model call's fingerprint and a manifest.json with the SHA-256 fingerprint of every file.
+The run archive to share, made for a public repository such as Zenodo or OSF, leaves out the downloaded papers without an open licence, the raw answers of licensed databases and the model call log, holds no abstracts from licensed databases and shortens long quotes; its deposit.json lists every file left out or changed with its SHA-256 in the full archive, which the review's owner keeps.
+Journal quartiles are taken from the SCImago Journal Rank (SJR) data (\url{https://www.scimagojr.com}).
+
+\subsection{Use of artificial intelligence}\label{sec:use-of-artificial-intelligence}
+
+This review was conducted with TraceableAI (version VERSION), an open-source tool that runs PRISMA 2020 systematic reviews with the large language model mistral-large-latest, on DAY (run RUNID).
+The review protocol (question, eligibility criteria and sources) was written by the authors and fingerprinted before the search.
+The model was used for generating additional search phrasings, screening titles and abstracts against the eligibility criteria, extracting study data and appraising quality with the Mixed Methods Appraisal Tool, drafting the synthesis and checking each citation against the cited paper.
+The abstract and introduction were then given a language edit by the model into plain technical English (based on ASD-STE100).
+Code kept an edit only when it changed no number, citation, quotation or technical name and left no sentence of more than 30 words; the text before and after each edit is on file.
+Of 4 citations in the generated text, 4 were judged supported by the cited paper, 0 partly supported and 0 not supported; a supporting verdict counted only when its quote was found verbatim in the paper.
+The call log of the run records which model took each step. mistral-large-latest (answered as fake-model) was used on DAY for screening (1 call), data extraction and quality appraisal (3 calls), synthesis (3 calls), writing (12 calls) and citation check (2 calls).
+The human check of screening decisions is optional, and it was not used for this run, so nobody confirmed a screening decision inside the tool.
+The tool records no check by a person of the extracted values, the quality appraisal, the themes or the written text; only the checks in code described here were made.
+Screening has no agreement figure, because the run did not screen every record twice.
+Extraction and appraisal were validated by the quote rule: a value or answer counts only when its quote is found word for word in the paper's text, and the table marks a value whose quote was not found.
+The known limits are these.
+A model can misread a paper, and the quote rule catches a quote that is not in the text but not a true quote read the wrong way.
+The screening uses titles and abstracts only.
+The tool was not compared with a review made by people in this run, so its errors are not measured against a human standard.
+A model can also repeat the bias of its training data, for example towards papers in English or on well-known topics, and nothing in the run measures that bias.
+The complete record of the run (protocol, search responses, every screening decision and model call, and the citation audit) is available as a fingerprinted archive.
+The person who ran this review is responsible for checking this output and for how it is used.
+
+\subsection{Competing interests}\label{sec:competing-interests}
+
+To be completed by the authors.
+Declare any financial or personal relationship that could be seen to influence the work, or state that there is none.
+
+\subsection{Ethics approval}\label{sec:ethics-approval}
+
+Not required; the review involved no human participants and used only published or publicly available sources.
+
+\subsection{Author contributions}\label{sec:author-contributions}
+
+To be completed by the authors.
+Give each author's roles in the CRediT taxonomy, for example Conceptualization, Methodology, Investigation, Writing – original draft and Writing – review \& editing.
+
+\end{multicols*}
+
+\clearpage
+\begin{thebibliography}{99}
+\bibitem{doe2025agent} Doe, J. (2025). Agent loops for safe orchestration.\ \textit{Future Internet}.\ \url{https://doi.org/10.3390/fi1234567}
+\bibitem{example2025agent} Example, E. (2025). Agent safety claims under test.\ \textit{Journal of Tests}.
+\bibitem{lee2026agent} Lee, K. (2026). Agent governance layers. In \textit{Proceedings of the Conference on Agents}.
+\bibitem{silva2026agent} Silva, A. (2026). Agent loops checked at run time.\ \textit{Journal of Agents}.\ \url{https://doi.org/10.1234/agents.2026.1}
+\end{thebibliography}
+
+\clearpage
+\section*{Appendix}\label{sec:appendix}
+\setcounter{table}{0}
+\renewcommand{\thetable}{A.\arabic{table}}
+\renewcommand{\theHtable}{A.\arabic{table}} % hyperref's own name, so A.1 is not the same link as 0.1
+
+\small
+\begin{tabularx}{\textwidth}{>{\hsize=0.3\hsize}Y >{\hsize=0.7\hsize}Y >{\hsize=1.5\hsize}Y >{\hsize=1.2\hsize}Y >{\hsize=0.6\hsize}Y >{\hsize=1.7\hsize}Y}
+\caption{Included studies}\label{tab:A.1}\\
+\toprule
+\textbf{Ref.} & \textbf{Paper name} & \textbf{Executive summary} & \textbf{Inclusion rationale} & \textbf{Source} & \textbf{Citation (APA 7th)} \\
+\midrule
+\endfirsthead%
+\toprule
+\textbf{Ref.} & \textbf{Paper name} & \textbf{Executive summary} & \textbf{Inclusion rationale} & \textbf{Source} & \textbf{Citation (APA 7th)} \\
+\midrule
+\endhead%
+{\cite{doe2025agent}} & Agent loops for safe orchestration & An agent paper. & About agent architecture. & Google Scholar; SJR Q1 & Doe, J. (2025). Agent loops for safe orchestration.\ \textit{Future Internet}.\ \url{https://doi.org/10.3390/fi1234567}\\ \addlinespace
+{\cite{example2025agent}} & Agent safety claims under test & An agent paper. & About agent architecture. & Google Scholar; not in SJR & Example, E. (2025). Agent safety claims under test.\ \textit{Journal of Tests}.\\ \addlinespace
+{\cite{lee2026agent}} & Agent governance layers & An agent paper. & About agent architecture. & Google Scholar; not in SJR & Lee, K. (2026). Agent governance layers. In \textit{Proceedings of the Conference on Agents}.\\ \addlinespace
+{\cite{silva2026agent}} & Agent loops checked at run time & An agent paper. & About agent architecture. & Google Scholar; not in SJR & Silva, A. (2026). Agent loops checked at run time.\ \textit{Journal of Agents}.\ \url{https://doi.org/10.1234/agents.2026.1}\\ \addlinespace
+\bottomrule
+\end{tabularx}
+\vspace{4pt}\noindent Table~\ref{tab:A.1} lists each included study with a short summary, the reason it was included, the database it came from with its venue's rank, and its reference.\par
+\noindent{\small The rank is the venue's SCImago Journal Rank (SJR) quartile, matched on the journal's ISSN where the reference enrichment found one, else on the exact title. A venue marked not in SJR was not found in the SJR data: it may be a conference, a preprint server or an unlisted journal, and its standing was not checked. The Directory of Open Access Journals (DOAJ) was not checked.\par}
+\vspace{10pt}
+\begin{tabularx}{\textwidth}{>{\hsize=0.25\hsize}Y >{\hsize=0.8\hsize}Y >{\hsize=1.1\hsize}Y >{\hsize=0.9\hsize}Y >{\hsize=1.95\hsize}Y}
+\caption{Extracted study data}\label{tab:A.2}\\
+\toprule
+\textbf{Ref.} & \textbf{Study type} & \textbf{Method} & \textbf{Sample} & \textbf{Key findings} \\
+\midrule
+\endfirsthead%
+\toprule
+\textbf{Ref.} & \textbf{Study type} & \textbf{Method} & \textbf{Sample} & \textbf{Key findings} \\
+\midrule
+\endhead%
+{\cite{doe2025agent}} & design science artefact with evaluation & Supervisor checks & not reported & (1) Loops recover from faults \\ \addlinespace
+{\cite{example2025agent}} & design science artefact with evaluation & Supervisor checks$^{\dagger}$ & not reported & (1) Loops recover from faults$^{\dagger}$ \\ \addlinespace
+{\cite{lee2026agent}} & design science artefact with evaluation & Supervisor checks$^{\dagger}$ & not reported & (1) Loops recover from faults$^{\dagger}$ \\ \addlinespace
+{\cite{silva2026agent}} & design science artefact with evaluation & Supervisor checks$^{\dagger}$ & not reported & (1) Loops recover from faults$^{\dagger}$ \\ \addlinespace
+\bottomrule
+\end{tabularx}
+\vspace{2pt}\noindent{\scriptsize $^{\dagger}$ The supporting quote given by the model was not found in the paper's text; treat the value with caution.\par}
+\vspace{10pt}
+\begin{tabularx}{\textwidth}{>{\hsize=0.4\hsize}Y >{\hsize=1.6\hsize}Y c c c c c c}
+\caption{Quality appraisal (MMAT 2018)}\label{tab:A.3}\\
+\toprule
+\textbf{Ref.} & \textbf{Category} & \textbf{1} & \textbf{2} & \textbf{3} & \textbf{4} & \textbf{5} & \textbf{Met} \\
+\midrule
+\endfirsthead%
+\toprule
+\textbf{Ref.} & \textbf{Category} & \textbf{1} & \textbf{2} & \textbf{3} & \textbf{4} & \textbf{5} & \textbf{Met} \\
+\midrule
+\endhead%
+{\cite{doe2025agent}} & quantitative descriptive & Yes & {?} & {?} & {?} & {?} & 1/5 \\
+{\cite{example2025agent}} & quantitative descriptive & {?} & {?} & {?} & {?} & {?} & 0/5 \\
+{\cite{lee2026agent}} & quantitative descriptive & {?} & {?} & {?} & {?} & {?} & 0/5 \\
+{\cite{silva2026agent}} & quantitative descriptive & {?} & {?} & {?} & {?} & {?} & 0/5 \\
+\bottomrule
+\end{tabularx}
+\vspace{2pt}\noindent{\scriptsize Columns 1 to 5 are the five MMAT 2018 criteria for the study's category, answered Yes, No or {?} (can't tell). Met is the number answered Yes; it is not an overall score.\par}
+\vspace{10pt}
+\begin{tabularx}{\textwidth}{>{\hsize=0.6\hsize}Y >{\hsize=1.9\hsize}Y c r >{\hsize=0.5\hsize}Y}
+\caption{Search strategy per source}\label{tab:A.4}\\
+\toprule
+\textbf{Source} & \textbf{Search string as sent} & \textbf{Searched} & \textbf{Records} & \textbf{Status} \\
+\midrule
+\endfirsthead%
+\toprule
+\textbf{Source} & \textbf{Search string as sent} & \textbf{Searched} & \textbf{Records} & \textbf{Status} \\
+\midrule
+\endhead%
+Google Scholar Gateway & agent loops & DATE & 5 & Completed\\ \addlinespace
+Google Scholar Gateway & agent orchestration safety & DATE & 5 & Completed\\ \addlinespace
+Google Scholar Gateway & agent fault recovery & DATE & 5 & Completed\\ \addlinespace
+Google Scholar Gateway, second search & agent loops & DATE & 0 & Completed\\ \addlinespace
+Google Scholar Gateway, second search & agent orchestration safety & DATE & 0 & Completed\\ \addlinespace
+Google Scholar Gateway, second search & agent fault recovery & DATE & 0 & Completed\\ \addlinespace
+\bottomrule
+\end{tabularx}
+\vspace{2pt}\noindent{\scriptsize Google Scholar Gateway received the string as it is. Each search asked a source for the records it still needed to reach 5, shared over the strings left. A source still short after the last string was searched again, string by string, with larger limits, and a record a source had already returned for a string was not counted again. Such a search is marked second search in the table. A source was not searched once it had returned 5 distinct records that went on to screening. No date, language or document-type filter was sent to the databases. The raw answer of every search is in SourceResponses/ in the run archive, with its SHA-256 fingerprint in the run ledger.\par}
+\vspace{10pt}
+\begin{tabularx}{\textwidth}{>{\hsize=1.6\hsize}Y r r r r r}
+\caption{Records per source before screening}\label{tab:A.5}\\
+\toprule
+\textbf{Source} & \textbf{Returned} & \textbf{Duplicates} & \textbf{Outside years} & \textbf{Over cap} & \textbf{To screening} \\
+\midrule
+\endfirsthead%
+\toprule
+\textbf{Source} & \textbf{Returned} & \textbf{Duplicates} & \textbf{Outside years} & \textbf{Over cap} & \textbf{To screening} \\
+\midrule
+\endhead%
+Google Scholar Gateway & 15 & 10 & 0 & 0 & 5\\ \addlinespace
+\midrule
+All sources & 15 & 10 & 0 & 0 & 5\\
+\bottomrule
+\end{tabularx}
+\vspace{2pt}\noindent{\scriptsize Returned counts the records a source gave for all its strings, each once. A record was a duplicate when an earlier record, from this or another source, had the same identifier, the same DOI or the same title with punctuation and capitals ignored; the first record was kept. Sources are taken in the order of the table. Each removed record is in the run ledger with its reason.\par}
+\vspace{10pt}
+\subsection*{Statements on the use of AI for submission}
+Publishers ask for the use of AI to be disclosed in different places. Each statement below is written in code from the run's record; copy the one your venue asks for, check it and edit it to fit.
+\paragraph{Declaration of generative AI and AI-assisted technologies in the manuscript preparation process}
+\textit{Elsevier asks for this as a separate declaration before the references.} During the preparation of this work the authors used TraceableAI (version VERSION), an open-source review tool, with mistral-large-latest in order to generate search phrasings, screen records, extract and appraise study data, draft the synthesis, check each citation against the cited paper and edit the language of the abstract and introduction. The person who ran this review is responsible for checking this output and for how it is used.\par
+\paragraph{Acknowledgments}
+\textit{IEEE and ACM ask for the disclosure in the acknowledgements.} The literature search, screening, data extraction, a first draft of the synthesis and a language edit of the abstract and introduction were carried out with TraceableAI using mistral-large-latest; every citation was automatically checked against the cited paper. The person who ran this review is responsible for checking this output and for how it is used.\par
+\paragraph{Methods}
+\textit{Springer Nature and Wiley ask for the disclosure in the methods section.} This review was conducted with TraceableAI (version VERSION), an open-source tool that runs PRISMA 2020 systematic reviews with the large language model mistral-large-latest, on DAY (run RUNID). The review protocol (question, eligibility criteria and sources) was written by the authors and fingerprinted before the search. The model was used for generating additional search phrasings, screening titles and abstracts against the eligibility criteria, extracting study data and appraising quality with the Mixed Methods Appraisal Tool, drafting the synthesis and checking each citation against the cited paper. The abstract and introduction were then given a language edit by the model into plain technical English (based on ASD-STE100). Code kept an edit only when it changed no number, citation, quotation or technical name and left no sentence of more than 30 words; the text before and after each edit is on file. Screening decisions were not checked by a human reviewer within the tool. Of 4 citations in the generated text, 4 were judged supported by the cited paper, 0 partly supported and 0 not supported; a supporting verdict counted only when its quote was found verbatim in the paper. The complete record of the run (protocol, search responses, every screening decision and model call, and the citation audit) is available as a fingerprinted archive. The person who ran this review is responsible for checking this output and for how it is used. The steps, models, checks and limits are set out in the statement on the use of artificial intelligence in the declarations.\par
+\begin{tabularx}{\textwidth}{l >{\hsize=0.9\hsize}Y >{\hsize=1.0\hsize}Y >{\hsize=1.1\hsize}Y}
+\caption{RAISE points for evidence synthesists}\label{tab:A.6}\\
+\toprule
+\textbf{Point} & \textbf{What RAISE expects} & \textbf{Where reported} & \textbf{Status} \\
+\midrule
+\endfirsthead%
+\toprule
+\textbf{Point} & \textbf{What RAISE expects} & \textbf{Where reported} & \textbf{Status} \\
+\midrule
+\endhead%
+1 & Authors remain responsible for the synthesis & Use of artificial intelligence (Declarations) & For the authors: the paper says who is responsible; only the authors can accept it\\ \addlinespace
+2 & Assess the tool's own evaluations & -- & For the authors: the paper reports what this run measured; the authors judge whether the tool performs as claimed\\ \addlinespace
+3 & Justify the use of AI for this review & Use of artificial intelligence (Declarations); Automated citation check (Methodology) & In part: the checks of this run are reported; whether AI use suits this review is for the authors to argue\\ \addlinespace
+4 & Keep human oversight & Use of artificial intelligence (Declarations) & Not done by the tool: no person checked any step inside the tool; the human screening check is optional and an API run never has it\\ \addlinespace
+5 & Declare AI use that makes or suggests judgments & Use of artificial intelligence (Declarations); Selection automation (Methodology) & Reported\\ \addlinespace
+6 & Name the tools, models, versions and dates & Use of artificial intelligence (Declarations) & Reported\\ \addlinespace
+7 & State the purpose, the steps affected and how AI was used & Use of artificial intelligence (Declarations); Data collection and quality appraisal (Methodology) & Reported\\ \addlinespace
+8 & Validate and verify the AI output & Use of artificial intelligence (Declarations); Automated citation check (Methodology) & In part: no agreement figure, because the run did not screen every record twice\\ \addlinespace
+9 & Share prompts, outputs, data and code & Availability of data and code (Declarations) & In part: the archive holds every model answer and a fingerprint of each prompt, and the code is open; the prompts themselves are in the code, not in the archive\\ \addlinespace
+10 & Declare interests in the tool and its funding & Competing interests (Declarations) & For the authors: only the authors can declare them\\ \addlinespace
+11 & Report the limits and biases of AI and their likely effect & Use of artificial intelligence (Declarations); Limitations of the review process (Discussion) & Reported\\ \addlinespace
+12 & Follow ethical, legal and regulatory standards & Use of artificial intelligence (Declarations) & In part: text from sources is treated as data, and a shared deposit keeps only papers with an open licence; copyright, privacy and journal rules are for the authors\\ \addlinespace
+13 & Decide on AI use at the protocol stage & Registration and protocol (Declarations) & Reported\\ \addlinespace
+\bottomrule
+\end{tabularx}
+\vspace{2pt}\noindent{\scriptsize The points are written in code from what this paper holds, in the order of the position statement (Flemyng, Noel-Storr, Macura, Gartlehner, Thomas, Meerpohl, Jordan, Minx, Eisele-Metzger, Hamel, Jemioło, Porritt \& Grainger (2025), Position statement on artificial intelligence (AI) use in evidence synthesis across Cochrane, the Campbell Collaboration, JBI, and the Collaboration for Environmental Evidence 2025, JBI Evidence Synthesis 23(11), 2162–2166, doi:\allowbreak{}10.\allowbreak{}11124/\allowbreak{}JBIES-25-00480) and of RAISE (RAISE working group, Responsible use of AI in evidence SynthEsis (RAISE) 1: recommendations for practice, Open Science Framework, 2025, doi:\allowbreak{}10.\allowbreak{}17605/\allowbreak{}OSF.\allowbreak{}IO/\allowbreak{}FWAUD). A point the tool does not meet is marked as not done with the reason; a point only the authors can meet is left to them. The reporting guideline PRISMA-trAIce (JMIR AI, 2025) asks for similar details of AI use, but the PRISMA Executive does not endorse it, so this table follows RAISE.\par}
+\begin{tabularx}{\textwidth}{l >{\hsize=0.9\hsize}Y >{\hsize=1.0\hsize}Y >{\hsize=1.1\hsize}Y}
+\caption{PRISMA-S checklist for the search}\label{tab:A.7}\\
+\toprule
+\textbf{Item} & \textbf{Topic} & \textbf{Where reported} & \textbf{Status} \\
+\midrule
+\endfirsthead%
+\toprule
+\textbf{Item} & \textbf{Topic} & \textbf{Where reported} & \textbf{Status} \\
+\midrule
+\endhead%
+1 & Database name & Information sources (Methodology); Table~\ref{tab:A.4} & Reported: each database is named with the interface the tool used, which is its API\\ \addlinespace
+2 & Multi-database searching & -- & Not applicable: at most one database was searched\\ \addlinespace
+3 & Study registries & -- & Not done by the tool: a systematic run searches databases only, not study registries\\ \addlinespace
+4 & Online resources and browsing & -- & Not done by the tool: a systematic run does not browse websites or other online resources; the multivocal review does\\ \addlinespace
+5 & Citation searching & Search execution (Methodology) & Not done by the tool: citation chaining was off for this run\\ \addlinespace
+6 & Contacts & -- & Not done by the tool: the tool does not contact authors, experts or manufacturers\\ \addlinespace
+7 & Other methods & -- & Not done by the tool: the tool uses no search method besides databases and citation chaining\\ \addlinespace
+8 & Full search strategies & Search execution (Methodology); Table~\ref{tab:A.4} & Reported: every string as sent to every database, with the day, is in the search table\\ \addlinespace
+9 & Limits and restrictions & Search execution (Methodology); Table~\ref{tab:A.4} & Reported: the cap per source, the years, the peer-review filter and any arXiv categories are named, or the note says none was set\\ \addlinespace
+10 & Search filters & Search execution (Methodology); Table~\ref{tab:A.4} & Reported: no validated search filter was used; the limits of item 9 are the only restrictions\\ \addlinespace
+11 & Prior search strategies & -- & Not applicable: the strings are written for each run from its question; none was taken from an earlier review\\ \addlinespace
+12 & Updates & -- & Not applicable: the search was run once and not updated\\ \addlinespace
+13 & Dates of searches & Search execution (Methodology); Table~\ref{tab:A.4} & Reported: the day of every search is in the search table\\ \addlinespace
+14 & Peer review of the search & Search execution (Methodology) & Not done by the tool: no librarian or information specialist checked the strings (PRESS); the model proposed the extra strings and a person approved or edited them before the run\\ \addlinespace
+15 & Total records & PRISMA 2020 flow diagram (Figure~\ref{fig:flow}) in Characteristics of the included studies; Table~\ref{tab:A.5} & Reported: 15 records identified, shown for each source\\ \addlinespace
+16 & Deduplication & Search execution (Methodology); Table~\ref{tab:A.5} & Reported: in code, by identifier, DOI and normalised title, with the first record kept and the count for each source\\ \addlinespace
+\bottomrule
+\end{tabularx}
+\vspace{2pt}\noindent{\scriptsize The search is written in code, so this table is too. An item the tool does not carry out is marked as not done with the reason. Item numbers and topics follow Rethlefsen, Kirtley, Waffenschmidt, Ayala, Moher, Page \& Koffel (2021), PRISMA-S: an extension to the PRISMA statement for reporting literature searches in systematic reviews, Systematic Reviews 10, 39, doi:\allowbreak{}10.\allowbreak{}1186/\allowbreak{}s13643-020-01542-z.\par}
+\begin{tabularx}{\textwidth}{l >{\hsize=0.9\hsize}Y >{\hsize=1.0\hsize}Y >{\hsize=1.1\hsize}Y}
+\caption{SWiM items for the synthesis}\label{tab:A.8}\\
+\toprule
+\textbf{Item} & \textbf{What SWiM asks} & \textbf{Where reported} & \textbf{Status} \\
+\midrule
+\endfirsthead%
+\toprule
+\textbf{Item} & \textbf{What SWiM asks} & \textbf{Where reported} & \textbf{Status} \\
+\midrule
+\endhead%
+1 & Grouping studies for synthesis & Synthesis reporting to SWiM (Methodology) & In part: the run has no coded themes; the studies are grouped by the themes of an outline step written by the model\\ \addlinespace
+2 & Standardised metric and transformation methods & Synthesis reporting to SWiM (Methodology) & Not done by the tool: no common metric was derived, so each finding stays a statement with its quote, with no effect size, direction of effect or transformation\\ \addlinespace
+3 & Synthesis methods & Synthesis methods (Methodology); Synthesis reporting to SWiM (Methodology) & Reported: a narrative synthesis, with no vote counting and no statistical test\\ \addlinespace
+4 & Criteria used to prioritise results & Synthesis reporting to SWiM (Methodology) & In part: no result is ranked by size, direction or risk of bias; in a theme of more than 5 studies the text rests on the studies that report its claims most directly, and the studies it does not cite are listed\\ \addlinespace
+5 & Investigation of heterogeneity & Synthesis reporting to SWiM (Methodology); What this review did not assess (Methodology) & Not done by the tool: heterogeneity was not investigated; there was no subgroup analysis, meta-regression or other exploration of why results differ\\ \addlinespace
+6 & Certainty of the evidence & -- & Not done by the tool: the run rated no answers\\ \addlinespace
+7 & Data presentation methods & Table~\ref{tab:A.2}; Table~\ref{tab:A.3} & In part: tables of the studies only; the run has no themes to map\\ \addlinespace
+8 & Reporting results & Results \& synthesis; Table~\ref{tab:A.2} & In part: the results are reported by theme with a citation for each statement; the findings of single studies are quotes, without effect estimates\\ \addlinespace
+9 & Limitations of the synthesis & Limitations of the review process (Discussion); What this review did not assess (Methodology) & Reported\\ \addlinespace
+\bottomrule
+\end{tabularx}
+\vspace{2pt}\noindent{\scriptsize The findings were synthesised in words, so SWiM applies in place of the statistical items of PRISMA 2020. The table is written in code from the run. An item the tool does not carry out is marked as not done with the reason. Items follow Campbell, McKenzie, Sowden, Katikireddi, Brennan, Ellis, Hartmann-Boyce, Ryan, Shepperd, Thomas, Welch \& Thomson (2020), Synthesis without meta-analysis (SWiM) in systematic reviews: reporting guideline, BMJ 368, l6890, doi:\allowbreak{}10.\allowbreak{}1136/\allowbreak{}bmj.\allowbreak{}l6890.\par}
+\begin{tabularx}{\textwidth}{l >{\hsize=0.9\hsize}Y >{\hsize=1.0\hsize}Y >{\hsize=1.1\hsize}Y}
+\caption{Self-appraisal against AMSTAR 2}\label{tab:A.9}\\
+\toprule
+\textbf{Item} & \textbf{What AMSTAR 2 asks} & \textbf{Where reported} & \textbf{Status} \\
+\midrule
+\endfirsthead%
+\toprule
+\textbf{Item} & \textbf{What AMSTAR 2 asks} & \textbf{Where reported} & \textbf{Status} \\
+\midrule
+\endhead%
+1 & Research questions and inclusion criteria include the PICO components & Objectives (Introduction); Eligibility criteria (Methodology) & Partial yes: the questions and the inclusion and exclusion criteria are stated; population, intervention, comparison and outcome are not asked for as separate parts\\ \addlinespace
+2* & Protocol established before the review, deviations justified & Registration and protocol (Declarations); protocol.md in the run archive & Partial yes: protocol.md was written before the search and fingerprinted (SHA-256 on file); it was not registered or published\\ \addlinespace
+3 & The choice of study designs is explained & Eligibility criteria (Methodology) & No: the criteria say which studies count, but the paper gives no reason for the designs it chose\\ \addlinespace
+4* & Comprehensive literature search strategy & Search execution (Methodology); Table~\ref{tab:A.4} & No: only 1 database was searched\\ \addlinespace
+5 & Study selection in duplicate & Selection automation (Methodology); Limitations of the review process (Discussion) & No: the model screened every record and no person checked a decision within the tool; no second screening was run\\ \addlinespace
+6 & Data extraction in duplicate & Data collection and quality appraisal (Methodology) & No: one model extracted each study once and no person checked the values; the quote rule is a check in code, not a second extractor\\ \addlinespace
+7* & List of excluded studies with the reason for each exclusion & screened.ris in the run archive & Partial yes: screened.ris lists all 5 screened records with the decision, and 5 carry a reason; the studies excluded after the full text are not listed apart from the rest\\ \addlinespace
+8 & Included studies described in adequate detail & Characteristics of the included studies; Table~\ref{tab:A.1}; Table~\ref{tab:A.2} & Partial yes: method, sample, study type, key findings and limits of each study are listed with quotes; intervention, comparator and outcome are not extracted as separate items\\ \addlinespace
+9* & Satisfactory technique for the risk of bias of each study & Data collection and quality appraisal (Methodology); Table~\ref{tab:A.3} & Partial yes: 4 of 4 studies were appraised with MMAT 2018, a general appraisal tool and not a risk of bias tool for each design, applied once by one model with no second appraiser\\ \addlinespace
+10 & Funding of the included studies reported & Table~\ref{tab:A.1}; Table~\ref{tab:A.2} & No: the extraction does not record who funded each study\\ \addlinespace
+11* & Appropriate methods for the statistical combination of results & What this review did not assess (Methodology) & Not applicable: no meta-analysis was done; the findings were synthesised in words, as themes\\ \addlinespace
+12 & Effect of risk of bias on the meta-analysis assessed & What this review did not assess (Methodology) & Not applicable: no meta-analysis was done; the findings were synthesised in words, as themes\\ \addlinespace
+13* & Risk of bias accounted for when interpreting the results & -- & No: the run rated no answers, so nothing on file shows the appraisal entering the interpretation\\ \addlinespace
+14 & Heterogeneity explained and discussed & What this review did not assess (Methodology); Evidence map of the thematic synthesis (Table~evidence-map) & No: heterogeneity was not explored; the evidence map and the extraction table show which studies bear on each theme and their designs, but the paper does not analyse why findings differ\\ \addlinespace
+15* & Publication bias investigated in a quantitative synthesis & What this review did not assess (Methodology) & Not applicable: no quantitative synthesis was done, and the risk of bias due to missing results was not assessed at all\\ \addlinespace
+16 & Conflicts of interest and funding of the review reported & Support \& funding (Declarations); Competing interests (Declarations) & No: the run recorded no funding statement, and competing interests are left for the authors to declare\\ \addlinespace
+\bottomrule
+\end{tabularx}
+\vspace{6pt}\noindent\textbf{The four ROBIS domains.} Each domain of ROBIS (Whiting et al., 2016) is answered in one sentence as this run stands; the tool does not rate its own concern.
+\par\smallskip\noindent\textit{1. Study eligibility criteria.} The criteria were fixed in the protocol before the search, but the reviewer set them as free text without the PICO parts, and the paper does not justify the study designs it chose.
+\par\smallskip\noindent\textit{2. Identification and selection of studies.} The search covered 1 database, with no registry, grey literature or expert, and a model made every decision and no person checked one inside the tool, so studies may have been missed or wrongly left out.
+\par\smallskip\noindent\textit{3. Data collection and study appraisal.} One model extracted the data and applied MMAT 2018 once, each value backed by a quote checked in code, but no second person extracted or appraised, and the funding of the included studies was not recorded.
+\par\smallskip\noindent\textit{4. Synthesis and findings.} The findings were synthesised in words as themes, without a certainty rating, but no meta-analysis was done and neither heterogeneity nor the risk of bias due to missing results was assessed.
+\par
+\vspace{4pt}\noindent{\scriptsize An asterisk marks a critical domain of AMSTAR 2. The table is written in code from the run's ledger, and a status is Yes only when the ledger shows the thing was done as AMSTAR 2 asks. The tool gives no overall confidence rating: AMSTAR 2's authors advise against a score, and the tool does not judge its own review. Items follow Shea, Reeves, Wells, Thuku, Hamel, Moran, Moher, Tugwell, Welch, Kristjansson \& Henry (2017), AMSTAR 2: a critical appraisal tool for systematic reviews that include randomised or non-randomised studies of healthcare interventions, or both, BMJ 358, j4008, doi:\allowbreak{}10.\allowbreak{}1136/\allowbreak{}bmj.\allowbreak{}j4008, and the domains follow Whiting, Savović, Higgins, Caldwell, Reeves, Shea, Davies, Kleijnen \& Churchill (2016), ROBIS: a new tool to assess risk of bias in systematic reviews was developed, Journal of Clinical Epidemiology 69, 225–234, doi:\allowbreak{}10.\allowbreak{}1016/\allowbreak{}j.\allowbreak{}jclinepi.\allowbreak{}2015.\allowbreak{}06.\allowbreak{}005.\par}
+\begin{tabularx}{\textwidth}{l l Y Y}
+\caption{Versions of this living review (PRISMA-LSR item L4)}\label{tab:A.10}\\
+\toprule
+\textbf{Version} & \textbf{Started} & \textbf{Run} & \textbf{Manifest SHA-256} \\
+\midrule
+\endfirsthead%
+\toprule
+\textbf{Version} & \textbf{Started} & \textbf{Run} & \textbf{Manifest SHA-256} \\
+\midrule
+\endhead%
+1 & DAY & {\scriptsize\nolinkurl{RUNID}} & {\scriptsize\nolinkurl{RUNIDRUNID}} \\ \addlinespace
+2 (this) & DAY & \textit{this run} & \textit{in this archive's manifest} \\ \addlinespace
+\bottomrule
+\end{tabularx}
+\vspace{2pt}\noindent{\scriptsize Written in code from living-chain.json. Each update checked its parent's archive against the hash in this table before reading it, so a changed version breaks the chain.\par}
+\vspace{10pt}
+\begin{tabularx}{\textwidth}{>{\hsize=0.6\hsize}Y >{\hsize=1.1\hsize}Y >{\hsize=1.1\hsize}Y >{\hsize=1.2\hsize}Y}
+\caption{Methods compared with the previous version (PRISMA-LSR item L2)}\label{tab:A.11}\\
+\toprule
+\textbf{Part of the method} & \textbf{Version 1} & \textbf{This version} & \textbf{Applied to earlier studies} \\
+\midrule
+\endfirsthead%
+\toprule
+\textbf{Part of the method} & \textbf{Version 1} & \textbf{This version} & \textbf{Applied to earlier studies} \\
+\midrule
+\endhead%
+Review question & agent loops & unchanged & -- \\ \addlinespace
+Objective & Map agent loop safety & unchanged & -- \\ \addlinespace
+Research questions & none & unchanged & -- \\ \addlinespace
+Inclusion criteria & Agent architecture & unchanged & -- \\ \addlinespace
+Exclusion criteria & Agronomy & unchanged & -- \\ \addlinespace
+Sources & arxiv & unchanged & -- \\ \addlinespace
+Search strings & agent loops | agent orchestration safety | agent fault recovery & unchanged & -- \\ \addlinespace
+Years eligible & any to now & unchanged & -- \\ \addlinespace
+Second screener & off & unchanged & -- \\ \addlinespace
+Citation chaining & off & unchanged & -- \\ \addlinespace
+Screening prompt & screening-v16 & unchanged & -- \\ \addlinespace
+Model & mistral-large-latest & unchanged & -- \\ \addlinespace
+\bottomrule
+\end{tabularx}
+\vspace{2pt}\noindent{\scriptsize Written in code by comparing this version's ledger with the previous version's. A long value is cut short here; both ledgers hold it in full.\par}
+\vspace{10pt}
+\begin{tabularx}{\textwidth}{l >{\hsize=0.9\hsize}Y >{\hsize=1.0\hsize}Y >{\hsize=1.1\hsize}Y}
+\caption{PRISMA-LSR items for a living systematic review}\label{tab:A.12}\\
+\toprule
+\textbf{Item} & \textbf{Topic} & \textbf{Where reported} & \textbf{Status} \\
+\midrule
+\endfirsthead%
+\toprule
+\textbf{Item} & \textbf{Topic} & \textbf{Where reported} & \textbf{Status} \\
+\midrule
+\endhead%
+L1 & Living mode & Living mode (Methods) & Reported: the planned search schedule, the triggers for a new version and the plan for retiring, as the protocol states them before the first search\\ \addlinespace
+L2 & Changes to the methods since the last version & Living mode (Methods); Table~\ref{tab:A.11} & Reported: each part of the method compared with the previous version, and whether a change was applied to earlier studies\\ \addlinespace
+L3 & Changes to the studies and results & Changes in this version & Reported: the studies added, carried over and removed as retracted, written in code from the ledgers\\ \addlinespace
+L4 & Authors and roles for each version & Table~\ref{tab:A.10} & For the authors: the version history lists every version, its date, its run and its manifest; the authors add who worked on each version and their roles\\ \addlinespace
+\bottomrule
+\end{tabularx}
+\vspace{2pt}\noindent{\scriptsize PRISMA-LSR adds these four items to PRISMA 2020 for a living review. The table is written in code from the run's record; an item only the authors can give is left to them. The items follow Akl, Khabsa, Iannizzi, Piechotta, Kahale, Barker, McKenzie, Page \& Skoetz (2024), Extension of the PRISMA 2020 statement for living systematic reviews (PRISMA-LSR): checklist and explanation, BMJ 387:e079183, doi:\allowbreak{}10.\allowbreak{}1136/\allowbreak{}bmj-2024-079183.\par}
+\vspace{10pt}
+\begin{tabularx}{\textwidth}{l >{\hsize=0.9\hsize}Y >{\hsize=1.0\hsize}Y >{\hsize=1.1\hsize}Y}
+\caption{PRISMA 2020 checklist}\label{tab:A.13}\\
+\toprule
+\textbf{Item} & \textbf{Topic} & \textbf{Where reported} & \textbf{Status} \\
+\midrule
+\endfirsthead%
+\toprule
+\textbf{Item} & \textbf{Topic} & \textbf{Where reported} & \textbf{Status} \\
+\midrule
+\endhead%
+1 & Title & Line above the title & In part: the line above the title names the report a pilot systematic search, not a systematic review, because the search was too small; the title names it so too\\ \addlinespace
+2 & Abstract & Abstract & In part: the abstract does not yet follow the PRISMA 2020 for Abstracts checklist\\ \addlinespace
+3 & Rationale & Rationale (Introduction) & Reported\\ \addlinespace
+4 & Objectives & Objectives (Introduction) & Reported\\ \addlinespace
+5 & Eligibility criteria & Eligibility criteria (Methodology) & Reported\\ \addlinespace
+6 & Information sources & Information sources (Methodology) & Reported\\ \addlinespace
+7 & Search strategy & Search execution (Methodology), Table~\ref{tab:A.4} & Reported\\ \addlinespace
+8 & Selection process & Selection automation (Methodology) & Reported\\ \addlinespace
+9 & Data collection process & Data collection and quality appraisal (Methodology) & Reported\\ \addlinespace
+10a & Data items: outcomes & Data collection and quality appraisal (Methodology) & In part: up to three key findings per study are extracted with quotes; no outcomes were defined in advance\\ \addlinespace
+10b & Data items: other variables & Data collection and quality appraisal (Methodology) & Reported\\ \addlinespace
+11 & Study risk of bias assessment & Data collection and quality appraisal (Methodology) & Reported\\ \addlinespace
+12 & Effect measures & What this review did not assess (Methodology) & Not done by the tool: the findings were synthesised in words, without a meta-analysis\\ \addlinespace
+13a & Synthesis: which studies in each synthesis & Synthesis methods (Methodology) & Reported\\ \addlinespace
+13b & Synthesis: preparing the data & What this review did not assess (Methodology) & Not applicable: no statistics were prepared, so no data were converted or imputed\\ \addlinespace
+13c & Synthesis: tabulating the results & -- & Not done by the tool: the run has no themes to map\\ \addlinespace
+13d & Synthesis: methods & Synthesis methods (Methodology), Synthesis reporting to SWiM (Methodology), What this review did not assess (Methodology) & Reported\\ \addlinespace
+13e & Synthesis: heterogeneity & What this review did not assess (Methodology) & Not done by the tool: the findings were synthesised in words, without a meta-analysis\\ \addlinespace
+13f & Synthesis: sensitivity analyses & What this review did not assess (Methodology) & Not done by the tool: no certainty rating, so no sensitivity check\\ \addlinespace
+14 & Reporting bias assessment & What this review did not assess (Methodology) & Not done by the tool: the risk of bias due to missing results is not assessed\\ \addlinespace
+15 & Certainty assessment & -- & Not done by the tool: the run rated no answers\\ \addlinespace
+16a & Study selection & PRISMA 2020 flow diagram (Figure~\ref{fig:flow}) in Characteristics of the included studies & Reported\\ \addlinespace
+16b & Excluded studies that seemed eligible & screened.ris in the run archive & In part: these studies are not singled out; screened.ris lists every screened record with its decision and reason\\ \addlinespace
+17 & Study characteristics & Characteristics of the included studies, Table~\ref{tab:A.1}, Table~\ref{tab:A.2} & Reported\\ \addlinespace
+18 & Risk of bias in studies & Table~\ref{tab:A.3} & Reported\\ \addlinespace
+19 & Results of individual studies & Table~\ref{tab:A.2} & In part: key findings with quotes; no summary statistics or effect estimates\\ \addlinespace
+20a & Results of syntheses: contributing studies & Results \& synthesis & In part: the run has no themes to map\\ \addlinespace
+20b & Results of statistical syntheses & What this review did not assess (Methodology) & Not done by the tool: the findings were synthesised in words, without a meta-analysis\\ \addlinespace
+20c & Results: heterogeneity & What this review did not assess (Methodology) & Not done by the tool: the findings were synthesised in words, without a meta-analysis\\ \addlinespace
+20d & Results: sensitivity analyses & What this review did not assess (Methodology) & Not done by the tool: no certainty rating, so no sensitivity check\\ \addlinespace
+21 & Reporting biases & What this review did not assess (Methodology) & Not done by the tool: the risk of bias due to missing results is not assessed\\ \addlinespace
+22 & Certainty of evidence & -- & Not done by the tool: the run rated no answers\\ \addlinespace
+23a & Discussion: interpretation & General interpretation (Discussion) & Reported\\ \addlinespace
+23b & Discussion: limitations of the evidence & -- & Not done by the tool: the run wrote no such section\\ \addlinespace
+23c & Discussion: limitations of the review & Limitations of the review process (Discussion) & Reported\\ \addlinespace
+23d & Discussion: implications & -- & Not done by the tool: the run wrote no such section\\ \addlinespace
+24a & Registration & Registration and protocol (Declarations) & For the authors: the tool does not register a review\\ \addlinespace
+24b & Protocol & Registration and protocol (Declarations), protocol.md in the run archive & Reported\\ \addlinespace
+24c & Amendments to the protocol & Registration and protocol (Declarations) & Reported\\ \addlinespace
+25 & Support & Support \& funding (Declarations) & For the authors: the run recorded no funding statement\\ \addlinespace
+26 & Competing interests & Competing interests (Declarations) & For the authors: only the authors can declare them\\ \addlinespace
+27 & Availability of data, code and other materials & Availability of data and code (Declarations) & Reported\\ \addlinespace
+\bottomrule
+\end{tabularx}
+\vspace{2pt}\noindent{\scriptsize The checklist is written in code from what this paper holds. An item the tool does not carry out is marked as not done with the reason; an item only the authors can give is left to them. Item numbers follow Page et~al.\ (2021), The PRISMA 2020 statement, BMJ 372:n71.\par}
+
+\end{document}

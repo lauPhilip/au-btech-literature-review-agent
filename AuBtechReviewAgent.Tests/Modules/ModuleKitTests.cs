@@ -30,6 +30,7 @@ public class ModuleKitTests
     [InlineData("systematic")]
     [InlineData("multivocal")]
     [InlineData("multivocal-formal")]
+    [InlineData("systematic-living")]
     public async Task EveryAcceptedCitationRestsOnAQuoteFoundInTheSource(string module)
     {
         var run = await ModuleKit.RunAsync(module);
@@ -46,6 +47,7 @@ public class ModuleKitTests
     [InlineData("systematic")]
     [InlineData("multivocal")]
     [InlineData("multivocal-formal")]
+    [InlineData("systematic-living")]
     public async Task TheMethodIsWrittenByCodeFromTheLedger(string module)
     {
         var run = await ModuleKit.RunAsync(module);
@@ -59,6 +61,7 @@ public class ModuleKitTests
     [InlineData("systematic")]
     [InlineData("multivocal")]
     [InlineData("multivocal-formal")]
+    [InlineData("systematic-living")]
     public async Task TheRunIsOnFileAndEveryFileOfItsFolderIsInTheArchive(string module)
     {
         var run = await ModuleKit.RunAsync(module);
@@ -83,6 +86,7 @@ public class ModuleKitTests
     [InlineData("systematic")]
     [InlineData("multivocal")]
     [InlineData("multivocal-formal")]
+    [InlineData("systematic-living")]
     public async Task TextFromASourceReachesTheModelOnlyAsMarkedData(string module)
     {
         var run = await ModuleKit.RunAsync(module);
@@ -106,6 +110,7 @@ public class ModuleKitTests
     [InlineData("systematic")]
     [InlineData("multivocal")]
     [InlineData("multivocal-formal")]
+    [InlineData("systematic-living")]
     public async Task TheArchiveHoldsNoKey(string module)
     {
         var run = await ModuleKit.RunAsync(module);
@@ -118,6 +123,7 @@ public class ModuleKitTests
     [InlineData("systematic")]
     [InlineData("multivocal")]
     [InlineData("multivocal-formal")]
+    [InlineData("systematic-living")]
     public async Task TheReportLinksNoAddressThatIsNotAWebAddress(string module)
     {
         var run = await ModuleKit.RunAsync(module);
