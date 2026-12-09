@@ -1,6 +1,8 @@
 @* The API documentation page (ApiDocs.razor), part 3: the MCP server for AI assistants. The configuration, with this
-   server's address, comes first, then what to say, then the eight tools in the order a review uses them; the tool
-   names are checked against ReviewMcpTools in a test. *@
+   server's address, comes first, then what to say, then the tools in the order a review uses them; the tool names are
+   checked against ReviewMcpTools in a test. The living review's two tools are listed only while its card opens, as
+   the MCP server lists them (LivingMcpTools). *@
+@inject AuBtechReviewAgent.ReviewModulesOptions Modules
 
 <section id="assistant" class="mt-12 scroll-mt-6" aria-labelledby="assistant-title">
     <h2 id="assistant-title" class="font-display text-xl font-semibold tracking-tight text-heading">Use it from an AI assistant</h2>
@@ -27,7 +29,7 @@
                 <tr><th scope="col" class="px-4 py-3 font-medium">Tool</th><th scope="col" class="px-4 py-3 font-medium">What it does</th></tr>
             </thead>
             <tbody class="divide-y divide-line">
-                @foreach (var (tool, does) in Tools)
+                @foreach (var (tool, does) in Shown)
                 {
                     <tr class="align-top">
                         <th scope="row" class="px-4 py-3 max-sm:block max-sm:pb-0 sm:whitespace-nowrap text-left font-mono text-[13px] font-normal text-heading">@tool</th>
@@ -60,4 +62,13 @@
         ("answer_reframe", "Answers a review that paused because it found too few studies: go on, or stop and search with a new phrase."),
         ("cancel_review", "Stops a review. It needs the edit key from the start."),
     };
+
+    public static readonly (string Tool, string Does)[] LivingTools =
+    {
+        ("start_living_review", "Starts a living review, version 1, with its plan: how often it is searched again, an end date and when it retires."),
+        ("update_living_review", "Makes the next version of a finished living review. It needs that run's edit key."),
+    };
+
+    private IEnumerable<(string Tool, string Does)> Shown =>
+        Modules.Shows(AuBtechReviewAgent.LivingProfile.Key) ? Tools.Concat(LivingTools) : Tools;
 }
