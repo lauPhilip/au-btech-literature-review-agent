@@ -13,14 +13,15 @@ namespace AuBtechReviewAgent.Components.Pages;
 //
 // Starting keeps this order. The text fields are checked before anything is reserved or spent: too-long fields are
 // errors, and instruction-like phrases must be confirmed once (they are then recorded in the protocol). A bot that
-// filled the hidden field is refused without a reason it could learn from. A typed key that Mistral refuses never
-// starts a run (issue #983), as on the API (#856). The run joins the one line for every review first, so a full line
-// refuses it before anything is counted, and until the run is handed to the engine, any way out gives its place in line
-// back. The run is counted before it starts, here on the server, so the check cannot be skipped from the browser and a
-// double click cannot start two runs on one remaining slot. Only this browser gets the run's edit key (kept in its
-// local storage, never shown), so the run link can be shared to read the report without letting anyone else delete or
-// change the run. The engine gets the fields as typed: it runs the same check again, so it cleans them the same way and
-// records the flags the reviewer confirmed, including text hidden in tag characters, which cleaning takes out.
+// filled the hidden field is refused without a reason it could learn from. A typed key that its provider refuses never
+// starts a run (issue #983), as on the API (#856); the developer tier may use a provider not yet offered (#1387). The
+// run joins the one line for every review first, so a full line refuses it before anything is counted, and until the
+// run is handed to the engine, any way out gives its place in line back. The run is counted before it starts, here on
+// the server, so the check cannot be skipped from the browser and a double click cannot start two runs on one remaining
+// slot. Only this browser gets the run's edit key (kept in its local storage, never shown), so the run link can be
+// shared to read the report without letting anyone else delete or change the run. The engine gets the fields as typed:
+// it runs the same check again, so it cleans them the same way and records the flags the reviewer confirmed, including
+// text hidden in tag characters, which cleaning takes out.
 //
 // When a run fails or is cancelled, the quota slot is given back (a cancelled one once a day, a failed one only when it
 // made no model call; the count is in the ledger the engine saved before it threw). The reason is stored in the run's
@@ -133,7 +134,7 @@ public partial class Home
             return;
         }
 
-        if (await AuBtechReviewAgent.FormKeyCheck.RefusalAsync(KeyCheck, ReviewEngine.Llm, sessionKeys) is { } refusal)
+        if (await AuBtechReviewAgent.FormKeyCheck.RefusalAsync(KeyCheck, ReviewEngine.ServerLlm, runKeys) is { } refusal)
         {
             quotaNotice = refusal;
             return;

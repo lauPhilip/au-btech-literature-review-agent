@@ -37,6 +37,11 @@ public class FormKeyCheckTests
         Assert.Null(await FormKeyCheck.RefusalAsync(check, Mistral, null));
         Assert.Null(await FormKeyCheck.RefusalAsync(check, new LlmOptions { Provider = "OpenAICompatible" }, new UserApiKeys("expired-key")));
         Assert.Equal(new[] { "good-key" }, check.Asked); // no own key and a local model ask Mistral nothing
+
+        var developer = new UserApiKeys("openai-key", Provider: "OpenAI") { ServerSourceKeys = true };
+        Assert.Null(await FormKeyCheck.RefusalAsync(check, Mistral, developer));
+        Assert.Contains("not offered", await FormKeyCheck.RefusalAsync(check, Mistral, developer with { ServerSourceKeys = false }));
+        Assert.Equal(new[] { "good-key", "openai-key" }, check.Asked);
     }
 
     [Fact]
