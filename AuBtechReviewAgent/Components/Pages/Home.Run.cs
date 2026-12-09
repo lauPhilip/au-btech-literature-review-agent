@@ -107,8 +107,9 @@ public partial class Home
         var draft = new AuBtechReviewAgent.ReviewRequest(searchQuery, reviewObjective, inclusionCriteria, exclusionCriteria, maxResults,
             SynthesisDirective: synthesisTargetDirective, ArtifactKind: State.ArtifactKind, SearchStrings: reviewedSearchStrings,
             Method: ReviewMethod.Key, ResearchQuestions: AuBtechReviewAgent.ReviewInputGuard.ResearchQuestionLines(researchQuestionsText),
+            SelectedSources: SelectedAvailableSources(), YearFrom: yearFrom, YearTo: yearTo, CitationChaining: State.CitationChaining,
             ArxivCategories: ArxivCategoriesSent(), ExtractionFields: AuBtechReviewAgent.StudyExtractor.FieldLines(State.ExtractionFields), Frame: State.QuestionFrame());
-        inputCheck = AuBtechReviewAgent.ReviewInputGuard.Check(draft);
+        inputCheck = AuBtechReviewAgent.ReviewInputGuard.Check(draft, ModuleOptions);
         if (!inputCheck.IsValid)
         {
             FocusFirstInvalidField();
