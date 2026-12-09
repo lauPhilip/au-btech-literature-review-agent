@@ -44,8 +44,6 @@ public static class MultivocalSelfCheck
         parts.Add(new(MultivocalWriter.ImplicationsField, "Implications", PaperPartKind.Implications, file.Implications));
         parts.Add(new(MultivocalWriter.FutureResearchField, "Future research", PaperPartKind.FutureResearch, file.FutureResearch));
         parts.Add(new(MultivocalWriter.ConclusionField, "Conclusion", PaperPartKind.Conclusion, file.Conclusion));
-        if (file.SummaryItems.Count > 0)
-            parts.Add(new(MultivocalWriter.SummaryField, "Summary for practitioners", PaperPartKind.Implications, string.Join("\n", file.SummaryItems)));
 
         var references = GreyReferences.Build(input.Ledger, input.Pages, input.Extraction);
         int written = file.Results.Count(r => r.Kind == "theme");
