@@ -8,7 +8,8 @@ namespace AuBtechReviewAgent.Tests;
 // Running a lean grey literature review (docs/roadmap/grey-review.md, step W-3): Tavily is searched and every hit screened
 // once in the same step, with nothing of Tavily's answer kept but addresses; the included pages are then read into
 // snapshots with their SHA-256; a run without a Tavily key, or with a failing search, says so on file. Findings (W-4)
-// keep only quotes found in the page's snapshot, and the rejected ones are counted; themes are checked in code.
+// keep only quotes found in the page's snapshot, and the rejected ones are counted; themes are checked in code; the
+// report (W-5) cites the pages behind the themes, and its citations are checked (WebReportTests covers the rest).
 public class WebReviewRunTests : IDisposable
 {
     private readonly string _root = Path.Join(Path.GetTempPath(), "webrun-" + Guid.NewGuid().ToString("N"));
@@ -57,10 +58,14 @@ public class WebReviewRunTests : IDisposable
     }
 
     private static string Screen(string prompt) => prompt.Contains("List what this page says") ? Findings
+        : prompt.Contains("You write the short report") ? Report
+        : prompt.Contains("You are checking citations") ? MultivocalWritingTests.Respond(prompt)
         : prompt.Contains("into themes") ? """{"themes":[{"name":"Small context","findings":["F1"]}]}"""
         : prompt.Contains("Big sale")
         ? """{"decision":"exclude","reason":"A shop page that does not discuss agents."}"""
         : """{"decision":"include","reason":"It explains how teams manage agent context."}""";
+
+    internal const string Report = """{"summary":"Teams keep the context of their agents small, as one page says [1].","themes":[{"theme":"Small context","text":"One page says that teams keep the agent's context small and test it with evaluations [1]."}]}""";
 
     private const string Findings = """{"findings":[{"finding":"Teams keep the context small.","quote":"Teams keep the agent's context small"},{"finding":"Teams cache every prompt.","quote":"Teams cache every prompt they send"},{"finding":"Context is kept small.","quote":"teams keep the agent's context small"}]}""";
 
@@ -74,7 +79,8 @@ public class WebReviewRunTests : IDisposable
         var reader = new WebPageReader(store, searcher, new PageFetcher(new Web(), _ => Task.CompletedTask));
         var finder = new WebFinder(store, planner, reader, () => chat, "mistral-medium");
         var themer = new WebThemer(store, planner, finder, () => chat, "mistral-medium");
-        return (store, planner, new WebReviewRunner(store, searcher, reader, finder, themer), tavily, searcher, reader, finder, themer);
+        var writer = new WebReportWriter(store, planner, reader, finder, themer, () => chat, "mistral-medium");
+        return (store, planner, new WebReviewRunner(store, searcher, reader, finder, themer, writer), tavily, searcher, reader, finder, themer);
     }
 
     private static WebReviewPlan Plan(params string[] strings) => new()
@@ -93,7 +99,7 @@ public class WebReviewRunTests : IDisposable
 
         await kit.Runner.RunAsync(runId, editKey);
 
-        Assert.Equal(WebThemer.StageThemed, kit.Store.LoadHeader(runId)!.Stage);
+        Assert.Equal(WebReportWriter.StageReported, kit.Store.LoadHeader(runId)!.Stage);
         Assert.Equal(("first string here", 7), kit.Tavily.Asked[0]);
         var search = kit.Searcher.Load(runId)!;
         Assert.Equal(2, search.Credits);
@@ -126,6 +132,9 @@ public class WebReviewRunTests : IDisposable
         Assert.Equal(("Small context", 1), (themes.Themes[0].Name, themes.Themes[0].Pages));
         Assert.Equal(new[] { "F2" }, themes.Unplaced);
         Assert.Equal(2, kit.Finder.Load(runId)!.Kept);
+        Assert.Contains("@misc{", WorkspaceDownloads.WebReferences(kit.Store, runId, GreyReferences.BibFile));
+        Assert.Contains(WebReportWriter.AuditFile, ReviewModules.Find("multivocal")!.ArchiveFiles);
+        Assert.Contains("UR  - https://example.org/agents", File.ReadAllText(Path.Join(folder, GreyReferences.RisFile)));
     }
 
     [Fact]

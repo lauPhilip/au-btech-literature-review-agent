@@ -10,7 +10,8 @@ namespace AuBtechReviewAgent;
 
 // The run downloads under /api/workspace/{id}/: the archive, the references (included papers, or a multivocal run's grey
 // sources, as BibTeX or RIS), every screened record as RIS tagged "included" or "excluded: reason", the ledger, the
-// protocol, a multivocal run's main.tex and its report. They are real HTTP downloads, not sent through the Blazor
+// protocol, a multivocal run's main.tex and its report. A web review's references are the files its report step wrote
+// in code (WebReportWriter), served only for a run that has its report. They are real HTTP downloads, not sent through the Blazor
 // connection, whose small message size fails once a run holds real source PDFs. The archive is written to a file in the
 // run folder one source file at a time and sent from there (#306, audit C4), and a finished run's archive is kept
 // (RunArchiveCache). The ledger is the systematic run's record of every step, decision and reason, the same file as in
@@ -54,7 +55,7 @@ public static class WorkspaceDownloads
         {
             if (format is not ("bib" or "ris")) return Results.NotFound();
             string mime = format == "bib" ? "application/x-bibtex" : "application/x-research-info-systems";
-            return Serve(runs, http, sessionId, () => Utf8(engine.ExportReferences(sessionId, format) ?? reporter.ExportReferences(sessionId, format)),
+            return Serve(runs, http, sessionId, () => Utf8(engine.ExportReferences(sessionId, format) ?? reporter.ExportReferences(sessionId, format) ?? WebReferences(runs, sessionId, $"references.{format}")),
                 mime, $"references.{format}");
         }).RequireRateLimiting("ArchiveDownloadPolicy");
 
@@ -90,6 +91,13 @@ public static class WorkspaceDownloads
         using var copy = new MemoryStream();
         stream.CopyTo(copy);
         return copy.ToArray();
+    }
+
+    public static string? WebReferences(RunStore runs, Guid runId, string name)
+    {
+        string folder = runs.FolderOf(runId);
+        string path = Path.Join(folder, name);
+        return File.Exists(Path.Join(folder, WebReportWriter.ReportFile)) && File.Exists(path) ? File.ReadAllText(path) : null;
     }
 
     private static byte[]? Utf8(string? text) => text == null ? null : new UTF8Encoding(false).GetBytes(text);

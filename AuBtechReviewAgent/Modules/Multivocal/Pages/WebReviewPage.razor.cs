@@ -78,11 +78,11 @@ public partial class WebReviewPage
         StateHasChanged();
     }
 
-    private bool CanStart => planned != null && editKey != null && status?.Running != true && stage != AuBtechReviewAgent.WebThemer.StageThemed;
+    private bool CanStart => planned != null && editKey != null && status?.Running != true && stage != AuBtechReviewAgent.WebReportWriter.StageReported;
 
     private string StageLine() => stage switch
     {
-        AuBtechReviewAgent.WebThemer.StageThemed => "Findings grouped into themes. The report is the next step being built.",
+        AuBtechReviewAgent.WebReportWriter.StageReported => "Report written and every citation checked",
         AuBtechReviewAgent.MultivocalPlanner.StagePlanned => "Planned, not searched yet",
         _ => AuBtechReviewAgent.WebReviewRunner.StepFor(stage),
     };

@@ -1,0 +1,130 @@
+@page "/web-report/{RunId:guid}"
+@layout AppLayout
+@rendermode InteractiveServer
+@inject AuBtechReviewAgent.ReviewModulesOptions ModuleOptions
+@inject AuBtechReviewAgent.RunStore Runs
+@inject AuBtechReviewAgent.WebReviewPlanner Planner
+@inject AuBtechReviewAgent.WebSearcher Searcher
+@inject AuBtechReviewAgent.WebPageReader Reader
+@inject AuBtechReviewAgent.WebFinder Finder
+@inject AuBtechReviewAgent.WebThemer Themer
+@inject AuBtechReviewAgent.WebReportWriter Writer
+@inject NavigationManager Nav
+@inject IJSRuntime JS
+@inject ILogger<WebReportPage> Logger
+
+@* The short report of a lean grey literature review (docs/roadmap/grey-review.md, step W-5) on the output page every
+   review shares (Components/Paper/ReportShell, decision 0028): the summary, the method written in code from the run's
+   files, one section per theme, the sources table with each page's kind and the date it was read, and the references.
+   Every citation in the written text is a button that opens what the check found and the quote it rests on; the panel
+   and the bar step through the citations that need attention. The Download card offers the archive, the references and
+   the protocol. It opens only where the multivocal module is in preview, as the run page does. *@
+
+<SeoHead Title="Web review report" Path="/web-report" NoIndex="true"
+         Description="The short report of a grey literature review of what the web says about one question, with every citation checked against its page." />
+
+@if (report == null || parts == null)
+{
+    <div class="mx-auto my-12 max-w-xl px-4">
+        <div class="ui-card p-6 text-center">
+            <h1 class="font-display text-lg font-semibold text-heading">No report yet</h1>
+            <p class="mt-1 text-sm text-muted">The report is written and checked once the findings are grouped into themes.</p>
+            <a href="@($"/web-review/{RunId}")" class="ui-btn-primary mt-4 min-h-[44px]">Back to the run</a>
+        </div>
+    </div>
+}
+else
+{
+    <ReportShell Outline="Outline" PageHref="@($"/web-report/{RunId}")" RunId="RunId" BackHref="@($"/web-review/{RunId}")"
+                 Checks="checks" CheckFilter="@checkFilter" OnCheckFilter="SetCheckFilter" CheckIndex="checkIndex" OnNextCheck="StepCheck"
+                 Attention="Attention" AttentionIndex="attentionIndex" OnStepAttention="StepAttention"
+                 HasProtocol="hasProtocol" Web="true" OnPrint="Print">
+        <header class="border-b border-line pb-6">
+            <p class="font-display text-xs font-semibold uppercase tracking-[0.14em] text-muted">Grey literature review · web review</p>
+            <h1 class="mt-2 font-display text-2xl font-semibold leading-tight tracking-tight text-heading">@parts.Plan.Question</h1>
+            <p class="mt-2 text-sm text-muted">Written @report.WrittenUtc.ToString("d MMMM yyyy", System.Globalization.CultureInfo.InvariantCulture) by TraceableAI from @report.Sources.Count web page@(report.Sources.Count == 1 ? "" : "s"). Every citation was checked against the page it cites.</p>
+        </header>
+
+        <div class="space-y-10 pt-8">
+            <section id="@SummaryId" data-report-section class="scroll-mt-20 space-y-3">
+                <h2 class="font-display text-xl font-semibold tracking-tight text-heading">1. Summary</h2>
+                @Cited(AuBtechReviewAgent.WebReportFile.AnswerField, report.Answer)
+            </section>
+
+            <section id="@MethodId" data-report-section class="scroll-mt-20 space-y-4">
+                <h2 class="font-display text-xl font-semibold tracking-tight text-heading">2. Method</h2>
+                <p class="text-[15px] text-muted">Written in code from the run's files.</p>
+                @{ int step = 0; }
+                @foreach (var part in AuBtechReviewAgent.WebReportText.Method(parts))
+                {
+                    step++;
+                    var current = part;
+                    <div class="space-y-1">
+                        <h3 class="font-display text-base font-semibold text-heading">2.@step @current.Heading</h3>
+                        <p>@current.Text</p>
+                    </div>
+                }
+            </section>
+
+            <section id="@FindingsId" data-report-section class="scroll-mt-20 space-y-5">
+                <h2 class="font-display text-xl font-semibold tracking-tight text-heading">3. What the web says</h2>
+                @for (int k = 0; k < report.Sections.Count; k++)
+                {
+                    var section = report.Sections[k];
+                    int number = k + 1;
+                    <div class="space-y-2">
+                        <h3 id="@ThemeId(k)" data-report-section class="scroll-mt-20 pt-2 font-display text-base font-semibold text-heading">3.@number @(section.Theme)</h3>
+                        @Cited(section.Field, section.Text)
+                    </div>
+                }
+            </section>
+
+            <section id="@SourcesId" data-report-section class="scroll-mt-20 space-y-3">
+                <h2 class="font-display text-xl font-semibold tracking-tight text-heading">4. Sources</h2>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-sm leading-snug">
+                        <caption class="pb-2 text-left font-semibold text-heading">The pages this report rests on</caption>
+                        <thead class="border-b border-line text-muted">
+                            <tr><th scope="col" class="py-1.5 pr-3 font-semibold">No.</th><th scope="col" class="py-1.5 pr-3 font-semibold">Page</th><th scope="col" class="py-1.5 pr-3 font-semibold">Site</th><th scope="col" class="py-1.5 pr-3 font-semibold">Kind</th><th scope="col" class="py-1.5 pr-3 font-semibold">Read</th></tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var source in report.Sources)
+                            {
+                                var s = source;
+                                <tr class="border-t border-line align-top">
+                                    <td class="py-1.5 pr-3">@s.Number</td>
+                                    <td class="break-words py-1.5 pr-3">
+                                        @if (AuBtechReviewAgent.WebAddress.IsHttp(s.Url)) { <a href="@s.Url" target="_blank" rel="noopener nofollow" class="text-heading underline underline-offset-2">@(s.Title.Length > 0 ? s.Title : s.Url)</a> }
+                                        else { @s.Title }
+                                    </td>
+                                    <td class="py-1.5 pr-3">@s.Site</td>
+                                    <td class="py-1.5 pr-3">@AuBtechReviewAgent.WebReportText.KindLabel(s.Kind)</td>
+                                    <td class="py-1.5 pr-3 whitespace-nowrap">@s.AccessedUtc.ToString("yyyy-MM-dd")</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                    <p class="mt-1 text-xs italic text-muted">@AuBtechReviewAgent.WebReportText.SourcesNote(report)</p>
+                </div>
+            </section>
+        </div>
+
+        <section id="@ReferencesId" data-report-section class="mt-10 scroll-mt-20 border-t border-line pt-8">
+            <h2 class="font-display text-xl font-semibold tracking-tight text-heading">References</h2>
+            <ol class="journal-refs mt-4 space-y-2 text-[15px] leading-relaxed">
+                @foreach (var reference in references)
+                {
+                    var current = reference;
+                    <li id="@($"ref-{current.Number}")" class="break-words">[@current.Number] <LinkedText Text="@ReferenceLine(current)" /></li>
+                }
+            </ol>
+        </section>
+    </ReportShell>
+}
+
+@code {
+    private RenderFragment Cited(string field, string text) =>
+        @<CitedProse Field="@field" Text="@text" Checks="checks" Open="openCitation" SourceNoun="page"
+                     OnToggle="@(c => ToggleCitation(c.Field, c.Sentence, c.Reference))" OnClose="CloseCitation"
+                     SourceTitle="@(number => report?.Source(number) is { } s ? $"{(s.Title.Length > 0 ? s.Title : s.Url)} ({report.Label(s)})" : null)" />;
+}

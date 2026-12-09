@@ -1,7 +1,8 @@
 @* The one place a paper page offers its downloads (issue #969): the run archive, the archive to share, the
    references, the screened records, the protocol and, when the page gives a print action, Print or save as PDF (hidden
    on phones, where the browser's own print is used). A grey literature review's paper offers its manuscript,
-   references, screened sources and data appendix instead. The citation-check panel shows the card from 1500 px;
+   references, screened sources and data appendix instead, and a web review (Web) its references and protocol only, as
+   it has no manuscript and keeps nothing of the search engine's answers to export. The citation-check panel shows the card from 1500 px;
    narrower pages show the same card in the page's flow, inside a disclosure and without the frame. Its ids are unique
    when the page holds the card twice. *@
 
@@ -19,9 +20,13 @@
                 <button type="button" @onclick="OnPrint" class="ui-btn-secondary ui-btn-sm min-h-[44px] min-w-[44px] shrink-0" title="Print the report, or choose Save as PDF in the print window">Print<span class="sr-only"> or save as PDF</span></button>
             </li>
         }
-        @(Row("Run archive", "Every file fingerprinted, with the LaTeX manuscript", ($"{api}/archive", "Download", "the run archive")))
+        @(Row("Run archive", Web ? "Every file fingerprinted, with the kept text of each page" : "Every file fingerprinted, with the LaTeX manuscript", ($"{api}/archive", "Download", "the run archive")))
         @(Row("Archive to share", "For Zenodo or OSF, without the papers and records that may not be shared", ($"{api}/deposit", "Download", "the archive to share")))
-        @if (Multivocal)
+        @if (Web)
+        {
+            @(Row("References", "The pages the report cites", ($"{api}/references.bib", "BibTeX", "the references"), ($"{api}/references.ris", "RIS", "the references")))
+        }
+        else if (Multivocal)
         {
             @(Row("Manuscript", "The paper as LaTeX", ($"{api}/main.tex", "main.tex", "the manuscript")))
             @(Row("References", "The sources the paper cites", ($"{api}/references.bib", "BibTeX", "the references"), ($"{api}/references.ris", "RIS", "the references")))
@@ -45,6 +50,8 @@
     [Parameter] public bool HasProtocol { get; set; }
 
     [Parameter] public bool Multivocal { get; set; }
+
+    [Parameter] public bool Web { get; set; }
 
     [Parameter] public EventCallback OnPrint { get; set; }
 
