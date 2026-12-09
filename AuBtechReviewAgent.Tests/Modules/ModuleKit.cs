@@ -52,6 +52,7 @@ public static class ModuleKit
         ["systematic"] = RunSystematicAsync,
         ["multivocal"] = RunMultivocalAsync, // the grey literature review: its card is on
         ["multivocal-formal"] = FormalKit.KitAsync, // a multivocal review with both pools (block I), checked before its card is on
+        ["systematic-living"] = LivingKit.KitAsync, // a living review in two versions (decision 0029), checked before its card is on
     };
 
     private static readonly ConcurrentDictionary<string, Lazy<Task<KitRun>>> Runs = new();
