@@ -263,6 +263,12 @@ public class PipelineTests : IDisposable
         Assert.Equal(1, state.Stats.Included);
         Assert.Equal(0, state.Stats.HumanReviewed);
         Assert.True(PrismaFlowCounts.From(state).IsConsistent);
+
+        var report = File.ReadAllText(Path.Join(_root, runId.ToString("N"), "prisma-report.json"));
+        Assert.Contains("blind random sample of 3 of the 3 screened records", report);
+        Assert.Contains($"seed {MultivocalSecondScreening.SeedOf(runId)}", report);
+        Assert.Contains("agreed on 2 of 3 records (Cohen", report);
+        Assert.Contains("decision stood for 1, which changed the final decision", report);
     }
 
     [Fact]
