@@ -121,6 +121,7 @@ public partial class Home
         ("Inclusion criteria", "f-inclusion"), ("Exclusion criteria", "f-exclusion"), ("Artifact target", "f-directive"),
         (AuBtechReviewAgent.Components.Dashboard.ArxivCategoriesField.ErrorPrefix, "f-arxiv-categories"),
         ("Databases", "f-sources"), ("Records per database", "f-max"), ("Why these years", "f-year-reason"),
+        ("Update every", "f-living-cadence"), ("End date", "f-living-end"), ("Quiet updates", "f-living-quiet"),
     };
 
     internal void FocusFirstInvalidField()

@@ -1,0 +1,47 @@
+@* A living review's plan on the New review form (decision 0029, step L2): how often it is searched again, and when
+   it retires. The labels are the names the input guard uses (LivingProfile.Problems), so a problem marks its field
+   and the page can move focus there. The three fields share one row, so the form stays close to one screen. The end
+   date is optional; the review also retires after a number of updates in a row that include nothing new (quiet
+   updates), or when its owner retires it. Every change is passed up as a whole plan. *@
+
+<fieldset class="space-y-2" aria-describedby="h-living">
+    <legend class="sr-only">Living review plan</legend>
+    <div class="grid grid-cols-3 gap-2">
+        <div>
+            <label for="f-living-cadence" class="ui-label">Update every</label>
+            <select id="f-living-cadence" disabled="@Busy" aria-invalid="@FieldHelp.Invalid(InputCheck, "Update every")"
+                    @onchange="e => Set(Plan with { Cadence = e.Value?.ToString() ?? AuBtechReviewAgent.LivingProfile.DefaultCadence })" class="ui-input min-h-[44px] w-full">
+                @foreach (var cadence in AuBtechReviewAgent.LivingProfile.Cadences)
+                {
+                    var key = cadence.Key;
+                    <option value="@key" selected="@(Plan.Cadence == key)">@cadence.Label</option>
+                }
+            </select>
+        </div>
+        <div>
+            <label for="f-living-end" class="ui-label">End date</label>
+            <input id="f-living-end" type="date" disabled="@Busy" value="@Plan.EndDate" aria-invalid="@FieldHelp.Invalid(InputCheck, "End date")"
+                   @onchange="e => Set(Plan with { EndDate = e.Value?.ToString() })" class="ui-input w-full" />
+        </div>
+        <div>
+            <label for="f-living-quiet" class="ui-label">Quiet updates</label>
+            <input id="f-living-quiet" type="number" min="1" max="@AuBtechReviewAgent.LivingProfile.MaxQuietUpdates" disabled="@Busy" value="@Plan.RetireAfterQuietUpdates"
+                   aria-invalid="@FieldHelp.Invalid(InputCheck, "Quiet updates")"
+                   @onchange="e => Set(Plan with { RetireAfterQuietUpdates = int.TryParse(e.Value?.ToString(), out int n) ? n : 0 })" class="ui-input w-full" />
+        </div>
+    </div>
+    <FieldHelp Id="h-living" Text="You start each update. The review retires on the end date (optional), or after this many updates in a row find no new study." />
+</fieldset>
+
+@code {
+    [Parameter, EditorRequired] public AuBtechReviewAgent.LivingPlan Plan { get; set; } = new();
+    [Parameter] public EventCallback<AuBtechReviewAgent.LivingPlan> PlanChanged { get; set; }
+    [Parameter] public AuBtechReviewAgent.InputCheck? InputCheck { get; set; }
+    [Parameter] public bool Busy { get; set; }
+
+    private async Task Set(AuBtechReviewAgent.LivingPlan plan)
+    {
+        Plan = plan;
+        await PlanChanged.InvokeAsync(plan);
+    }
+}

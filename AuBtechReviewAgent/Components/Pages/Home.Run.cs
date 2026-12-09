@@ -111,6 +111,7 @@ public partial class Home
             SelectedSources: SelectedAvailableSources(), YearFrom: yearFrom, YearTo: yearTo, CitationChaining: State.CitationChaining,
             ArxivCategories: ArxivCategoriesSent(), ExtractionFields: AuBtechReviewAgent.StudyExtractor.FieldLines(State.ExtractionFields), Frame: State.QuestionFrame());
         if (IsRapid) draft = draft with { YearReason = yearReason };
+        if (IsLiving) draft = draft with { Living = livingPlan };
         inputCheck = AuBtechReviewAgent.ReviewInputGuard.Check(draft, ModuleOptions);
         if (!inputCheck.IsValid)
         {
@@ -216,6 +217,7 @@ public partial class Home
                 ResearchQuestions: draft.ResearchQuestions, ArxivCategories: draft.ArxivCategories, ExtractionFields: draft.ExtractionFields, Frame: draft.Frame);
             request = request with { BlindScreeningSample = State.BlindScreeningSample };
             request = request with { YearReason = draft.YearReason };
+            request = request with { Living = draft.Living };
             request = request with { ReframeWhenTooFew = true, ReframesRun = reframesRun };
             reframesRun = null;
             reframe = null;
