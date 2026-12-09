@@ -94,5 +94,10 @@ public class RapidBriefTests
         Assert.Contains(@"Loops recover$^{\dagger}$", RapidEvidenceTable.Latex(new[] { found }, PaperLatex.Escape));
         Assert.Contains(RapidEvidenceTable.DaggerNote, RapidEvidenceTable.Latex(new[] { found }, PaperLatex.Escape));
         Assert.Equal("", RapidEvidenceTable.Latex(Array.Empty<StudyExtraction>(), PaperLatex.Escape));
+
+        var rows = RapidEvidenceTable.Rows(new[] { found, failed });
+        Assert.Equal(new[] { 1, 2 }, rows.Select(r => r.Reference));
+        Assert.True(rows[0].Failed);
+        Assert.Equal(("case study", "Loops recover", "1 of 2"), (rows[1].Type, rows[1].Finding?.Value, rows[1].Met));
     }
 }
