@@ -1010,6 +1010,144 @@
           }
         }
       },
+      "ApiReframe": {
+        "required": [
+          "waiting",
+          "query",
+          "identified",
+          "included",
+          "threshold",
+          "queryMatches",
+          "suggestions",
+          "error",
+          "choice",
+          "chosenQuery",
+          "outcome"
+        ],
+        "type": "object",
+        "properties": {
+          "waiting": {
+            "type": "boolean"
+          },
+          "query": {
+            "type": "string"
+          },
+          "identified": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "included": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "threshold": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "queryMatches": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ApiReframeCount"
+            }
+          },
+          "suggestions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ApiReframeSuggestion"
+            }
+          },
+          "error": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "choice": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "chosenQuery": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "outcome": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "ApiReframeCount": {
+        "required": [
+          "database",
+          "total",
+          "error"
+        ],
+        "type": "object",
+        "properties": {
+          "database": {
+            "type": "string"
+          },
+          "total": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "error": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "ApiReframeSuggestion": {
+        "required": [
+          "query",
+          "kind",
+          "why",
+          "matches"
+        ],
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "why": {
+            "type": "string"
+          },
+          "matches": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ApiReframeCount"
+            }
+          }
+        }
+      },
       "ApiReportCitation": {
         "required": [
           "reference",
@@ -1850,6 +1988,16 @@
               },
               {
                 "$ref": "#/components/schemas/ReviewDownloads"
+              }
+            ]
+          },
+          "reframe": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ApiReframe"
               }
             ]
           }

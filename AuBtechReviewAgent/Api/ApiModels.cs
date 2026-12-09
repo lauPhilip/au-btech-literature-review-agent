@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace AuBtechReviewAgent;
 
@@ -31,6 +32,12 @@ namespace AuBtechReviewAgent;
 // once it is finished. ReviewVerdicts are the citation checks as on the run's summary card; InsufficientEvidence is the
 // abstract-only verdict, so the five add up to Checked (#1281). ReviewStatus.Step counts the
 // seven steps the run view shows (ReviewSteps): 0 while the run waits for a slot, 1 to 7 while it works, 7 when it is done.
+// ApiReframe is the pause for too few studies (#1384) as the status shows it, from the run's reframe.json, and null when
+// the run never paused. Waiting is true while the run waits for POST /reviews/{id}/reframe. The suggestions are the
+// model's text, checked in code; their match counts were read by code from each database's own total, and a count that
+// failed has its error. Choice ("continue" or "reframe"), ChosenQuery and Outcome are set once the pause is answered or
+// timed out. ReframeAnswerBody answers it: Continue goes on with the studies found; a Query stops the run as cancelled so
+// a new run can search with it (searchWords, with this run's id as reframesRun). Exactly one of the two.
 public sealed class StartReviewBody
 {
     public string? Objective { get; init; }
@@ -125,4 +132,31 @@ public sealed record ReviewStatus(
     DateTime? StartedUtc,
     DateTime? CompletedUtc,
     ReviewLinks Links,
-    ReviewDownloads? Downloads);
+    ReviewDownloads? Downloads,
+    ApiReframe? Reframe = null);
+
+public sealed record ApiReframe(bool Waiting, string Query, int Identified, int Included, int Threshold,
+    IReadOnlyList<ApiReframeCount> QueryMatches, IReadOnlyList<ApiReframeSuggestion> Suggestions,
+    string? Error, string? Choice, string? ChosenQuery, string? Outcome)
+{
+    public static ApiReframe From(ReframeFile file, bool waiting) => new(waiting, file.Query, file.Identified, file.Included,
+        file.Threshold, Counts(file.QueryMatches),
+        file.Suggestions.Select(s => new ApiReframeSuggestion(s.Query, s.Kind, s.Why, Counts(s.Matches))).ToList(),
+        file.Error, file.Choice, file.ChosenQuery, file.Outcome);
+
+    private static List<ApiReframeCount> Counts(IEnumerable<ReframeCount> counts) =>
+        counts.Select(c => new ApiReframeCount(c.Source, c.Total, c.Error)).ToList();
+}
+
+public sealed record ApiReframeSuggestion(string Query, string Kind, string Why, IReadOnlyList<ApiReframeCount> Matches);
+
+public sealed record ApiReframeCount(string Database, int? Total, string? Error);
+
+public sealed class ReframeAnswerBody
+{
+    public bool Continue { get; init; }
+
+    public string? Query { get; init; }
+}
+
+public sealed record ReframeAnswered(Guid Id, string Choice, string? Query, string Next, ReviewLinks Links);
