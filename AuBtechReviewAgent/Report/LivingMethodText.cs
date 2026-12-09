@@ -17,6 +17,9 @@ namespace AuBtechReviewAgent;
 // the previous version did not record reads "not recorded" and counts as unchanged, so an older parent does not report a
 // change it cannot show. Moving the last eligible year up to the update's year is how an update works
 // (LivingUpdate.RequestFor), so the table shows it but it is not a change of method. The texts are empty for a run that is not a living review.
+// ForUpdate corrects the search and selection text of an update (#1509): its search asked only for records from the
+// previous version's search year, so "no date limits" is not true of it, and its screening counts are its own, while
+// the review's studies are all versions' together. Other runs keep their text.
 public sealed record LivingMethodRow(string Item, string Earlier, string Now, bool Changed, string AppliedToEarlier);
 
 public static class LivingMethodText
@@ -39,6 +42,23 @@ public static class LivingMethodText
         if (state.LivingUpdate is { } update && earlier != null)
             text.Append(' ').Append(ChangesSentence(Rows(earlier, state), update.ParentVersion));
         return text.ToString();
+    }
+
+    public const string NoDateLimits = "No date, language or document-type limits were applied.";
+
+    public static (string Search, string Selection) ForUpdate(ReviewState state, string search, string selection)
+    {
+        if (state.LivingUpdate is not { } update) return (search, selection);
+        string year = update.SearchedFromYear.ToString(CultureInfo.InvariantCulture);
+        string limit = $"As an update of version {update.ParentVersion}, the search asked the sources only for records from {year} on, the year of the previous version's search; " +
+            $"{update.ScreenedEarlier} record{(update.ScreenedEarlier == 1 ? "" : "s")} found that an earlier version had screened {(update.ScreenedEarlier == 1 ? "was" : "were")} not screened again.";
+        search = search.Contains(NoDateLimits, StringComparison.Ordinal)
+            ? search.Replace(NoDateLimits, "No language or document-type limits were applied. " + limit, StringComparison.Ordinal)
+            : $"{search.TrimEnd()} {limit}";
+        int total = PrismaFlowCounts.From(state).TotalIncluded;
+        selection = $"{selection.TrimEnd()} These screening counts are this update's own; with the {update.CarriedIncluded} {(update.CarriedIncluded == 1 ? "study" : "studies")} " +
+            $"carried over from earlier versions, the review includes {total} {(total == 1 ? "study" : "studies")} (see the flow diagram).";
+        return (search, selection);
     }
 
     public static string ChangesSentence(IReadOnlyList<LivingMethodRow> rows, string parentVersion)
