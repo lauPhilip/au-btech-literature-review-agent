@@ -128,10 +128,7 @@ public static partial class ReviewWriter
                     string? problem = ThematicSynthesis.RevisionProblem(before, after, referenceCount)
                         ?? OwnReadingCitationAddedProblem(before, after, "the revision")
                         ?? (allowed == null ? null : OutsideTheme(before, after, allowed, profile))
-                        ?? (section == null ? LeftOutCited(after, evidence) : null)
-                        ?? (section == null && ReadingBasisSentence(after) is { } basis ? ReadingBasisProblem(basis, profile) : null)
-                        ?? (section == null ? UncitedAttribution(after, evidence.BaseFacts) ?? AddedBareRestatement(before, after) : null)
-                        ?? (section == null && OneLimitationsParagraph(after, out _) != after ? "it describes the limitations in more than one paragraph" : null);
+                        ?? (section == null ? DiscussionRevisionProblem(before, after, evidence, profile) : null);
                     return new SectionRevision(group.Key, before, problem == null ? after : before, problem == null,
                         problem == null ? $"Revised in response to {group.Count()} comment(s)." : $"Revision rejected: {problem}; original kept.");
                 }
@@ -159,6 +156,13 @@ public static partial class ReviewWriter
         log.Verdict = $"Revisions applied to {applied} of {log.SectionRevisions.Count} section(s) with medium or high comments";
         return (log, discussion);
     }
+
+    private static string? DiscussionRevisionProblem(string before, string after, ReviewEvidence evidence, WritingProfile profile) =>
+        LeftOutCited(after, evidence)
+        ?? (ReadingBasisSentence(after) is { } basis ? ReadingBasisProblem(basis, profile) : null)
+        ?? UncitedAttribution(after, evidence.BaseFacts)
+        ?? AddedBareRestatement(before, after)
+        ?? (OneLimitationsParagraph(after, out _) != after ? "it describes the limitations in more than one paragraph" : null);
 
     private static IReadOnlyList<int>? ThemeSources(SynthesisSection section, ReviewEvidence evidence) =>
         evidence.Themes.FirstOrDefault(t => t.Id.Length > 0 && t.Id == section.ThemeId)?.Sources;

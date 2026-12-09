@@ -24,7 +24,7 @@ public partial class PrismaReviewEngine
         ProtocolWriter.Write(runId, request with { UserKeys = null }, searchedSourceKeys.Select(SourceCatalog.DisplayNameFor).ToList(),
             Llm.DisplayNameFor("screening"), _runsOptions, createdUtc, inputFlags,
             Math.Clamp(OpenSources.SeedStudies, 0, 50), Math.Clamp(OpenSources.SeedChainingPerDirection, 1, CitationSeeds.PoolPerDirection),
-            Llm.DisplayNameFor(LlmOptions.SecondScreeningStage));
+            Llm.DisplayNameFor(LlmOptions.SecondScreeningStage), Llm.PlannedTemperature);
 
     public string KeyUsedFor(SourceOption source, UserApiKeys? userKeys)
     {

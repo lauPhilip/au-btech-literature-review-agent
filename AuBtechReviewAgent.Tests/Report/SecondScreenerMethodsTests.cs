@@ -66,6 +66,26 @@ public class SecondScreenerMethodsTests
     }
 
     [Fact]
+    public void AModelThatTakesNoTemperatureIsSaidToRunAtItsDefault()
+    {
+        var claude = new LlmOptions { Provider = "Anthropic", FastModel = "mistral-small-latest" }.WithProviderDefaults();
+        string model = claude.DisplayNameFor("screening");
+        string atDefault = "(claude-haiku-5-5, Anthropic API, the model's default temperature)";
+
+        Assert.Contains($"screened twice by a language model {atDefault} with two independent prompts",
+            MethodsSectionWriter.SelectionProcess(false, Dual, modelName: model, temperature: MethodsSectionWriter.DefaultTemperature));
+        Assert.Contains($"screened once by a language model {atDefault}",
+            MethodsSectionWriter.SelectionProcess(false, new ReviewStats { Screened = 1 }, modelName: model, temperature: MethodsSectionWriter.DefaultTemperature));
+        Assert.Contains($"in which a language model {atDefault} saw the record",
+            MethodsSectionWriter.DisagreementSentence(new ReviewStats { ScreeningDisagreements = 1, ThirdReadings = 1 }, model, MethodsSectionWriter.DefaultTemperature));
+        Assert.Contains($"- Screening by {model} at the model's default temperature on title",
+            ProtocolWriter.Write(Guid.Empty, new ReviewRequest("q", "o", "i", "e", 5), new[] { "Crossref" }, model, new RunsOptions(), DateTime.UnixEpoch,
+                temperature: claude.PlannedTemperature));
+        Assert.Equal(MethodsSectionWriter.ZeroTemperature, new LlmOptions().PlannedTemperature);
+        Assert.Equal(MethodsSectionWriter.ZeroTemperature, new LlmOptions { Provider = "OpenAI" }.PlannedTemperature);
+    }
+
+    [Fact]
     public void TheLimitationsNameBothModels()
     {
         var state = new ReviewState { DualScreeningRequested = true, Stats = new ReviewStats { DualScreened = 20, Included = 2, FullTextRetrieved = 2 } };

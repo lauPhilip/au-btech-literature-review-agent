@@ -111,7 +111,8 @@ public partial class PrismaReviewEngine
 
         try
         {
-            var methods = MethodsFromLedger(finalState, query, inc, exc, effectivePerspectives);
+            var methods = MethodsFromLedger(finalState, query, inc, exc, effectivePerspectives,
+                RecordingChatCompletionService.TemperatureText(chat, "screening", LlmOptions.SecondScreeningStage, "screening-third"));
 
             ThematicResult? thematic = null;
             if (thematicTask != null)

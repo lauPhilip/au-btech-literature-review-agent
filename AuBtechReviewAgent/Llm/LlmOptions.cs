@@ -10,9 +10,10 @@ namespace AuBtechReviewAgent;
 // implements the OpenAI chat completions API through BaseUrl (ending before /chat/completions): a local Ollama
 // (http://localhost:11434/v1), LM Studio, vLLM, llama.cpp server, or a hosted service. With a local model the whole review
 // can run without sending anything to a commercial provider. ApiKey is for that server only; keep it in user-secrets.
-// Providers "OpenAI" and "Gemini" use the profiles in ModelProvider.cs (#1120): their address, the server key's name and
+// Providers "OpenAI", "Gemini" and "Anthropic" (Claude) use the profiles in ModelProvider.cs (#1120): their address, the server key's name and
 // their default models. A Model or FastModel left at Mistral's default names is replaced by the provider's own
 // (WithProviderDefaults), so switching the provider alone is enough; CheckProvider refuses a provider name not in the list.
+// Claude takes no temperature, so the protocol plans its decisions at the model's default (PlannedTemperature, #1371).
 //
 // QualityParallelism is how many items one run sends to the main model at once (extraction, coding, writing, and every
 // stage when there is no fast model); reasoning models take 30 to 110 seconds a call, so the calls are bound by waiting,
@@ -94,7 +95,7 @@ public class LlmOptions
         if (elsewhere.Count > 0)
             warnings.Add($"Llm:StageReasoningEffort names stages that go to another model, so their entry is not used: {string.Join(", ", elsewhere)}.");
         if (StageReasoningEffort.Count > 0 && IsOpenAICompatible)
-            warnings.Add("Llm:StageReasoningEffort is only sent to the hosted providers (Mistral, OpenAI, Gemini); it is not used with Provider OpenAICompatible.");
+            warnings.Add("Llm:StageReasoningEffort is only sent to the hosted providers (Mistral, OpenAI, Gemini, Anthropic); it is not used with Provider OpenAICompatible.");
         return warnings;
     }
 
@@ -131,6 +132,10 @@ public class LlmOptions
     public ModelProvider ProviderProfile => ModelProvider.Find(Provider) ?? ModelProvider.Mistral;
 
     public bool IsMistral => ProviderProfile == ModelProvider.Mistral;
+
+    public bool TakesTemperature => ProviderProfile != ModelProvider.Anthropic;
+
+    public string PlannedTemperature => TakesTemperature ? MethodsSectionWriter.ZeroTemperature : MethodsSectionWriter.DefaultTemperature;
 
     public void CheckProvider()
     {

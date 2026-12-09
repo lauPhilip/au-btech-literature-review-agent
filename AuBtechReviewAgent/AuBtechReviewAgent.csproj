@@ -18,6 +18,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="Anthropic" Version="13.18.0" />
     <PackageReference Include="Microsoft.SemanticKernel" Version="1.83.0" />
     <PackageReference Include="Microsoft.SemanticKernel.Connectors.MistralAI" Version="1.77.0-alpha" />
     <PackageReference Include="MySqlConnector" Version="3.0.0" />

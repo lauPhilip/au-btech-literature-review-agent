@@ -23,7 +23,8 @@ namespace AuBtechReviewAgent;
 // choice, 27 November 2026); the EU endpoint processes requests in the EU at 1.1 times the price and is chosen by setting
 // Llm:MistralBaseUrl. A setting that is not an https address falls back to the default, so a mistyped setting never sends
 // a key in clear text or to a relative path. OpenAI and Gemini (#1120) go through the same client at their profile's
-// address (ModelProvider), with the key the caller passes; only OpenAICompatible uses Llm:ApiKey instead.
+// address (ModelProvider), with the key the caller passes; only OpenAICompatible uses Llm:ApiKey instead. Claude goes
+// through AnthropicChatService on its Messages API (#1365).
 public interface IStageModels
 {
     string ModelFor(string stage);
@@ -103,6 +104,9 @@ public static class LlmFactory
     {
         if (options.IsOpenAICompatible)
             return new OpenAICompatibleChatService(options.BaseUrl, options.Model, options.ApiKey);
+
+        if (options.ProviderProfile == ModelProvider.Anthropic)
+            return new AnthropicChatService(options.Model, apiKey, options.ReasoningEffort, options.StageReasoningEffort, ProviderHttp);
 
         return new OpenAICompatibleChatService(Endpoint(options), options.Model, apiKey, ProviderHttp, options.ReasoningEffort, options.StageReasoningEffort);
     }

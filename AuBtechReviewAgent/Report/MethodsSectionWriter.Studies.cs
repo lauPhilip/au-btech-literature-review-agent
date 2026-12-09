@@ -31,7 +31,7 @@ namespace AuBtechReviewAgent;
 // StudyExtractor.MaxAllowed different values, so a free-text field does not become a long list.
 public static partial class MethodsSectionWriter
 {
-    public static string DataAndAppraisal(IReadOnlyList<StudyExtraction> extractions, string? modelName = null)
+    public static string DataAndAppraisal(IReadOnlyList<StudyExtraction> extractions, string? modelName = null, string temperature = ZeroTemperature)
     {
         if (extractions.Count == 0)
             return "No studies were included, so no data were extracted and no quality appraisal was carried out.";
@@ -47,7 +47,7 @@ public static partial class MethodsSectionWriter
             .Where(v => !v.Value.Equals("not reported", StringComparison.OrdinalIgnoreCase)).ToList();
 
         var sb = new StringBuilder();
-        sb.Append($"For each included study, a language model {ModelInBrackets(model, "temperature 0")} extracted the study type, method, sample, up to three key findings and the stated limitations. ");
+        sb.Append($"For each included study, a language model {ModelInBrackets(model, temperature)} extracted the study type, method, sample, up to three key findings and the stated limitations. ");
         sb.Append($"It read the full text where it could be retrieved ({fullText} of {extractions.Count} studies) and otherwise the abstract. ");
         if (extractions.Any(e => e.KeyFindings.Any(f => f.Question != null)))
             sb.Append($"The passages were chosen with the words of the research questions weighted above the generic ones, and each key finding names the research question it bears on (checked in code against the questions); up to {StudyExtractor.ExtraFindings} further findings were kept for a study only when they answered a question none of its first three answered. ");

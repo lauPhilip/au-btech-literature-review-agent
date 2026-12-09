@@ -2,7 +2,8 @@ using Microsoft.AspNetCore.Components;
 
 namespace AuBtechReviewAgent.Components.Pages;
 
-// Following a run: reading its state file, subscribing to progress, and the human screening check. The engine is shared
+// Following a run: reading its state file, subscribing to progress, the blind sample (#1029) and the human screening
+// check; the blind sample's panel gets the model's decisions only once the ledger holds the person's (Scored). The engine is shared
 // by all users, so the page reacts only to its own run. The ledger is parsed only when it changed since the last tick
 // (issue #306), and if the page went away while the state was shown, the loop ends or tries again next tick. The saved
 // ledger can be a little behind the live events, so the progress bar never moves back. While the review is written and
@@ -16,6 +17,10 @@ public partial class Home
 {
     internal bool awaitingReview;
     internal IReadOnlyList<AuBtechReviewAgent.ScreeningLog>? reviewLogs;
+    internal AuBtechReviewAgent.BlindSampleRecord? blindSample;
+    internal IReadOnlyList<AuBtechReviewAgent.BlindSampleItem>? blindItems;
+    internal bool blindSending;
+    internal string? blindError;
     internal CancellationTokenSource? monitorCts;
     internal bool subscribed;
 
@@ -80,7 +85,9 @@ public partial class Home
         failureMessage = state.FailureMessage;
         completedUtc = state.CompletedUtc;
         awaitingReview = stage == AuBtechReviewAgent.RunStages.StageAwaitingReview && ReviewEngine.IsAwaitingScreeningReview(currentSessionId);
-        if (awaitingReview) reviewLogs ??= state.Phases.Screening.ToList();
+        blindSample = awaitingReview && state.BlindSampleRequested && state.BlindSample is { Resolved: false, Outcome: null } b ? b : null;
+        blindItems = blindSample == null ? null : AuBtechReviewAgent.BlindScreeningSample.Items(blindSample, state.Phases.Screening);
+        if (awaitingReview && blindSample == null) reviewLogs ??= state.Phases.Screening.ToList();
         else reviewLogs = null;
         if (rawJson != null) rawJsonLogs = rawJson;
     }
@@ -104,6 +111,21 @@ public partial class Home
         awaitingReview = false;
         reviewLogs = null;
         stage = AuBtechReviewAgent.RunStages.StageSynthesizing;
+        StateHasChanged();
+    }
+
+    internal void OnBlindSampleSent(IReadOnlyList<AuBtechReviewAgent.ScreeningOverride> decisions)
+    {
+        blindSending = true;
+        blindError = null;
+        if (ReviewEngine.SubmitScreeningReview(currentSessionId, decisions, editKey))
+        {
+            awaitingReview = false;
+            blindSample = null;
+            blindItems = null;
+        }
+        else blindError = "This run is no longer waiting for you (it may have timed out or the server restarted).";
+        blindSending = false;
         StateHasChanged();
     }
 

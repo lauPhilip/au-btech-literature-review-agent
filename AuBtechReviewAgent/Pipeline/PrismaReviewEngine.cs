@@ -148,13 +148,14 @@ public partial class PrismaReviewEngine
                 YearFrom = yearFrom,
                 YearTo = yearTo,
                 HumanScreeningReviewRequested = request.HumanScreeningReview,
+                BlindSampleRequested = request.BlindScreeningSample,
                 DualScreeningRequested = request.DualScreening,
                 CitationChainingRequested = request.CitationChaining,
                 InputFlags = inputCheck.Flags.Select(f => f.ToString()).ToList(),
                 Stats = new ReviewStats
                 {
                     RunStartedUtc = DateTime.UtcNow,
-                    ProgressPlan = RunProgress.Plan(request.CitationChaining, request.HumanScreeningReview),
+                    ProgressPlan = RunProgress.Plan(request.CitationChaining, request.HumanScreeningReview || request.BlindScreeningSample),
                 },
             }
         };
@@ -185,6 +186,11 @@ public partial class PrismaReviewEngine
                 Checkpoint(ctx);
                 FinishDualScreeningStats(ctx);
                 await PublishAsync(ctx);
+            }
+
+            if (request.BlindScreeningSample)
+            {
+                await AwaitBlindSampleAsync(ctx);
             }
 
             if (request.HumanScreeningReview)
