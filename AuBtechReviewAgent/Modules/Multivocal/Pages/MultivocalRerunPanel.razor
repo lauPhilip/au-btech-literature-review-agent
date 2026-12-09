@@ -15,7 +15,7 @@
         <p class="text-xs text-muted">Copies this run and runs it again from the step you pick. The steps before it are kept, not redone, and no page is fetched again. This run stays as it is.</p>
         <div class="flex flex-wrap items-center gap-2">
             <label for="rerun-step" class="text-xs text-muted">Step</label>
-            <select id="rerun-step" class="ui-input py-1 text-xs w-auto" @bind="Page.rerunStep">
+            <select id="rerun-step" class="ui-input py-1 text-xs w-auto" @bind="Page.RerunStep">
                 <option value="">@Page.RestartPoints[^1].Label</option>
                 @foreach (var point in Page.RestartPoints.Reverse().Skip(1))
                 {

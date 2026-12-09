@@ -9,7 +9,7 @@ namespace AuBtechReviewAgent.Modules.Multivocal.Pages;
 // page moves to the copy. The source run stays as it was, so the two papers can be compared.
 public partial class MultivocalStart
 {
-    internal string rerunStep = "";
+    internal string RerunStep { get; set; } = "";
     internal string? rerunError;
     internal bool copying;
 
@@ -23,7 +23,7 @@ public partial class MultivocalStart
     {
         if (!CanRunAgain || copying) return;
         rerunError = null;
-        string step = rerunStep.Length > 0 ? rerunStep : RestartPoints.LastOrDefault()?.Key ?? "";
+        string chosen = RerunStep.Length > 0 ? RerunStep : RestartPoints.LastOrDefault()?.Key ?? "";
         if (!Actions.TryTake(AuBtechReviewAgent.ActionLimiter.StartReview, PrerenderClientAddress ?? "unknown", out string tooMany))
         {
             rerunError = tooMany;
@@ -32,7 +32,7 @@ public partial class MultivocalStart
         copying = true;
         try
         {
-            var (copyId, copyKey) = await MultivocalRunCopy.CopyAsync(Runs, planned!.RunId, editKey, step);
+            var (copyId, copyKey) = await MultivocalRunCopy.CopyAsync(Runs, planned!.RunId, editKey, chosen);
             try { await JS.InvokeVoidAsync("traceableReview.saveEditKey", copyId.ToString(), copyKey); }
             catch (Exception ex) when (ex is JSException or JSDisconnectedException or InvalidOperationException or TaskCanceledException)
             {
