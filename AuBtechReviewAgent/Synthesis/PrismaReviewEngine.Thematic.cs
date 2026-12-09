@@ -31,6 +31,9 @@ namespace AuBtechReviewAgent;
 // before it is used. The settings are the "Synthesis" section (thematic synthesis, dual coding and citation repair).
 // The result also keeps the answers (null without questions or when they failed) and the evidence the sections were
 // written from, for the closing sections written after them.
+//
+// A rapid run (decision 0021) is a short brief: its codebook has at most RapidProfile.MaxThemes themes, and it writes no
+// discussion and no answers to the research questions; the peer review still reads every theme subsection.
 public partial class PrismaReviewEngine
 {
     public SynthesisOptions Synthesis { get; init; } = new();
@@ -56,6 +59,7 @@ public partial class PrismaReviewEngine
         var extractions = state.Extractions ?? new List<StudyExtraction>();
         string goal = string.IsNullOrWhiteSpace(objective) ? query : objective;
         var questions = state.ResearchQuestions ?? new List<string>();
+        bool rapid = RapidProfile.IsRapid(state.Method);
         if (Cache.Enabled) book.Reuse = new SynthesisReuse();
 
         var heldBack = EvaluationCheck.HeldBack(papers, extractions, state.InclusionCriteria);
@@ -84,7 +88,7 @@ public partial class PrismaReviewEngine
             using (LlmStage.Begin("thematic-codebook"))
             {
                 var unanswered = questions.Count == 0 ? null : new List<UnansweredQuestion>();
-                var (themes, unplaced) = await ThematicSynthesis.BuildCodebookAsync(chat, goal, codes, Math.Max(2, Synthesis.MaxThemes), CriteriaForCodebook(state), questions, unanswered,
+                var (themes, unplaced) = await ThematicSynthesis.BuildCodebookAsync(chat, goal, codes, rapid ? RapidProfile.ThemeCap(Synthesis.MaxThemes) : Math.Max(2, Synthesis.MaxThemes), CriteriaForCodebook(state), questions, unanswered,
                     new SynthesisCache(Cache, Llm.ModelFor("thematic-codebook")), book.Reuse);
                 book.Unanswered = unanswered;
                 book.Themes = themes;
@@ -128,15 +132,18 @@ public partial class PrismaReviewEngine
             return result;
         }
 
-        ReportProgress(runId, state, RunProgress.Synthesis, RunProgress.Phase(RunProgress.SynthesisPhases, 4, 0), "Writing the discussion");
-        using (LlmStage.Begin("discussion"))
+        if (!rapid)
         {
-            var written = await ReviewWriter.WriteDiscussionAndAnswersAsync(chat, profile, query, goal, result.Sections, evidence, referenceCount, message =>
+            ReportProgress(runId, state, RunProgress.Synthesis, RunProgress.Phase(RunProgress.SynthesisPhases, 4, 0), "Writing the discussion");
+            using (LlmStage.Begin("discussion"))
             {
-                Warn(message);
-                (book.WritingNotes ??= new()).Add(message);
-            }, questions, book.Unanswered?.Select(u => u.Question).ToList());
-            (result.Discussion, result.Answers) = (written.Text, written.Answers);
+                var written = await ReviewWriter.WriteDiscussionAndAnswersAsync(chat, profile, query, goal, result.Sections, evidence, referenceCount, message =>
+                {
+                    Warn(message);
+                    (book.WritingNotes ??= new()).Add(message);
+                }, questions, book.Unanswered?.Select(u => u.Question).ToList());
+                (result.Discussion, result.Answers) = (written.Text, written.Answers);
+            }
         }
 
         ReportProgress(runId, state, RunProgress.Synthesis, RunProgress.Phase(RunProgress.SynthesisPhases, 5, 0), "Automated peer review");

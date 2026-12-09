@@ -2,6 +2,12 @@
 
 Every run ends with a paper. Besides the report page, it is written as `main.tex`, a LaTeX manuscript a researcher can compile, edit and submit. This page covers how that file is built so that it compiles safely and looks tidy, and how a finished systematic paper checks itself the way an editor would read it. The paper's content and where each part comes from are on [page 4](04-evidence-and-report.md) and [page 5](05-ledger-and-archive.md#how-maintex-is-built); this page picks up where they stop.
 
+## The rapid review's brief
+
+A rapid review is a short, summary-like brief rather than a full paper ([decision 0021](../decisions/0021-rapid-review-design.md)). Its run groups the findings into at most three themes (`RapidProfile.ThemeCap`) and does not write a discussion, answers to the research questions, or the closing parts (implications, future research, conclusion). The peer review still reads every theme, and every citation check stays. Nothing is missing on purpose, so the report keeps those parts empty and adds no "could not be written" notice.
+
+Its `main.tex` uses the same builder as the systematic paper. The label reads "AI-generated rapid review", the section that holds the limitations is called Limitations (`ReviewPaper.DiscussionHeading`), and the paper ends with "Gaps in the evidence" in place of a conclusion. `RapidBriefText.Gaps` writes that section in code from the codebook: the themes that rest on one study, the research questions no included study spoke to, and the included studies that fit no theme, followed by a reminder that a rapid search can miss what a full one would find. The brief's own layout follows once the shared report style is agreed.
+
 ## Even margins in main.tex
 
 Both kinds of review build their main.tex through `PaperLatex.Build` (`Report/PaperLatex.cs`), so they share one page layout. The page has the same white space on all four sides. `\usepackage[a4paper,margin=20mm,includefoot]{geometry}` puts 20 mm between the paper's edge and the text. `includefoot` counts the page number inside the bottom margin, so the number sits 20 mm from the foot as the first line sits 20 mm from the top.
