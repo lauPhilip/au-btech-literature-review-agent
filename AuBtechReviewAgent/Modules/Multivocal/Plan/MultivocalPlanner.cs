@@ -22,7 +22,9 @@ namespace AuBtechReviewAgent;
 // (OpenSources:SeedStudies and SeedChainingPerDirection, 0 when off) and the models of the first and the second
 // screening (Llm:SecondScreenerModel, #792; empty when one model makes both, and then the protocol says what it always
 // said), and the temperature the screenings are planned at (LlmOptions.PlannedTemperature: the model's default for a
-// provider that takes none, #1376).
+// provider that takes none, #1376). A quick development run (MultivocalQuickRun) is kept only when AllowQuickRun is
+// set, which Program.cs does only where the multivocal module is a preview (Development); anywhere else the plan's
+// QuickRun is cleared.
 public sealed record PlannedRun(Guid RunId, MultivocalPlan Plan, string ProtocolSha256, DateTime CreatedUtc);
 
 public sealed class MultivocalPlanner
@@ -48,12 +50,14 @@ public sealed class MultivocalPlanner
 
     public string ScreeningModel { get; init; } = "";
     public string SecondScreenerModel { get; init; } = "";
+    public bool AllowQuickRun { get; init; }
     public string ScreeningTemperature { get; init; } = MethodsSectionWriter.ZeroTemperature;
 
     public async Task<(Guid RunId, string EditKey)> CreateAsync(MultivocalPlan plan, IReadOnlyList<string>? confirmedFlags = null)
     {
         var flags = MultivocalPlanGuard.Lines(plan);
         plan.Normalized();
+        if (!AllowQuickRun) plan.QuickRun = false;
         var problems = plan.Problems();
         if (problems.Count > 0) throw new ArgumentException(string.Join(" ", problems));
         if (flags.Count > 0 && (confirmedFlags == null || !flags.SequenceEqual(confirmedFlags)))

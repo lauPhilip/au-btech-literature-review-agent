@@ -10,5 +10,6 @@ The planning of a multivocal or grey literature review, in the order of the guid
 | `MultivocalCriteriaCheck.cs` | Warns when the selection criteria look too broad |
 | `MultivocalProtocol.cs` | Writes the protocol from the plan, in code |
 | `MultivocalPlanner.cs` | Starts a run from a complete plan and keeps `multivocal-plan.json` |
+| `MultivocalQuickRun.cs` | The caps of a quick development run, and the words that say a run was one |
 
 The plan's file is described on [wiki page 19](../../../../docs/wiki/19-multivocal-run-folder.md).

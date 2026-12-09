@@ -24,7 +24,7 @@ namespace AuBtechReviewAgent;
 // effort-bounded rule and saturation take each string's top hits up to TopHits (#486); evidence exhaustion takes every
 // hit. The paper uses 100; a plan starts at 20, since every hit is screened by a model, many twice, and the reviewer
 // can raise it. Grey sources below the quality threshold of the 20 points are excluded (decision 4; the paper's example
-// uses 10).
+// uses 10). QuickRun caps a development run (MultivocalQuickRun.cs); only the planner in Development keeps it.
 //
 // A review searches formal (academic) literature too only when it comes from the Multivocal card and names formal
 // databases (block I). The planning page plans from that card only where it is on or in preview (Development), so
@@ -101,6 +101,8 @@ public sealed class MultivocalPlan
     public bool UsesTopHits => StoppingRule is "effort" or "saturation";
 
     public int QualityThreshold { get; set; } = 10;
+
+    public bool QuickRun { get; set; }
 
     public bool IsGreyOnly => Card == "grey";
 

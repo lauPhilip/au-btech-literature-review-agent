@@ -1,9 +1,11 @@
 @inherits MultivocalStartPart
+@inject AuBtechReviewAgent.ReviewModulesOptions ModuleOptions
 
 @* Step 4 of the planning form: the kinds of grey literature and where to search them, the search strings, the
    academic databases of the formal pool with their own strings (multivocal plans only), what to include (G9), the
    stopping rule (G8) and the quality threshold (G11). A kind the guidelines name but that is not built yet is shown,
-   so the reviewer knows of it, but it cannot be chosen until it is built (#474). *@
+   so the reviewer knows of it, but it cannot be chosen until it is built (#474). Where the module is a preview
+   (Development), a quick development run can be ticked (#1395); it sets 10 top hits and caps the sources scored. *@
 
 <fieldset>
     <legend class="ui-label">Kinds of grey literature <span class="font-normal text-muted">(at least one)</span></legend>
@@ -172,5 +174,17 @@
             <label for="p-threshold" class="text-sm text-ink">Quality threshold, of @AuBtechReviewAgent.MultivocalGuidelines.QualityPointsMax points (G11)<span class="block text-xs text-muted">A grey source scoring below this is excluded. The paper's example uses 10.</span></label>
             <input id="p-threshold" type="number" min="1" max="@AuBtechReviewAgent.MultivocalGuidelines.QualityPointsMax" class="ui-input w-20 text-center" @bind="Page.plan.QualityThreshold" />
         </div>
+        @if (ModuleOptions.IsPreview("multivocal"))
+        {
+            <label class="flex items-start gap-2 text-sm text-ink cursor-pointer select-none"><input type="checkbox" class="w-4 h-4 mt-0.5 accent-brand" checked="@Page.plan.QuickRun" @onchange="e => QuickRunChanged(e)" /> <span>Quick development run<span class="block text-xs text-muted">Looks at 10 hits per string and scores at most @AuBtechReviewAgent.MultivocalQuickRun.MaxGrey grey and @AuBtechReviewAgent.MultivocalQuickRun.MaxFormal academic sources, so a whole run is much shorter. The protocol and the paper say it is a test run. Only offered in development.</span></span></label>
+        }
     </div>
 </details>
+
+@code {
+    private void QuickRunChanged(ChangeEventArgs e)
+    {
+        Page.plan.QuickRun = e.Value is true;
+        if (Page.plan.QuickRun) Page.plan.TopHits = 10;
+    }
+}
