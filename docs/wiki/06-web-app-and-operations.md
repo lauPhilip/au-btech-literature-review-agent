@@ -86,7 +86,7 @@ Table A.1 links each study's DOI, or its source page when it has none, and the d
 
 ## Dashboard layout
 
-New review has three states, driven by the run: Ask (no run yet, or "New review" pressed), Running and Done. All three use a centred column of at most 760 px, with a side column beside it from 1024 px. The page is `Home.razor` (shell and markup fragments) with its state and actions in `Home.razor.cs`, `Home.Form.cs`, `Home.Drafts.cs`, `Home.Run.cs`, `Home.Follow.cs`, `Home.Keys.cs` and `Home.Cancel.cs`; `HomeRunView` draws a run that is going or done, and `HomeKeyDialog` the API keys dialog. The parts are in `Components/Dashboard/`.
+New review has three states, driven by the run: Ask (no run yet, or "New review" pressed), Running and Done. All three use a centred column of at most 760 px, with a side column beside it from 1024 px. The page is `Home.razor` (shell and markup fragments) with its state and actions in `Home.razor.cs`, `Home.Form.cs`, `Home.Drafts.cs`, `Home.Run.cs`, `Home.Follow.cs`, `Home.Keys.cs` and `Home.Cancel.cs`; `HomeRunView` draws a run that is going or done, and `HomeKeyDialog` the API keys dialog. When the server offers a model provider besides Mistral (`Llm:PreviewProviders`, [page 8](08-setup-and-configuration.md)), the dialog shows a "Model provider" list above the model key, and the key field is named after the chosen provider; the choice is kept with the keys in the tab. With only Mistral offered, as in production today, the dialog is as before (#1387). The start-time key check asks the chosen provider, and on the developer tier it lets a provider through that is not yet offered. The parts are in `Components/Dashboard/`.
 
 ```mermaid
 flowchart LR
