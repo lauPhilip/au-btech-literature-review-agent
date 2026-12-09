@@ -17,6 +17,7 @@ public sealed class SystematicModule : IReviewModule
         "citation-audit.json", ArtifactLinks.FileName, RunStore.NotesFile, ReportEditLog.FileName, "thematic-codebook.json", "run-metrics.json", "peer-review-feedback.json",
         "stylistic-transformation-ledger.json", "grounded-outline.txt", ReferenceEnrichmentFile.FileName, PaperSelfCheckFile.FileName,
         RetractionCheckFile.FileName, ReferenceRealityFile.FileName, TikzDiagram.FileName, RunStepFile.FileName, RunTimeline.FileName, PriorReviewFile.FileName,
+        ReframeFile.FileName,
     };
 
     public IReadOnlyList<ReviewMethod> Cards { get; } = new[]
