@@ -36,6 +36,19 @@ public class CitationSplitTests
     }
 
     [Fact]
+    public void TwoContrastClausesDoNotBothOpenWithByContrast()
+    {
+        // Tasarsu run 8ae1e09d (issue #1438): two "By contrast" sentences in a row, the first no contrast at all.
+        var notes = new List<string>();
+        Assert.Equal("Combinatorial optimization evaluations emphasize optimality gaps and runtime [1, 2]. " +
+                     "LLM-driven evolutionary search bridges combinatorial optimization and program synthesis [3, 4]. " +
+                     "Code synthesis relies on pass rates and compilation success [5, 6].",
+            ReviewWriter.SplitOverCited("Combinatorial optimization evaluations emphasize optimality gaps and runtime [1, 2], while LLM-driven evolutionary search " +
+                                        "bridges combinatorial optimization and program synthesis [3, 4], while code synthesis relies on pass rates and compilation success [5, 6].",
+                "the discussion", notes));
+    }
+
+    [Fact]
     public void ClausesAreJoinedBackWhereTheRuleAllows()
     {
         var notes = new List<string>();
