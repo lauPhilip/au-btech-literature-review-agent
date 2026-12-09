@@ -18,10 +18,12 @@ namespace AuBtechReviewAgent;
 // fingerprint of each screener's fixed text is in the cache key as well. The screening steps and answer format are
 // shared with the multivocal review (Garousi et al. G10). The peer-review filter reads the record's metadata first
 // (PublicationCheck, #1298) and asks the model only when the metadata does not say. A peer-review status the filter
-// cannot learn counts as not peer reviewed: the filter is on only when the user asked for it.
+// cannot learn counts as not peer reviewed: the filter is on only when the user asked for it. screening-v14 changes no
+// prompt text: the cache keeps an answer after the checks in code, so the outcome check of #1297 needed a new version,
+// or the Tasarsu rerun on 528e935 reused 11 answers whose outcome parts the old key-term check had turned unclear.
 public partial class PrismaReviewEngine
 {
-    public const string ScreeningPromptVersion = "screening-v13";
+    public const string ScreeningPromptVersion = "screening-v14";
 
     public static async Task<ScreeningAnswer> ScreenPaperAsync(IChatCompletionService chatService, AcademicPaper paper, string inclusionCriteria, string exclusionCriteria, bool secondScreener = false,
         string? reviewSubject = null, string? thirdReading = null)
