@@ -108,7 +108,8 @@ public class ArchiveLatexTests : IDisposable
         string begin = tex[..caption][tex[..caption].LastIndexOf(@"\begin{tabularx}", StringComparison.Ordinal)..].Trim();
         string table = tex[caption..tex.IndexOf(@"\end{tabularx}", caption, StringComparison.Ordinal)];
 
-        Assert.Contains(@"\textbf{Ref.} & \textbf{Paper Name} & \textbf{Executive Summary} & \textbf{Inclusion Rationale} & \textbf{Source} & \textbf{Citation (APA 7th)}", table);
+        // The column heads come from ReportHeadings, as on the page; the golden files pin their words.
+        Assert.Contains(string.Join(" & ", ReportHeadings.IncludedColumns.Select(c => $@"\textbf{{{c}}}")), table);
         // The row of reference 1 starts with its number, as in Tables A.2 and A.3, and the numbers follow the reference order.
         Assert.Matches(@"\{\\cite\{[^}]+\}\} & Loops & ", table);
         Assert.True(table.IndexOf("& Loops &", StringComparison.Ordinal) < table.IndexOf("& Undated &", StringComparison.Ordinal));
