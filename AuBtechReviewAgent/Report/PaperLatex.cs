@@ -149,7 +149,7 @@ public static partial class PaperLatex
         sb.AppendLine(@"\begin{center}");
         sb.AppendLine(@"  {\sffamily\bfseries\scriptsize\color{gray} " + Escape(paper.KindLabel) + @"\par}");
         sb.AppendLine(@"  \vspace{4pt}");
-        sb.AppendLine(@"  {\rmfamily\LARGE\bfseries " + Escape(paper.Title) + @"\par}");
+        sb.AppendLine(@"  {\rmfamily\LARGE\bfseries\color{navy} " + Escape(paper.Title) + @"\par}");
         sb.AppendLine(@"  \vspace{8pt}");
         sb.AppendLine(@"  {\large " + Escape(ArticleInfo.Author) + @"\textsuperscript{*}\par}");
         sb.AppendLine(@"  \vspace{4pt}");
