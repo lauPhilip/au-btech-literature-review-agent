@@ -25,7 +25,7 @@ public class MultivocalAnswersTests : IDisposable
     public async Task ADiscussionThatFailsEveryTryIsSaidInCodeAndNotClaimedAsWritten()
     {
         var input = MultivocalPaperTests.Input();
-        var model = new FakeChatService().RespondsWith(p => p.Contains("You are writing the Discussion section") ? "not an answer" : MultivocalWritingTests.Respond(p));
+        var model = new FakeChatService().RespondsWith(p => p.Contains("You are writing the Discussion section") ? "{not an answer" : MultivocalWritingTests.Respond(p));
 
         var (paper, _) = await MultivocalWriter.WritePaperAsync(model, input, Kept, "fake-model", parallelism: 1);
 
@@ -50,7 +50,7 @@ public class MultivocalAnswersTests : IDisposable
         string ai = built.Declarations[0].Text;
         Assert.DoesNotContain("the discussion", ai);
         Assert.DoesNotContain("conclusion", ai);
-        Assert.Contains("writing the theme sections, the summary for practitioners and the title, abstract and introduction", ai);
+        Assert.Contains("writing the theme sections and the title, abstract and introduction", ai);
         Assert.Contains("The discussion could not be written", PaperLatex.Build(built));
     }
 

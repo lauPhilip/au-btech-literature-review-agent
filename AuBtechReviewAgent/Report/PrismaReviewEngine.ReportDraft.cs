@@ -121,7 +121,7 @@ public partial class PrismaReviewEngine
                 finalState.ThematicSynthesis = thematic.Codebook;
             }
             bool useThematic = thematic != null && thematic.Sections.Count > 0;
-            if (useThematic && string.IsNullOrWhiteSpace(thematic!.Discussion))
+            if (useThematic && string.IsNullOrWhiteSpace(thematic!.Discussion) && !RapidProfile.IsRapid(finalState.Method))
                 (thematic.Codebook.WritingNotes ??= new()).Add(DiscussionUnwrittenNote);
             if (thematic != null && !useThematic && thematic.Codebook.FallbackReason == null)
                 thematic.Codebook.FallbackReason = "no theme subsection could be written";

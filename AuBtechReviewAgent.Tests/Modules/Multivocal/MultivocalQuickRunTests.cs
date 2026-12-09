@@ -89,7 +89,7 @@ public class MultivocalQuickRunTests : IDisposable
         Assert.Equal(scored, web.Pages);
         Assert.All(file.Sources.Where(s => s.Outcome == "Not assessed"), s => Assert.Equal(MultivocalQuickRun.Reason, s.NotAssessed));
         if (quick)
-            Assert.Equal(MultivocalQuickRun.Kept(MultivocalSecondScreening.SeedOf(runId), file.Sources.Select(s => (s.Address, false))).Order(),
+            Assert.Equal(MultivocalQuickRun.Kept(TargetedSecondScreening.SeedOf(runId), file.Sources.Select(s => (s.Address, false))).Order(),
                 file.Sources.Where(s => s.Outcome != "Not assessed").Select(s => s.Address).Order());
     }
 }

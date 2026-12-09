@@ -27,7 +27,7 @@ namespace AuBtechReviewAgent;
 //
 // The file names the model of the second screenings when it was not the first model (Llm:SecondScreenerModel, #792), so
 // kappa is agreement between two models; it is left out when one model made both. It keeps the seed of the audit sample
-// (MultivocalSecondScreening.SeedOf) and the share and smallest size of each pool's sample, both null in a run screened
+// (TargetedSecondScreening.SeedOf) and the share and smallest size of each pool's sample, both null in a run screened
 // before 23 Nov 2026, when every source was screened twice. Kappa for both pools together is over the audit sample
 // only, never the targeted second screenings (in an older run, over every source). With a formal pool it also has each
 // pool's kappa and the version of the prompt for academic records, and it holds the pilot check's warnings

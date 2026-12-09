@@ -22,8 +22,11 @@ public static class RapidProfile
     public const double KappaForSingleScreening = 0.8;
     public const string Language = "English";
 
-    public static bool Applies(ReviewRequest request) =>
-        request.Method.Trim().Equals(Key, System.StringComparison.OrdinalIgnoreCase);
+    public static bool Applies(ReviewRequest request) => IsRapid(request.Method);
+
+    public static bool IsRapid(string? method) => (method ?? "").Trim().Equals(Key, System.StringComparison.OrdinalIgnoreCase);
+
+    public static int ThemeCap(int configured) => System.Math.Clamp(configured, 2, MaxThemes);
 
     public static IReadOnlyList<string> Problems(ReviewRequest request)
     {

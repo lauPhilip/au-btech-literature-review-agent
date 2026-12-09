@@ -15,8 +15,9 @@ namespace AuBtechReviewAgent;
 // semicolon, a colon or an opening clause before a verb. "Smith et al. [7] show" and "a case study [7] shows" name the
 // source and pass; the sentence split breaks after "al.", so a marker there follows a name. Markers joined by "and"
 // ("In contrast, [1] and [4] frame the problem as ...", Razaq run eba2ba51, issue #1342) are a subject too when a word
-// other than a preposition or conjunction follows them; the theme subsections run the check as well. The check is
-// public for unit tests.
+// other than a preposition or conjunction follows them; the theme subsections run the check as well. A marker after a
+// conjunction that opens a clause (", and [12] reports", "whereas [3] finds") is a subject too: El-Attar run 3363621a's
+// answer to RQ3 printed "and [12] reports" (issue #1361). The check is public for unit tests.
 public static partial class ReviewWriter
 {
     public static string MarkerSubjectRule(WritingProfile profile) =>
@@ -26,7 +27,7 @@ public static partial class ReviewWriter
     private static readonly Regex OpeningMarkerSubject = new(
         @"^\s*(\[\d+(?:\s*[,–-]\s*\d+)*\])[ \t]+(\p{Ll}+)\b", RegexOptions.Compiled);
     private static readonly Regex ClauseMarkerSubject = new(
-        @"(?:[;:]|(?<=[^\]\s]),)[ \t]+(\[\d+(?:\s*[,–-]\s*\d+)*\])[ \t]+(?!(?:as|thus|this|its|plus|across|us|is)\b)(\p{Ll}+(?:s|ed))\b", RegexOptions.Compiled);
+        @"(?:[;:]|(?<=[^\]\s]),|,[ \t]+(?:and|but|while|whereas|yet)|[ \t](?:while|whereas))[ \t]+(\[\d+(?:\s*[,–-]\s*\d+)*\])[ \t]+(?!(?:as|thus|this|its|plus|across|us|is)\b)(\p{Ll}+(?:s|ed))\b", RegexOptions.Compiled);
 
     private const string JoinedMarkers = @"(\[\d+(?:\s*[,–-]\s*\d+)*\](?:\s*,\s*\[\d+(?:\s*[,–-]\s*\d+)*\])*\s*,?\s+and\s+\[\d+(?:\s*[,–-]\s*\d+)*\])";
     private const string JoinedVerb = @"[ \t]+(?:also[ \t]+|both[ \t]+)?(?!(?:as|in|on|at|for|with|of|to|by|from|and|or|but|while|whereas|which|that|respectively|together|alone|each)\b)(\p{Ll}+)\b";

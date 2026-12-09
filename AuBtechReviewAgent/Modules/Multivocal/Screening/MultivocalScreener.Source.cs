@@ -26,7 +26,7 @@ namespace AuBtechReviewAgent;
 // positive evidence, as its second screener has, and a rule for a record with no summary. A live run with broad
 // criteria included 65% of its sources, and a source with no summary was decided on its title alone. The systematic
 // review's steps are not changed. A source excluded for too little information has low confidence, so it is screened a
-// second time and marked uncertain (MultivocalSecondScreening.TargetReason). The academic prompt's version is part of
+// second time and marked uncertain (TargetedSecondScreening.TargetReason). The academic prompt's version is part of
 // the cache key: v2 targeted second screenings, v3 the first screening looks for positive evidence.
 //
 // The rules are the systematic review's: a disagreement keeps the source and flags it; a source screened once takes its

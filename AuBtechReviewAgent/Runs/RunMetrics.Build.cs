@@ -31,7 +31,7 @@ public partial class RunMetrics
         m.Screened = s.Screened;
         m.Included = s.Included;
         m.ScreeningKappa = s.ScreeningKappa;
-        m.ScreeningKappaBasis = s.ScreeningKappa == null ? null : "all records";
+        m.ScreeningKappaBasis = s.ScreeningKappa == null ? null : state.TargetedScreening is { EveryRecordTwice: false } ? "audit sample" : "all records";
         m.UncertainDecisions = s.UncertainDecisions;
         m.ScreenedTwice = s.DualScreened > 0 ? s.DualScreened : null;
         m.ScreeningAgreed = s.DualScreened > 0 ? s.DualScreened - s.ScreeningDisagreements : null;

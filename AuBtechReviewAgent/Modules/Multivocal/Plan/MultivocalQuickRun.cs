@@ -8,7 +8,7 @@ namespace AuBtechReviewAgent;
 // preview (Development), so production never makes one. A whole run takes hours because every included source is
 // scored, extracted, synthesised, written about and checked, so a quick run scores at most MaxGrey grey and MaxFormal
 // academic sources of those screening included, and leaves the rest "Not assessed" with the reason on file. Which ones
-// are scored is decided in code, seeded by the run's id as the audit sample is (MultivocalSecondScreening.Rank, with
+// are scored is decided in code, seeded by the run's id as the audit sample is (TargetedSecondScreening.Rank, with
 // its own bar), so the same run scores the same sources. The protocol and the paper's method say that the run was
 // capped, so it is never mistaken for a review to publish.
 public static class MultivocalQuickRun
@@ -28,7 +28,7 @@ public static class MultivocalQuickRun
     {
         var list = included.DistinctBy(s => s.Address, StringComparer.Ordinal).ToList();
         IEnumerable<string> Take(bool formal, int max) => list.Where(s => s.Formal == formal).Select(s => s.Address)
-            .OrderBy(a => MultivocalSecondScreening.Rank(seed + "|quick", a), StringComparer.Ordinal).ThenBy(a => a, StringComparer.Ordinal).Take(max);
+            .OrderBy(a => TargetedSecondScreening.Rank(seed + "|quick", a), StringComparer.Ordinal).ThenBy(a => a, StringComparer.Ordinal).Take(max);
         return Take(false, MaxGrey).Concat(Take(true, MaxFormal)).ToHashSet(StringComparer.Ordinal);
     }
 }

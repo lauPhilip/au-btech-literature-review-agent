@@ -21,9 +21,10 @@ namespace AuBtechReviewAgent;
 // cannot learn counts as not peer reviewed: the filter is on only when the user asked for it. screening-v14 changes no
 // prompt text: the cache keeps an answer after the checks in code, so the outcome check of #1297 needed a new version,
 // or the Tasarsu rerun on 528e935 reused 11 answers whose outcome parts the old key-term check had turned unclear.
+// screening-v15 says in the key-term rule that a learned agent or the plan it outputs is not an algorithm (#1359).
 public partial class PrismaReviewEngine
 {
-    public const string ScreeningPromptVersion = "screening-v14";
+    public const string ScreeningPromptVersion = "screening-v15";
 
     public static async Task<ScreeningAnswer> ScreenPaperAsync(IChatCompletionService chatService, AcademicPaper paper, string inclusionCriteria, string exclusionCriteria, bool secondScreener = false,
         string? reviewSubject = null, string? thirdReading = null)

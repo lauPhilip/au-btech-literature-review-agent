@@ -18,8 +18,8 @@ namespace AuBtechReviewAgent;
 // place, said in code, so the paper never leaves a theme or a question out without saying why. Third, the answers to
 // the research questions, then the discussion that builds on them, from all the results (issue #461). Fourth, the
 // automated peer review of the theme sections and the discussion, with one revision. Fifth, the limitations of the
-// evidence, the implications and the conclusion, from the discussion and its answers, then the summary for
-// practitioners (G14) from the results and the discussion only. Last, the title, abstract, rationale and objectives,
+// evidence, the implications and the conclusion, from the discussion and its answers; there is no separate summary
+// for practitioners (decided 9 December 2026). Last, the title, abstract, rationale and objectives,
 // with the numbers counted in code, the answers and the conclusion as given text and the objectives written in code
 // from the questions; then the language edit.
 public sealed partial class MultivocalWriter
@@ -115,12 +115,8 @@ public sealed partial class MultivocalWriter
         }
         file.Discussion = discussion;
 
-        Step(5, "the closing sections and the summary for practitioners");
+        Step(5, "the closing sections");
         if (discussion.Length > 0) await CloseAsync(chat, profile, input, file, goal, forDiscussion, evidence, referenceCount, sections.Count, Warn);
-        var summary = await ReviewWriter.WritePractitionerSummaryAsync(chat, profile, plan.Topic, goal, MultivocalReporter.Audience(plan.Audience),
-            forDiscussion, discussion, referenceLines, referenceCount, Warn);
-        file.SummaryLead = summary?.Lead;
-        file.SummaryItems = summary?.Items.ToList() ?? new List<string>();
 
         Step(6, "the title, abstract and introduction");
         var front = await ReviewWriter.WriteFrontMatterAsync(chat, profile, plan.Topic, goal, FrontMatterFacts(input, sections.Count), forDiscussion, discussion,

@@ -36,7 +36,8 @@ namespace AuBtechReviewAgent;
 // EndedUtc is when the call returned or failed, retries included, in StartedUtc's format, so the two give the run's
 // timeline (#1035, Runs/RunTimeline.cs); it is measured on the same clock as DurationMs and left out of older logs.
 // Answers holds the text of the answers a run keeps (LlmAnswerLog.cs): every answer when keepAllAnswers is set (developer-
-// token runs), and otherwise only those LlmJson rejected.
+// token runs), and otherwise only those LlmJson rejected. UntestedProvider names a provider TraceableAI's own benchmarks
+// did not run on (ModelProvider.Tested, decision 0024); it is left out for Mistral, so a Mistral run's files are as before.
 public class LlmCallRecord
 {
     public int Sequence { get; set; }
@@ -79,6 +80,9 @@ public class RunSettingsRecord
     public int LlmFailures { get; set; }
 
     public string PromptSequenceSha256 { get; set; } = "";
+
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? UntestedProvider { get; set; }
 }
 
 public static class LlmStage

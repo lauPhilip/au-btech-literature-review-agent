@@ -6,9 +6,9 @@ namespace AuBtechReviewAgent.Tests;
 
 /// <summary>
 /// The multivocal review's own parts of the paper (MLR G-7): its evidence in the shared shape, the method by the
-/// guidelines' phases, the data figures, the answers to frequency and existence questions in code, the note under each
-/// theme, and the summary for practitioners as a checked writing step. Built from a small run of three extracted
-/// sources (and one that failed) for the example plan, whose RQ1.1 asks about existence and RQ2 about frequency.
+/// guidelines' phases, the data figures, the answers to frequency and existence questions in code and the note under each
+/// theme. Built from a small run of three extracted sources (and one that failed) for the example plan, whose RQ1.1
+/// asks about existence and RQ2 about frequency.
 /// </summary>
 public class MultivocalPaperTests
 {
@@ -219,31 +219,6 @@ public class MultivocalPaperTests
     }
 
     private static int CountOf(string text, string part) => (text.Length - text.Replace(part, "").Length) / part.Length;
-
-    [Fact]
-    public async Task TheSummaryForPractitionersCitesEveryItemAndUsesOnlyTheResultsNumbers()
-    {
-        var sections = new[] { new SynthesisSection { Field = "synthesis-1", Heading = "Short contexts", Text = "Two sources keep running summaries [1, 2], and one retrieves only what is needed [2]." } };
-        var profile = new WritingProfile { Review = "a grey literature review", Sources = "sources" };
-        var model = new FakeChatService()
-            .Returns("""{"lead":"For developers building agents.","items":["Keep a running summary [1].","Retrieve only what is needed.","Measure context size [2]."]}""") // an item without a citation
-            .Returns("""{"lead":"For developers building agents.","items":["Keep a running summary [1].","Retrieve only what is needed [9].","Measure context size [2]."]}""") // [9] is not a source
-            .Returns("""{"lead":"For developers building agents [1].","items":["Keep a running summary; 40 teams do [1].","Retrieve only what is needed [2].","Check the summary against the source [1, 2]."]}"""); // a cited lead, an invented number
-
-        var rejected = await ReviewWriter.WritePractitionerSummaryAsync(model, profile, "context engineering", "Map the practices", "practitioners",
-            sections, "Summaries and retrieval complement each other [1, 2].", "[1] Ana\n[2] Acme", referenceCount: 2);
-
-        Assert.Null(rejected); // three answers, none acceptable: no summary rather than an unchecked one
-        Assert.Contains("item 2 has no citation", model.Prompts[1]);
-        Assert.Contains("citation numbers 9 are not in the reference list", model.Prompts[2]);
-        Assert.Contains("WRITTEN FOR: practitioners", model.Prompts[0]);
-
-        var good = new FakeChatService().Returns("""{"lead":"For developers who build LLM agents.","items":["Keep a running summary of long conversations [1, 2].","Retrieve only the documents the agent needs [2].","Note that the summary practice rests on a blog post and documentation [1, 2]."]}""");
-        var summary = await ReviewWriter.WritePractitionerSummaryAsync(good, profile, "context engineering", "Map the practices", "practitioners",
-            sections, "Summaries and retrieval complement each other [1, 2].", "[1] Ana\n[2] Acme", referenceCount: 2);
-        Assert.Equal(3, summary!.Items.Count);
-        Assert.Equal("Keep a running summary of long conversations [1, 2].\nRetrieve only the documents the agent needs [2].\nNote that the summary practice rests on a blog post and documentation [1, 2].", summary.Text);
-    }
 
     [Fact]
     public void ThePaperHasASummarySectionOnlyWhenTheModuleGivesOne()

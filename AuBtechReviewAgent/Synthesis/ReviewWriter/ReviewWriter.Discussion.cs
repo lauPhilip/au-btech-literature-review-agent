@@ -27,8 +27,8 @@ namespace AuBtechReviewAgent;
 // in code when uncited, as an exact repeat of an earlier sentence is). The citation load comes last, so the others get the budget first; a
 // sentence still over the rule is split in code (issue #742). The answers keep that rule outside the budget: an answer
 // over it is sent back on every try but the last, and answers still over it after the split are not kept, so the closing
-// call writes them (issue #1127, ReviewWriter.AnswerLoad.cs). The answers' certainty, a cause from surveys and stock
-// phrases are sent back once each, and text that still breaks them is kept with a note (issue #847). The call gets one
+// call writes them (issue #1127, ReviewWriter.AnswerLoad.cs). The answers' certainty, a cause from surveys, stock
+// phrases and an answer that reports a review's finding as its own (issue #1361) are sent back once each, and text that still breaks them is kept with a note (issue #847). The call gets one
 // try more than the soft budget, so a hard problem after both soft send-backs still gets a repair (issue #723). The
 // prompt lists the result figures the themes give, theme by theme (PlacedFigures, issue #1128), so the call knows which
 // figures have one place left after the results; the list is left out when the themes give none.
@@ -83,6 +83,7 @@ public static partial class ReviewWriter
         var causeFromSurveys = SendBackOnce(t => DesignClaimProblem(t, evidence.CannotShowCause, "the discussion"));
         var uncitedFinding = SendBackOnce(t => UncitedAttribution(t ?? "", evidence.BaseFacts));
         var stockPhrase = SendBackOnce(t => StockPhraseProblem(t, "the discussion"));
+        var reviewAsOwn = SendBackOnce(t => SecondaryFindingProblem(t, evidence.SecondaryStudies, "an answer"));
         string prompt = $$"""
             You are writing {{profile.DiscussionSection}} of {{profile.Review}} whose results are reported theme by theme below.
 
@@ -142,6 +143,7 @@ public static partial class ReviewWriter
                 (a => causeFromSurveys(a.Text), "a cause claimed from cross-sectional, qualitative or case-study designs"),
                 (a => SaidEarlierProblem(OneLimitationsParagraph(a.Text ?? "", out _), "the discussion") ?? CopiedResultsProblem(a.Text, sections.Select(x => x.Text)) ?? SettledOpenQuestionProblem(a.Text, sections.Select(x => x.Text)),
                     "a sentence said before, copied from the results, or settling what the results leave open"),
+                (a => reviewAsOwn(string.Join("\n", a.Answers ?? new())), "a review's finding reported as its own"),
                 (a => stockPhrase(a.Text), "a stock phrase of model-written text")), Hard, a => asked.Count == 0 ? null : a.Answers, "discussion call", warn),
                 repairAttempts: FigureSendBacks + 1);
             var splits = new List<string>();

@@ -147,6 +147,7 @@
                             {
                                 <p class="mt-1.5 text-[11px] text-not-supported" role="alert">@previewError</p>
                             }
+                            <SearchHitsPanel Check="hitCheck" Busy="countingHits" Disabled="@(!CanCheckHits())" Stale="HitsStale()" Error="@hitsError" OnCheck="CheckMatches" />
                         </fieldset>
                     </details>
                     <details class="group min-w-0 flex-1 open:basis-full rounded-field border border-line" open="@AdvancedForced()">

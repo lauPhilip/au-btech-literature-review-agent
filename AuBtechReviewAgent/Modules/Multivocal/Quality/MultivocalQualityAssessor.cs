@@ -118,7 +118,7 @@ public sealed partial class MultivocalQualityAssessor
             var records = ledger.Sources.ToDictionary(s => MultivocalSearcher.AddressKey(s.Record.Url), s => s.Record);
             var included = screening.Sources.Where(s => s.Decision == "Included" && records.ContainsKey(s.Address)).ToList();
             var quick = planned.Plan.QuickRun
-                ? MultivocalQuickRun.Kept(MultivocalSecondScreening.SeedOf(runId), included.Select(s => (s.Address, records[s.Address].Kind == MultivocalSearcher.FormalKind)))
+                ? MultivocalQuickRun.Kept(TargetedSecondScreening.SeedOf(runId), included.Select(s => (s.Address, records[s.Address].Kind == MultivocalSearcher.FormalKind)))
                 : null;
             var file = new MultivocalQualityFile
             {

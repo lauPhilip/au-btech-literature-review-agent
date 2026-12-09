@@ -106,7 +106,7 @@ public static partial class PaperLatex
             sb.AppendLine();
         }
 
-        Heading("section", "Discussion");
+        Heading("section", paper.DiscussionHeading);
         if (!string.IsNullOrWhiteSpace(paper.DiscussionOpeningHeading) && !string.IsNullOrWhiteSpace(paper.Discussion))
             Heading("subsection", paper.DiscussionOpeningHeading);
         Paragraph(Prose(paper.Discussion));
