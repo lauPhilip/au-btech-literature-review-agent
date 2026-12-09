@@ -62,18 +62,6 @@ public static partial class MultivocalPaper
                 : new PaperSection(result.Heading, result.Text, MultivocalPaperParts.Prose(result.Text)));
         }
 
-
-        PaperSection? summary = null;
-        if (paper.SummaryItems.Count > 0)
-        {
-            var latex = new StringBuilder();
-            if (!string.IsNullOrWhiteSpace(paper.SummaryLead)) latex.AppendLine(MultivocalPaperParts.Prose(paper.SummaryLead));
-            latex.AppendLine(@"\begin{itemize}");
-            foreach (var item in paper.SummaryItems) latex.AppendLine(@"\item " + MultivocalPaperParts.Prose(item));
-            latex.AppendLine(@"\end{itemize}");
-            summary = new PaperSection("Summary for practitioners", $"{paper.SummaryLead}\n\n{string.Join("\n", paper.SummaryItems)}".Trim(), latex.ToString());
-        }
-
         return new ReviewPaper
         {
             KindLabel = KindLabel(plan),
@@ -93,7 +81,6 @@ public static partial class MultivocalPaper
             Themes = themes,
             Discussion = "",
             DiscussionNotes = DiscussionParts(input, paper, audit),
-            Summary = summary,
             Conclusion = ConclusionSection(paper),
             Declarations = Declarations(input, paper),
             Keywords = MultivocalArticleInfo.For(input, paper, hasProtocol: false).Keywords,

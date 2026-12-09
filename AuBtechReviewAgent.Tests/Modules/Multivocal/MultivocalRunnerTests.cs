@@ -200,7 +200,7 @@ public class MultivocalRunnerTests : IDisposable
         Assert.Contains(archive.Entries, e => e.FullName == MultivocalWriter.PaperFile);
         Assert.Contains(archive.Entries, e => e.FullName == MultivocalWriter.AuditFile);
         Assert.Contains(archive.Entries, e => e.FullName == "manifest.json");
-        Assert.Contains(@"\section{Summary for practitioners}", _writer.MainTex(runId));
+        Assert.Contains(@"\section{Declarations}", _writer.MainTex(runId));
         Assert.Empty(_writer.Archive(Guid.NewGuid())); // not a run
     }
 

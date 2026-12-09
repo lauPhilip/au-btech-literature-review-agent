@@ -14,8 +14,7 @@ namespace AuBtechReviewAgent;
 // parts as the systematic review's). The paper file holds the title, abstract, rationale and objectives, the results in
 // question order, the answer to each research question (empty before #461), the discussion, the parts after it (Garousi
 // et al. 2019: threats to validity, implications for practitioners and researchers) and the conclusion (empty when they
-// could not be written), the summary for practitioners, the outline, the coverage of each theme, the peer review, the
-// style pass, what did not go as planned while writing, and the check's counts after the repair (null before the
+// could not be written), the outline, the coverage of each theme, the peer review, the style pass, what did not go as planned while writing, and the check's counts after the repair (null before the
 // check). The method, the data section, the answers in code, the theme notes and the references are not stored: they
 // are written in code from the run's files whenever the paper is shown (MultivocalPaperParts, GreyReferences). Property
 // names are the files' JSON names and must not change.
@@ -70,8 +69,6 @@ public sealed class MultivocalPaperFile
     public string Implications { get; set; } = "";
     public string FutureResearch { get; set; } = "";
     public string Conclusion { get; set; } = "";
-    public string? SummaryLead { get; set; }
-    public List<string> SummaryItems { get; set; } = new();
     public List<ThemeCoverage> Coverage { get; set; } = new();
     public PeerReviewLog? PeerReview { get; set; }
     public List<StyleDeltaLog> Style { get; set; } = new();

@@ -10,7 +10,8 @@ namespace AuBtechReviewAgent;
 // An OutlineEntry is one line of the list: the section's id, its label and its level (1 or 2). A systematic report has
 // the overview of the synthesis as 4.1 (OverviewId, issue #1267) and each theme under section 4, numbered 4.2 on; declarations are section 7 with a conclusion and 6 without (older runs).
 // A multivocal paper has each result under section 4, numbered 4.1 on ("RQ1: heading" for a written theme), then the
-// summary for practitioners as section 6 when it has one, the conclusion after it (issue #461) and the declarations.
+// conclusion as section 6 when it has one (issue #461), with the systematic report's id, and the declarations. It has
+// no summary for practitioners (decided 9 December 2026).
 // When the conclusion answers the questions as prose, the results close with the full cited answers, as main.tex does
 // (issues #1147, #1233): AnswersId, numbered after the last theme.
 // The self-check table sits under the citation summary and the Done card links to it. The appendix table of the
@@ -87,14 +88,7 @@ public static class ReportOutline
 
     public static string ResultId(int index) => $"s4-{index + 1}";
 
-    public const string SummaryId = "s6";
-
-    public const string MultivocalConclusionId = "s7";
-
-    public static int ConclusionNumber(MultivocalPaperFile paper) => paper.SummaryItems.Count > 0 ? 7 : 6;
-
-    public static int DeclarationsNumber(MultivocalPaperFile paper) =>
-        ConclusionNumber(paper) + (string.IsNullOrWhiteSpace(paper.Conclusion) ? 0 : 1);
+    public static int DeclarationsNumber(MultivocalPaperFile paper) => string.IsNullOrWhiteSpace(paper.Conclusion) ? 6 : 7;
 
     public static string ResultHeading(PaperResult result) =>
         result.Kind == "theme" && !string.IsNullOrWhiteSpace(result.Question) ? $"{result.Question}: {result.Heading}" : result.Heading;
@@ -115,8 +109,7 @@ public static class ReportOutline
             list.Add(new(ResultId(k), $"4.{k + 1} {(heading.Length == 0 ? "Result " + (k + 1) : heading)}", 2));
         }
         list.Add(new(DiscussionId, "5 Discussion", 1));
-        if (paper.SummaryItems.Count > 0) list.Add(new(SummaryId, "6 Summary for practitioners", 1));
-        if (!string.IsNullOrWhiteSpace(paper.Conclusion)) list.Add(new(MultivocalConclusionId, $"{ConclusionNumber(paper)} Conclusion", 1));
+        if (!string.IsNullOrWhiteSpace(paper.Conclusion)) list.Add(new(ConclusionId, "6 Conclusion", 1));
         list.Add(new(DeclarationsId, $"{DeclarationsNumber(paper)} Declarations", 1));
         list.Add(new(ReferencesId, "References", 1));
         return list;

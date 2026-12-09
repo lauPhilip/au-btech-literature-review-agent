@@ -16,7 +16,7 @@ public class MultivocalPagesTests
         return root == null ? null : File.ReadAllText(Path.Join(new[] { root, "AuBtechReviewAgent" }.Concat(path).ToArray()));
     }
 
-    private static MultivocalPaperFile Paper(bool summary) => new()
+    private static MultivocalPaperFile Paper(bool conclusion) => new()
     {
         Title = "Grey literature on agent safety",
         Results = new List<PaperResult>
@@ -24,15 +24,16 @@ public class MultivocalPagesTests
             new() { Kind = "theme", Question = "RQ1", Heading = "Guardrails", Field = "synthesis-1" },
             new() { Kind = "code", Question = "RQ2", Heading = "Kinds of sources", Field = "answer-RQ2" },
         },
-        SummaryItems = summary ? new List<string> { "Use guardrails." } : new List<string>(),
+        Conclusion = conclusion ? "Guardrails are the shared practice." : "",
     };
 
     [Fact]
     public void TheOutlineListsEveryResultUnderSectionFour()
     {
-        var outline = ReportOutline.Multivocal(Paper(summary: true));
+        var outline = ReportOutline.Multivocal(Paper(conclusion: true));
 
         Assert.Equal(new[] { "abstract", "s1", "s2", "s3", "s4", "s4-1", "s4-2", "s5", "s6", "declarations", "references" }, outline.Select(e => e.Id));
+        Assert.Equal("6 Conclusion", outline.Single(e => e.Id == ReportOutline.ConclusionId).Label);
         Assert.Equal("4.1 RQ1: Guardrails", outline.Single(e => e.Id == "s4-1").Label);
         Assert.Equal("4.2 Kinds of sources", outline.Single(e => e.Id == "s4-2").Label);
         Assert.Equal(2, outline.Single(e => e.Id == "s4-1").Level);
@@ -40,12 +41,13 @@ public class MultivocalPagesTests
     }
 
     [Fact]
-    public void WithoutASummaryTheDeclarationsAreSectionSix()
+    public void WithoutAConclusionTheDeclarationsAreSectionSix()
     {
-        var paper = Paper(summary: false);
+        var paper = Paper(conclusion: false);
         var outline = ReportOutline.Multivocal(paper);
 
-        Assert.DoesNotContain(outline, e => e.Id == ReportOutline.SummaryId);
+        Assert.DoesNotContain(outline, e => e.Id == ReportOutline.ConclusionId);
+        Assert.DoesNotContain(outline, e => e.Label.Contains("Summary for practitioners"));
         Assert.Equal(6, ReportOutline.DeclarationsNumber(paper));
         Assert.Equal("6 Declarations", outline.Single(e => e.Id == "declarations").Label);
     }
@@ -56,11 +58,11 @@ public class MultivocalPagesTests
         string? page = Source("Modules", "Multivocal", "Pages", "MultivocalPaperPage.razor");
         if (page == null) return; // not run from the repository (packaged tests)
 
-        // The discussion, the summary and the conclusion are in their own component (issue #461).
+        // The discussion and the conclusion are in their own component (issue #461).
         string? closing = Source("Modules", "Multivocal", "Pages", "MultivocalPaperClosing.razor");
         foreach (string id in new[] { "AbstractId", "IntroductionId", "MethodologyId", "StudiesId", "ResultsId", "DeclarationsId", "ReferencesId" })
             Assert.Contains($"id=\"@AuBtechReviewAgent.ReportOutline.{id}\" data-report-section", page);
-        foreach (string id in new[] { "DiscussionId", "SummaryId", "MultivocalConclusionId" })
+        foreach (string id in new[] { "DiscussionId", "ConclusionId" })
             Assert.Contains($"id=\"@AuBtechReviewAgent.ReportOutline.{id}\" data-report-section", closing);
         Assert.Contains("<MultivocalPaperClosing ", page);
         Assert.Contains("id=\"@AuBtechReviewAgent.ReportOutline.ResultId(k)\" data-report-section", page);
