@@ -251,8 +251,8 @@ Figure~\ref{fig:flow} shows the flow of records through the review, and Figure~\
 \begin{figure}[H]
 \centering
 \begin{tikzpicture}[node distance=0.55cm and 0.9cm, font=\scriptsize,
-  flowbox/.style={draw, rounded corners=2pt, align=center, text width=5.2cm, inner sep=4pt, fill=white},
-  sidebox/.style={draw, rounded corners=2pt, align=left, text width=4.6cm, inner sep=4pt, fill=black!3},
+  flowbox/.style={draw, align=center, text width=5.2cm, inner sep=4pt, fill=white},
+  sidebox/.style={draw, align=left, text width=4.6cm, inner sep=4pt, fill=black!3},
   arrow/.style={-{Stealth[length=2mm]}}]
 \node[flowbox] (id) {Records identified from databases (n = 3)\\ Google Scholar Gateway (n = 3)};
 \node[sidebox, right=of id] (removed) {Records removed before screening:\\ Duplicates (n = 0)};
