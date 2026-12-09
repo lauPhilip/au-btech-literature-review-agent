@@ -27,6 +27,7 @@ Everything a run hands over: the report and its paper, the methods text and the 
 | `MethodsSectionWriter.cs` | PRISMA items 5 to 8, with `.Screening.cs`, `.Studies.cs` and `.NotAssessed.cs` (items 12 to 14) |
 | `SearchYieldText.cs` | The methods' sentence on the new records each search string added |
 | `PrismaFlowDiagram.cs` | The PRISMA 2020 flow diagram, from the ledger |
+| `RapidLimitsText.cs` | A rapid review's search limits in its protocol, method and limitations: the years and their reason, English only, the records per database and no chaining (#1430) |
 | `ReadingBasisText.cs` | What the included studies were read from (full text, abstract only, no text), for the front-matter facts and the limitations of the review (#1171, #1183) |
 | `SearchStrategyTable.cs` | Every search string as sent to each database (item 7) |
 | `SourceCounts.cs` | The records per source (PRISMA-S items 15 and 16) |
