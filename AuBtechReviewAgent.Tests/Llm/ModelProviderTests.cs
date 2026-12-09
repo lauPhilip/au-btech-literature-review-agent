@@ -99,7 +99,7 @@ public class ModelProviderTests
     [InlineData("Mistral", "", "", "Gemini", true, "Mistral", "mistral-large-latest", "server-mistral", "needs your own")]
     [InlineData("Mistral", "Anthropic", "", "Anthropic", false, "Mistral", "mistral-large-latest", "server-mistral", "needs your own")]
     [InlineData("Mistral", "", "own", "Mistrall", false, "Mistral", "mistral-large-latest", "server-mistral", "not a model provider")]
-    [InlineData("Mistral", "", "own", "OpenAICompatible", true, "Mistral", "mistral-large-latest", "server-mistral", "not a model provider")]
+    [InlineData("Mistral", "", "own", "OpenAICompatible", true, "Mistral", "mistral-large-latest", "server-mistral", "your own computer")]
     [InlineData("OpenAI", "", "own", "", false, "Mistral", "mistral-large-latest", "own", null)]
     [InlineData("OpenAI", "", "", "", false, "OpenAI", "gpt-6.2-astra", "server-openai", null)]
     [InlineData("OpenAICompatible", "", "own", "OpenAI", true, "OpenAICompatible", "local-model", "", null)]
@@ -120,6 +120,36 @@ public class ModelProviderTests
         if (refusal == null) Assert.Null(choice.Refusal);
         else Assert.Contains(refusal, choice.Refusal);
         if (key.Length > 0) Assert.DoesNotContain(key, choice.ToString());
+    }
+
+    [Theory]
+    [InlineData(false, "http://localhost:11434/v1", "llama3.1", "your own computer")]
+    [InlineData(true, "file:///etc/passwd", "llama3.1", "address of your local model server")]
+    [InlineData(true, "", "llama3.1", "address of your local model server")]
+    [InlineData(true, "http://localhost:11434/v1/", "", "name of your local model")]
+    [InlineData(true, "http://localhost:11434/v1/", "llama3.1", null)]
+    public async Task ALocalModelIsUsedOnlyWhereTheServerAllowsIt(bool allowed, string url, string model, string? refusal)
+    {
+        var server = new LlmOptions { AllowLocalModels = allowed, FastModel = "mistral-small-latest" };
+        var keys = new UserApiKeys("", Provider: "OpenAICompatible", LocalBaseUrl: url, LocalModel: model);
+
+        var choice = ModelChoice.For(server, "server-mistral", null, keys);
+
+        Assert.Equal(allowed, ModelChoice.Offered(server).Contains(ModelProvider.OpenAICompatible));
+        if (refusal != null)
+        {
+            Assert.Contains(refusal, choice.Refusal);
+            Assert.Same(server, choice.Options);
+            return;
+        }
+        Assert.Null(choice.Refusal);
+        Assert.Equal(("OpenAICompatible", "http://localhost:11434/v1", "llama3.1", "", ""), (choice.Options.Provider, choice.Options.BaseUrl, choice.Options.Model, choice.Options.FastModel, choice.Key));
+        Assert.Equal("http://localhost:11434/v1", LlmFactory.Endpoint(choice.Options));
+        Assert.False(choice.Options.ProviderProfile.Tested);
+        var check = new RefuseEveryKey();
+        Assert.Null(await FormKeyCheck.RefusalAsync(check, server, keys with { MistralApiKey = "local-key" }));
+        Assert.Empty(check.Asked);
+        Assert.Equal("mistral-large-latest", server.Model);
     }
 
     [Fact]
