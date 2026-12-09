@@ -134,7 +134,7 @@ public static class ApiEndpoints
         api.MapPost("/reviews", async (HttpContext context, ReviewApi reviews) =>
         {
             ResponseCompressionSetup.DoNotCompress(context);
-            var (body, problem) = await ReadBodyAsync(context.Request);
+            var (body, problem) = await ReadBodyAsync<StartReviewBody>(context.Request);
             if (problem != null) return Problem(problem);
             var result = await reviews.StartAsync(body, KeysFrom(context.Request),
                 RunQuotaService.NormalizeClientAddress(context.Connection.RemoteIpAddress), SiteSeo.BaseUrl(configuration, context.Request));
@@ -155,7 +155,7 @@ public static class ApiEndpoints
 
         api.MapPost("/reviews/plan", async (HttpContext context, ReviewApi reviews) =>
         {
-            var (body, problem) = await ReadBodyAsync(context.Request);
+            var (body, problem) = await ReadBodyAsync<StartReviewBody>(context.Request);
             if (problem != null) return Problem(problem);
             var result = await reviews.PlanAsync(body, KeysFrom(context.Request), RunQuotaService.NormalizeClientAddress(context.Connection.RemoteIpAddress), context.RequestAborted);
             if (result.Problem?.Extensions?.TryGetValue("retryAfterSeconds", out var seconds) == true)
@@ -196,6 +196,19 @@ public static class ApiEndpoints
             .Produces<ReviewCancelled>(StatusCodes.Status202Accepted)
             .ProducesProblem(StatusCodes.Status401Unauthorized).ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status404NotFound).ProducesProblem(StatusCodes.Status409Conflict);
+
+        api.MapPost("/reviews/{id:guid}/reframe", async (Guid id, HttpContext context, ReviewApi reviews) =>
+        {
+            var (body, problem) = await ReadBodyAsync<ReframeAnswerBody>(context.Request);
+            if (problem != null) return Problem(problem);
+            var result = reviews.AnswerReframe(id, EditKeyFrom(context.Request), body, SiteSeo.BaseUrl(configuration, context.Request));
+            return result.Problem != null ? Problem(result.Problem) : Results.Accepted(result.Value!.Links.Status, result.Value);
+        })
+            .WithName("AnswerReframe").WithSummary("Answer a review paused for too few studies, with its edit key (X-Edit-Key): continue, or a new search phrase that stops it so a new review can search again.")
+            .Accepts<ReframeAnswerBody>("application/json")
+            .Produces<ReframeAnswered>(StatusCodes.Status202Accepted)
+            .ProducesProblem(StatusCodes.Status400BadRequest).ProducesProblem(StatusCodes.Status401Unauthorized).ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status404NotFound).ProducesProblem(StatusCodes.Status409Conflict).ProducesProblem(StatusCodes.Status415UnsupportedMediaType);
 
         app.MapOpenApi();
         app.MapReviewMcp();
@@ -240,7 +253,7 @@ public static class ApiEndpoints
         Results.Problem(problem.Detail, statusCode: problem.Status, title: problem.Title,
             extensions: problem.Extensions?.ToDictionary(e => e.Key, e => e.Value));
 
-    private static async Task<(StartReviewBody? Body, ApiProblem? Problem)> ReadBodyAsync(HttpRequest request)
+    private static async Task<(T? Body, ApiProblem? Problem)> ReadBodyAsync<T>(HttpRequest request) where T : class
     {
         if (request.ContentLength > MaxBodyBytes) return (null, TooLarge());
         using var buffer = new MemoryStream();
@@ -255,7 +268,7 @@ public static class ApiEndpoints
         try
         {
             buffer.Position = 0;
-            return (await JsonSerializer.DeserializeAsync<StartReviewBody>(buffer, JsonSerializerOptions.Web), null);
+            return (await JsonSerializer.DeserializeAsync<T>(buffer, JsonSerializerOptions.Web), null);
         }
         catch (JsonException)
         {

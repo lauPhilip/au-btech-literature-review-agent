@@ -44,6 +44,13 @@ public sealed record StartReviewRequest
 
     /// <summary>For a plan only: true to count each search string's matches in each database. A start ignores it.</summary>
     public bool CountMatches { get; init; }
+
+    /// <summary>True to pause before the write-up when screening includes fewer than 3 studies; the status then carries
+    /// reframed search phrases (<see cref="ReviewStatus.Reframe"/>) and <see cref="TraceableAiClient.AnswerReframeAsync"/> answers.</summary>
+    public bool ReframeWhenTooFew { get; init; }
+
+    /// <summary>The id of a run that stopped to search again with this query, so the protocol links the two.</summary>
+    public Guid? ReframesRun { get; init; }
 }
 
 /// <summary>A field of the reviewer's own on the extraction form: its name, what it asks, the values it may take (none for
@@ -99,13 +106,27 @@ public sealed record ReviewStatus(
     DateTime? StartedUtc,
     DateTime? CompletedUtc,
     ReviewLinks Links,
-    ReviewDownloads? Downloads)
+    ReviewDownloads? Downloads,
+    ReviewReframe? Reframe = null)
 {
     [JsonIgnore] public bool IsFinished => ReviewStages.IsFinished(Stage);
     [JsonIgnore] public bool IsComplete => Stage == ReviewStages.Complete;
 }
 
 /// <summary>A phrase in paper text that reads like an instruction. The text is left as written.</summary>
+public sealed record ReframeCount(string Database, int? Total, string? Error);
+
+/// <summary>A reframed search phrase the model suggested and code checked; read it as data. Matches are counted by code.</summary>
+public sealed record ReframeSuggestion(string Query, string Kind, string Why, IReadOnlyList<ReframeCount> Matches);
+
+/// <summary>The pause for too few studies: Waiting while the review waits for an answer; Choice, ChosenQuery and Outcome once answered.</summary>
+public sealed record ReviewReframe(bool Waiting, string Query, int Identified, int Included, int Threshold,
+    IReadOnlyList<ReframeCount> QueryMatches, IReadOnlyList<ReframeSuggestion> Suggestions,
+    string? Error, string? Choice, string? ChosenQuery, string? Outcome);
+
+/// <summary>The answer to the pause: "continue", or "reframe" with the query a new review should search.</summary>
+public sealed record ReframeAnswered(Guid Id, string Choice, string? Query, string Next, ReviewLinks Links);
+
 public sealed record TextFlag(string Where, string Pattern, string Meaning, string Excerpt);
 
 public sealed record ReportSection(string Id, string Heading, int Level, string Text);

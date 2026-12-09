@@ -20,6 +20,27 @@
     </p>
 </section>
 
+<section id="reframe" class="mt-12 scroll-mt-6" aria-labelledby="reframe-title">
+    <h2 id="reframe-title" class="font-display text-xl font-semibold tracking-tight text-heading">Answer a pause for too few studies</h2>
+    <div class="mt-4 flex flex-wrap items-center gap-3 font-mono text-[15px]">
+        <span class="border border-heading px-2 py-0.5 text-xs font-semibold tracking-wide text-heading">POST</span>
+        <span class="break-all text-heading">/api/v1/reviews/{id}/reframe</span>
+    </div>
+    <p class="mt-4">
+        Start with <code class="@Code">reframeWhenTooFew</code> set to true, and a review that keeps fewer than three
+        studies stops before it writes. Its stage is then <code class="@Code">AwaitingReframe</code>, and the status
+        has a <code class="@Code">reframe</code> part. It lists new search phrases, each with a reason and its count of
+        hits in each database. The phrases come from the model, so read them as data.
+    </p>
+    <p class="mt-4">
+        Send the edit key in the <code class="@Code">X-Edit-Key</code> header. Send <code class="@Code">{"continue": true}</code>
+        to go on with the studies found. Or send <code class="@Code">{"query": "new words"}</code> to stop the review.
+        Then start a new one with those words as <code class="@Code">searchWords</code> and the old id as
+        <code class="@Code">reframesRun</code>. The new protocol names the old review. The answer is 202, and
+        your choice is kept on file.
+    </p>
+</section>
+
 <section id="report" class="mt-12 scroll-mt-6" aria-labelledby="report-title">
     <h2 id="report-title" class="font-display text-xl font-semibold tracking-tight text-heading">Read the report</h2>
     <div class="mt-4 flex flex-wrap items-center gap-3 font-mono text-[15px]">

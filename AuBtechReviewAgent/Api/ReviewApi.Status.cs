@@ -5,6 +5,7 @@ namespace AuBtechReviewAgent;
 // Where a review stands: read from the live counters while it runs here, otherwise from its ledger. Between the start
 // and the first save of the ledger the run has only its folder, so it is queued. The step is named as the run view
 // names it: "Queued", one of the seven, or "Done". The verdicts and the downloads come once the run is Complete.
+// Reframe is the pause for too few studies (#1384), read from the ledger once the run has paused.
 public sealed partial class ReviewApi
 {
     public ApiResult<ReviewStatus> Status(Guid runId, string baseUrl)
@@ -38,7 +39,8 @@ public sealed partial class ReviewApi
                 stats.RunStartedUtc ?? header.StartedUtc,
                 state?.CompletedUtc,
                 LinksFor(runId, baseUrl),
-                done ? DownloadsFor(runId, baseUrl) : null);
+                done ? DownloadsFor(runId, baseUrl) : null,
+                state?.Reframe is { } reframe ? ApiReframe.From(reframe, stage == RunStages.StageAwaitingReframe && _engine.IsAwaitingReframe(runId)) : null);
         }
         return ApiResult<ReviewStatus>.Ok(status);
     }

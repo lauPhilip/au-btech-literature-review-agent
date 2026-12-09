@@ -130,5 +130,10 @@
             ("citationChaining", "True to search the references of the included studies too.", NoValues),
             ("acceptFlaggedInput", "True to start a review whose fields read like orders to the model.", NoValues),
         }),
+        ("Too few studies", new[]
+        {
+            ("reframeWhenTooFew", "True to pause when fewer than three studies are kept. The status then shows new search phrases to try.", NoValues),
+            ("reframesRun", "The id of a review that stopped so you could search again with these words. The new protocol names it.", NoValues),
+        }),
     };
 }
