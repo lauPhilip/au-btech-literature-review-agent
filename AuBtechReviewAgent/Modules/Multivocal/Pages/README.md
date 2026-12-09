@@ -10,7 +10,7 @@ The pages of the multivocal review. They get their usings from `Modules/_Imports
 
 ## Parts of the planning and run page
 
-`MultivocalStart.razor.cs` holds the page's state, `MultivocalStart.Planning.cs` the planning form's logic and `MultivocalStart.Sources.cs` what the Sources found tab shows. `MultivocalStartPart.cs` is the base of the parts below that read and change the page's state.
+`MultivocalStart.razor.cs` holds the page's state, `MultivocalStart.Planning.cs` the planning form's logic and `MultivocalStart.Sources.cs` what the Sources found tab shows, and `MultivocalStart.Rerun.cs` running a review again from a step (development only). `MultivocalStartPart.cs` is the base of the parts below that read and change the page's state.
 
 | File | What it shows |
 |---|---|
@@ -21,6 +21,7 @@ The pages of the multivocal review. They get their usings from `Modules/_Imports
 | `MultivocalRunHeader.razor` | The head of a planned run |
 | `MultivocalRunSettings.razor` | The run's stage, plan, address and protocol |
 | `MultivocalProgressTab.razor`, `MultivocalProgressPanel.razor` | The progress of the run |
+| `MultivocalRerunPanel.razor` | Development only: run the review again from a step, on a copy |
 | `MultivocalPoolFunnel.razor` | The grey and the academic pool side by side |
 | `MultivocalSourcesTab.razor` | Every search with its hits, and every source found |
 | `MultivocalSourceQuality.razor`, `MultivocalSourceExtraction.razor` | A source's quality score and its extraction |

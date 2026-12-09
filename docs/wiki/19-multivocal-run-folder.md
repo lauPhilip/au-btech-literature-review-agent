@@ -28,6 +28,12 @@ The module lives in `Modules/Multivocal/`. It keeps one file per step in the sam
 
 The rules below act when their step runs. A run that passed that step before a rule existed keeps what it stored.
 
+## Running a review again from a step
+
+A whole run takes hours, which makes a change to a late step slow to try. Where the multivocal module is a preview (Development), the Progress tab of a run that is not running offers "Run again from a step" to the browser that planned it. `MultivocalRunCopy` copies the run into a new run with its own id and edit key, and the runner starts the copy at the chosen step: screening, quality scoring, the map, extraction, synthesis, or writing and the citation check. A step can be chosen once the run has reached it.
+
+The copy keeps the files of every step before the chosen one, the kept page texts and full texts, and the reviewer's notes, so nothing is searched or fetched again. It drops the chosen step's files and those of every later step, and starts its call log, timeline, metrics and kept answers empty, so they show what the rerun cost. Its plan file gets the new run id. The protocol and the earlier steps' files keep the source run's id, since they were made there, and `run-copy.json` names the source run, the stage it had reached and the step chosen. The source run is not changed, so the two papers can be compared. Production never offers this, since the module is not a preview there.
+
 ## One name per tool
 
 Sources spell the same tool in different ways, and the map counts values, so names are cleaned after the extraction and before anything is counted. Two classes do this for every open attribute, and every value they touch is on file.

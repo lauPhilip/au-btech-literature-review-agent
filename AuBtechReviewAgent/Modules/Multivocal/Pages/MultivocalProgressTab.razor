@@ -46,6 +46,7 @@
             }
         </div>
     }
+    <MultivocalRerunPanel Page="Page" />
     <MultivocalProgressPanel Stage="@stage" Status="Runner.StatusOf(planned.RunId)" Ledger="ledger" Screening="screening" Quality="quality"
                              Map="map" Extraction="extraction" Synthesis="synthesis" Paper="paper" />
     @if (screening?.Warnings is { Count: > 0 } warnings)
