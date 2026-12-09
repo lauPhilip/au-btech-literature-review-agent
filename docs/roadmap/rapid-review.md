@@ -80,7 +80,7 @@ A rapid run is a `ReviewRequest` with the method "rapid", run by `PrismaReviewEn
 | Card | The "rapid" card in `SystematicModule.cs` | Its description and feature list | None |
 | Settings | `ReviewRequest`, `ReviewInputGuard.cs` | The rapid profile; the input check enforces the rapid rules | None |
 | Language | — | Records get a language from the source's metadata where it has one; records with none are kept and counted | The field is filled but not used |
-| Second screening | The rule in `MultivocalSecondScreening.cs` | Moved to `Screening/` as a shared step, with the kappa fallback | None; the multivocal review keeps its behaviour and golden files |
+| Second screening | The rule in `TargetedSecondScreening.cs` (moved from the multivocal module) | Moved to `Screening/` as a shared step, with the kappa fallback | None; the multivocal review keeps its behaviour and golden files |
 | Third reading, extraction, MMAT, grounding, certainty | All of it | Nothing | None |
 | Writing | `ReviewWriter`, `ThematicSynthesis` | A theme cap and the skipped stages, read from the profile | None |
 | Paper | `ReviewPaper.cs`, `MethodsSectionWriter`, `PrismaFlowDiagram.cs` | The brief's sections, the shortcut box, two flow-diagram boxes | The systematic `main.tex` golden file must not change, and a test shows it |

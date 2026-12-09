@@ -30,9 +30,9 @@ public static partial class MultivocalSecondScreening
             ScreenedTwice: twice.Count,
             TargetedTotal: targeted.Count,
             TargetedAgreed: targeted.Count(s => s.First!.IsIncluded == s.Second!.IsIncluded),
-            ForIncluded: targeted.Count(s => s.SecondReason == Included),
-            ForUncertain: targeted.Count(s => s.SecondReason == Uncertain),
-            ForFlagged: targeted.Count(s => s.SecondReason == Flagged),
+            ForIncluded: targeted.Count(s => s.SecondReason == TargetedSecondScreening.Included),
+            ForUncertain: targeted.Count(s => s.SecondReason == TargetedSecondScreening.Uncertain),
+            ForFlagged: targeted.Count(s => s.SecondReason == TargetedSecondScreening.Flagged),
             Audit: audit.Count,
             AuditOnly: audit.Count(s => s.SecondReason == null),
             Kappa: kappa);

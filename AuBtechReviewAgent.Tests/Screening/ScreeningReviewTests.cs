@@ -90,7 +90,7 @@ public class ScreeningReviewTests
         Assert.Equal(first.PaperIds, again.PaperIds);
         Assert.DoesNotContain("p", first.PaperIds);
         Assert.Equal(first.PaperIds, logs.Where(BlindScreeningSample.Eligible).Select(l => l.PaperId)
-            .OrderBy(id => MultivocalSecondScreening.Rank("0123abcd", id), StringComparer.Ordinal).Take(10));
+            .OrderBy(id => TargetedSecondScreening.Rank("0123abcd", id), StringComparer.Ordinal).Take(10));
         var items = BlindScreeningSample.Items(first, logs);
         Assert.Equal(new[] { "PaperId", "Title", "Abstract" }, typeof(BlindSampleItem).GetProperties().Select(p => p.Name));
         Assert.Equal(first.PaperIds, items.Select(i => i.PaperId));

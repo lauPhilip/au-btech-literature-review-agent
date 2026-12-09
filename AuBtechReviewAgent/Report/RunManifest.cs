@@ -219,7 +219,7 @@ public static class ProtocolWriter
             : $"- Screening by {model} at {temperature} on title, abstract and metadata{(request.DualScreening ? ", done twice with two independent prompts; disagreements are settled by a third reading against the criteria and flagged for human attention" : "")}.");
         sb.AppendLine($"- Human check of screening decisions before the write-up: {(request.HumanScreeningReview ? $"yes (waits up to {runs.ScreeningReviewTimeoutHours} hours)" : "no")}");
         if (request.BlindScreeningSample)
-            sb.AppendLine($"- Blind sample: a person screens {BlindScreeningSample.DrawRule}, without seeing the model's decisions; seed {MultivocalSecondScreening.SeedOf(runId)}.");
+            sb.AppendLine($"- Blind sample: a person screens {BlindScreeningSample.DrawRule}, without seeing the model's decisions; seed {TargetedSecondScreening.SeedOf(runId)}.");
         if (request.ReframeWhenTooFew)
             sb.AppendLine($"- If screening includes fewer than {TopicReframe.MinIncluded} studies, the run pauses before the write-up and offers reframed search phrases; the person may go on or stop to search again (waits up to {runs.ScreeningReviewTimeoutHours} hours).");
         if (request.ReframesRun is { } earlier)

@@ -54,9 +54,9 @@ public static class BlindScreeningSample
 
     public static BlindSampleRecord Draw(Guid runId, IEnumerable<ScreeningLog> logs)
     {
-        string seed = MultivocalSecondScreening.SeedOf(runId);
+        string seed = TargetedSecondScreening.SeedOf(runId);
         var ids = logs.Where(Eligible).Select(l => l.PaperId).Distinct(StringComparer.Ordinal).ToList();
-        var drawn = ids.OrderBy(id => MultivocalSecondScreening.Rank(seed, id), StringComparer.Ordinal).ThenBy(id => id, StringComparer.Ordinal)
+        var drawn = ids.OrderBy(id => TargetedSecondScreening.Rank(seed, id), StringComparer.Ordinal).ThenBy(id => id, StringComparer.Ordinal)
             .Take(Size(ids.Count)).ToList();
         return new BlindSampleRecord { Seed = seed, Eligible = ids.Count, PaperIds = drawn };
     }

@@ -6,7 +6,7 @@ using System.Text;
 
 namespace AuBtechReviewAgent;
 
-// Which sources of a multivocal run are screened a second time (approved on 23 Nov 2026 to cut the cost of screening,
+// Which records are screened a second time, in a multivocal run and in a rapid review (approved on 23 Nov 2026 to cut the cost of screening,
 // following the rapid-review practice of single screening with a verified sample). Every source is screened once. A
 // second, independent screening is run for (a) every source the first screening included, (b) every first decision with
 // low or medium confidence, or none given, or made without a summary, (c) every source whose text holds a strong flag,
@@ -24,7 +24,7 @@ namespace AuBtechReviewAgent;
 // of the second screenings (screened twice, targeted, audit sample, audit sample only, screened once) feed the method,
 // the flow diagram, the funnel and the paper. A run screened before the rule, or a pool no larger than the audit
 // minimum, had every source screened twice, with kappa over all of them.
-public static partial class MultivocalSecondScreening
+public static class TargetedSecondScreening
 {
     public const double AuditShare = 0.20;
 
