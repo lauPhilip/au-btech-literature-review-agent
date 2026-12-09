@@ -35,22 +35,22 @@
     <h2 class="font-display text-xl font-semibold tracking-tight text-heading">2. Methodology</h2>
 
 <div class="space-y-2">
-    <h3 class="font-display text-base font-semibold text-heading">2.1 Eligibility Criteria (Item 5)</h3>
+    <h3 class="font-display text-base font-semibold text-heading">2.1 @ReportHeadings.Eligibility (Item 5)</h3>
     <p class="text-ink">@SpecMatrix.ScrubAnchors(Page.report.EligibilityItem)</p>
 </div>
 
 <div class="space-y-2">
-    <h3 class="font-display text-base font-semibold text-heading">2.2 Information Sources (Item 6)</h3>
+    <h3 class="font-display text-base font-semibold text-heading">2.2 @ReportHeadings.Sources (Item 6)</h3>
     <p class="text-ink">@SpecMatrix.ScrubAnchors(Page.report.SourcesItem)</p>
 </div>
 
 <div class="space-y-2">
-    <h3 class="font-display text-base font-semibold text-heading">2.3 Search Execution (Item 7)</h3>
+    <h3 class="font-display text-base font-semibold text-heading">2.3 @ReportHeadings.Search (Item 7)</h3>
     <p class="text-ink">@SpecMatrix.ScrubAnchors(Page.report.SearchStrategyItem)</p>
 </div>
 
 <div class="space-y-2">
-    <h3 class="font-display text-base font-semibold text-heading">2.4 Selection Process (Item 8)</h3>
+    <h3 class="font-display text-base font-semibold text-heading">2.4 @ReportHeadings.SelectionOnPage (Item 8)</h3>
     <p class="text-ink">@SpecMatrix.ScrubAnchors(Page.report.SelectionProcessItem)</p>
 </div>
 
@@ -60,14 +60,14 @@
 }
 
 <div class="space-y-2">
-    <h3 class="font-display text-base font-semibold text-heading">2.5 Data Collection and Quality Appraisal (Items 9-11)</h3>
+    <h3 class="font-display text-base font-semibold text-heading">2.5 @ReportHeadings.DataCollection (Items 9-11)</h3>
     <p class="text-ink">@SpecMatrix.ScrubAnchors(Page.report.BiasAssessmentItem)</p>
 </div>
 
 @if (!string.IsNullOrWhiteSpace(Page.report.SynthesisMethodsItem))
 {
     <div class="space-y-2">
-        <h3 class="font-display text-base font-semibold text-heading">2.6 Synthesis Methods (Item 13d)</h3>
+        <h3 class="font-display text-base font-semibold text-heading">2.6 @ReportHeadings.SynthesisMethods (Item 13d)</h3>
         <p class="text-ink">@Page.report.SynthesisMethodsItem</p>
     </div>
 }
@@ -83,7 +83,7 @@
 @if (!string.IsNullOrWhiteSpace(Page.report.CitationCheckSummary))
 {
     <div class="space-y-2">
-        <h3 class="font-display text-base font-semibold text-heading">2.@(string.IsNullOrWhiteSpace(Page.report.SynthesisMethodsItem) ? 6 : SwimText == null ? 7 : 8) Automated Citation Check</h3>
+        <h3 class="font-display text-base font-semibold text-heading">2.@(string.IsNullOrWhiteSpace(Page.report.SynthesisMethodsItem) ? 6 : SwimText == null ? 7 : 8) @ReportHeadings.CitationCheck</h3>
         <p class="text-ink">@Page.report.CitationCheckSummary</p>
     </div>
 }
