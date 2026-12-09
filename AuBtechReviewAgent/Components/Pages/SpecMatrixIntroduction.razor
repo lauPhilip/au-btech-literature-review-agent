@@ -105,7 +105,7 @@
 
     private RenderFragment FlowFigure(AuBtechReviewAgent.PrismaFlowCounts c) => __builder =>
     {
-        int removed = c.DuplicatesRemoved + c.OutsideDateRange + c.CappedBeyondMax + c.ExcludedPeerReview + c.ScreeningErrors;
+        int removed = c.RemovedBeforeScreening;
         int excluded = c.ExcludedAtScreening;
         var inv = System.Globalization.CultureInfo.InvariantCulture;
         var bySource = c.IdentifiedBySource.Select(x => $"{x.Source} {x.Count}").ToList();
@@ -114,6 +114,7 @@
         var removals = new List<string>();
         if (c.DuplicatesRemoved > 0) removals.Add($"duplicates {c.DuplicatesRemoved}");
         if (c.OutsideDateRange > 0) removals.Add($"outside the years {c.OutsideDateRange}");
+        if (c.OtherLanguage > 0) removals.Add($"not in English {c.OtherLanguage}");
         if (c.CappedBeyondMax > 0) removals.Add($"over the cap per source {c.CappedBeyondMax}");
         if (c.ExcludedPeerReview > 0) removals.Add($"not peer reviewed {c.ExcludedPeerReview}");
         if (c.ScreeningErrors > 0) removals.Add($"could not be screened {c.ScreeningErrors}");

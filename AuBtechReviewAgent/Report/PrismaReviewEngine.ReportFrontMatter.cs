@@ -243,6 +243,7 @@ public partial class PrismaReviewEngine
         string range = state.YearFrom > 0 && state.YearTo > 0 ? $" ({state.YearFrom} to {state.YearTo})" : "";
         var parts = new List<string>();
         if (s.OutsideDateRange > 0) parts.Add($"removed because their publication year was outside the year range{range}: {s.OutsideDateRange}");
+        if (s.OtherLanguage > 0) parts.Add($"removed because their source names a language other than English: {s.OtherLanguage}");
         if (s.CappedBeyondMaxResults > 0) parts.Add($"removed over the per-source cap: {s.CappedBeyondMaxResults}");
         if (s.FailedPeerReviewCheck > 0) parts.Add($"removed before screening by the peer-reviewed-only filter: {s.FailedPeerReviewCheck}");
         if (s.ScreeningErrors > 0) parts.Add($"could not be screened: {s.ScreeningErrors}");
@@ -254,6 +255,7 @@ public partial class PrismaReviewEngine
         {
             ("duplicates", s.DuplicatesRemoved),
             ("the records outside the year range", s.OutsideDateRange),
+            ("the records not in English", s.OtherLanguage),
             ("the records over the per-source cap", s.CappedBeyondMaxResults),
             ("the records that were not peer reviewed", s.FailedPeerReviewCheck),
             ("the records that could not be screened", s.ScreeningErrors),

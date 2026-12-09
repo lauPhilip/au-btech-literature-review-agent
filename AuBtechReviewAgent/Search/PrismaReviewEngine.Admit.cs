@@ -4,7 +4,7 @@ using System.Linq;
 
 namespace AuBtechReviewAgent;
 
-// The checks every identified record passes before screening: duplicate, year range and cap (issues #562, #1188).
+// The checks every identified record passes before screening: duplicate, year range, language and cap (issues #562, #1188).
 // Rules: copies of one work (same identifier, DOI or normalised title) are one slot, and the copy kept is the best one,
 // not the first: a copy inside the years beats one outside them, one with a real abstract beats one without (an empty
 // abstract or placeholder text such as "Document Classification: ...", read by PlaceholderAbstract, #1170), then a
@@ -15,6 +15,9 @@ namespace AuBtechReviewAgent;
 // worse one is kept while the worse one goes to the ledger as a duplicate of it, with its own identifier; earlier
 // duplicates are pointed at the new copy, so every removal names the copy that stayed. Only the first search may swap a
 // copy for a better one, since later steps have screened what they admitted. Every record lands in exactly one bucket.
+// A rapid run (decision 0021, #1429) keeps English records only: a record whose source names another language
+// (RecordLanguage) is removed after the year check and counted in OtherLanguage, and one whose source names none is kept
+// and counted in LanguageUnknown. A copy removed for its year or its language gives way to a later copy that passes both.
 public partial class PrismaReviewEngine
 {
     private sealed class Slot
@@ -22,14 +25,14 @@ public partial class PrismaReviewEngine
         public required AcademicPaper Best { get; set; }
         public required string Source { get; set; }
         public required string Query { get; set; }
-        public bool YearRemoved { get; set; }
+        public bool Ineligible { get; set; }
 
         public void Take(AcademicPaper paper, string source, string query)
         {
             Best = paper;
             Source = source;
             Query = query;
-            YearRemoved = false;
+            Ineligible = false;
         }
     }
 
@@ -58,6 +61,9 @@ public partial class PrismaReviewEngine
         var stats = ctx.State.Stats;
         int candidateYear = ApaCitationBuilder.ExtractYear(candidate.PublishedDate);
         bool inYears = !(yearFrom > 0 && yearTo > 0 && candidateYear > 0 && (candidateYear < yearFrom || candidateYear > yearTo));
+        bool englishOnly = RapidProfile.Applies(ctx.Request);
+        bool otherLanguage = englishOnly && RecordLanguage.IsOther(candidate.Language);
+        bool eligible = inYears && !otherLanguage;
         RemovedRecord Removed(string reason, string? duplicateOf = null) => new(
             candidate.Id, candidate.Title ?? "", sourceName, queryUsed, candidateYear, reason, duplicateOf, Doi.Normalize(candidate.Doi));
 
@@ -83,9 +89,9 @@ public partial class PrismaReviewEngine
         if (slotId == null)
         {
             See(candidate.Id);
-            ctx.Slots[candidate.Id] = new Slot { Best = candidate, Source = sourceName, Query = queryUsed, YearRemoved = !inYears };
+            ctx.Slots[candidate.Id] = new Slot { Best = candidate, Source = sourceName, Query = queryUsed, Ineligible = !eligible };
         }
-        else if (ctx.Slots[slotId] is { YearRemoved: true } removedForYear && inYears)
+        else if (ctx.Slots[slotId] is { Ineligible: true } removedForYear && eligible)
         {
             removedForYear.Take(candidate, sourceName, queryUsed);
             See(slotId);
@@ -94,7 +100,7 @@ public partial class PrismaReviewEngine
         {
             var slot = ctx.Slots[slotId];
             stats.DuplicatesRemoved++;
-            if (!(allowSwap && !slot.YearRemoved && inYears && Preferred(candidate, slot.Best)))
+            if (!(allowSwap && !slot.Ineligible && eligible && Preferred(candidate, slot.Best)))
             {
                 ctx.State.RemovedBeforeScreening.Add(Removed(RemovedRecord.Duplicate, slot.Best.Id));
                 return false;
@@ -117,12 +123,20 @@ public partial class PrismaReviewEngine
             return false;
         }
 
+        if (otherLanguage)
+        {
+            stats.OtherLanguage++;
+            ctx.State.RemovedBeforeScreening.Add(Removed(RemovedRecord.OtherLanguage));
+            return false;
+        }
+
         if (capReached)
         {
             stats.CappedBeyondMaxResults++;
             ctx.State.RemovedBeforeScreening.Add(Removed(RemovedRecord.OverCap));
             return false;
         }
+        if (englishOnly && RecordLanguage.Normalize(candidate.Language) == null) stats.LanguageUnknown++;
         return true;
     }
 }

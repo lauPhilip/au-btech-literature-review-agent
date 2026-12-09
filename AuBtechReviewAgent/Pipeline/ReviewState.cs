@@ -38,6 +38,8 @@ namespace AuBtechReviewAgent;
 // IdentifiedViaSeedChaining part of that. ScreeningKappa and CodingKappa are Cohen's kappa between the two screenings and
 // the two theme codings. CitationsRemoved are citations the second repair pass removed as still unsupported and are not
 // in CitationsChecked; CitationsInsufficientEvidence are abstract-only papers whose abstract does not mention the claim.
+// OtherLanguage counts the records a rapid run removed because their source names a language other than English, and
+// LanguageUnknown the records it kept with no language named (#1429); both are left out of the ledger when 0.
 // The progress fields feed the dashboard (RunProgress): the plan, the current step, how far it is (0 to 1) and a detail
 // such as "12 of 40 records". ProgressSubject, what the step works on now, is shown live only and never written.
 // SourceTextFlags are the instruction-like phrases in one included paper's full text (#366) and what was removed because
@@ -158,6 +160,10 @@ public class ReviewStats
     public int CappedBeyondMaxResults { get; set; }
     public int InvalidCitationsStripped { get; set; }
     public int OutsideDateRange { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public int OtherLanguage { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public int LanguageUnknown { get; set; }
     public int ScreeningErrors { get; set; }
     public int HumanReviewed { get; set; }
     public int HumanOverrides { get; set; }
