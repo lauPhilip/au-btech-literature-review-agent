@@ -1,0 +1,33 @@
+@inherits MultivocalStartPart
+
+@* Development only: run the review again from one of its steps, on a copy (MultivocalStart.Rerun.cs). Shown on the
+   Progress tab where the module is a preview, to the browser that planned the run, while it is not running. A copy
+   says which run it came from. *@
+
+@if (Page.CopiedFrom is { } copied)
+{
+    <p class="text-xs text-muted">This run is a copy of <a class="underline" href="@($"/mlr/{copied.From}")">run @copied.From.ToString("N")[..8]</a>, run again from @(MultivocalRunCopy.Points.FirstOrDefault(p => p.Key == copied.Step)?.Label.ToLowerInvariant() ?? copied.Step).</p>
+}
+@if (Page.CanRunAgain && Page.RestartPoints.Count > 0)
+{
+    <div class="bg-page border border-line p-4 shadow-sm space-y-2">
+        <p class="text-sm font-semibold text-heading">Run again from a step (development)</p>
+        <p class="text-xs text-muted">Copies this run and runs it again from the step you pick. The steps before it are kept, not redone, and no page is fetched again. This run stays as it is.</p>
+        <div class="flex flex-wrap items-center gap-2">
+            <label for="rerun-step" class="text-xs text-muted">Step</label>
+            <select id="rerun-step" class="ui-input py-1 text-xs w-auto" @bind="Page.rerunStep">
+                <option value="">@Page.RestartPoints[^1].Label</option>
+                @foreach (var point in Page.RestartPoints.Reverse().Skip(1))
+                {
+                    var key = point.Key;
+                    <option value="@key">@point.Label</option>
+                }
+            </select>
+            <button type="button" class="ui-btn-secondary ui-btn-sm" disabled="@Page.copying" @onclick="Page.RunAgainFromAsync">Run again from here</button>
+        </div>
+        @if (Page.rerunError is { } problem)
+        {
+            <p class="bg-not-supported-fill border border-not-supported-border text-not-supported p-2 text-xs" role="alert">@problem</p>
+        }
+    </div>
+}
