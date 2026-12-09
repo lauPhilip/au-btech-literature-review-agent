@@ -22,7 +22,7 @@ namespace AuBtechReviewAgent;
 // stage, model, temperature, reasoning effort, duration, token usage and SHA-256 hashes of the prompt and the response.
 // Prompts themselves are not stored (they hold whole paper excerpts), only their fingerprints. The model a call goes to
 // (StageRoutedChatService) is known before the call, so a failed call has it too. The temperature is read by name, so
-// this class does not depend on the connector's settings type.
+// this class does not depend on the connector's settings type; a call whose model refused a temperature records none.
 //
 // Once the run's owner cancels, no new call is made or recorded; the check sits between two model calls. The first 401
 // or 403 of a run stops every later call (#983), and a run whose calls all failed is known as such. LlmStage labels the
@@ -180,6 +180,7 @@ public class RecordingChatCompletionService : IChatCompletionService
                 record.ModelReported = result.FirstOrDefault()?.ModelId;
                 record.Usage = ReadUsage(result.FirstOrDefault());
                 record.ReasoningEffort = ReadReasoningEffort(result.FirstOrDefault());
+                if (result.FirstOrDefault()?.Metadata?.ContainsKey("TemperatureOmitted") == true) record.Temperature = null;
                 Finish(record, stopwatch, started);
                 return result;
             }
