@@ -16,7 +16,7 @@
    Choosing a kind fills in its default instruction, unless the reviewer wrote their own, and the note shows for
    Custom or whenever it is not the kind's default, so text the reviewer wrote, or an example or a draft brought in,
    is never sent unseen. A rapid review asks why it searches only these years (AskYearReason, #1430), one line under
-   the years. *@
+   the years. A living review asks for its plan (Living, decision 0029) under the years, in LivingPlanFields. *@
 
 @{
     string body = Open switch { null => "hidden lg:block", true => "block", _ => "hidden" };
@@ -72,6 +72,10 @@
                     </div>
                 }
             </div>
+            @if (Living != null)
+            {
+                <LivingPlanFields Plan="Living" PlanChanged="SetLiving" InputCheck="InputCheck" Busy="Busy" />
+            }
             <div id="f-sources" tabindex="-1" role="group" aria-labelledby="l-sources">
                 <span id="l-sources" class="ui-label">Databases <span class="font-normal text-muted">(at least @(MinSources == 1 ? "one" : "two") · @SourceCountText())</span></span>
                 <div class="flex flex-wrap gap-1.5">
@@ -161,6 +165,8 @@
     [Parameter] public bool AskYearReason { get; set; }
     [Parameter] public string YearReason { get; set; } = "";
     [Parameter] public EventCallback<string> YearReasonChanged { get; set; }
+    [Parameter] public AuBtechReviewAgent.LivingPlan? Living { get; set; }
+    [Parameter] public EventCallback<AuBtechReviewAgent.LivingPlan> LivingChanged { get; set; }
     [Parameter] public IReadOnlyDictionary<string, bool> SourceAvailability { get; set; } = new Dictionary<string, bool>();
     [Parameter] public AuBtechReviewAgent.InputCheck? InputCheck { get; set; }
     [Parameter] public bool Busy { get; set; }
@@ -189,6 +195,13 @@
     {
         YearReason = e.Value?.ToString() ?? "";
         await YearReasonChanged.InvokeAsync(YearReason);
+        await Changed();
+    }
+
+    private async Task SetLiving(AuBtechReviewAgent.LivingPlan plan)
+    {
+        Living = plan;
+        await LivingChanged.InvokeAsync(plan);
         await Changed();
     }
 
