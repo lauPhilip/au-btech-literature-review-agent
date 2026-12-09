@@ -23,7 +23,8 @@ namespace AuBtechReviewAgent;
 // cannot be read is not assessed and says why. One source whose quality could not be assessed (no readable page, or a
 // failed model call) can be assessed again on its own, so one failure does not mean planning the run again; a source
 // that was assessed keeps its score. The prompt version is part of the cache key: raise it whenever the quality prompt
-// changes.
+// changes. A quick development run scores only the sources MultivocalQuickRun keeps; the others are not assessed, with
+// the reason, and their pages are not fetched.
 public sealed partial class MultivocalQualityAssessor
 {
     public const string QualityFile = "multivocal-quality.json";
@@ -116,6 +117,9 @@ public sealed partial class MultivocalQualityAssessor
 
             var records = ledger.Sources.ToDictionary(s => MultivocalSearcher.AddressKey(s.Record.Url), s => s.Record);
             var included = screening.Sources.Where(s => s.Decision == "Included" && records.ContainsKey(s.Address)).ToList();
+            var quick = planned.Plan.QuickRun
+                ? MultivocalQuickRun.Kept(MultivocalSecondScreening.SeedOf(runId), included.Select(s => (s.Address, records[s.Address].Kind == MultivocalSearcher.FormalKind)))
+                : null;
             var file = new MultivocalQualityFile
             {
                 RunId = runId,
@@ -126,12 +130,13 @@ public sealed partial class MultivocalQualityAssessor
                 FormalAppraisalVersion = planned.Plan.UsesFormalPool ? FormalAppraisalVersion : null,
             };
 
-            var unfetched = await KeepMissingAsync(runId, editKey, included.Select(s => records[s.Address]).ToList(), progress);
+            var unfetched = await KeepMissingAsync(runId, editKey, included.Where(s => quick?.Contains(s.Address) != false).Select(s => records[s.Address]).ToList(), progress);
             var chat = _chat();
             using var throttle = new SemaphoreSlim(_parallelism);
             var work = included.Select(async s =>
             {
                 var record = records[s.Address];
+                if (quick?.Contains(s.Address) == false) return Unfetched(record, MultivocalQuickRun.Reason);
                 if (unfetched.TryGetValue(s.Address, out var why)) return Unfetched(record, why);
                 await throttle.WaitAsync();
                 try { return await AssessOneAsync(runId, editKey, chat, planned.Plan, record, fetch: false); }
