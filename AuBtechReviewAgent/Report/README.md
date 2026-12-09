@@ -51,6 +51,7 @@ Everything a run hands over: the report and its paper, the methods text and the 
 |---|---|
 | `PrismaChecklist.cs` | PRISMA 2020, which ends the appendix |
 | `PrismaSChecklist.cs` | PRISMA-S, for the search |
+| `PrismaRrChecklist.cs` | PRISMA-RR, the six items a rapid brief adds; also its extra self-check rows |
 | `SwimChecklist.cs` | SWiM, with `SwimChecklist.Methods.cs` for the methods text |
 | `Amstar2Checklist.cs` | AMSTAR 2 and ROBIS, the review's appraisal of itself, with `.Latex.cs` and `.Page.cs` |
 | `RaiseChecklist.cs` | RAISE and the 2025 joint position statement on AI in evidence synthesis |
@@ -84,7 +85,7 @@ Everything a run hands over: the report and its paper, the methods text and the 
 
 ## The self-check
 
-`PaperSelfCheck.cs` checks a finished paper in code, without a model call, over one shape (`PaperCheckInput`) that any kind of review can fill. Its checks are split over `PaperSelfCheck.Numbers.cs`, `.Paper.cs`, `.Citations.cs`, `.References.cs`, `.Text.cs`, `.Synthesis.cs`, `.Claims.cs` and `.EarlierReviews.cs`. The systematic review fills it in `Modules/Systematic/SystematicSelfCheck.cs`.
+`PaperSelfCheck.cs` checks a finished paper in code, without a model call, over one shape (`PaperCheckInput`) that any kind of review can fill. Its checks are split over `PaperSelfCheck.Numbers.cs`, `.Paper.cs`, `.Citations.cs`, `.References.cs`, `.Text.cs`, `.Synthesis.cs`, `.Claims.cs`, `.EarlierReviews.cs` and `.PrismaRr.cs` (a rapid brief's six extra rows). The systematic review fills it in `Modules/Systematic/SystematicSelfCheck.cs`.
 
 ## The archive
 

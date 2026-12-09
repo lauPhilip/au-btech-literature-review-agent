@@ -21,6 +21,18 @@ Since #1442 the brief has its own layout on the shared report style (`PaperLatex
 
 The references follow on a new page, and the appendix after them keeps everything the full paper has: the full method, the flow diagram and charts, and the appendix tables. So the brief itself stays short and nothing on file is lost. The golden file `Golden/rapid-main.tex` pins the whole brief of a fake rapid run, and CI compiles it with the other golden files. The systematic paper and its golden file are unchanged.
 
+The appendix's method text and checklists were written for the full paper, so in a brief they point to the brief's own parts (`PaperLatex.BriefPointers`, #1448): "Full method" for the method, "Findings" for the results, "Limitations" for the discussion's limitations, "Scope" for the introduction and "Summary" for the abstract. The coverage note under the findings says what the findings cite, since a brief has no discussion. The brief leaves out the PRISMA 2020 for Abstracts table, because the summary takes the abstract's place, and the PRISMA 2020 checklist says so for items 1, 2 and 23a. Before that checklist comes a table of the six items that the interim reporting guidance for rapid reviews adds to PRISMA 2020 (PRISMA-RR; Stevens et al., 2024; `PrismaRrChecklist`, #1443).
+
+| PRISMA-RR item | Status in a brief |
+|---|---|
+| RR1 Decisions planned in advance | Reported: the kappa fallback is in the protocol, and the brief says whether it fired |
+| RR2 How it differs from a systematic review | Reported: the shortcut table |
+| RR3 Involvement of knowledge users | Not done: the tool does not ask who the overview is for |
+| RR4 Authorship and a contact, RR5 Acknowledgements | Left to the authors |
+| RR6 Peer review | Reported: the front page says the brief has not been peer reviewed |
+
+The same six items are extra rows of a rapid run's self-check (`PaperSelfCheck.PrismaRr.cs`), after the thirteen checks every paper gets. A reported item passes, an item left to the authors and RR3 are notes, and an item the run should report from its own record but cannot (no record of the targeted second screening, no shortcut table) is a fault. A brief's self-check also expects only its findings, not a discussion or closing parts, and does not ask for a separate answer to each research question.
+
 ## Even margins in main.tex
 
 Both kinds of review build their main.tex through `PaperLatex.Build` (`Report/PaperLatex.cs`), so they share one page layout. The page has the same white space on all four sides. `\usepackage[a4paper,margin=20mm,includefoot]{geometry}` puts 20 mm between the paper's edge and the text. `includefoot` counts the page number inside the bottom margin, so the number sits 20 mm from the foot as the first line sits 20 mm from the top.

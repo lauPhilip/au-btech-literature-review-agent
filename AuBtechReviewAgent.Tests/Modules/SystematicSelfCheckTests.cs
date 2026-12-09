@@ -99,4 +99,36 @@ public class SystematicSelfCheckTests
         report.ConclusionAnswersQuestions = true;
         Assert.True(SystematicSelfCheck.Input(report, state, new SystematicSelfCheck.Audit(null, null, 0, Array.Empty<UncodedStudy>())).AnswersInConclusion);
     }
+
+    [Fact]
+    public void ARapidRunIsCheckedAsABriefWithTheSixPrismaRrItems()
+    {
+        var state = new ReviewState
+        {
+            Method = RapidProfile.Key, ResearchQuestions = new() { "How do loops recover?" }, YearFrom = 2020, YearTo = 2026,
+            Stats = new ReviewStats { Included = 1 }, SynthesizedRecords = new() { new() { ReferenceNumber = 1 } },
+            TargetedScreening = new TargetedScreeningRecord { Screened = 10, ScreenedTwice = 4, AuditKappa = 0.9 },
+        };
+        var report = new PrismaReport { AbstractItem = "One study was included.", SynthesisResultsItem = "One study shows that agent loops recover from their errors through supervisor checks, careful logging and regular audits [1]." };
+        var audit = new SystematicSelfCheck.Audit(null, null, 0, Array.Empty<UncodedStudy>());
+
+        var file = PaperSelfCheck.Run(SystematicSelfCheck.Input(report, state, audit));
+
+        Assert.Equal(19, file.Checks.Count);
+        Assert.Equal(Enumerable.Range(1, 19), file.Checks.Select(c => c.Number));
+        Assert.Equal(new[] { CheckOutcome.Pass, CheckOutcome.Pass, CheckOutcome.Note, CheckOutcome.Note, CheckOutcome.Note, CheckOutcome.Pass },
+            file.Checks.Skip(13).Select(c => c.Outcome));
+        Assert.Equal("PRISMA-RR 1: Decisions planned in advance", file.Checks[13].Title);
+        Assert.Contains("the audit's kappa was 0.90", file.Checks[13].Summary);
+        Assert.Equal((CheckOutcome.Pass, "Findings present"), (file.Checks.Single(c => c.Id == "parts").Outcome, file.Checks.Single(c => c.Id == "parts").Title));
+        Assert.Equal(CheckOutcome.Pass, file.Checks.Single(c => c.Id == "answers").Outcome);
+
+        state.TargetedScreening = null;
+        var missing = PaperSelfCheck.Run(SystematicSelfCheck.Input(report, state, audit)).Checks[13];
+        Assert.Equal(CheckOutcome.Fault, missing.Outcome);
+        Assert.Equal("The rule is in the protocol, but the ledger holds no record of the targeted second screening.", missing.Evidence[0].Detail);
+
+        state.Method = "systematic";
+        Assert.Equal(13, PaperSelfCheck.Run(SystematicSelfCheck.Input(report, state, audit)).Checks.Count);
+    }
 }

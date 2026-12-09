@@ -237,6 +237,8 @@ public class ThematicSynthesisTests
         Assert.Contains("grouped into 1 theme: Recovery (2 studies)", ThematicSynthesis.Overview(book, 3));
         Assert.Equal("The synthesis and discussion cite 2 of the 3 included studies. Not cited: [3] not coded.",
             ThematicSynthesis.CoverageSentence(2, 3, new[] { new UncodedStudy(3, "not coded.") }));
+        Assert.Equal("The findings cite 2 of the 3 included studies. Not cited: [3] not coded.", // #1448: a rapid brief has no discussion
+            ThematicSynthesis.CoverageSentence(2, 3, new[] { new UncodedStudy(3, "not coded.") }, citing: "The findings"));
         Assert.Equal("The synthesis and discussion cite 9 of the 12 included studies. Not cited: [3, 7] not coded: no abstract; [5] not coded: off topic.",
             ThematicSynthesis.CoverageSentence(9, 12, new[] { new UncodedStudy(7, "not coded: no abstract."), new UncodedStudy(5, "not coded: off topic."), new UncodedStudy(3, "not coded: no abstract") }));
 

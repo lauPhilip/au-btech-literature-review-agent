@@ -31,6 +31,25 @@ public class PrismaChecklistTests
     {
         Assert.Equal(AllItems, PrismaChecklist.Rows(Full()).Select(r => r.Item));
         Assert.Equal(AllItems, PrismaChecklist.Rows(new PrismaChecklistFacts()).Select(r => r.Item));
+        Assert.Equal(AllItems, PrismaChecklist.Rows(Full() with { Brief = true }).Select(r => r.Item));
+    }
+
+    [Fact]
+    public void ARapidBriefSaysWhereItDiffersAndListsTheSixPrismaRrItems()
+    {
+        var brief = PrismaChecklist.Rows(Full() with { Title = "Agent loops", Brief = true });
+        Assert.Equal(("Summary", ChecklistStatus.InPart), (Row(brief, "2").Where, Row(brief, "2").Status));
+        Assert.Equal(RapidBriefText.GapsHeading, Row(brief, "23a").Where);
+        Assert.Contains("names the report a rapid review", Row(brief, "1").Reason);
+        Assert.Equal(Row(PrismaChecklist.Rows(Full()), "3"), Row(brief, "3"));
+
+        var rr = PrismaRrChecklist.Rows(new PrismaRrFacts { ScreeningOnFile = true, EveryRecordTwice = true, Shortcuts = 6 });
+        Assert.Equal(new[] { "RR1", "RR2", "RR3", "RR4", "RR5", "RR6" }, rr.Select(r => r.Item));
+        Assert.Contains("it fired, so every record was screened twice", rr[0].Reason);
+        Assert.Equal(ChecklistStatus.NotDone, PrismaRrChecklist.Rows(new PrismaRrFacts())[1].Status);
+        string tex = PrismaRrChecklist.Latex(rr, "tab:A.10", PaperLatex.Escape);
+        Assert.Contains(@"\caption{" + PrismaRrChecklist.Caption + @"}\label{tab:A.10}", tex);
+        Assert.Contains(@"Stevens, Hersi, Garritty, Hartling, Shea, Stewart, Welch \& Tricco (2024)", tex);
     }
 
     [Theory]
