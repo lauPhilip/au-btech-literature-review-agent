@@ -99,8 +99,10 @@ async function clickButtons(page, label, owner) {
     }
   }
   for (const tab of await page.getByRole('tab').all()) { await tab.click(wait); clicked++; }
-  // Every other visible button that changes nothing on the server must at least not raise an error.
+  // Every other visible button that changes nothing on the server must at least not raise an error. A button that an
+  // earlier click took away (a tab of the run view that shows another panel) is skipped.
   for (const button of await page.locator('button:visible').all()) {
+    if (!(await button.count()) || !(await button.isVisible())) continue;
     const name = ((await button.getAttribute('aria-label')) ?? (await button.textContent()) ?? '').trim();
     if (!name || leaveAlone.test(name) || /^cite-/.test((await button.getAttribute('id')) ?? '') || /Close|Copy|Print|theme/i.test(name)) continue;
     if (!owner && /note/i.test(name)) continue;
