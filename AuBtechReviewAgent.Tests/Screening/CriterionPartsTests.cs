@@ -144,6 +144,10 @@ public class CriterionPartsTests : IDisposable
     [InlineData("report measurable outcomes or a documented evaluation", "full fine-tuning of GPT-2 under on-premise hardware constraints", false)]
     [InlineData("measure or evaluate the outcome", "The paper details the framework's design and key technologies", false)]
     [InlineData("apply a knowledge graph to fault diagnosis and evaluate it", "accuracy rose to 98% on the test set", false)]
+    [InlineData("with a case study on industrial machinery", "application in aviation assembly", true)]
+    [InlineData("with a case study on industrial machinery", "fault diagnosis for wind turbine components", true)]
+    [InlineData("in a real-world setting", "a real-world application for a plastics manufacturing plant", true)]
+    [InlineData("apply a knowledge graph in a manufacturing setting", "a transformer reads the plant's sensor data", false)]
     public void AYesQuoteMustHoldAWordOfThePartNotAStandIn(string part, string quote, bool shown)
     {
         var paper = new AcademicPaper("TASARSU_1", "A study", $"In short, {quote} here.", "2024", new() { "A. Author" }, "Journal");

@@ -14,13 +14,18 @@ namespace AuBtechReviewAgent;
 // and "evaluation" match, or an abbreviation of two to four words in a row, so "LLMs" stands for "large language
 // models" and "KG" for "knowledge graph". A part about outcomes, such as "measure or evaluate the outcome" or "report
 // experimental results", is shown by a figure or a word of evaluation rather than by its own words (OutcomeEvidenceCheck,
-// #1297); any other part of framing words only needs nothing. It cannot tell a graph neural network from a knowledge graph, since both say "graph"; the prompt does.
+// #1297); any other part of framing words only needs nothing. A part that opens on a case study, setting, context,
+// domain or sector ("with a case study on industrial machinery", "in a real-world setting") is shown by an instance of
+// that setting, so its found quote need not repeat its words (#1506: the Razaq run 3d91b732 turned 64 yes answers such
+// as "application in aviation assembly" and "bearing fault diagnosis" into unclear). A part that names a subject first
+// ("apply a knowledge graph in a manufacturing setting") keeps the word check. It cannot tell a graph neural network from a knowledge graph, since both say "graph"; the prompt does.
 public static partial class KeyTermCheck
 {
     public static bool Names(string? quote, string? part)
     {
         var partWords = Words(part);
         if (OutcomeEvidenceCheck.IsOutcomePart(partWords, Generic)) return OutcomeEvidenceCheck.Shows(quote);
+        if (IsSettingPart(partWords)) return true;
         var terms = partWords.Where(w => !Generic.Contains(w)).ToList();
         if (terms.Count == 0) return true;
         var quoteWords = Words(quote);
@@ -30,6 +35,20 @@ public static partial class KeyTermCheck
         return terms.Any(t => quoteAbbreviations.Contains(Singular(t)))
             || quoteWords.Where(q => !Generic.Contains(q)).Any(q => partAbbreviations.Contains(Singular(q)));
     }
+
+    public static bool IsSettingPart(IReadOnlyList<string> partWords) =>
+        partWords.SkipWhile(SettingOpeners.Contains).FirstOrDefault() is { } first && SettingWords.Contains(first);
+
+    private static readonly HashSet<string> SettingOpeners = new(StringComparer.Ordinal)
+    {
+        "with", "in", "on", "within", "through", "via", "from", "include", "includes", "including", "and", "a", "an", "the", "at", "least",
+        "one", "real", "world", "practical", "field", "applied",
+    };
+
+    private static readonly HashSet<string> SettingWords = new(StringComparer.Ordinal)
+    {
+        "case", "cases", "setting", "settings", "context", "contexts", "domain", "domains", "sector", "sectors",
+    };
 
     public static bool AsksForOutcomes(string? part) => OutcomeEvidenceCheck.IsOutcomePart(Words(part), Generic);
 
