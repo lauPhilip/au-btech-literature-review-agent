@@ -19,6 +19,9 @@ namespace AuBtechReviewAgent;
 // OfferOtherProviders (on by default) lets a visitor bring a key for any hosted provider besides Mistral and the
 // server's own (Offers). Lau chose to offer OpenAI, Gemini and Claude without a benchmark by TraceableAI, labelled as
 // not tested (decision 0024, ModelProvider.Tested); a deployment switches it off to offer only Mistral.
+// AllowLocalModels (off by default) lets a visitor name their own OpenAI-compatible server, such as Ollama, with
+// ForLocal (#1403). Only a self-hosted or Docker install turns it on: the server makes the calls, so on a public site
+// the address would be the server's own network, and any address a visitor types would be a request forgery risk.
 //
 // QualityParallelism is how many items one run sends to the main model at once (extraction, coding, writing, and every
 // stage when there is no fast model); reasoning models take 30 to 110 seconds a call, so the calls are bound by waiting,
@@ -143,6 +146,21 @@ public class LlmOptions
     public string PlannedTemperature => TakesTemperature ? MethodsSectionWriter.ZeroTemperature : MethodsSectionWriter.DefaultTemperature;
 
     public bool OfferOtherProviders { get; set; } = true;
+
+    public bool AllowLocalModels { get; set; }
+
+    public LlmOptions ForLocal(string baseUrl, string model, string apiKey)
+    {
+        var copy = (LlmOptions)MemberwiseClone();
+        copy.Provider = ModelProvider.OpenAICompatible.Name;
+        copy.BaseUrl = baseUrl;
+        copy.Model = model;
+        copy.ApiKey = apiKey;
+        copy.FastModel = "";
+        copy.SecondScreenerModel = "";
+        copy.SecondScreenerReasoningEffort = null;
+        return copy;
+    }
 
     public bool Offers(ModelProvider provider) =>
         provider.IsHosted && (provider == ModelProvider.Mistral || provider == ProviderProfile || OfferOtherProviders);
