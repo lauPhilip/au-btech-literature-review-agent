@@ -15,6 +15,10 @@ namespace AuBtechReviewAgent.Components.Pages;
 // component state, which Blazor Server protects with Data Protection so the browser cannot change it; the
 // HttpContextAccessor value is only a fallback.
 //
+// runKeys are the keys a run and the database list use: the visitor's own, plus ServerSourceKeys only on the developer
+// tier (a valid developer access token, or local development), so the server's Elsevier and IEEE keys never reach an
+// ordinary visitor, who searches Scopus and IEEE Xplore with keys they entered themselves (decision 2026-12-09).
+//
 // /review/{RunId} shows that run and resumes following it if it is still going: opening it (after a reload, from a
 // bookmark, or from another device) attaches this page to that run, while plain /review keeps whatever run this tab
 // already shows. A run made by another kind of review opens on that module's own pages. /review?from={runId} starts a
@@ -77,6 +81,8 @@ public partial class Home
     internal bool hasOwnMistralKey => !string.IsNullOrWhiteSpace(sessionKeys?.MistralApiKey);
     internal AuBtechReviewAgent.QuotaTier currentTier => Quota.ResolveTier(hasOwnMistralKey, adminToken);
     internal int maxResultsCeiling => Quota.MaxResultsFor(currentTier, 50);
+    internal AuBtechReviewAgent.UserApiKeys? runKeys => currentTier == AuBtechReviewAgent.QuotaTier.Developer
+        ? (sessionKeys ?? new AuBtechReviewAgent.UserApiKeys()) with { ServerSourceKeys = true } : sessionKeys;
 
     internal string modalMistral = "";
     internal string modalElsevier = "";
