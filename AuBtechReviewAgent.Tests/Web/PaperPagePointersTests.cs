@@ -5,7 +5,7 @@ using Xunit;
 namespace AuBtechReviewAgent.Tests;
 
 /// <summary>
-/// Issue #966: the report page shows "What This Review Did Not Assess" and the AMSTAR 2 table from the code that writes them
+/// Issue #966: the report page shows "What this review did not assess" and the AMSTAR 2 table from the code that writes them
 /// into main.tex, and every pointer the page prints leads to a part the page has, or says it is in the downloadable paper.
 /// </summary>
 public class PaperPagePointersTests
@@ -63,19 +63,19 @@ public class PaperPagePointersTests
         Assert.Contains("@AuBtechReviewAgent.MethodsSectionWriter.NotAssessedHeading</h3>", page);
         Assert.DoesNotContain("did not compute effect measures", page);
         // The sensitivity sentence names a part the page has.
-        Assert.Contains("Certainty of the Evidence", MethodsSectionWriter.NotAssessed(true));
-        Assert.Contains(">Certainty of the Evidence</h3>", page);
+        Assert.Contains(ReportHeadings.Certainty, MethodsSectionWriter.NotAssessed(true));
+        Assert.Contains(">" + ReportHeadings.Certainty + "</h3>", page);
     }
 
     [Fact]
     public void AWhereTheMainTexOnlyHasIsMarkedAndNoTableNumberIsReusedOnThePage()
     {
-        Assert.Equal("Search Execution (Methodology); Table A.4" + Amstar2Checklist.OnlyInPaper,
-            Amstar2Checklist.WhereOnPage("Search Execution (Methodology); Table A.4", "Table A.2", "Table A.3"));
-        Assert.Equal("Selection Process (Methodology); Limitations of the Review Process (Discussion)",
-            Amstar2Checklist.WhereOnPage("Selection Automation (Methodology); Limitations of the Review Process (Discussion)", null, null));
-        Assert.Equal("Certainty of the Evidence (Conclusion)",
-            Amstar2Checklist.WhereOnPage("Certainty of the Evidence (Methodology); Certainty of the Evidence for Each Answer", null, null));
+        Assert.Equal(ReportHeadings.Search + " (Methodology); Table A.4" + Amstar2Checklist.OnlyInPaper,
+            Amstar2Checklist.WhereOnPage(ReportHeadings.Search + " (Methodology); Table A.4", "Table A.2", "Table A.3"));
+        Assert.Equal(ReportHeadings.SelectionOnPage + " (Methodology); " + ReportHeadings.ReviewLimitations + " (Discussion)",
+            Amstar2Checklist.WhereOnPage(ReportHeadings.Selection + " (Methodology); " + ReportHeadings.ReviewLimitations + " (Discussion)", null, null));
+        Assert.Equal(ReportHeadings.Certainty + " (Conclusion)",
+            Amstar2Checklist.WhereOnPage(ReportHeadings.Certainty + " (Methodology); " + ReportHeadings.CertaintyTable, null, null));
         Assert.Equal("screened.ris in the run archive", Amstar2Checklist.WhereOnPage("screened.ris in the run archive", null, null));
         // A run without extraction has no Table A.2 on the page, so main.tex's is marked.
         Assert.EndsWith(Amstar2Checklist.OnlyInPaper, Amstar2Checklist.WhereOnPage("Table A.2", null, null));
