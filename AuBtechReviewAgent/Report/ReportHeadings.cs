@@ -65,5 +65,5 @@ public static class ReportHeadings
     public const string TiersOnPage = "Journal quartile and venue tier";
 
     public static readonly IReadOnlyList<string> IncludedColumns =
-        ["Ref.", "Paper Name", "Executive Summary", "Inclusion Rationale", "Source", "Citation (APA 7th)"];
+        ["Ref.", "Paper name", "Executive summary", "Inclusion rationale", "Source", "Citation (APA 7th)"];
 }
