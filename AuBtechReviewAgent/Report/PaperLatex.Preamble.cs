@@ -91,7 +91,6 @@ public static partial class PaperLatex
         sb.AppendLine(@"\definecolor{navyLight}{HTML}{ADBDD6}");
         sb.AppendLine(@"\definecolor{navyPale}{HTML}{D6DEEB}");
         sb.AppendLine(@"\definecolor{greyText}{HTML}{4B5563}");
-        sb.AppendLine(@"\definecolor{customIndigo}{HTML}{312E81}");
         sb.AppendLine(@"\usepackage{sectsty} % section headings in navy, as on the report page");
         sb.AppendLine(@"\allsectionsfont{\color{navy}}");
         sb.AppendLine();
