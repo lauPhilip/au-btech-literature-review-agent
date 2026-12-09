@@ -2,7 +2,7 @@
 
 The rapid review is a fast overview of a topic, delivered as a short brief rather than a full paper. It cuts breadth and length, never checks. It searches fewer sources, screens most records once with a measured audit sample, and writes two to four pages: at most three findings with their citations, an evidence table, the gaps, and a box that states every shortcut. Every quote check, citation check, MMAT appraisal and certainty rating stays as it is in the systematic review.
 
-It is the "rapid" card on the systematic module, not a new module, as [review-modules.md](review-modules.md) plans. Lau agreed the design on 9 December 2026 ([decision 0020](../decisions/0020-rapid-review-design.md)). Nothing here is built yet; the order of work is in the last section. The card stays hidden in production until a real run has been read and its faults fixed.
+It is the "rapid" card on the systematic module, not a new module, as [review-modules.md](review-modules.md) plans. Lau agreed the design on 9 December 2026 ([decision 0021](../decisions/0021-rapid-review-design.md)). Nothing here is built yet; the order of work is in the last section. The card stays hidden in production until a real run has been read and its faults fixed.
 
 ## What the guidance asks
 
