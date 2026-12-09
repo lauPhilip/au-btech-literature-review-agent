@@ -20,7 +20,7 @@ The sources differ in what they need.
 |---|---|
 | arXiv, Crossref, Semantic Scholar | No key. A free Semantic Scholar key (`OpenSources:SemanticScholarApiKey`) only raises its rate limit |
 | OpenAlex | A free key from openalex.org/settings/api, set as `OpenSources:OpenAlexApiKey` (on the server `OpenSources__OpenAlexApiKey`). Without one the daily budget is tiny and shared by everyone on the same address, so most queries and citation-chaining lookups get 429. The key goes in an `Authorization` header, never in an address, so it stays out of the logs and the archive |
-| Scopus/ScienceDirect, IEEE Xplore | Optional, with `ELSEVIER_API_KEY` and `IEEE_API_KEY`, set the same way as the Mistral key |
+| Scopus/ScienceDirect, IEEE Xplore | Each visitor's own key, typed in the API keys dialog or sent in `X-Elsevier-Key` and `X-Ieee-Key`. The server's `ELSEVIER_API_KEY` and `IEEE_API_KEY`, set the same way as the Mistral key, are used only for test runs with the developer token, never for an ordinary visitor ([decision 0019](../decisions/0019-server-source-keys-for-testing.md)) |
 
 The committed `appsettings.json` holds `YOUR_..._PLACEHOLDER` values for the three keys, which the app never treats as keys. With the Mistral provider, a placeholder, or a value with nothing left after the key cleaning, stops the start with "MISTRAL_API_KEY is missing", so a deployment without secrets fails at once rather than with a 401 mid-run. A placeholder Elsevier or IEEE key means "not configured", and that database is skipped. With `Llm:Provider` set to `OpenAICompatible` no Mistral key is needed.
 
