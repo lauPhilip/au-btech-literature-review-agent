@@ -124,6 +124,18 @@ public class ReviewMethodTests : IDisposable
         Assert.Single(check.Errors);
     }
 
+    [Fact]
+    public void ALivingUpdateNearItsEndDateIsNotRefusedByTheRulesForANewReview()
+    {
+        string soon = DateTime.UtcNow.AddDays(20).ToString("yyyy-MM-dd");
+        var parent = new ReviewState { Method = LivingProfile.Key, SearchQuery = "digital twins", InclusionCriteria = "Empirical studies.", Living = new LivingPlan("quarterly", soon, 3) };
+        var update = LivingUpdate.RequestFor(parent);
+        Assert.True(update.UpdatesEarlierVersion);
+        Assert.True(ReviewInputGuard.Check(update, LivingPreview).IsValid);
+        Assert.Contains(ReviewInputGuard.Check(update with { UpdatesEarlierVersion = false }, LivingPreview).Errors, e => e.StartsWith("End date: it must come after", StringComparison.Ordinal));
+        Assert.Contains(ReviewInputGuard.Check(update with { Living = update.Living! with { EndDate = "soon" } }, LivingPreview).Errors, e => e.StartsWith("End date: write it", StringComparison.Ordinal));
+    }
+
     [Theory]
     [InlineData("systematic")]
     [InlineData("living")]
