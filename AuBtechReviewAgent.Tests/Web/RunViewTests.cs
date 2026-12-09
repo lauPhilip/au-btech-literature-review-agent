@@ -87,6 +87,8 @@ public class RunViewTests
         Assert.Contains("You can close this page</h2>", html);
         Assert.Equal(2, Count(html, "ui-card p-4 max-sm:hidden sm:p-5"));
         Assert.Contains("Your review</h1>", html);
+        Assert.Equal("3 studies included from 9 records · 2 of 3 cited",
+            RunSummaryCard.StudiesLine(new ReviewStats { Included = 1, TotalIdentified = 9, StudiesCitedInSynthesis = 2 }, studiesIncluded: 3));
     }
 
     [Fact]

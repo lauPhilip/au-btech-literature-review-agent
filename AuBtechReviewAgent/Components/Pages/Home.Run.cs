@@ -172,6 +172,12 @@ public partial class Home
                 quotaNotice = "Select at least one source.";
                 return;
             }
+            if (await SeedUpdateAsync(runId) is { } updateProblem)
+            {
+                if (lease != null) Quota.Refund(lease);
+                quotaNotice = updateProblem;
+                return;
+            }
             int runMaxResults = Quota.MaxResultsFor(tier, maxResults);
             maxResults = runMaxResults;
             showLog = false;
@@ -219,6 +225,7 @@ public partial class Home
             request = request with { YearReason = draft.YearReason, Audience = draft.Audience };
             request = request with { Living = draft.Living };
             request = request with { ReframeWhenTooFew = true, ReframesRun = reframesRun };
+            request = ForUpdate(request);
             reframesRun = null;
             reframe = null;
             awaitingReframe = false;
