@@ -14,8 +14,10 @@ namespace AuBtechReviewAgent;
 //
 // The limitations of how the review was done are written in code (#460): what the model did, what the grey sources are,
 // and what the academic sources were read from. The writing prompts say this is written separately, so the model's
-// limitations of the evidence leave it out. The statement on the use of AI names only the parts the model actually
-// wrote in this paper.
+// limitations of the evidence leave it out. It is headed "Threats to validity", as in Garousi et al.'s own reviews.
+// The benefits of the review (G14 of Garousi et al. 2019 asks for one, beside the implications) are written in code
+// too, from the run's counts and the plan's audience. The statement on the use of AI names only the parts the
+// model actually wrote in this paper.
 public static partial class MultivocalPaper
 {
     public static List<PaperSection> DiscussionParts(MultivocalReportInput input, MultivocalPaperFile paper, MultivocalCitationAudit? audit)
@@ -28,15 +30,32 @@ public static partial class MultivocalPaper
         parts.Add(new PaperSection(ReviewLimitationsHeading, ReviewLimitations(input)));
         Part(ImplicationsHeading, paper.Implications);
         Part(FutureResearchHeading, paper.FutureResearch);
+        parts.Add(new PaperSection(BenefitsHeading, Benefits(input, audit)));
         if (audit?.SupportSummary != null) parts.Add(new PaperSection("Automated citation check", CheckNote(audit)));
         return parts;
     }
 
     public const string AnswersHeading = "Answers to the research questions";
     public const string LimitationsHeading = "Limitations of the evidence";
-    public const string ReviewLimitationsHeading = "Limitations of the review";
+    public const string ReviewLimitationsHeading = "Threats to validity";
     public const string ImplicationsHeading = "Implications for practitioners";
     public const string FutureResearchHeading = "Implications for researchers";
+    public const string BenefitsHeading = "Benefits of this review";
+
+    public static string Benefits(MultivocalReportInput input, MultivocalCitationAudit? audit)
+    {
+        var plan = input.Planned.Plan;
+        var flow = MultivocalPaperParts.Flow(input);
+        int questions = plan.Numbered().Count;
+        string reader = plan.Audience == null ? "This review" : $"For {MultivocalReporter.Audience(plan.Audience)}, this review";
+        string sources = flow.Extracted == 1 ? "1 source says" : $"{flow.Extracted} sources say";
+        string themes = flow.Themes == 1 ? "1 theme" : $"{flow.Themes} themes";
+        string answers = questions == 1 ? "an answer to its research question" : $"an answer to each of its {questions} research questions";
+        string check = audit?.SupportSummary != null ? ", and each citation was checked against that text" : "";
+        return $"{reader} gathers in one place what {sources} on its topic, in {themes}, with {answers}. " +
+               $"Every finding rests on a quote found in the kept text of its source{check}, so a reader can trace each claim to where it came from. " +
+               "The source repository lists every source with its outlet tier and quality score, and the run archive holds every decision, so the review can be repeated, extended, or used as the starting pool of a new one.";
+    }
 
     public static PaperSection AnswersSection(MultivocalPaperFile paper)
     {

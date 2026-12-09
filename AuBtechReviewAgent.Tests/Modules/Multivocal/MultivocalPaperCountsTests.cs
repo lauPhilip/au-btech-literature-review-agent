@@ -95,12 +95,13 @@ public class MultivocalPaperCountsTests : IDisposable
         var paper = new MultivocalPaperFile { Model = "m", WrittenUtc = new DateTime(2026, 11, 23), AppVersion = RunVersion };
 
         var declarations = MultivocalPaper.Declarations(input, paper);
+        string Of(IEnumerable<PaperSection> list, string heading) => list.Single(d => d.Heading.StartsWith(heading, StringComparison.Ordinal)).Text;
 
-        Assert.Contains("TraceableAI (version 0.4.1-alpha.0.102), an open-source tool", declarations[0].Text);
-        Assert.Contains("This run used version 0.4.1-alpha.0.102 (commit 5cb1ea0), which is not a published release; its code is at https://github.com/lauPhilip/au-btech-literature-review-agent/tree/5cb1ea03c4aca1e67ea2f9b2099c0bea4e45afcd.", declarations[2].Text);
+        Assert.Contains("TraceableAI (version 0.4.1-alpha.0.102), an open-source tool", Of(declarations, "Use of artificial intelligence"));
+        Assert.Contains("This run used version 0.4.1-alpha.0.102 (commit 5cb1ea0), which is not a published release; its code is at https://github.com/lauPhilip/au-btech-literature-review-agent/tree/5cb1ea03c4aca1e67ea2f9b2099c0bea4e45afcd.", Of(declarations, "Availability"));
         var unknown = MultivocalPaper.Declarations(input, new MultivocalPaperFile { Model = "m", WrittenUtc = new DateTime(2026, 11, 23) });
-        Assert.Contains("TraceableAI (version unknown)", unknown[0].Text);
-        Assert.Contains("The run's files do not record which version of the tool made it.", unknown[2].Text);
+        Assert.Contains("TraceableAI (version unknown)", Of(unknown, "Use of artificial intelligence"));
+        Assert.Contains("The run's files do not record which version of the tool made it.", Of(unknown, "Availability"));
     }
 
     [Fact]

@@ -40,9 +40,9 @@ public static class MultivocalSelfCheck
         parts.Add(new(MultivocalWriter.DiscussionField, "Discussion", PaperPartKind.Discussion, file.Discussion));
         parts.AddRange(file.Answers.Select(a => new PaperPart(a.Field, $"Answer to {a.Question}",
             a.Kind == "written" ? PaperPartKind.Answer : PaperPartKind.CodeWritten, a.Text)));
-        parts.Add(new(MultivocalWriter.LimitationsField, "Threats to validity", PaperPartKind.Limitations, file.Limitations));
-        parts.Add(new(MultivocalWriter.ImplicationsField, "Implications", PaperPartKind.Implications, file.Implications));
-        parts.Add(new(MultivocalWriter.FutureResearchField, "Future research", PaperPartKind.FutureResearch, file.FutureResearch));
+        parts.Add(new(MultivocalWriter.LimitationsField, MultivocalPaper.LimitationsHeading, PaperPartKind.Limitations, file.Limitations));
+        parts.Add(new(MultivocalWriter.ImplicationsField, MultivocalPaper.ImplicationsHeading, PaperPartKind.Implications, file.Implications));
+        parts.Add(new(MultivocalWriter.FutureResearchField, MultivocalPaper.FutureResearchHeading, PaperPartKind.FutureResearch, file.FutureResearch));
         parts.Add(new(MultivocalWriter.ConclusionField, "Conclusion", PaperPartKind.Conclusion, file.Conclusion));
 
         var references = GreyReferences.Build(input.Ledger, input.Pages, input.Extraction);
