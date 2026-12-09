@@ -26,7 +26,8 @@
 // The multivocal steps (planning, searches, screening, page snapshots, quality, map, extraction, synthesis, report and
 // paper) are registered as a preview, with the run folders and the one line shared with the systematic review, and
 // CancelRun reaches their runs too. Inside a run started by the runner, the steps use the run's recording service, so
-// their calls land in llm-calls.json. As in the systematic review, screenings and citation checks go to Llm:FastModel
+// their calls land in llm-calls.json; in Development the runner keeps every model answer in llm-answers.json.gz, for
+// replay (#1367). As in the systematic review, screenings and citation checks go to Llm:FastModel
 // and the second screening to Llm:SecondScreenerModel when set (#792), so the protocol, the method and the statement on
 // AI use say the two screenings are two models. The formal pool uses the systematic review's databases with the
 // server's keys, its seed step (the most-cited included academic sources built out through OpenAlex) is named in the
@@ -155,6 +156,7 @@ var multivocalPlanner = new AuBtechReviewAgent.MultivocalPlanner(reviewEngine.St
     ScreeningModel = llmOptions.ModelFor("screening"),
     SecondScreenerModel = llmOptions.HasSecondScreenerModel ? llmOptions.SecondScreenerModel.Trim() : "",
     AllowQuickRun = reviewModules.IsPreview("multivocal"),
+    ScreeningTemperature = llmOptions.PlannedTemperature,
 };
 builder.Services.AddSingleton(multivocalPlanner);
 var multivocalSearcher = new AuBtechReviewAgent.MultivocalSearcher(reviewEngine.Store, multivocalPlanner, key => AuBtechReviewAgent.GreySourceCatalog.Create(key, openSources.ContactEmail),
@@ -199,6 +201,7 @@ var multivocalRunner = new AuBtechReviewAgent.MultivocalRunner(reviewEngine.Stor
         Coordinator = reviewEngine.Coordinator,
         ReferenceLookup = AuBtechReviewAgent.PrismaReviewEngine.DefaultReferenceLookup,
         ReferenceContact = openSources,
+        KeepAllAnswers = builder.Environment.IsDevelopment(),
     };
 builder.Services.AddSingleton(multivocalRunner);
 reviewEngine.AddCanceller(multivocalRunner.Cancel);

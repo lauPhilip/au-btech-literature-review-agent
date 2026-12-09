@@ -1,4 +1,8 @@
-@* A modal dialog: Escape closes it, Tab stays inside it, and focus returns to the "API keys" button. *@
+@inject AuBtechReviewAgent.PrismaReviewEngine ReviewEngine
+
+@* A modal dialog: Escape closes it, Tab stays inside it, and focus returns to the "API keys" button. The model provider
+   list shows only when the server offers more than Mistral (ModelChoice.Offered, #1387), so it stays hidden in
+   production until a provider is listed in Llm:PreviewProviders; the key field is named after the chosen provider. *@
 <div class="fixed inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center z-[100] p-4 font-sans animate-fadeIn" @onkeydown="EventCallback.Factory.Create<KeyboardEventArgs>(Page, Page.KeyDialogKeyDown)">
     <div id="key-dialog" role="dialog" aria-modal="true" aria-labelledby="key-dialog-title" aria-describedby="key-dialog-note"
          class="bg-page border border-line w-full max-w-md shadow-lift overflow-hidden flex flex-col text-left">
@@ -13,11 +17,24 @@
         </div>
         <div class="p-5 space-y-4 overflow-y-auto text-sm text-ink">
             <p id="key-dialog-note" class="bg-active border border-line-field text-ink p-3 text-xs leading-relaxed">
-                Your keys are kept encrypted in this browser tab only. They are not written to the server's disk or logs, and they are gone when you close the tab. With your own Mistral key the free-tier daily limit does not apply.
+                Your keys are kept encrypted in this browser tab only. They are not written to the server's disk or logs, and they are gone when you close the tab. With your own @(Page.offeredProviders.Count > 1 ? "model" : "Mistral") key the free-tier daily limit does not apply.
             </p>
+            @if (Page.offeredProviders.Count > 1)
+            {
+                <div>
+                    <label for="k-provider" class="ui-label text-xs">Model provider</label>
+                    <select id="k-provider" value="@Page.modalProvider" @onchange="@(EventCallback.Factory.Create<ChangeEventArgs>(Page, e => Page.modalProvider = e.Value?.ToString() ?? "Mistral"))" class="ui-input text-xs">
+                        @foreach (var provider in Page.offeredProviders)
+                        {
+                            var name = provider.Name;
+                            <option value="@name">@provider.Label</option>
+                        }
+                    </select>
+                </div>
+            }
             <div>
-                <label for="k-mistral" class="ui-label text-xs">Mistral API key</label>
-                <input id="k-mistral" type="password" autocomplete="off" placeholder="Uses the server key when empty" value="@Page.modalMistral" @onchange="@(EventCallback.Factory.Create<ChangeEventArgs>(Page, e => Page.modalMistral = e.Value?.ToString() ?? string.Empty))" class="ui-input font-mono text-xs" />
+                <label for="k-mistral" class="ui-label text-xs">@Page.modalProviderProfile.Label key</label>
+                <input id="k-mistral" type="password" autocomplete="off" placeholder="@(Page.modalProviderProfile == ReviewEngine.ServerLlm.ProviderProfile ? "Uses the server key when empty" : "Needed for this provider")" value="@Page.modalMistral" @onchange="@(EventCallback.Factory.Create<ChangeEventArgs>(Page, e => Page.modalMistral = e.Value?.ToString() ?? string.Empty))" class="ui-input font-mono text-xs" />
             </div>
             <div>
                 <label for="k-elsevier" class="ui-label text-xs">Elsevier (Scopus / ScienceDirect) API key</label>
