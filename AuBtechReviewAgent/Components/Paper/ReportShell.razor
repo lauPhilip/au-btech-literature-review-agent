@@ -1,0 +1,91 @@
+@* The output page every review shares (issue #1421, design/README.md "The review output page", decision 0028). A review
+   gives it only its outline and its sections; the shell lays out the rest the same way for every report: a toolbar
+   with the way back and the page's own actions, a sticky contents list from 1024 px, the report as A4 sheets on the desk
+   (wwwroot/js/paged-preview.js draws the pages in the overlay; below 768 px it is one continuous sheet), and from
+   1500 px the citation-check panel with the verdict bar, the filters, "Next flagged citation" and the Download card.
+   Below 1500 px the attention bar steps through the flagged citations and the same Download card sits above the
+   report, folded away (issue #969), so the toolbar holds no downloads. The toolbar shows only when the page gives a
+   way back (BackHref); a gallery copy gives none and no downloads (ShowDownloads). The page owns its state: which
+   citation is open, the filter and the step; the shell only shows it. AfterReport is for what is about the tool and
+   not part of the paper, such as the self-check and the edit history, under the sheets and on screen only. *@
+
+<div class="mx-auto w-full max-w-[1600px] px-[clamp(16px,3vw,40px)] py-4 sm:py-8 print:max-w-none print:p-0" data-report-shell>
+
+    @if (BackHref != null)
+    {
+        <div class="mb-4 flex flex-wrap items-center justify-between gap-2 print:hidden">
+            <a href="@BackHref" class="ui-btn-ghost min-h-[44px] px-2"><span aria-hidden="true">←</span> @BackLabel</a>
+            <div class="flex flex-wrap items-center gap-2">
+                @Actions
+            </div>
+        </div>
+    }
+    @BeforeReport
+
+    <div class="grid grid-cols-1 items-start gap-6 lg:grid-cols-[220px_minmax(0,1fr)] xl:gap-8 min-[1500px]:grid-cols-[220px_minmax(0,1fr)_350px] print:block">
+        <div class="max-lg:hidden print:hidden">
+            <ReportContents Entries="Outline" PageHref="@PageHref" />
+        </div>
+
+        <div class="min-w-0">
+            <CitationAttentionBar Attention="Attention" Index="AttentionIndex" OnStep="OnStepAttention" HideFromLarge="true" />
+            @if (ShowDownloads)
+            {
+                <details class="mb-4 min-[1500px]:hidden print:hidden" data-download-narrow>
+                    <summary class="ui-btn-secondary min-h-[44px] cursor-pointer list-none [&::-webkit-details-marker]:hidden">Download<span class="sr-only"> the run's files or print the report</span></summary>
+                    <DownloadCard RunId="RunId" HasProtocol="HasProtocol" Multivocal="Multivocal" OnPrint="OnPrint" Class="ui-card mt-2 p-5" TitleId="download-narrow-title" />
+                </details>
+            }
+            <div class="paper-desk p-3 sm:p-6 xl:p-8 print:p-0">
+                <div class="paged-holder mx-auto w-full max-w-[880px] print:max-w-none">
+                    <div data-page-overlay aria-hidden="true"></div>
+                    <article data-paged-sheet="" class="w-full px-5 py-6 ui-read text-ink sm:px-10 sm:py-10 print:max-w-none print:p-0 print:text-[11pt] print:leading-normal journal">
+                        @ChildContent
+                    </article>
+                    <div data-page-top aria-hidden="true"></div>
+                </div>
+            </div>
+            @AfterReport
+        </div>
+
+        <div class="hidden min-[1500px]:block print:hidden">
+            <CitationCheckPanel Checks="Checks" Filter="@CheckFilter" OnFilter="OnCheckFilter" Position="CheckIndex" OnNext="OnNextCheck"
+                                RunId="RunId" HasProtocol="HasProtocol" Multivocal="Multivocal" ShowDownloads="ShowDownloads" OnPrint="OnPrint" />
+        </div>
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<AuBtechReviewAgent.OutlineEntry> Outline { get; set; } = Array.Empty<AuBtechReviewAgent.OutlineEntry>();
+
+    [Parameter, EditorRequired] public string PageHref { get; set; } = "";
+
+    [Parameter, EditorRequired] public Guid RunId { get; set; }
+
+    [Parameter] public string? BackHref { get; set; }
+
+    [Parameter] public string BackLabel { get; set; } = "Back to the run";
+
+    [Parameter] public RenderFragment? Actions { get; set; }
+
+    [Parameter] public RenderFragment? BeforeReport { get; set; }
+
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    [Parameter] public RenderFragment? AfterReport { get; set; }
+
+    [Parameter] public IReadOnlyList<AuBtechReviewAgent.CitationSupportResult> Checks { get; set; } = Array.Empty<AuBtechReviewAgent.CitationSupportResult>();
+    [Parameter] public string CheckFilter { get; set; } = AuBtechReviewAgent.ReportOutline.Flagged;
+    [Parameter] public EventCallback<string> OnCheckFilter { get; set; }
+    [Parameter] public int CheckIndex { get; set; } = -1;
+    [Parameter] public EventCallback OnNextCheck { get; set; }
+
+    [Parameter] public IReadOnlyList<AuBtechReviewAgent.CitationSupportResult> Attention { get; set; } = Array.Empty<AuBtechReviewAgent.CitationSupportResult>();
+    [Parameter] public int AttentionIndex { get; set; } = -1;
+    [Parameter] public EventCallback<int> OnStepAttention { get; set; }
+
+    [Parameter] public bool ShowDownloads { get; set; } = true;
+    [Parameter] public bool HasProtocol { get; set; }
+    [Parameter] public bool Multivocal { get; set; }
+    [Parameter] public EventCallback OnPrint { get; set; }
+}
