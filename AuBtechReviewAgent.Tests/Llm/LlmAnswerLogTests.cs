@@ -3,7 +3,7 @@ using Xunit;
 
 namespace AuBtechReviewAgent.Tests;
 
-// Issue #627, decision 0020: every run keeps the answers the code rejected, with the problem; a developer-token run keeps
+// Issue #627, decision 0022: every run keeps the answers the code rejected, with the problem; a developer-token run keeps
 // every answer by its prompt's fingerprint; prompts are never kept; the file is gzipped and only written when it has one.
 public class LlmAnswerLogTests
 {

@@ -25,7 +25,10 @@ namespace AuBtechReviewAgent;
 // always sent (1 by default), as the Semantic Kernel connector did: Mistral answers 400 "top_p must be 1 when using greedy
 // sampling" to temperature 0 without it, and every decision runs at 0. The reasoning_effort sent is the one stageEfforts
 // names for the call's stage (LlmStage.Name, #1036), or the default. A model that rejects an effort is asked again without
-// it, and that effort is left out from then on; the effort actually sent goes into the metadata for the call log.
+// it, and that effort is left out from then on; the effort actually sent goes into the metadata for the call log. The
+// same holds for top_p and temperature (#1120): OpenAI's reasoning models and some Gemini models refuse them, so a 400 or
+// 422 that names a field the request sent drops it for this client and asks again, top_p first so temperature 0 is kept
+// where the model allows it. A call without its temperature says so in the metadata, and the call log records none.
 // The server's Retry-After (429, 503) is attached to the error for the retry in RecordingChatCompletionService. Only the
 // "message" or "detail" of a JSON error body, cut to 200 characters, goes into the log and the ledger, so a page of HTML
 // never lands there; a body that is not JSON gives its start, on one line. A reasoning model's answer is a list of
@@ -41,6 +44,7 @@ public class OpenAICompatibleChatService : IChatCompletionService
     private readonly string _reasoningEffort;
     private readonly IReadOnlyDictionary<string, string> _stageEfforts;
     private readonly ConcurrentDictionary<string, bool> _rejected = new(StringComparer.Ordinal);
+    private readonly ConcurrentDictionary<string, bool> _omitted = new(StringComparer.Ordinal);
 
     public OpenAICompatibleChatService(string baseUrl, string model, string apiKey = "", HttpClient? http = null, string reasoningEffort = "",
         IReadOnlyDictionary<string, string>? stageEfforts = null)
@@ -66,7 +70,7 @@ public class OpenAICompatibleChatService : IChatCompletionService
         {
             string effort = EffortFor(LlmStage.Name);
             sentEffort = effort;
-            string body = BuildRequestBody(_model, chatHistory, executionSettings, effort);
+            string body = BuildRequestBody(_model, chatHistory, executionSettings, effort, _omitted.Keys);
             using var request = new HttpRequestMessage(HttpMethod.Post, _endpoint) { Content = new StringContent(body, Encoding.UTF8, "application/json") };
             if (!string.IsNullOrWhiteSpace(_apiKey)) request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _apiKey);
 
@@ -78,6 +82,11 @@ public class OpenAICompatibleChatService : IChatCompletionService
                 _rejected[effort] = true;
                 continue;
             }
+            if (RejectedSamplingField(response.StatusCode, json, body) is { } field)
+            {
+                _omitted[field] = true;
+                continue;
+            }
             var error = new HttpOperationException(response.StatusCode, json, $"The model server answered {(int)response.StatusCode}{ErrorDetail(json)}.", null);
             if (LlmRetryPolicy.Parse(response.Headers.RetryAfter, DateTimeOffset.UtcNow) is { } retryAfter)
                 error.Data[LlmRetryPolicy.RetryAfterKey] = retryAfter;
@@ -87,6 +96,7 @@ public class OpenAICompatibleChatService : IChatCompletionService
         var (text, model, usage) = ParseResponse(json);
         var content = new ChatMessageContent(AuthorRole.Assistant, text) { ModelId = model ?? _model };
         var metadata = new Dictionary<string, object?> { ["ReasoningEffort"] = sentEffort.Length > 0 ? sentEffort : null };
+        if (_omitted.ContainsKey("temperature")) metadata["TemperatureOmitted"] = true;
         if (usage != null) metadata["Usage"] = usage;
         content.Metadata = metadata;
         return new[] { content };
@@ -105,7 +115,8 @@ public class OpenAICompatibleChatService : IChatCompletionService
         foreach (var m in all) yield return new StreamingChatMessageContent(m.Role, m.Content) { ModelId = m.ModelId };
     }
 
-    public static string BuildRequestBody(string model, ChatHistory history, PromptExecutionSettings? settings, string reasoningEffort = "")
+    public static string BuildRequestBody(string model, ChatHistory history, PromptExecutionSettings? settings, string reasoningEffort = "",
+        IEnumerable<string>? omit = null)
     {
         var messages = new JsonArray();
         foreach (var m in history)
@@ -120,6 +131,7 @@ public class OpenAICompatibleChatService : IChatCompletionService
         if (settings?.ExtensionData?.ContainsKey("response_format") == true)
             body["response_format"] = new JsonObject { ["type"] = "json_object" };
         if (!string.IsNullOrWhiteSpace(reasoningEffort)) body["reasoning_effort"] = reasoningEffort.Trim();
+        foreach (var field in omit ?? Array.Empty<string>()) body.Remove(field);
         return body.ToJsonString();
     }
 
@@ -153,6 +165,15 @@ public class OpenAICompatibleChatService : IChatCompletionService
     public static bool RejectsReasoningEffort(System.Net.HttpStatusCode status, string body) =>
         (status is System.Net.HttpStatusCode.BadRequest or System.Net.HttpStatusCode.UnprocessableEntity) &&
         (body ?? "").Contains("reasoning_effort", StringComparison.OrdinalIgnoreCase);
+
+    public static readonly IReadOnlyList<string> DroppableFields = new[] { "top_p", "temperature" };
+
+    public static string? RejectedSamplingField(System.Net.HttpStatusCode status, string responseBody, string requestBody)
+    {
+        if (status is not (System.Net.HttpStatusCode.BadRequest or System.Net.HttpStatusCode.UnprocessableEntity)) return null;
+        return DroppableFields.FirstOrDefault(f => (responseBody ?? "").Contains(f, StringComparison.OrdinalIgnoreCase)
+            && requestBody.Contains("\"" + f + "\":", StringComparison.Ordinal));
+    }
 
     public static (string Text, string? Model, string? Usage) ParseResponse(string json)
     {

@@ -49,7 +49,7 @@ public static class FormKeyCheck
 
     public static async Task<string?> RefusalAsync(IMistralKeyCheck check, LlmOptions llm, UserApiKeys? keys, CancellationToken cancellationToken = default)
     {
-        if (keys?.MistralApiKey is not { Length: > 0 } key || llm.IsOpenAICompatible) return null;
+        if (keys?.MistralApiKey is not { Length: > 0 } key || !llm.IsMistral) return null;
         return await check.IsRefusedAsync(LlmFactory.MistralEndpoint(llm), key, cancellationToken) ? Refused : null;
     }
 }

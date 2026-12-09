@@ -10,12 +10,15 @@ namespace AuBtechReviewAgent;
 // implements the OpenAI chat completions API through BaseUrl (ending before /chat/completions): a local Ollama
 // (http://localhost:11434/v1), LM Studio, vLLM, llama.cpp server, or a hosted service. With a local model the whole review
 // can run without sending anything to a commercial provider. ApiKey is for that server only; keep it in user-secrets.
+// Providers "OpenAI" and "Gemini" use the profiles in ModelProvider.cs (#1120): their address, the server key's name and
+// their default models. A Model or FastModel left at Mistral's default names is replaced by the provider's own
+// (WithProviderDefaults), so switching the provider alone is enough; CheckProvider refuses a provider name not in the list.
 //
 // QualityParallelism is how many items one run sends to the main model at once (extraction, coding, writing, and every
 // stage when there is no fast model); reasoning models take 30 to 110 seconds a call, so the calls are bound by waiting,
 // not by the server's throughput. ScreeningParallelism is its earlier name, still read when it is not set.
 //
-// ReasoningEffort (Mistral only) is sent with every call. Reasoning models such as Mistral Large 4 use "high" when it is
+// ReasoningEffort (hosted providers only) is sent with every call. Reasoning models such as Mistral Large 4 use "high" when it is
 // left out, which made a review several times slower; empty means it is not sent, and a model that does not accept it is
 // asked again without it. FastModel is an optional second model for the narrow, high-volume checks of a systematic review
 // (FastStages: the peer-review filter, both screenings and the citation checks); everything that writes or reasons stays
@@ -91,7 +94,7 @@ public class LlmOptions
         if (elsewhere.Count > 0)
             warnings.Add($"Llm:StageReasoningEffort names stages that go to another model, so their entry is not used: {string.Join(", ", elsewhere)}.");
         if (StageReasoningEffort.Count > 0 && IsOpenAICompatible)
-            warnings.Add("Llm:StageReasoningEffort is only sent to the Mistral API; it is not used with Provider OpenAICompatible.");
+            warnings.Add("Llm:StageReasoningEffort is only sent to the hosted providers (Mistral, OpenAI, Gemini); it is not used with Provider OpenAICompatible.");
         return warnings;
     }
 
@@ -125,6 +128,26 @@ public class LlmOptions
 
     public bool IsOpenAICompatible => Provider.Equals("OpenAICompatible", StringComparison.OrdinalIgnoreCase);
 
+    public ModelProvider ProviderProfile => ModelProvider.Find(Provider) ?? ModelProvider.Mistral;
+
+    public bool IsMistral => ProviderProfile == ModelProvider.Mistral;
+
+    public void CheckProvider()
+    {
+        if (ModelProvider.Find(Provider) == null)
+            throw new InvalidOperationException($"Llm:Provider '{Provider}' is not known. Use one of: {string.Join(", ", ModelProvider.All.Select(p => p.Name))}.");
+    }
+
+    public LlmOptions WithProviderDefaults()
+    {
+        var profile = ProviderProfile;
+        if (IsMistral || !profile.IsHosted) return this;
+        var copy = (LlmOptions)MemberwiseClone();
+        if (string.IsNullOrWhiteSpace(Model) || Model.Trim() == ModelProvider.Mistral.DefaultModel) copy.Model = profile.DefaultModel;
+        if (FastModel.Trim() == ModelProvider.Mistral.DefaultFastModel) copy.FastModel = profile.DefaultFastModel;
+        return copy;
+    }
+
     public string DisplayName => NameOf(Model);
 
     public LlmOptions ForFastModel() => new()
@@ -149,7 +172,7 @@ public class LlmOptions
 
     private string NameOf(string model) => IsOpenAICompatible
         ? $"{model} (OpenAI-compatible endpoint{(string.IsNullOrWhiteSpace(BaseUrl) ? "" : " " + SafeHost(BaseUrl))})"
-        : $"{model} (Mistral API)";
+        : $"{model} ({ProviderProfile.Label})";
 
     private static string SafeHost(string url) => Uri.TryCreate(url, UriKind.Absolute, out var u) ? u.Host : "";
 }

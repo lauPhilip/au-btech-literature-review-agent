@@ -10,7 +10,7 @@ using System.Threading.Tasks;
 namespace AuBtechReviewAgent;
 
 // The text of some of a run's model answers (llm-answers.json.gz), kept so a fault can be debugged and a run replayed
-// (#627, decision 0020). llm-calls.json keeps only fingerprints, and a full store of prompts and answers would cost about
+// (#627, decision 0022). llm-calls.json keeps only fingerprints, and a full store of prompts and answers would cost about
 // 1.2 MB a run, so this keeps a slice. Every run keeps the answers the code rejected (LlmJson sent the problem back to the
 // model, or gave up), with the problem, since those explain most faults. A developer-token run, which is how the
 // benchmarks run, also keeps every answer, keyed by its prompt's SHA-256, so it can become a replay fixture. Prompts are

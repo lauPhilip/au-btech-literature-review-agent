@@ -13,7 +13,8 @@ namespace AuBtechReviewAgent;
 // (decision 2026-12-09), so Scopus and IEEE Xplore are never searched on the server's licence for an ordinary user. A run's sources are given its publication years,
 // so each database is asked for those years only (issue #1114); another module's search gets none. SourceLabel names
 // an included record found by citation chaining as such, not by the database whose id it carries (#1163). Titles and
-// the source of a paper id are in PaperTitle and PaperSource.
+// the source of a paper id are in PaperTitle and PaperSource. A caller's Mistral key is used only while the server runs on
+// Mistral (#1120), so it is never sent to another provider.
 public partial class PrismaReviewEngine
 {
     public IReadOnlyDictionary<string, bool> GetSourceAvailability(UserApiKeys? userKeys)
@@ -54,7 +55,7 @@ public partial class PrismaReviewEngine
     }
 
     private (string Mistral, string Elsevier, string? Ieee, string? Scholar) ResolveKeys(UserApiKeys? userKeys) => (
-        !string.IsNullOrWhiteSpace(userKeys?.MistralApiKey) ? userKeys.MistralApiKey : _globalMistralKey,
+        Llm.IsMistral && !string.IsNullOrWhiteSpace(userKeys?.MistralApiKey) ? userKeys.MistralApiKey : _globalMistralKey,
         !string.IsNullOrWhiteSpace(userKeys?.ElsevierApiKey) ? userKeys.ElsevierApiKey : userKeys?.ServerSourceKeys == true ? _globalElsevierKey : "",
         !string.IsNullOrWhiteSpace(userKeys?.IeeeApiKey) ? userKeys.IeeeApiKey : userKeys?.ServerSourceKeys == true ? _globalIeeeKey : null,
         !string.IsNullOrWhiteSpace(userKeys?.ScholarApiKey) ? userKeys.ScholarApiKey : _globalScholarKey);

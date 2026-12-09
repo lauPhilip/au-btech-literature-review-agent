@@ -1,5 +1,5 @@
 ---
-id: 0020
+id: 0022
 date: 2026-12-09
 status: accepted
 area: ledger
