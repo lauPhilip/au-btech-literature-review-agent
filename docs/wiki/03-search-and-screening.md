@@ -230,3 +230,17 @@ First, `ChainFromSeedsAsync` (`PrismaReviewEngine.SeedChaining.cs`) builds out f
 ## Human review of the screening
 
 With "Let me check the screening decisions", the run stops after screening. `AwaitScreeningReviewAsync` saves the ledger with the stage `AwaitingScreeningReview` first, and only then opens a gate in the `RunCoordinator`, so anyone who sees the gate open finds the ledger saying the run waits. The dashboard shows `ScreeningReviewPanel.razor`, uncertain decisions first. The choices come back through `SubmitScreeningReview` as `ScreeningOverride` records, and `ApplyScreeningReview` changes the decisions and PRISMA counters and records `HumanReviewed` and `HumanOverrides`. The waiting run holds no slot, so a review left open overnight blocks nobody.
+
+## A blind sample screened by a person
+
+Every other agreement figure in a systematic paper is agreement between two language-model screenings, so it measures how robust the decisions are to the prompt, not how often a person would agree. "Screen a blind sample myself" (#1029) gives the paper a real figure between a person and the model. After screening, and before the human check when both are chosen, `AwaitBlindSampleAsync` (`Screening/PrismaReviewEngine.BlindSample.cs`) draws the sample, saves it to the ledger as `BlindSample` and pauses the run through the same gate as the human check.
+
+| Step | What happens | Where |
+|---|---|---|
+| Draw | 20 % of the records screened against the criteria, rounded up, at least 10 and at most 40; records the peer-review filter removed are left out. The seed is the first eight characters of the run's id, and the records are ranked by the SHA-256 of `seed\|paper id`, lowest first, as in the multivocal audit sample | `BlindScreeningSample.Draw` |
+| Blind screening | `BlindSamplePanel.razor` gets only `BlindSampleItem` (id, title, abstract) and the criteria. The person includes or excludes each record, with an optional reason group for an exclusion | `HomeRunView.razor`, `Home.Follow.cs` |
+| Agreement | Raw agreement, Cohen's kappa and PABAK between the person and the model's final decision | `BlindScreeningSample.Score` |
+| Settlement | Each disagreement is shown with both decisions. The person chooses which stands; one left open keeps the model's decision. A changed decision moves the PRISMA counters as the human check does (`ChangeDecision`) | `BlindScreeningSample.Resolve` |
+| Report | The methods give the sample size, draw rule, seed, agreement and settlement; AMSTAR 2 item 5 is Partial yes; RAISE item 4 and the statement on AI use name it as human oversight of screening | `Report/BlindSampleText.cs` |
+
+The panel never receives a model decision, reasoning or confidence before the person has sent theirs, and `RunViewTests` checks the rendered HTML. The live log, which shows the whole ledger, is hidden while the sample waits. It is shown while the model screens, so a person who wants a clean blind test should leave it closed then. If nobody answers within `Runs:ScreeningReviewTimeoutHours`, the model's decisions stand and the ledger and methods say that no agreement was measured. A run without the option has no `BlindSample` and its paper does not change.
