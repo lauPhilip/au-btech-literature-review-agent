@@ -7,7 +7,8 @@ namespace AuBtechReviewAgent;
 // What the protocol says about a living review's plan (step L2 of the living review, decision 0029), written in code
 // from the request, never by the model. PRISMA-LSR item L1 (Akl et al., 2024, BMJ 387:e079183) asks for the planned
 // search schedule, the triggers for a new version and the plan for retiring; the protocol states all three before the
-// first search, so a later version can be held to them. The text is empty for any run that is not living.
+// first search, so a later version can be held to them. An update adds a section that names the version it updates,
+// the year its search starts from and what it carries over (step L4). The texts are empty for any run they do not fit.
 public static class LivingModeText
 {
     public static string Protocol(ReviewRequest request, DateTime createdUtc)
@@ -22,6 +23,11 @@ public static class LivingModeText
             $"The review retires {end}{quiet} that include no new study, or when its owner retires it. " +
             "Each update is started by the owner, who brings the model key; the server keeps no key between updates.";
     }
+
+    public static string Update(LivingUpdateRecord? update) => update == null ? "" :
+        $"\n## Living review update\n\n- Version {update.Version}, an update of version {update.ParentVersion} (run {update.ParentRunId}), whose archive was checked " +
+        $"against its manifest and this site's list of living versions before anything was read from it. The sources are asked for records from {update.SearchedFromYear} on; " +
+        "a record an earlier version screened is removed before screening, and the earlier versions' decisions and included studies are carried over unchanged.\n";
 
     private static string Or(System.Collections.Generic.IReadOnlyList<string> items) =>
         items.Count < 2 ? string.Join("", items) : $"{string.Join(", ", items.Take(items.Count - 1))} or {items[^1]}";
