@@ -12,7 +12,9 @@ namespace AuBtechReviewAgent;
 // triggers are fixed in code, so every living run is reported the same way: a new included study, an included study
 // found retracted, or a change to the method. A review retires on its end date, after RetireAfterQuietUpdates updates in
 // a row that include nothing new, or when its owner retires it. Problems names each broken rule in plain words, starting
-// with the form field's label, so the form can take the reviewer to the field.
+// with the form field's label, so the form can take the reviewer to the field. An update keeps the plan it was given at
+// version 1, so only the date's form is checked again: an update may come less than one cadence before the end date, and
+// one after the end date is refused when it is seeded (PrismaReviewEngine.SeedUpdateAsync, #1493).
 public sealed record LivingPlan(string Cadence = LivingProfile.DefaultCadence, string? EndDate = null, int RetireAfterQuietUpdates = LivingProfile.DefaultQuietUpdates);
 
 public static class LivingProfile
@@ -81,6 +83,8 @@ public static class LivingProfile
         {
             if (EndDateOf(plan) is not { } end)
                 problems.Add("End date: write it as year-month-day, such as 2028-12-31.");
+            else if (request.UpdatesEarlierVersion)
+                return problems;
             else if (end <= NextDue(todayUtc, plan.Cadence))
                 problems.Add("End date: it must come after the first planned update, or the review is never updated.");
             else if (end > todayUtc.Date.AddYears(MaxYearsAhead))
