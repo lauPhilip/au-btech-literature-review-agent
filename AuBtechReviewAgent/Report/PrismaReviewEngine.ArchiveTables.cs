@@ -12,7 +12,8 @@ namespace AuBtechReviewAgent;
 // studies, then the extraction (A.2, with a mark where the supporting quote was found) and appraisal (A.3, MMAT)
 // tables, the seed studies, the search strategy per source (PRISMA 2020 item 7, from the search log) and the records
 // per source (PRISMA-S items 15 and 16). The report page calls it too, so a pointer names the same table on the page
-// and in the paper, and the names go to the PRISMA 2020 checklist.
+// and in the paper, and the names go to the PRISMA 2020 checklist. EvidenceMapNote gives the note under the evidence
+// map as plain text, so the rapid brief's page prints the same words as main.tex (#1459).
 //
 // Columns are ragged right (Y), since justified text in a narrow column left gaps; titles are in sentence case as in
 // the reference list (#567), with a short title whose key is in the note (#145); a database is named by its display
@@ -125,16 +126,24 @@ public partial class PrismaReviewEngine
             sb.AppendLine($"{EscapeLatexText(t.Name)} & {EscapeLatexText(t.Description)} & {Cite(t.Studies)} \\\\ \\addlinespace");
         sb.AppendLine(@"\bottomrule");
         sb.AppendLine(@"\end{tabularx}");
+        string note = EvidenceMapNote(book);
+        if (note.Length > 0)
+        {
+            sb.AppendLine(@"\vspace{2pt}\noindent{\scriptsize " + EscapeLatexText(note) + @"\par}");
+            sb.AppendLine(@"\normalsize");
+        }
+        sb.AppendLine(@"\vspace{10pt}");
+        return sb.ToString();
+    }
+
+    public static string EvidenceMapNote(ThematicCodebook book)
+    {
         var notes = new List<string>();
         if (book.SecondCoding?.Kappa is double k)
             notes.Add($"Second coding by a second prompt of the same model: {Agreement.Figures(book.SecondCoding.Agreements, book.SecondCoding.CellsCompared, k)} study-theme decisions; this measures robustness to the prompt, not inter-rater reliability.");
         if (book.Uncoded.Count > 0)
             notes.Add("Not placed in a theme: " + string.Join("; ", book.Uncoded.Select(u => $"[{u.Reference}] {u.Reason.TrimEnd('.')}")) + ".");
-        if (notes.Count > 0)
-            sb.AppendLine(@"\vspace{2pt}\noindent{\scriptsize " + EscapeLatexText(string.Join(" ", notes)) + @"\par}");
-        if (notes.Count > 0) sb.AppendLine(@"\normalsize");
-        sb.AppendLine(@"\vspace{10pt}");
-        return sb.ToString();
+        return string.Join(" ", notes);
     }
 
     private string ExtractionTables(IReadOnlyList<StudyExtraction> extractions)
