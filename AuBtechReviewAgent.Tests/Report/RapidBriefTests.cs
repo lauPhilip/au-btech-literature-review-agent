@@ -100,4 +100,12 @@ public class RapidBriefTests
         Assert.True(rows[0].Failed);
         Assert.Equal(("case study", "Loops recover", "1 of 2"), (rows[1].Type, rows[1].Finding?.Value, rows[1].Met));
     }
+
+    [Fact]
+    public void TheEvidenceMapNoteNamesTheStudiesPlacedInNoThemeAndIsEmptyWithoutNotes()
+    {
+        Assert.Equal("", PrismaReviewEngine.EvidenceMapNote(new ThematicCodebook()));
+        var book = new ThematicCodebook { Uncoded = { new UncodedStudy(3, "Off topic."), new UncodedStudy(5, "No findings") } };
+        Assert.Equal("Not placed in a theme: [3] Off topic; [5] No findings.", PrismaReviewEngine.EvidenceMapNote(book));
+    }
 }

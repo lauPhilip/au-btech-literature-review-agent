@@ -20,7 +20,7 @@ public class ReportBodyTests
         string[] order =
         {
             "AbstractLabel=\"@(IsBrief ? AuBtechReviewAgent.PaperLatex.BriefSummaryName", "RapidSummaryText.Scope(state)", "RapidShortcutText.TableCaption",
-            "PaperLatex.FindingsHeading", "RapidEvidenceTable.Caption", "RapidBriefText.Gaps(codebook", "6. Limitations</h2>",
+            "PaperLatex.FindingsHeading", "Table 3.1: @AuBtechReviewAgent.ReportHeadings.EvidenceMap", "@mapNote</p>", "RapidEvidenceTable.Caption", "RapidBriefText.Gaps(codebook", "6. Limitations</h2>",
             "<SpecMatrixDiscussion Page=\"Page\" DeclarationsOnly=\"true\"", "<SpecMatrixIntroduction Page=\"Page\" MethodOnly=\"true\"", "<SpecMatrixStudies Page=\"Page\" Number=",
         };
         var at = order.Select(s => page.IndexOf(s, StringComparison.Ordinal)).ToList();
