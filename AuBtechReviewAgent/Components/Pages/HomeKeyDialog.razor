@@ -1,3 +1,5 @@
+@inject AuBtechReviewAgent.PrismaReviewEngine ReviewEngine
+
 @* A modal dialog: Escape closes it, Tab stays inside it, and focus returns to the "API keys" button. The model provider
    list shows only when the server offers more than Mistral (ModelChoice.Offered, #1387), so it stays hidden in
    production until a provider is listed in Llm:PreviewProviders; the key field is named after the chosen provider. *@
@@ -32,7 +34,7 @@
             }
             <div>
                 <label for="k-mistral" class="ui-label text-xs">@Page.modalProviderProfile.Label key</label>
-                <input id="k-mistral" type="password" autocomplete="off" placeholder="Uses the server key when empty" value="@Page.modalMistral" @onchange="@(EventCallback.Factory.Create<ChangeEventArgs>(Page, e => Page.modalMistral = e.Value?.ToString() ?? string.Empty))" class="ui-input font-mono text-xs" />
+                <input id="k-mistral" type="password" autocomplete="off" placeholder="@(Page.modalProviderProfile == ReviewEngine.ServerLlm.ProviderProfile ? "Uses the server key when empty" : "Needed for this provider")" value="@Page.modalMistral" @onchange="@(EventCallback.Factory.Create<ChangeEventArgs>(Page, e => Page.modalMistral = e.Value?.ToString() ?? string.Empty))" class="ui-input font-mono text-xs" />
             </div>
             <div>
                 <label for="k-elsevier" class="ui-label text-xs">Elsevier (Scopus / ScienceDirect) API key</label>
