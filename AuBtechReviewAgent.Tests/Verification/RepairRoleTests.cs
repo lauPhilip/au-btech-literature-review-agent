@@ -23,10 +23,11 @@ public class RepairRoleTests
     [InlineData("rationale", "Rationale: states the problem and the gap")]
     [InlineData("researchAnswer2", "Answer to a research question: answers it from the findings")]
     [InlineData("synthesis-3", "Results: reports what the sources found")]
+    [InlineData("artifact-n2", "Diagram box: names one concept or step in a few words and ends with its [n]; a rewrite narrows the label and never turns it into a sentence, a list or a copy of another box")]
     public void EachSectionHasItsRole(string field, string role) => Assert.Equal(role, CitationRepairer.SectionRole(field));
 
     [Fact]
-    public void APartWithoutAFixedRoleHasNone() => Assert.Null(CitationRepairer.SectionRole("artifact-n2"));
+    public void APartWithoutAFixedRoleHasNone() => Assert.Null(CitationRepairer.SectionRole("artifact-r1c2"));
 
     [Fact]
     public async Task TheRepairOfAProposalCarriesItsRoleAndDropsTheCitationRatherThanRewritingIt()
