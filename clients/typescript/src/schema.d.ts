@@ -412,6 +412,16 @@ export interface components {
             outcome?: null | string;
             timeFrame?: null | string;
         };
+        LivingPlan: {
+            /** @default quarterly */
+            cadence: string;
+            endDate?: null | string;
+            /**
+             * Format: int32
+             * @default 3
+             */
+            retireAfterQuietUpdates: number | string;
+        };
         ProblemDetails: {
             type?: null | string;
             title?: null | string;
@@ -541,6 +551,9 @@ export interface components {
             reframeWhenTooFew?: boolean;
             /** Format: uuid */
             reframesRun?: null | string;
+            living?: null | components["schemas"]["LivingPlan"];
+            /** Format: uuid */
+            updatesRun?: null | string;
         };
     };
     responses: never;

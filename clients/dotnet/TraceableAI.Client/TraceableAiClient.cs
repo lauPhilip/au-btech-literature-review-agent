@@ -72,6 +72,14 @@ public sealed class TraceableAiClient : IDisposable
     public Task<ReviewStarted> StartAsync(StartReviewRequest request, CancellationToken cancellationToken = default) =>
         SendAsync<ReviewStarted>(HttpMethod.Post, ApiRoutes.Reviews, request, WithKeys, cancellationToken);
 
+    /// <summary>Starts the next version of a finished living review with its edit key; the update repeats that version's own search.</summary>
+    public Task<ReviewStarted> UpdateLivingReviewAsync(Guid id, string editKey, CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(editKey)) throw new ArgumentException("The edit key came back when the review started.", nameof(editKey));
+        return SendAsync<ReviewStarted>(HttpMethod.Post, ApiRoutes.Reviews, new StartReviewRequest { UpdatesRun = id },
+            request => { WithKeys(request); request.Headers.Add("X-Edit-Key", editKey); }, cancellationToken);
+    }
+
     /// <summary>What a start would do, with nothing started. The Mistral key is needed but not used.</summary>
     public Task<ReviewPlan> PlanAsync(StartReviewRequest request, CancellationToken cancellationToken = default) =>
         SendAsync<ReviewPlan>(HttpMethod.Post, ApiRoutes.Plan, request, WithKeys, cancellationToken);

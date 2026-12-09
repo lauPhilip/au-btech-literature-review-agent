@@ -85,9 +85,10 @@ public partial class ApiDocsPageTests(ITestOutputHelper output)
         {
             Assert.Contains(example, page);
         }
+        Assert.DoesNotContain("updatesRun", page);
 
         var properties = typeof(StartReviewBody).GetProperties().Select(p => JsonNamingPolicy.CamelCase.ConvertName(p.Name)).ToHashSet();
-        var listed = ApiDocsStart.Fields.SelectMany(g => g.Fields).SelectMany(f => f.Name.Split(", ")).ToList();
+        var listed = ApiDocsStart.Fields.Append(ApiDocsStart.LivingFields).SelectMany(g => g.Fields).SelectMany(f => f.Name.Split(", ")).ToList();
         Assert.Equal(properties.Order(), listed.Order());
         Assert.All(ApiDocsStart.Fields, g => Assert.InRange(g.Fields.Length, 1, 7));
 

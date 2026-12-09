@@ -111,6 +111,12 @@ export class TraceableAiClient {
     return this.#call("POST", "/api/v1/reviews", { body: request, keys: true, ...options });
   }
 
+  /** Starts the next version of a finished living review with its edit key; the update repeats that version's own search. */
+  updateLivingReview(id: string, editKey: string, options?: CallOptions): Promise<ReviewStarted> {
+    if (!editKey?.trim()) throw new TypeError("The edit key came back when the review started.");
+    return this.#call("POST", "/api/v1/reviews", { body: { updatesRun: guid(id) }, keys: true, headers: { "X-Edit-Key": editKey.trim() }, ...options });
+  }
+
   /** What a start would do, with nothing started. The Mistral key is needed but not used. */
   plan(request: StartReviewRequest, options?: CallOptions): Promise<ReviewPlan> {
     return this.#call("POST", "/api/v1/reviews/plan", { body: request, keys: true, ...options });

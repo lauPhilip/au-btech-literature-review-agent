@@ -1815,6 +1815,30 @@
           }
         }
       },
+      "LivingPlan": {
+        "type": "object",
+        "properties": {
+          "cadence": {
+            "type": "string",
+            "default": "quarterly"
+          },
+          "endDate": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "retireAfterQuietUpdates": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32",
+            "default": 3
+          }
+        }
+      },
       "ProblemDetails": {
         "type": "object",
         "properties": {
@@ -2372,6 +2396,23 @@
             "type": "boolean"
           },
           "reframesRun": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "living": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/LivingPlan"
+              }
+            ]
+          },
+          "updatesRun": {
             "type": [
               "null",
               "string"

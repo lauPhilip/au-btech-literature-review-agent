@@ -26,6 +26,7 @@ namespace AuBtechReviewAgent;
 // TopicReframe.MinIncluded studies the run waits before the write-up, its status carries the reframe suggestions, and
 // POST /reviews/{id}/reframe answers. ReframesRun names the run that stopped to search again with this query; it must be
 // a systematic run on this server whose reframe.json records that choice, and the protocol then links the two runs.
+// Living starts a living review with its plan, and UpdatesRun updates one with that run's edit key (ReviewApi.Living).
 //
 // ApiCallerKeys are the caller's own keys from the request headers; they live only as long as the run that uses them,
 // and ToString never prints a key. Model is the model key, for Provider (Mistral when empty, #1366),
@@ -84,6 +85,10 @@ public sealed class StartReviewBody
     public bool ReframeWhenTooFew { get; init; }
 
     public Guid? ReframesRun { get; init; }
+
+    public LivingPlan? Living { get; init; }
+
+    public Guid? UpdatesRun { get; init; }
 }
 
 public sealed class QuestionFrameBody

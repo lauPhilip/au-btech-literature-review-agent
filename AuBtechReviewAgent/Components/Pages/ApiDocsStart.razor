@@ -1,6 +1,9 @@
+@inject AuBtechReviewAgent.ReviewModulesOptions Modules
+
 @* The API documentation page (ApiDocs.razor), part 1: the first working call. One path to it (Hick's law): the
    request, its answer, then what to keep. Every field comes after, folded away and grouped in sevens or fewer
-   (Miller's law); Fields lists StartReviewBody's fields in camelCase. The
+   (Miller's law); Fields lists StartReviewBody's fields in camelCase, and LivingFields joins them only while the
+   living card opens on this server, so a card being built stays out of sight (decision 0029). The
    examples are ApiDocExamples, which ApiDocsPageTests checks against the real API. *@
 
 <section id="start" class="mt-12 scroll-mt-6" aria-labelledby="start-title">
@@ -58,7 +61,7 @@
                 <thead class="bg-soft text-left text-muted max-sm:sr-only">
                     <tr><th scope="col" class="px-4 py-3 font-medium">Field</th><th scope="col" class="px-4 py-3 font-medium">What it is</th></tr>
                 </thead>
-                @foreach (var (group, fields) in Fields)
+                @foreach (var (group, fields) in Shown)
                 {
                     <tbody class="border-t border-line">
                         <tr><th scope="colgroup" colspan="2" class="bg-page px-4 pb-1 pt-4 text-left text-xs font-semibold uppercase tracking-[0.14em] text-muted">@group</th></tr>
@@ -91,6 +94,16 @@
     [Parameter, EditorRequired] public string BaseUrl { get; set; } = "";
 
     private static readonly string[] NoValues = Array.Empty<string>();
+
+    private IEnumerable<(string Group, (string Name, string Meaning, string[] Values)[] Fields)> Shown =>
+        Modules.Shows(AuBtechReviewAgent.LivingProfile.Key) ? Fields.Append(LivingFields) : Fields;
+
+    public static readonly (string Group, (string Name, string Meaning, string[] Values)[] Fields) LivingFields =
+        ("Living reviews", new[]
+        {
+            ("living", "Makes this a living review with its plan: cadence, endDate and retireAfterQuietUpdates.", AuBtechReviewAgent.LivingProfile.Cadences.Select(c => c.Key).ToArray()),
+            ("updatesRun", "The id of a finished living review to update. Send its edit key in X-Edit-Key. The other fields are not used.", NoValues),
+        });
 
     public const string Code = "whitespace-nowrap font-mono text-[0.9em] text-heading";
 

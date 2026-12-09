@@ -51,7 +51,17 @@ public sealed record StartReviewRequest
 
     /// <summary>The id of a run that stopped to search again with this query, so the protocol links the two.</summary>
     public Guid? ReframesRun { get; init; }
+
+    /// <summary>Makes this a living review with this plan, where the server offers living reviews.</summary>
+    public LivingPlan? Living { get; init; }
+
+    /// <summary>The finished living review this start updates; <see cref="TraceableAiClient.UpdateLivingReviewAsync"/> sends it.</summary>
+    public Guid? UpdatesRun { get; init; }
 }
+
+/// <summary>A living review's plan: <see cref="Cadence"/> is "monthly", "quarterly", "six-monthly" or "yearly"; the review
+/// retires on <see cref="EndDate"/> (yyyy-MM-dd) or after that many updates in a row that include nothing new.</summary>
+public sealed record LivingPlan(string Cadence = "quarterly", string? EndDate = null, int RetireAfterQuietUpdates = 3);
 
 /// <summary>A field of the reviewer's own on the extraction form: its name, what it asks, the values it may take (none for
 /// free text) and the research question it serves, such as "RQ1".</summary>

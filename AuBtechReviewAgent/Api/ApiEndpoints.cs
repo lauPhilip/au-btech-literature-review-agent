@@ -137,7 +137,7 @@ public static class ApiEndpoints
             var (body, problem) = await ReadBodyAsync<StartReviewBody>(context.Request);
             if (problem != null) return Problem(problem);
             var result = await reviews.StartAsync(body, KeysFrom(context.Request),
-                RunQuotaService.NormalizeClientAddress(context.Connection.RemoteIpAddress), SiteSeo.BaseUrl(configuration, context.Request));
+                RunQuotaService.NormalizeClientAddress(context.Connection.RemoteIpAddress), SiteSeo.BaseUrl(configuration, context.Request), EditKeyFrom(context.Request));
             if (result.Problem != null)
             {
                 if (result.Problem.Extensions?.TryGetValue("retryAfterSeconds", out var seconds) == true)

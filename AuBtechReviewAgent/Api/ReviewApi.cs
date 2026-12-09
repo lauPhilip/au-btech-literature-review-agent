@@ -28,6 +28,7 @@ namespace AuBtechReviewAgent;
 // across instances when ConnectionStrings:Runs is set (issue #851). The run does not carry the request's context for
 // the minutes it takes. Why a run failed is in its ledger, logged by the engine; only the exception's type is logged here.
 // A start may name an earlier run in reframesRun only when that run stopped to search again (#1384), so the link is true.
+// A start may also begin a living review, or update one with its edit key (ReviewApi.Living, decision 0029).
 public sealed partial class ReviewApi
 {
     public const int DefaultMaxResults = 5;
@@ -49,7 +50,7 @@ public sealed partial class ReviewApi
         _starts = new StartLimits(limits ?? new MemoryLimitStore(), fingerprint, quota.Options.OwnKeyRunsPerHour);
     }
 
-    public async Task<ApiResult<ReviewStarted>> StartAsync(StartReviewBody? body, ApiCallerKeys? keys, string clientAddress, string baseUrl)
+    public async Task<ApiResult<ReviewStarted>> StartAsync(StartReviewBody? body, ApiCallerKeys? keys, string clientAddress, string baseUrl, string? parentEditKey = null)
     {
         if (Caller(keys) is not { } caller) return ApiProblems.MissingKey();
         if (_engine.Llm.IsOpenAICompatible) return ApiProblems.NoMistral();
@@ -59,9 +60,11 @@ public sealed partial class ReviewApi
         var userKeys = keys.ToUserKeys(developer);
         var model = _engine.ChooseModel(userKeys);
         if (model.Refused) return ApiProblems.ProviderRefused(model.Refusal!);
-        var (request, check, problems) = Prepare(body, userKeys);
+        var update = UpdateRequest(body, parentEditKey, userKeys);
+        if (update?.Problem != null) return update.Problem;
+        var (request, check, problems) = update == null ? Prepare(body, userKeys) : (update.Value!, ReviewInputGuard.Check(update.Value!, _engine.Modules), new List<string>());
         if (problems.Count > 0) return ApiProblems.Invalid("Some fields need a change before the review can start.", problems);
-        if (check.Flags.Count > 0 && !body.AcceptFlaggedInput) return ApiProblems.Flagged(check.Flags.Select(f => f.ToString()).ToList());
+        if (update == null && check.Flags.Count > 0 && !body.AcceptFlaggedInput) return ApiProblems.Flagged(check.Flags.Select(f => f.ToString()).ToList());
 
         if (!developer && await _keyCheck.IsRefusedAsync(model.Provider, LlmFactory.Endpoint(model.Options), model.Key)) return ApiProblems.KeyRefused(model.Provider);
 
@@ -73,6 +76,7 @@ public sealed partial class ReviewApi
             _engine.Coordinator.Withdraw(runId);
             return ApiProblems.TooMany(wait);
         }
+        if (await SeedAsync(body, runId) is { } seedProblem) return ApiProblems.Invalid("This update cannot start.", new[] { seedProblem });
 
         string editKey = _engine.ClaimRun(runId);
         var engine = _engine;
@@ -118,8 +122,10 @@ public sealed partial class ReviewApi
             ResearchQuestions: body.ResearchQuestions, ArxivCategories: body.ArxivCategories, ExtractionFields: body.ExtractionFields,
             Frame: body.Frame == null ? null : new QuestionFrame(body.Frame.Kind ?? "", body.Frame.Elements ?? new Dictionary<string, string>()),
             ReframeWhenTooFew: body.ReframeWhenTooFew, ReframesRun: body.ReframesRun);
+        request = WithLiving(request, body);
+        if (LivingProblem(body) is { } living) problems.Add(living);
         if (body.ReframesRun is { } earlier && ReframesProblem(earlier) is { } reframes) problems.Add(reframes);
-        var check = ReviewInputGuard.Check(request);
+        var check = ReviewInputGuard.Check(request, _engine.Modules);
         problems.AddRange(check.Errors);
         return (request, check, problems);
     }
