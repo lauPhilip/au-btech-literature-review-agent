@@ -35,3 +35,4 @@ To add a decision, take the next number, write the file, and add a row below in 
 | [0025](0025-no-practitioner-summary.md) | 2026-12-09 | report | accepted | The multivocal report has no summary for practitioners |
 | [0026](0026-lean-grey-review.md) | 2026-12-09 | product | accepted | The grey literature review is a lean web review through Tavily |
 | [0027](0027-mlr-report-structure.md) | 2026-12-09 | report | accepted | The multivocal report keeps Garousi's sections and takes the systematic report's order and look |
+| [0028](0028-shared-report-style.md) | 2026-12-09 | design | accepted | Every report shares one style, kept in design/ |
