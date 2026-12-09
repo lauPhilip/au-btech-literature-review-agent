@@ -149,7 +149,7 @@ public class LivingParentTests : IDisposable
         int parentIncluded = first.LoadState(parentId)!.Phases.Screening.Count(l => l.Decision == "Included");
         int extractions = _extractions;
 
-        var (engine, quietId, state) = await UpdateAsync(first, zip);
+        var (engine, quietId, state) = await UpdateAsync(parentId);
         Assert.Equal(("1", "1.1", true), (state.LivingUpdate!.ParentVersion, state.LivingUpdate.Version, state.LivingUpdate.Quiet));
         Assert.Equal(extractions, _extractions);
         Assert.Empty(state.Extractions);
@@ -166,23 +166,19 @@ public class LivingParentTests : IDisposable
         Assert.Contains(LivingMethodText.ChangesCaption, tex);
         Assert.DoesNotContain(@"\section{Introduction}", tex);
 
-        var (_, _, second) = await UpdateAsync(engine, quietZip.ToArray());
+        var (_, _, second) = await UpdateAsync(quietId);
         Assert.Equal(("1.1", "1.2", true), (second.LivingUpdate!.ParentVersion, second.LivingUpdate.Version, second.LivingUpdate.Quiet));
         second.Living = second.Living! with { RetireAfterQuietUpdates = 2 };
         Assert.True(LivingNoteText.Retires(second));
         Assert.StartsWith("With this update, 2 updates in a row have included no new study", LivingNoteText.Sections(second, "")[2].Text);
     }
 
-    private async Task<(PrismaReviewEngine Engine, Guid RunId, ReviewState State)> UpdateAsync(PrismaReviewEngine parentEngine, byte[] zip, params AcademicPaper[] extra)
+    private async Task<(PrismaReviewEngine Engine, Guid RunId, ReviewState State)> UpdateAsync(Guid parentRun, params AcademicPaper[] extra)
     {
         var engine = Engine(extra);
-        using var stream = new MemoryStream(zip);
-        var parent = LivingParent.Check(stream, parentEngine.LivingVersions);
-        Assert.True(parent.Accepted, string.Join(" ", parent.Problems));
         var runId = Guid.NewGuid();
-        string folder = Path.Join(_root, "runs", runId.ToString("N"));
-        Directory.CreateDirectory(folder);
-        await LivingParent.SeedAsync(stream, parent, folder);
+        var parent = await engine.SeedUpdateAsync(parentRun, runId);
+        Assert.True(parent.Accepted, string.Join(" ", parent.Problems));
         await engine.RunReviewAsync(runId, LivingUpdate.RequestFor(parent.Ledger!) with { DualScreening = false });
         return (engine, runId, engine.LoadState(runId)!);
     }
@@ -201,6 +197,7 @@ public class LivingParentTests : IDisposable
             LivingParent.Check(new MemoryStream(Encoding.UTF8.GetBytes("not a zip")), engine.LivingVersions).Problems);
 
         var (systematicEngine, systematicId, systematic) = await RunAsync(ReviewMethod.SystematicKey);
+        Assert.Equal(new[] { "That run is not a finished living review on this server." }, (await systematicEngine.SeedUpdateAsync(systematicId, Guid.NewGuid())).Problems);
         Assert.False(systematicEngine.LivingVersions.Knows(systematicId, RunManifest.SelfSha256(Entry(systematic, "manifest.json"))));
         var notLiving = LivingParent.Check(new MemoryStream(systematic), systematicEngine.LivingVersions);
         Assert.Contains("The archive is not a living review.", notLiving.Problems);
