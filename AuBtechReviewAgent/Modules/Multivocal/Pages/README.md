@@ -8,6 +8,7 @@ The pages of the multivocal review. They get their usings from `Modules/_Imports
 | `/mlr-report/{RunId}` | `MultivocalReportPage.razor` | The report of a synthesised run, written in code from its files |
 | `/mlr-paper/{RunId}` | `MultivocalPaperPage.razor` | The paper of a checked run, with its citations |
 | `/web-review`, `/web-review/{RunId}` | `WebReviewPage.razor` | The one-screen form of the lean grey literature review (decision 0026), and a planned run as it searches, screens and reads its pages (`WebReviewPageRun.razor`), with its protocol; Development only while it is built. Its state is in `WebReviewPage.razor.cs` |
+| `/web-report/{RunId}` | `WebReportPage.razor` | The short report of a web review on the shared output page (`ReportShell`): summary, method written in code, one section per theme, the sources with their kind and read date, and the references; every citation opens what the check found. Its state is in `WebReportPage.razor.cs`; Development only while it is built |
 
 ## Parts of the planning and run page
 
