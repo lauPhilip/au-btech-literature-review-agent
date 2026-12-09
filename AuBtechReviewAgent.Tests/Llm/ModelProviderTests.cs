@@ -5,7 +5,8 @@ namespace AuBtechReviewAgent.Tests;
 
 // Llm:Provider (#1120): each provider's address, server key name, default models and the model name the methods text
 // shows. Mistral stays exactly as before; a model left at Mistral's defaults follows the provider; an unknown provider
-// stops the app at startup, and a caller's Mistral key is never checked against another provider.
+// stops the app at startup, a caller's Mistral key is never checked against another provider, and a run
+// uses another provider's key only where ModelChoice allows it (#1366).
 public class ModelProviderTests
 {
     [Theory]
@@ -71,6 +72,54 @@ public class ModelProviderTests
         var refusal = await FormKeyCheck.RefusalAsync(new RefuseEveryKey(), new LlmOptions { Provider = provider }, new UserApiKeys("own-key"));
         Assert.Null(refusal);
         Assert.NotNull(await FormKeyCheck.RefusalAsync(new RefuseEveryKey(), new LlmOptions(), new UserApiKeys("own-key")));
+    }
+
+    [Theory]
+    [InlineData("Mistral", "", "", "", false, "Mistral", "mistral-large-latest", "server-mistral", null)]
+    [InlineData("Mistral", "", "own", "", false, "Mistral", "mistral-large-latest", "own", null)]
+    [InlineData("Mistral", "", "own", "Mistral", false, "Mistral", "mistral-large-latest", "own", null)]
+    [InlineData("Mistral", "", "own", "openai", false, "Mistral", "mistral-large-latest", "server-mistral", "not offered")]
+    [InlineData("Mistral", "OpenAI", "own", "openai", false, "OpenAI", "gpt-6.2-astra", "own", null)]
+    [InlineData("Mistral", "", "own", "OpenAI", true, "OpenAI", "gpt-6.2-astra", "own", null)]
+    [InlineData("Mistral", "", "", "Anthropic", true, "Anthropic", "claude-opus-5-5", "server-anthropic", null)]
+    [InlineData("Mistral", "", "", "Gemini", true, "Mistral", "mistral-large-latest", "server-mistral", "needs your own")]
+    [InlineData("Mistral", "Anthropic", "", "Anthropic", false, "Mistral", "mistral-large-latest", "server-mistral", "needs your own")]
+    [InlineData("Mistral", "", "own", "Mistrall", false, "Mistral", "mistral-large-latest", "server-mistral", "not a model provider")]
+    [InlineData("Mistral", "", "own", "OpenAICompatible", true, "Mistral", "mistral-large-latest", "server-mistral", "not a model provider")]
+    [InlineData("OpenAI", "", "own", "", false, "Mistral", "mistral-large-latest", "own", null)]
+    [InlineData("OpenAI", "", "", "", false, "OpenAI", "gpt-6.2-astra", "server-openai", null)]
+    [InlineData("OpenAICompatible", "", "own", "OpenAI", true, "OpenAICompatible", "local-model", "", null)]
+    public void ARunUsesTheProviderAndKeyItMayUse(string server, string preview, string own, string named, bool developer,
+        string provider, string model, string key, string? refusal)
+    {
+        var options = new LlmOptions { Provider = server, Model = server == "OpenAICompatible" ? "local-model" : "mistral-large-latest", FastModel = "mistral-small-latest" }.WithProviderDefaults();
+        if (preview.Length > 0) options.PreviewProviders.Add(preview);
+        var serverKeys = new Dictionary<string, string> { ["OpenAI"] = "server-openai", ["Anthropic"] = "server-anthropic" };
+        string serverKey = server == "OpenAICompatible" ? "" : "server-" + server.ToLowerInvariant();
+        var keys = new UserApiKeys(own.Length > 0 ? own : null, Provider: named.Length > 0 ? named : null) { ServerSourceKeys = developer };
+
+        var choice = ModelChoice.For(options, serverKey, serverKeys, keys);
+
+        Assert.Equal(provider, choice.Options.Provider);
+        Assert.Equal(model, choice.Options.Model);
+        Assert.Equal(key, choice.Key);
+        if (refusal == null) Assert.Null(choice.Refusal);
+        else Assert.Contains(refusal, choice.Refusal);
+        if (key.Length > 0) Assert.DoesNotContain(key, choice.ToString());
+    }
+
+    [Fact]
+    public void AnotherProvidersSettingsKeepTheServersButNotItsModelNames()
+    {
+        var server = new LlmOptions { FastModel = "mistral-small-latest", SecondScreenerModel = "magistral-medium-latest", ReasoningEffort = "medium", QualityParallelism = 5 };
+        var claude = server.ForProvider(ModelProvider.Anthropic);
+        Assert.Equal(("claude-opus-5-5", "claude-haiku-5-5", "", "medium", 5), (claude.Model, claude.FastModel, claude.SecondScreenerModel, claude.ReasoningEffort, claude.QualityParallelism));
+        Assert.Equal("", new LlmOptions().ForProvider(ModelProvider.Gemini).FastModel);
+        Assert.Same(server, server.ForProvider(ModelProvider.Mistral));
+        Assert.Equal("mistral-large-latest", server.Model);
+        Assert.Equal(new[] { "Mistral" }, ModelChoice.Offered(server).Select(p => p.Name));
+        server.PreviewProviders.Add(" gemini ");
+        Assert.Equal(new[] { "Mistral", "Gemini" }, ModelChoice.Offered(server).Select(p => p.Name));
     }
 
     private sealed class RefuseEveryKey : IMistralKeyCheck
