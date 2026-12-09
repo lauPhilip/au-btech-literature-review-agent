@@ -47,8 +47,12 @@ public class WebReviewRunTests : IDisposable
             string body = uri.AbsolutePath == "/robots.txt"
                 ? "User-agent: *\nDisallow: /private/\n"
                 : "<html><head><title>Own page title</title></head><body><main><p>Teams keep the agent's context small and test it with evaluations.</p></main></body></html>";
-            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(body, Encoding.UTF8, uri.AbsolutePath == "/robots.txt" ? "text/plain" : "text/html") });
+            return Task.FromResult(Text(body, uri.AbsolutePath == "/robots.txt" ? "text/plain" : "text/html"));
         }
+
+        // The HttpClient that called the handler owns and disposes the response.
+        private static HttpResponseMessage Text(string body, string type) =>
+            new(HttpStatusCode.OK) { Content = new StringContent(body, Encoding.UTF8, type) };
     }
 
     private static string Screen(string prompt) => prompt.Contains("Big sale")
