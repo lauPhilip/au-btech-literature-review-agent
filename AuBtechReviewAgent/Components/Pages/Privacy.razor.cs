@@ -14,7 +14,8 @@ namespace AuBtechReviewAgent.Components.Pages;
 // The page names the data controller and the authority people can complain to (Datatilsynet, GDPR article 77).
 // Questions and requests go to the repository's issues until the site has its own address (issue #543). The grey
 // literature review, and the services it adds, are described while its card is on or its module is in preview.
-// DocSections are the sections listed under this page in the trust pages' side list.
+// DocSections are the sections listed under this page in the trust pages' side list. A model provider a visitor may
+// bring a key for besides Mistral (ModelChoice.Offered, #1387) is listed as a recipient while the server offers it.
 public partial class Privacy
 {
     [Inject] private RunsOptions RunsOptions { get; set; } = default!;
@@ -22,6 +23,23 @@ public partial class Privacy
     [Inject] private QuotaOptions QuotaOptions { get; set; } = default!;
     [Inject] private ReviewModulesOptions ModuleOptions { get; set; } = default!;
     [Inject] private GalleryOptions GalleryOptions { get; set; } = default!;
+    [Inject] private PrismaReviewEngine Engine { get; set; } = default!;
+
+    private IEnumerable<(string Service, string Receives)> Recipients =>
+        ThirdParties.Take(1).Concat(OtherModelProviders).Concat(ThirdParties.Skip(1)).Concat(Grey ? GreyThirdParties : Array.Empty<(string, string)>());
+
+    private IEnumerable<(string Service, string Receives)> OtherModelProviders =>
+        ModelChoice.Offered(Engine.ServerLlm).Where(p => p.IsHosted && p != ModelProvider.Mistral).Select(p => (
+            $"{ProviderCompany(p)} (the language model), only with your own key",
+            $"The same as Mistral AI, for a run you start with your own {p.Name} key. It goes through your own account with them, under their terms."));
+
+    private static string ProviderCompany(ModelProvider provider) => provider.Name switch
+    {
+        "OpenAI" => "OpenAI, USA",
+        "Gemini" => "Google (Gemini), USA",
+        "Anthropic" => "Anthropic (Claude), USA",
+        _ => provider.Label,
+    };
 
     public const string Controller = "Department of Business Development and Technology (BTECH), Aarhus University";
 

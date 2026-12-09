@@ -1,4 +1,5 @@
 using AuBtechReviewAgent.Components.Pages;
+using Microsoft.AspNetCore.Mvc.Testing;
 using Xunit;
 
 namespace AuBtechReviewAgent.Tests;
@@ -6,7 +7,8 @@ namespace AuBtechReviewAgent.Tests;
 /// <summary>
 /// The privacy page names who is responsible, the rights and where to complain (issue #543), and the accessibility
 /// statement follows the order of Digitaliseringsstyrelsen's WAS-Tool statement (issue #544). The pages are read as
-/// source, as in <see cref="DocPageTests"/>; the words in code are checked directly.
+/// source, as in <see cref="DocPageTests"/>; the words in code are checked directly. Another model provider is named
+/// as a recipient only while the server offers it to visitors (#1387), which needs the rendered page.
 /// </summary>
 public class LegalPagesTests
 {
@@ -82,5 +84,24 @@ public class LegalPagesTests
             Assert.True(at > last, id);
             last = at;
         }
+    }
+
+    [Theory]
+    [InlineData("", false)]
+    [InlineData("Gemini", true)]
+    public async Task ThePrivacyPageNamesAnotherModelProviderOnlyWhileItIsOffered(string preview, bool named)
+    {
+        using var factory = new WebApplicationFactory<Program>();
+        using var host = factory.WithWebHostBuilder(b =>
+        {
+            b.UseSetting("MISTRAL_API_KEY", "server-key");
+            if (preview.Length > 0) b.UseSetting("Llm:PreviewProviders:0", preview);
+        });
+
+        string html = await host.CreateClient().GetStringAsync("/privacy");
+
+        Assert.Contains("Mistral AI (the language model), France", html);
+        Assert.Equal(named, html.Contains("Google (Gemini), USA (the language model), only with your own key"));
+        Assert.DoesNotContain("OpenAI, USA", html);
     }
 }
