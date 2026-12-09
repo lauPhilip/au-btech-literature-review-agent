@@ -22,7 +22,8 @@ namespace AuBtechReviewAgent;
 // Non-empirical studies have no MMAT row and are named in a note instead, and a study with only a title is said not to
 // have been appraised rather than called non-empirical (#148); a failed extraction stays in the table, because a reader
 // should see it. Lists of references end "[12] and [13]", never "and [12], [13]" (#131). Markdown emphasis the model
-// writes is stripped, keeping the words, so no literal asterisks reach the page or break the LaTeX.
+// writes is stripped, keeping the words, so no literal asterisks reach the page or break the LaTeX. A rapid run's
+// limitations also name its search shortcuts and their biases (RapidLimitsText, #1430).
 // The included set counts records found by citation chaining under citation chaining, not under OpenAlex, and IEEE
 // and ACM Transactions as journals (#1163).
 // The limitations of the review count a study with neither an abstract nor a full text apart from those read from their
@@ -99,6 +100,7 @@ public static partial class MethodsSectionWriter
         var unavailable = state.UnavailableSources.Select(SourceCatalog.DisplayNameFor).ToList();
         if (unavailable.Count > 0)
             sb.Append($"{string.Join(" and ", unavailable)} could not be searched. ");
+        sb.Append(RapidLimitsText.Limitations(state));
         sb.Append($"The extraction, the synthesis and the text were written by the language model {writingModel}; every cited sentence was checked against its source, but the review should be read by a person before it is relied on.");
         return sb.ToString();
     }
