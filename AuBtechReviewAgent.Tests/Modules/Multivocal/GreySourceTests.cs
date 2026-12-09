@@ -173,4 +173,85 @@ public class GreySourceTests
         Assert.DoesNotContain(MultivocalGuidelines.GreySearches, s => s.Key == "brave"); // its terms forbid keeping results
         Assert.DoesNotContain(MultivocalGuidelines.GreySearches, s => s.Key == "devto");
     }
+    [Fact]
+    public void TavilyHitsKeepTheirDateAndAKindReadFromTheAddress()
+    {
+        const string json = """
+            {"query":"context engineering","request_id":"req-1","response_time":0.8,"results":[
+              {"title":"Context windows &amp; agents","url":"https://example.org/blog/context-windows","content":"<b>How</b> we trim context.","score":0.91,"published_date":"2025-01-01"},
+              {"title":"Agent memory","url":"https://docs.example.com/agents/memory","content":"Reference.","score":0.8},
+              {"title":"Same page again","url":"https://example.org/blog/context-windows","content":"x","score":0.5},
+              {"title":"bad","url":"javascript:alert(1)","content":""}
+            ]}
+            """;
+
+        var records = TavilySource.Parse(json);
+
+        Assert.Equal(2, records.Count);
+        Assert.Equal("tavily:https://example.org/blog/context-windows", records[0].Id);
+        Assert.Equal("Context windows & agents", records[0].Title);
+        Assert.Equal("How we trim context.", records[0].Summary);
+        Assert.Equal("example.org", records[0].Site);
+        Assert.Equal("blogs", records[0].Kind);
+        Assert.Equal(new DateTime(2025, 1, 1, 0, 0, 0, DateTimeKind.Utc), records[0].Published);
+        Assert.Equal("documentation", records[1].Kind);
+        Assert.Null(records[1].Published);
+        Assert.Equal("req-1", TavilySource.RequestIdOf(json));
+    }
+
+    [Theory]
+    [InlineData("https://github.com/org/repo", "code")]
+    [InlineData("https://stackoverflow.com/questions/1/x", "qa")]
+    [InlineData("https://www.reddit.com/r/llm/comments/1", "qa")]
+    [InlineData("https://example.org/files/report.PDF", "white-papers")]
+    [InlineData("https://example.org/docs/start", "documentation")]
+    [InlineData("https://project.readthedocs.io/en/latest/", "documentation")]
+    [InlineData("https://www.infoq.com/articles/x", "news")]
+    [InlineData("https://someone.substack.com/p/x", "blogs")]
+    public void TavilyReadsAPageKindFromItsAddress(string url, string kind) =>
+        Assert.Equal(kind, TavilySource.KindOf(url));
+
+    [Fact]
+    public void TavilyKeepsOnlyTheAddressesAndNeverTheKey()
+    {
+        var filter = new WebSearchFilter(new DateOnly(2024, 1, 1), new DateOnly(2026, 6, 30),
+            new[] { "https://www.Example.org/", "not a site", "docs.example.com" }, new[] { "spam.example", "a b" });
+        const string answer = """{"request_id":"req-2","results":[{"title":"Secret snippet title","url":"https://example.org/a","content":"snippet words"}]}""";
+        string? sentKey = null, sentBody = null;
+        var source = new TavilySource("tvly-secret", filter, (key, body) => { sentKey = key; sentBody = body; return Task.FromResult(answer); });
+
+        var records = source.SearchAsync("agent memory", 50).GetAwaiter().GetResult();
+
+        Assert.Equal("tvly-secret", sentKey);
+        using var body = System.Text.Json.JsonDocument.Parse(sentBody!);
+        var root = body.RootElement;
+        Assert.Equal("agent memory", root.GetProperty("query").GetString());
+        Assert.Equal("basic", root.GetProperty("search_depth").GetString());
+        Assert.Equal(20, root.GetProperty("max_results").GetInt32()); // Tavily's most
+        Assert.False(root.GetProperty("include_raw_content").GetBoolean());
+        Assert.Equal("2024-01-01", root.GetProperty("start_date").GetString());
+        Assert.Equal("2026-06-30", root.GetProperty("end_date").GetString());
+        Assert.Equal(new[] { "example.org", "docs.example.com" }, root.GetProperty("include_domains").EnumerateArray().Select(e => e.GetString()));
+        Assert.Equal(new[] { "spam.example" }, root.GetProperty("exclude_domains").EnumerateArray().Select(e => e.GetString()));
+        Assert.DoesNotContain("tvly-secret", sentBody);
+
+        Assert.Equal("Secret snippet title", Assert.Single(records).Title); // for screening, in memory only
+        string kept = Assert.Single(source.LastRawResponses);
+        Assert.Contains("https://example.org/a", kept);
+        Assert.Contains("req-2", kept);
+        Assert.DoesNotContain("Secret snippet title", kept);
+        Assert.DoesNotContain("snippet words", kept);
+        Assert.DoesNotContain("tvly-secret", kept);
+    }
+
+    [Fact]
+    public void TavilyLeavesOutFiltersThePlanDoesNotSet()
+    {
+        using var body = System.Text.Json.JsonDocument.Parse(TavilySource.RequestBody(" x ", 0, WebSearchFilter.None));
+
+        Assert.Equal("x", body.RootElement.GetProperty("query").GetString());
+        Assert.Equal(1, body.RootElement.GetProperty("max_results").GetInt32());
+        Assert.False(body.RootElement.TryGetProperty("start_date", out _));
+        Assert.False(body.RootElement.TryGetProperty("include_domains", out _));
+    }
 }
