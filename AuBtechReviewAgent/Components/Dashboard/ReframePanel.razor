@@ -1,0 +1,89 @@
+@* The pause when screening left too few studies (issue #1384). It says in plain words what happened, shows the
+   query's matches and each suggested phrase with its kind, its reason and its matches per database, and lets the
+   person pick one, write their own, or go on with the studies found. The counts and kinds come from reframe.json; the
+   panel only sends the choice and changes nothing on its own. *@
+
+<div class="ui-card mt-4 overflow-hidden">
+    <div class="border-b border-line bg-partly-fill px-4 py-3">
+        <p class="text-xs font-bold uppercase tracking-wide text-partly">Your turn: the search found too few studies</p>
+        <p class="mt-1 text-sm leading-snug text-ink">
+            Screening kept @Studies(Reframe.Included) of the @Reframe.Identified records found. A review needs at least @Reframe.Threshold.
+            This often happens when a field uses other words for the topic. Pick a new search phrase, or write your own, and start
+            a new review with it. Or go on with what was found.
+        </p>
+        <p class="mt-1.5 text-xs text-muted">Your query "@Reframe.Query" matched: @Matches(Reframe.QueryMatches)</p>
+    </div>
+
+    <fieldset class="divide-y divide-line" disabled="@Sending">
+        <legend class="sr-only">Pick a new search phrase</legend>
+        @foreach (var item in Reframe.Suggestions)
+        {
+            var s = item;
+            <label class="flex cursor-pointer items-start gap-3 p-3 hover:bg-active">
+                <input type="radio" name="reframe" class="mt-1" checked="@(chosen == s.Query)" @onchange="() => Pick(s.Query)" />
+                <span class="min-w-0">
+                    <span class="block text-sm font-semibold text-heading">@s.Query <span class="ui-chip ml-1 align-middle">@KindLabel(s.Kind)</span></span>
+                    <span class="mt-0.5 block text-xs text-ink">@s.Why</span>
+                    <span class="mt-0.5 block text-xs text-muted">Matches: @Matches(s.Matches)</span>
+                </span>
+            </label>
+        }
+        @if (Reframe.Suggestions.Count == 0)
+        {
+            <p class="p-3 text-xs text-muted">No suggestions could be made this time. You can still write a phrase of your own.</p>
+        }
+        <div class="p-3">
+            <label for="reframe-own" class="ui-label">Or write your own search phrase</label>
+            <input id="reframe-own" class="ui-input mt-1 w-full" maxlength="@AuBtechReviewAgent.TopicReframe.MaxQueryLength" value="@own"
+                   @oninput="e => Own(e.Value?.ToString())" />
+        </div>
+    </fieldset>
+
+    <div class="flex flex-wrap items-center justify-between gap-3 border-t border-line p-3">
+        <span class="text-xs text-not-supported" role="alert">@Error</span>
+        <div class="flex flex-wrap gap-2">
+            <button type="button" class="ui-btn-secondary ui-btn-sm" disabled="@Sending" @onclick="() => OnChoose.InvokeAsync(new AuBtechReviewAgent.ReframeChoice(true, null))">
+                Go on with @Studies(Reframe.Included)
+            </button>
+            <button type="button" class="ui-btn-primary ui-btn-sm" disabled="@(Sending || Phrase() == null)" @onclick="() => OnChoose.InvokeAsync(new AuBtechReviewAgent.ReframeChoice(false, Phrase()))">
+                Search again with this phrase
+            </button>
+        </div>
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public AuBtechReviewAgent.ReframeFile Reframe { get; set; } = default!;
+    [Parameter] public bool Sending { get; set; }
+    [Parameter] public string? Error { get; set; }
+    [Parameter] public EventCallback<AuBtechReviewAgent.ReframeChoice> OnChoose { get; set; }
+
+    private string? chosen;
+    private string own = "";
+
+    private void Pick(string query)
+    {
+        chosen = query;
+        own = "";
+    }
+
+    private void Own(string? text)
+    {
+        own = text ?? "";
+        if (own.Trim().Length > 0) chosen = null;
+    }
+
+    private string? Phrase() => AuBtechReviewAgent.TopicReframe.CleanQuery(own.Trim().Length > 0 ? own : chosen);
+
+    private static string Studies(int n) => n == 1 ? "1 study" : $"{n} studies";
+
+    private static string KindLabel(string kind) => kind switch
+    {
+        "field term" => "The field's own term",
+        "broader" => "Broader",
+        _ => "Related angle",
+    };
+
+    private static string Matches(IReadOnlyList<AuBtechReviewAgent.ReframeCount> counts) => counts.Count == 0 ? "not counted"
+        : string.Join(" · ", counts.Select(c => $"{c.Source} {(c.Total is int n ? n.ToString("N0", System.Globalization.CultureInfo.InvariantCulture) : "not counted")}"));
+}
