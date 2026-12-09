@@ -155,6 +155,7 @@ public partial class PrismaReviewEngine
                 MaxResultsPerSource = request.MaxResultsPerSource,
                 YearFrom = yearFrom,
                 YearTo = yearTo,
+                YearReason = RapidProfile.Applies(request) ? request.YearReason : null,
                 HumanScreeningReviewRequested = request.HumanScreeningReview,
                 BlindSampleRequested = request.BlindScreeningSample,
                 DualScreeningRequested = request.DualScreening,

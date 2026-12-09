@@ -59,7 +59,7 @@ public class RemovedRecordsTests : IDisposable
         var runId = Guid.NewGuid();
 
         await Engine(arxiv, openAlex, new() { Preview = { "rapid" } }).RunReviewAsync(runId, new ReviewRequest("agents", "o", "i", "e", 5,
-            SelectedSources: new[] { "arxiv", "openalex" }, YearFrom: 2020, YearTo: 2026, Method: method));
+            SelectedSources: new[] { "arxiv", "openalex" }, YearFrom: 2020, YearTo: 2026, Method: method, YearReason: "Agents took off after 2020."));
 
         var state = new PrismaReviewEngine("test-key", "", null, null, null, new RunsOptions()) { WorkspaceRoot = _root }.LoadState(runId)!;
         Assert.Equal(otherLanguage, state.Stats.OtherLanguage);

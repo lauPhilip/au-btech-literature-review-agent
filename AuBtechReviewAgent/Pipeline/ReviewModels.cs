@@ -38,7 +38,8 @@ namespace AuBtechReviewAgent;
 // list searches the primary query only. Method is the kind of review (only available ones run), ResearchQuestions are
 // answered one by one in the conclusion (at most ReviewInputGuard.MaxResearchQuestions), and ArxivCategories limits the
 // arXiv search (null or empty: every field of arXiv). Frame is the optional PICOC or SPIDER frame of the question
-// (QuestionFrame, #1026); null keeps a run exactly as before.
+// (QuestionFrame, #1026); null keeps a run exactly as before. YearReason is the reviewer's one-line reason for the year
+// range, which a rapid review requires and keeps in its protocol (RapidProfile, #1430); other runs leave it null.
 public record AcademicPaper(
     string Id, 
     string Title, 
@@ -166,7 +167,8 @@ public record ReviewRequest(
     QuestionFrame? Frame = null,
     bool BlindScreeningSample = false,
     bool ReframeWhenTooFew = false,
-    Guid? ReframesRun = null
+    Guid? ReframesRun = null,
+    string? YearReason = null
 );
 
 public record RemovedRecord(

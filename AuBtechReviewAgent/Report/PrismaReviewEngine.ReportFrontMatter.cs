@@ -66,6 +66,7 @@ public partial class PrismaReviewEngine
         string methodsSearch = MethodsSectionWriter.SearchStrategy(query, effectivePerspectives, finalState.MaxResultsPerSource,
             finalState.Stats.DuplicatesRemoved, finalState.Stats.CappedBeyondMaxResults, finalState.YearFrom, finalState.YearTo, finalState.Stats.OutsideDateRange,
             finalState.SearchStringsReviewed, finalState.SearchStringYields);
+        if (RapidProfile.IsRapid(finalState.Method)) methodsSearch = $"{methodsSearch.TrimEnd()} {RapidLimitsText.Method(finalState).TrimEnd()}";
         string methodsSelection = MethodsSectionWriter.SelectionProcess(finalState.PeerReviewOnlyToggle, finalState.Stats, finalState.HumanScreeningReviewRequested, finalState.HumanScreeningReviewOutcome, Llm.DisplayNameFor("screening"),
             Llm.DisplayNameFor(LlmOptions.SecondScreeningStage), temperature: temperature, targeted: finalState.TargetedScreening);
         if (ExclusionReasons.Sentence(finalState.Phases.Screening) is { } exclusionSentence)

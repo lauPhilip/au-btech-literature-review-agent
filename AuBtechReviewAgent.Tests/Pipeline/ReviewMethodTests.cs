@@ -55,7 +55,7 @@ public class ReviewMethodTests : IDisposable
     private static readonly ReviewModulesOptions RapidPreview = new() { Preview = { "rapid" } };
 
     private static ReviewRequest Rapid() => new("agent loops", "", "Agent architecture", "", RapidProfile.MaxRecordsPerSource,
-        SelectedSources: new[] { "arxiv", "openalex" }, YearFrom: 2020, YearTo: 2026, Method: "rapid",
+        SelectedSources: new[] { "arxiv", "openalex" }, YearFrom: 2020, YearTo: 2026, Method: "rapid", YearReason: "Agent loops took off after 2020.",
         ResearchQuestions: new[] { "Which loops are used?", "How are they evaluated?" });
 
     [Fact]
@@ -73,6 +73,9 @@ public class ReviewMethodTests : IDisposable
         { "Records per database: a rapid review takes at most 50", r => r with { MaxResultsPerSource = 51 } },
         { "Years: a rapid review needs a year range", r => r with { YearFrom = 0 } },
         { "Years: a rapid review needs a year range", r => r with { YearTo = 0 } },
+        { "Why these years: a rapid review states in one line why", r => r with { YearReason = null } },
+        { "Why these years: a rapid review states in one line why", r => r with { YearReason = "  " } },
+        { "Why these years is 301 characters long; the limit is 300.", r => r with { YearReason = new string('a', 301) } },
         { "Citation chaining is off in a rapid review", r => r with { CitationChaining = true } },
     };
 

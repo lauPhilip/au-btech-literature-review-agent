@@ -59,7 +59,7 @@ public class DiscussionUnwrittenRunTests : IDisposable
         };
         var runId = Guid.NewGuid();
         await engine.RunReviewAsync(runId, new ReviewRequest("agent loops", "Map agent loop safety", "Agent architecture", "Agronomy", 3,
-            SelectedSources: new[] { "arxiv", "openalex" }, YearFrom: 2020, YearTo: 2026, Method: RapidProfile.Key));
+            SelectedSources: new[] { "arxiv", "openalex" }, YearFrom: 2020, YearTo: 2026, Method: RapidProfile.Key, YearReason: "Agent loops took off after 2020."));
 
         var state = engine.LoadState(runId)!;
         var report = System.Text.Json.JsonSerializer.Deserialize<PrismaReport>(File.ReadAllText(Path.Join(_root, runId.ToString("N"), "prisma-report.json")))!;
@@ -81,6 +81,39 @@ public class DiscussionUnwrittenRunTests : IDisposable
         Assert.Contains("may be a gap in this search rather than in the literature", tex);
         Assert.DoesNotContain(@"\section{Discussion}", tex);
         Assert.DoesNotContain(@"\section{Conclusion}", tex);
+        Assert.Equal("Agent loops took off after 2020.", state.YearReason);
+        string protocol = File.ReadAllText(Path.Join(_root, runId.ToString("N"), "protocol.md"));
+        Assert.Contains("publication years 2020–2026 (the reviewer's reason: “Agent loops took off after 2020”); English only", protocol);
+        Assert.Contains("no citation chaining and no most-cited seed studies", protocol);
+        Assert.Contains("As a rapid review, the search was limited to records published from 2020 to 2026", tex);
+        Assert.Contains("This is a rapid review, and its shortcuts bring biases of their own", tex);
+    }
+
+    [Theory]
+    [InlineData(0, 0, "No record was removed for its language. ")]
+    [InlineData(1, 0, "One record was removed before screening because its source names another language. ")]
+    [InlineData(3, 1, "3 records were removed before screening because their sources name another language, and one record whose source names no language was kept. ")]
+    [InlineData(0, 4, "No record was removed for its language, and 4 records whose source names no language were kept. ")]
+    public void ARapidRunsMethodAndLimitationsNameItsSearchLimits(int otherLanguage, int unknown, string languageSentence)
+    {
+        var state = new ReviewState
+        {
+            Method = RapidProfile.Key, YearFrom = 2018, YearTo = 2025, YearReason = " Large language models arrived in 2018. ", MaxResultsPerSource = 50,
+            SelectedSources = new() { "arxiv", "openalex", "crossref" }, UnavailableSources = new() { "crossref" },
+            Stats = new ReviewStats { OtherLanguage = otherLanguage, LanguageUnknown = unknown },
+        };
+
+        Assert.Equal("As a rapid review, the search was limited to records published from 2018 to 2025 (the reviewer's reason: “Large language models arrived in 2018”), and to records in English. "
+            + languageSentence + "Citation chaining and the most-cited seed studies were not used. ", RapidLimitsText.Method(state));
+        string limits = RapidLimitsText.Limitations(state);
+        Assert.StartsWith("This is a rapid review, and its shortcuts bring biases of their own: the year range (2018 to 2025) leaves out older and newer studies; ", limits);
+        Assert.Contains("taking at most 50 records from each of two databases misses studies indexed only elsewhere or ranked lower; and without citation chaining", limits);
+        Assert.Equal(unknown > 0, limits.Contains("although records with no language named were kept"));
+        Assert.Contains(limits, MethodsSectionWriter.ReviewProcessLimitations(state, "m", "m"));
+
+        state.Method = ReviewMethod.SystematicKey;
+        Assert.Equal(("", ""), (RapidLimitsText.Method(state), RapidLimitsText.Limitations(state)));
+        Assert.Equal("", RapidLimitsText.Protocol(new ReviewRequest("q", "o", "i", "e", 50, YearFrom: 2018, YearTo: 2025)));
     }
 
     [Fact]
