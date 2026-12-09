@@ -260,11 +260,11 @@ public class EvidenceCertaintyTests
         string two = EvidenceCertainty.Summary(new[] { thin, held });
         string three = EvidenceCertainty.Summary(new[] { thin, held, fragile });
         string twoHeld = EvidenceCertainty.Summary(new[] { thin, held, RateN(3, new[] { 1, 2 }, S(1), S(2)) });
-
         Assert.Contains(" The answer to RQ1 already rests on fewer than two studies, before any study is left out. The other rated answer does not come to rest on fewer than two studies when", two);
-        Assert.Contains(" The answer to RQ3 would rest on fewer than two studies without", three);
+        Assert.Contains(" The answer to RQ3 would rest on fewer than two studies without the studies read from the abstract only, so it does not hold", three);
         Assert.EndsWith("The other rated answer does not come to rest on fewer than two studies when the studies read from the abstract only, or those that fail more than half of their MMAT criteria, are left out.", three);
         Assert.Contains("The other rated answers do not come to rest", twoHeld);
+        Assert.Contains(" The answer to RQ2 would rest on fewer than two studies without the studies that fail more than half of their MMAT criteria, so it does not hold", EvidenceCertainty.Summary(new[] { held, RateN(2, new[] { 1, 2, 4 }, S(1, abstractOnly: true, fails: true), S(2, fails: true), S(4)) }));
     }
 
     [Theory]
