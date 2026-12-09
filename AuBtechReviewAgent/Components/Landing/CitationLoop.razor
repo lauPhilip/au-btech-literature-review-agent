@@ -5,11 +5,12 @@
    citation's classes are written out in full, so Tailwind finds them.
 
    The loop is CSS animation (.tai-loop in Styles/tailwind.input.css), so the page needs no Blazor events and
-   stays static. The button pauses and plays it (wwwroot/js/citation-loop.js); for visitors whose system asks
-   for less motion it starts paused, on the first verdict. Screen readers get the same content once, in the
-   caption, instead of the moving parts. Hidden under 640 px, so the landing page fits a phone's screen. *@
+   stays static. The button pauses and plays it (wwwroot/js/citation-loop.js); it shows only while the pointer is
+   over the example or the keyboard is on it, so it stays out of the way but meets WCAG 2.2.2. For visitors whose
+   system asks for less motion the loop starts paused, on the first verdict. Screen readers get the same content
+   once, in the caption (hidden from sight), instead of the moving parts. Hidden under 640 px, so the landing page fits a phone's screen. *@
 
-<figure class="tai-loop tai-dot-grid w-full rounded-panel bg-panel p-6 max-sm:hidden lg:p-10" aria-label="Example: three citations checked against their papers">
+<figure class="tai-loop tai-dot-grid group relative w-full rounded-panel bg-panel p-6 max-sm:hidden lg:p-10" aria-label="Example: three citations checked against their papers">
     <div class="mx-auto w-full max-w-[34rem] rounded-card border border-line bg-page shadow-lift" aria-hidden="true">
         <div class="flex items-center justify-between gap-3 border-b border-line px-5 py-3">
             <span class="text-xs font-medium text-muted">Discussion · Example report</span>
@@ -62,24 +63,19 @@
             </div>
         </div>
     </div>
-    <figcaption class="mx-auto mt-4 flex w-full max-w-[34rem] items-center justify-between gap-4">
-        <p class="text-xs text-muted">
-            A sentence from a real review, with three of its citations checked against the papers.
-            <span class="sr-only">
-                @foreach (var item in Citations)
-                {
-                    var citation = item;
-                    <span>Citation @citation.Number, @citation.Source: @citation.Verdict. @(citation.Quote.Length > 0 ? $"Quote: “{citation.Quote}”." : citation.Reason) @citation.Note </span>
-                }
-            </span>
-        </p>
-        <button type="button" data-loop-toggle
-                class="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-line-field bg-page text-heading transition-colors hover:bg-active">
-            <span class="sr-only"><span class="tai-loop-when-playing">Pause the example</span><span class="tai-loop-when-paused">Play the example</span></span>
-            <svg class="tai-loop-when-playing h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" focusable="false"><path d="M6 4h3v12H6zM11 4h3v12h-3z" /></svg>
-            <svg class="tai-loop-when-paused h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" focusable="false"><path d="M6 4l10 6-10 6z" /></svg>
-        </button>
+    <figcaption class="sr-only">
+        @foreach (var item in Citations)
+        {
+            var citation = item;
+            <span>Citation @citation.Number, @citation.Source: @citation.Verdict. @(citation.Quote.Length > 0 ? $"Quote: “{citation.Quote}”." : citation.Reason) @citation.Note </span>
+        }
     </figcaption>
+    <button type="button" data-loop-toggle
+            class="absolute bottom-1.5 right-1.5 inline-flex h-11 w-11 items-center justify-center rounded-full border border-line-field bg-page text-heading opacity-0 transition-opacity hover:bg-active focus-visible:opacity-100 group-hover:opacity-100">
+        <span class="sr-only"><span class="tai-loop-when-playing">Pause the example</span><span class="tai-loop-when-paused">Play the example</span></span>
+        <svg class="tai-loop-when-playing h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" focusable="false"><path d="M6 4h3v12H6zM11 4h3v12h-3z" /></svg>
+        <svg class="tai-loop-when-paused h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" focusable="false"><path d="M6 4l10 6-10 6z" /></svg>
+    </button>
 </figure>
 
 @code {
