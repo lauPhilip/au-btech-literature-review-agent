@@ -144,7 +144,7 @@ flowchart LR
 |---|---|---|
 | `Quota:FreeRunsPerDay` | 3 | Runs per client address per day on the server key |
 | `Quota:GlobalFreeRunsPerDay` | 50 | Ceiling on server-key runs per day across everyone |
-| `Quota:OwnKeyRunsPerHour` | 10 | Hourly cap for visitors using their own Mistral key |
+| `Quota:OwnKeyRunsPerHour` | 10 | Hourly cap for visitors using their own model key (Mistral or another provider the server offers) |
 | `Quota:FreeTierMaxResults` | 5 | Highest "max results per source" on the free tier |
 | `Quota:AdminToken` | empty | Developer access token (secret); removes the limits and opens the Metrics page |
 | `Quota:UnlimitedInDevelopment` | true | No limit, and the Metrics page open, in the Development environment |
