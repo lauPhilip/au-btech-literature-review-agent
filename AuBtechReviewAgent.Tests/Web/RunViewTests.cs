@@ -256,6 +256,27 @@ public class RunViewTests
         Assert.Contains("Yours stands", settle);
     }
 
+    [Fact]
+    public async Task TheReframePanelSaysWhatHappenedAndShowsEachPhraseWithItsMatches()
+    {
+        var file = new ReframeFile { Query = "domain and shared knowledge", Identified = 120, Included = 1, Threshold = 3,
+            QueryMatches = new() { new("OpenAlex", 4200) },
+            Suggestions = new() { new() { Query = "transactive memory", Kind = "field term", Why = "Management research uses this term.",
+                Matches = new() { new("OpenAlex", 12345), new("Crossref", null, "not counted: 503") } } } };
+        string html = await RenderAsync<ReframePanel>(new() { ["Reframe"] = file });
+
+        Assert.Contains("Screening kept 1 study of the 120 records found. A review needs at least 3.", html);
+        Assert.Contains("Your query \"domain and shared knowledge\" matched: OpenAlex 4,200", html);
+        Assert.Contains("transactive memory", html);
+        Assert.Contains("The field's own term", html);
+        Assert.Contains("Matches: OpenAlex 12,345 · Crossref not counted", html);
+        Assert.Contains("Go on with 1 study", html);
+        Assert.DoesNotContain("rounded", html);
+
+        string empty = await RenderAsync<ReframePanel>(new() { ["Reframe"] = new ReframeFile { Included = 0, Threshold = 3 } });
+        Assert.Contains("No suggestions could be made this time", empty);
+    }
+
     private static async Task<string> RenderAsync<TComponent>(Dictionary<string, object?> parameters) where TComponent : IComponent
     {
         var services = new ServiceCollection();

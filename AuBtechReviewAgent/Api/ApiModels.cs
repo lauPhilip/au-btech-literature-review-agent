@@ -22,6 +22,7 @@ namespace AuBtechReviewAgent;
 // caller confirms with AcceptFlaggedInput, and the phrases are then written to the protocol.
 //
 // ApiCallerKeys are the caller's own keys from the request headers; they live only as long as the run that uses them,
+// and ToString never prints a key. Model is the model key, for Provider (Mistral when empty, #1366),
 // and ToString never prints a key, in a log line or anywhere else. DevToken is the developer token of X-Dev-Token
 // (issue #1135), kept the same way: it is only compared with the server's token and never printed. An ApiResult is a value or an ApiProblem: what went
 // wrong in plain English, with its HTTP status, sent as RFC 9457 problem details. A cancelled run ends in the stage
@@ -74,10 +75,11 @@ public sealed class QuestionFrameBody
     public Dictionary<string, string>? Elements { get; init; }
 }
 
-public sealed record ApiCallerKeys(string Mistral, string Elsevier = "", string Ieee = "", string Scholar = "", string DevToken = "")
+public sealed record ApiCallerKeys(string Model, string Elsevier = "", string Ieee = "", string Scholar = "", string DevToken = "", string Provider = "")
 {
-    public UserApiKeys ToUserKeys(bool developer = false) => new(Mistral,
-        Elsevier.Length > 0 ? Elsevier : null, Ieee.Length > 0 ? Ieee : null, Scholar.Length > 0 ? Scholar : null) { ServerSourceKeys = developer };
+    public UserApiKeys ToUserKeys(bool developer = false) => new(Model,
+        Elsevier.Length > 0 ? Elsevier : null, Ieee.Length > 0 ? Ieee : null, Scholar.Length > 0 ? Scholar : null,
+        Provider.Length > 0 ? Provider : null) { ServerSourceKeys = developer };
 
     public override string ToString() => "ApiCallerKeys { (hidden) }";
 }

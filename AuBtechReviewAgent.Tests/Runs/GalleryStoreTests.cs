@@ -163,6 +163,7 @@ public class GalleryStoreTests : IDisposable
         Assert.False((await gallery.AddAsync(id, key, consent: true)).Ok);
         Assert.Empty(GallerySnapshot.FilesFor("multivocal"));
         Assert.DoesNotContain("llm-calls.json", GallerySnapshot.SystematicFiles);
+        Assert.DoesNotContain(LlmAnswerLog.FileName, GallerySnapshot.SystematicFiles);
         Assert.DoesNotContain(RunStore.NotesFile, GallerySnapshot.SystematicFiles);
     }
 

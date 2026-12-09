@@ -38,6 +38,8 @@ public static class LiveActivity
         if (RunStages.IsFinishedStage(stage) || stats.ProgressStep == RunProgress.Done) return null;
         if (stage == RunStages.StageQueued)
             return Waiting(queueText, queuePosition);
+        if (stage == RunStages.StageAwaitingReframe)
+            return Line("your-check", "Waiting for you: the search found too few studies", Counts(stats));
         if (stage == RunStages.StageAwaitingReview || stats.ProgressStep == RunProgress.Review)
             return Line("your-check", "Waiting for you to check the screening decisions", Counts(stats));
 

@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.Http.Json;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
@@ -7,7 +8,8 @@ namespace AuBtechReviewAgent.Tests;
 
 /// <summary>
 /// A start asks Mistral about the caller's key before it takes a place in the line (issue #856), and counts against the key and the
-/// address together. Mistral is a fake handler or a fake check: no test here calls the network.
+/// address together. A key for another provider is checked with that provider, and only where the server offers it (#1366).
+/// The provider is a fake handler or a fake check: no test here calls the network.
 /// </summary>
 [Collection(ApiCollection.Name)]
 public class ReviewApiKeyCheckTests
@@ -70,15 +72,57 @@ public class ReviewApiKeyCheckTests
         Assert.Equal(HttpStatusCode.Accepted, response.StatusCode);
     }
 
+    [Theory]
+    [InlineData("OpenAI", "", false, HttpStatusCode.BadRequest, "not offered")]
+    [InlineData("OpenAI", "OpenAI", false, HttpStatusCode.Accepted, null)]
+    [InlineData("Anthropic", "", true, HttpStatusCode.BadRequest, "needs your own")]
+    [InlineData("Ollama", "", false, HttpStatusCode.BadRequest, "not a model provider")]
+    public async Task A_key_for_another_provider_starts_only_where_the_server_offers_it(string provider, string preview, bool developer, HttpStatusCode expected, string? reason)
+    {
+        using var host = new ApiTestHost(devToken: "dev-token-for-provider-tests");
+        if (preview.Length > 0) host.Engine.Llm.PreviewProviders.Add(preview);
+        using var message = new HttpRequestMessage(HttpMethod.Post, "/api/v1/reviews") { Content = JsonContent.Create(ReviewApiTests.GoodBody()) };
+        message.Headers.Add(ApiEndpoints.ModelProviderHeader, provider);
+        if (developer) message.Headers.Add(ApiEndpoints.DevTokenHeader, "dev-token-for-provider-tests");
+        else message.Headers.Add(ApiEndpoints.ModelKeyHeader, GoodKey);
+        var client = host.CreateClient();
+
+        var response = await client.SendAsync(message);
+
+        Assert.Equal(expected, response.StatusCode);
+        if (reason != null)
+        {
+            var problem = await ReviewApiTests.ProblemOf(response);
+            Assert.Equal("The model provider cannot be used", problem.GetProperty("title").GetString());
+            Assert.Contains(reason, problem.GetProperty("detail").GetString());
+            Assert.Empty(host.KeyCheck.Asked);
+            Assert.Equal(0, host.Engine.Coordinator.Queued + host.Engine.Coordinator.Running);
+            return;
+        }
+        var id = (await response.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>()).GetProperty("id").GetGuid();
+        await host.WaitForFinishedStatusAsync(client, id);
+        Assert.Equal(new[] { GoodKey }, host.KeyCheck.Asked);
+        Assert.All(host.KeysSeenByModel, k => Assert.Equal(GoodKey, k));
+        string protocol = await File.ReadAllTextAsync(Path.Join(host.Engine.Store.FolderOf(id), "protocol.md"));
+        Assert.Contains("gpt-6.2-astra (OpenAI API)", protocol);
+        Assert.DoesNotContain("mistral-large-latest", protocol);
+        Assert.Equal("mistral-large-latest", host.Engine.Llm.Model);
+        Assert.DoesNotContain(GoodKey, host.Logs.All);
+    }
+
     [Fact]
     public async Task Only_a_401_or_403_from_Mistral_refuses_the_key()
     {
         foreach (var (status, refused) in new[] { (HttpStatusCode.OK, false), (HttpStatusCode.Unauthorized, true), (HttpStatusCode.Forbidden, true),
-                     (HttpStatusCode.TooManyRequests, false), (HttpStatusCode.InternalServerError, false), (HttpStatusCode.BadGateway, false) })
+                     (HttpStatusCode.TooManyRequests, false), (HttpStatusCode.InternalServerError, false), (HttpStatusCode.BadGateway, false),
+                     (HttpStatusCode.BadRequest, false) })
         {
             using var response = new HttpResponseMessage(status);
             var check = new MistralKeyCheck(new HandlerFactory(new StubHandler((_, _) => Task.FromResult(response))));
             Assert.Equal(refused, await check.IsRefusedAsync("https://mistral.test/v1", GoodKey));
+            foreach (var provider in new[] { ModelProvider.OpenAI, ModelProvider.Anthropic })
+                Assert.Equal(refused, await check.IsRefusedAsync(provider, "https://provider.test/v1", GoodKey));
+            Assert.Equal(refused || status == HttpStatusCode.BadRequest, await check.IsRefusedAsync(ModelProvider.Gemini, "https://gemini.test/v1beta/openai", GoodKey));
         }
         var broken = new MistralKeyCheck(new HandlerFactory(new StubHandler((_, _) => throw new HttpRequestException("no route"))));
         Assert.False(await broken.IsRefusedAsync("https://mistral.test/v1", GoodKey));
@@ -106,6 +150,13 @@ public class ReviewApiKeyCheckTests
             Assert.Equal("https://mistral.test/v1/models", r.RequestUri!.ToString());
             Assert.Equal(GoodKey, r.Headers.Authorization!.Parameter);
         });
+
+        await check.IsRefusedAsync(ModelProvider.Anthropic, "https://claude.test", GoodKey);
+        var claude = seen[^1];
+        Assert.Equal("https://claude.test/v1/models", claude.RequestUri!.ToString());
+        Assert.Equal(GoodKey, claude.Headers.GetValues("x-api-key").Single());
+        Assert.Equal(MistralKeyCheck.AnthropicVersion, claude.Headers.GetValues("anthropic-version").Single());
+        Assert.Null(claude.Headers.Authorization);
     }
 
     private sealed class StubHandler(Func<HttpRequestMessage, CancellationToken, Task<HttpResponseMessage>> answer) : HttpMessageHandler

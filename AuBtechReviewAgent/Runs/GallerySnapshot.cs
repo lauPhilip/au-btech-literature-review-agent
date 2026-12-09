@@ -9,9 +9,9 @@ namespace AuBtechReviewAgent;
 // What the gallery copies from a finished run, and what its catalogue card says about it. The copy holds the run's
 // report files, the same files at the top of its archive that main.tex is written from, so the report can be drawn
 // again, with the print layout of the day, after the run is gone. The reviewer's notes (reviewer-notes.json), the edit
-// key's record (owner.json) and the model call log (llm-calls.json, which holds every prompt with the papers' text) are
-// never copied, whatever a module lists, and nor are the downloaded papers or the raw database answers, which are in
-// sub-folders. The gallery is public, so the copy follows the public-copy rules (Report/PublicCopy.cs): no abstracts
+// key's record (owner.json), the model call log (llm-calls.json, which holds every prompt with the papers' text) and the
+// kept model answers (llm-answers.json.gz, which quote it) are never copied, whatever a module lists, and nor are the
+// downloaded papers or the raw database answers, which are in sub-folders. The gallery is public, so the copy follows the public-copy rules (Report/PublicCopy.cs): no abstracts
 // from licensed databases and short quotes, with public-copy.json saying what was shortened. Copies taken before those
 // rules are made public once, when the gallery starts.
 //
@@ -27,7 +27,7 @@ public static class GallerySnapshot
 
     public const long MaxBytes = 25L * 1024 * 1024;
 
-    public static IReadOnlyList<string> NeverCopied { get; } = new[] { RunStore.OwnerFile, RunStore.NotesFile, "llm-calls.json" };
+    public static IReadOnlyList<string> NeverCopied { get; } = new[] { RunStore.OwnerFile, RunStore.NotesFile, "llm-calls.json", LlmAnswerLog.FileName };
 
     public static IReadOnlyList<string> SystematicFiles { get; } = ReviewModules.Default.ArchiveFiles
         .Where(f => !NeverCopied.Contains(f, StringComparer.OrdinalIgnoreCase)).ToList();

@@ -35,6 +35,8 @@ namespace AuBtechReviewAgent;
 // RetryForm says how LlmJson sent a rejected answer back ("resend" or "edit", #1037); it is left out of a first call.
 // EndedUtc is when the call returned or failed, retries included, in StartedUtc's format, so the two give the run's
 // timeline (#1035, Runs/RunTimeline.cs); it is measured on the same clock as DurationMs and left out of older logs.
+// Answers holds the text of the answers a run keeps (LlmAnswerLog.cs): every answer when keepAllAnswers is set (developer-
+// token runs), and otherwise only those LlmJson rejected.
 public class LlmCallRecord
 {
     public int Sequence { get; set; }
@@ -130,8 +132,9 @@ public class RecordingChatCompletionService : IChatCompletionService
     private volatile ModelKeyRefusedException? _refused;
 
     public RecordingChatCompletionService(IChatCompletionService inner, string model, int maxAttempts = 4, Func<int, TimeSpan>? backoff = null,
-        CancellationToken stop = default, LlmRetryPolicy? retry = null)
+        CancellationToken stop = default, LlmRetryPolicy? retry = null, bool keepAllAnswers = false)
     {
+        Answers = new LlmAnswerLog(keepAllAnswers);
         _stop = stop;
         _inner = inner;
         _model = model;
@@ -144,6 +147,8 @@ public class RecordingChatCompletionService : IChatCompletionService
     {
         get { lock (_lock) return _calls.ToList(); }
     }
+
+    public LlmAnswerLog Answers { get; }
 
     public ModelKeyRefusedException? KeyRefused => _refused;
 
@@ -183,6 +188,7 @@ public class RecordingChatCompletionService : IChatCompletionService
                 record.ReasoningEffort = ReadReasoningEffort(result.FirstOrDefault());
                 if (result.FirstOrDefault()?.Metadata?.ContainsKey("TemperatureOmitted") == true) record.Temperature = null;
                 Finish(record, stopwatch, started);
+                Answers.Answered(record.Stage, record.PromptSha256, record.ResponseSha256 ?? "", response);
                 return result;
             }
             catch (Exception ex) when (!cancellationToken.IsCancellationRequested && _retry.NextWait(ex, attempt) is { } wait)

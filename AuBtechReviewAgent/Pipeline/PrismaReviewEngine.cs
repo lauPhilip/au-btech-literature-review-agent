@@ -22,7 +22,8 @@ namespace AuBtechReviewAgent;
 // reacts only to its own run. Its logger is a property, not a field, because the engine is created before Program.cs
 // sets AppLog.Factory. Without Report:SupportStatement the paper asks the authors for their funding; it never prints
 // configuration advice. ChatFactory and SourceFactory are test hooks for the model and the source gateways, and ModelId
-// is the default Mistral model, which Llm:Model overrides (kept for tools/ScreeningEval).
+// is the default Mistral model, which Llm:Model overrides (kept for tools/ScreeningEval). A run on a provider the caller
+// may not use (ModelChoice) is refused before it registers, and gives its place in line back.
 //
 // A run keeps these rules. Every log line written while it works carries its run id, so a bug report can be matched to
 // the server log. Every caller gets the same input checks (ReviewInputGuard): text is normalised, a field that is too
@@ -33,7 +34,8 @@ namespace AuBtechReviewAgent;
 // with a slot from the RunCoordinator, so at most Runs:MaxConcurrentRuns reviews call the model at once; a run waiting
 // for the human screening review holds no slot. With Llm:FastModel set, screenings and citation checks go to it. A
 // retracted study is excluded before its full text is read. After the last safe point the run is finished, and a late
-// cancel changes nothing.
+// cancel changes nothing. The run's recorder is current for the whole run, so LlmJson keeps the answers it rejects; a
+// developer-token run (ServerSourceKeys) keeps every answer, and they are written to llm-answers.json.gz (#627).
 public partial class PrismaReviewEngine
 {
     private readonly string _globalMistralKey;
@@ -67,8 +69,6 @@ public partial class PrismaReviewEngine
         Path.Join(GetWorkspaceFolderPath(sessionId), "prisma-report.json");
 
     public OpenSourcesOptions OpenSources { get; init; } = new();
-
-    public LlmOptions Llm { get; init; } = new();
 
     public RunMetricsStore MetricsStore { get; init; } = RunMetricsStore.Disabled;
 
@@ -109,11 +109,19 @@ public partial class PrismaReviewEngine
         }
         request = inputCheck.Request;
 
+        var model = ChooseModel(request.UserKeys);
+        if (model.Refused)
+        {
+            Coordinator.Withdraw(sessionId);
+            throw new ArgumentException(model.Refusal);
+        }
+        UseModel(model);
         var stop = Coordinator.Register(sessionId);
-        var (activeMistral, activeElsevier, activeIeee, activeScholar) = ResolveKeys(request.UserKeys);
+        var (_, activeElsevier, activeIeee, activeScholar) = ResolveKeys(request.UserKeys);
 
-        IChatCompletionService innerChat = ChatFactory != null ? ChatFactory(activeMistral) : LlmFactory.CreateForReview(Llm, activeMistral, _runsOptions.MaxConcurrentRuns);
-        var chat = new RecordingChatCompletionService(innerChat, Llm.Model, stop: stop);
+        IChatCompletionService innerChat = ChatFactory != null ? ChatFactory(model.Key) : LlmFactory.CreateForReview(Llm, model.Key, _runsOptions.MaxConcurrentRuns);
+        var chat = new RecordingChatCompletionService(innerChat, Llm.Model, stop: stop, keepAllAnswers: request.UserKeys?.ServerSourceKeys == true);
+        using var recording = LlmRecording.Begin(chat);
 
         int yearFrom = request.YearFrom, yearTo = request.YearTo;
         if (yearFrom > 0 && yearTo > 0 && yearFrom > yearTo) (yearFrom, yearTo) = (yearTo, yearFrom);
@@ -196,6 +204,11 @@ public partial class PrismaReviewEngine
                 await AwaitScreeningReviewAsync(ctx);
             }
 
+            if (request.ReframeWhenTooFew && TopicReframe.TooFew(ctx.State))
+            {
+                await AwaitReframeAsync(ctx);
+            }
+
             using (await AcquireSlotAsync(ctx))
             {
                 stop.ThrowIfCancellationRequested();
@@ -246,6 +259,7 @@ public partial class PrismaReviewEngine
                 await File.WriteAllTextAsync(Path.Join(ctx.Workspace, "llm-calls.json"),
                     JsonSerializer.Serialize(new { ctx.State.RunSettings, Calls = chat.Calls }, new JsonSerializerOptions { WriteIndented = true }));
                 await RunTimeline.WriteAsync(ctx.Workspace, chat.Calls);
+                await chat.Answers.WriteAsync(ctx.Workspace);
             }
             catch (Exception ex)
             {

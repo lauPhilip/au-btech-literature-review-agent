@@ -16,6 +16,8 @@ namespace AuBtechReviewAgent;
 // turn a garbled answer into "Excluded". A validator is told when it checks the answer to the last try (#942): a problem
 // it returns then fails the call, so a check that only asks for a better answer keeps this one. How the problem is sent
 // back, as the whole prompt again or as an edit of the rejected answer, is in LlmJson.Retry.cs (#1037).
+// Each rejected answer is kept with its problem in the run's answer log (LlmAnswerLog.cs, #627), found through the
+// recorder passed in or the run's current one.
 //
 // Before parsing, the first complete {...} object is taken out of the reply, without code fences or surrounding prose,
 // and made parseable without guessing. Real line breaks and tabs inside strings, which JSON does not allow, are written as
@@ -75,6 +77,7 @@ public static partial class LlmJson
             if (value != null) lastProblem = NullProblem(value) ?? Check(validate, value, attempt == repairAttempts);
             if (value != null && lastProblem.Length == 0) return value;
 
+            ((chat as RecordingChatCompletionService) ?? LlmRecording.Current)?.Answers.Rejected(LlmStage.Name, raw, lastProblem);
             editHistory = asEdit && value != null ? EditHistory(prompt, extracted, lastProblem) : null;
             currentPrompt = ResendPrompt(prompt, lastProblem);
             form = editHistory != null ? EditForm : ResendForm;

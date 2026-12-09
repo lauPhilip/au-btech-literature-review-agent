@@ -6,13 +6,21 @@ namespace AuBtechReviewAgent;
 // Every problem the API can answer with, in plain English, sent as RFC 9457 problem details. Busy is 503 when the line is
 // full, and 429 when this address already has its share of runs running and waiting. Plain is the answer for an error
 // that has no body of its own, such as a wrong method or an unknown address. Titles and details are part of the answers.
+// A Mistral key keeps the answers it always had; a key for another provider (#1366) is named by its provider.
 public static class ApiProblems
 {
     public static ApiProblem MissingKey() => new(401, "Your own Mistral key is missing",
-        "Send your own Mistral API key in the X-Mistral-Key header. The API never uses the server's key, and it does not keep yours.");
+        "Send your own Mistral API key in the X-Mistral-Key header, or another provider's key in X-Model-Key with its name in X-Model-Provider. The API never uses the server's key, and it does not keep yours.");
 
-    public static ApiProblem KeyRefused() => new(401, "The Mistral key was refused",
-        "Mistral did not accept the key in X-Mistral-Key. Check the key in your Mistral account. No review was started, and no place in the line was taken.");
+    public static ApiProblem KeyRefused() => KeyRefused(ModelProvider.Mistral);
+
+    public static ApiProblem KeyRefused(ModelProvider provider) => provider == ModelProvider.Mistral
+        ? new(401, "The Mistral key was refused",
+            "Mistral did not accept the key in X-Mistral-Key. Check the key in your Mistral account. No review was started, and no place in the line was taken.")
+        : new(401, $"The {provider.Name} key was refused",
+            $"{provider.Name} did not accept the key in X-Model-Key. Check the key in your {provider.Name} account. No review was started, and no place in the line was taken.");
+
+    public static ApiProblem ProviderRefused(string reason) => new(400, "The model provider cannot be used", reason + " No review was started.");
 
     public static ApiProblem NoMistral() => new(503, "The API needs Mistral",
         "This server runs its own model, so a review through the API could not use your key. Start the review on the website instead.");
