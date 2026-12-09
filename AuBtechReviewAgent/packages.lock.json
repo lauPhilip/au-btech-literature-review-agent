@@ -2,6 +2,15 @@
   "version": 1,
   "dependencies": {
     "net10.0": {
+      "Anthropic": {
+        "type": "Direct",
+        "requested": "[13.18.0, )",
+        "resolved": "13.18.0",
+        "contentHash": "YqAFeX/6Ugk2fPzJSVf7GtcxYR4e6KTT/TZCDjFY2a4pHRVveBWSXATj+it/Q5oRxpvjmWktSwfRb8u/aNxzJQ==",
+        "dependencies": {
+          "Microsoft.Extensions.AI.Abstractions": "10.5.1"
+        }
+      },
       "Markdig": {
         "type": "Direct",
         "requested": "[1.6.0, )",
