@@ -22,7 +22,8 @@ namespace AuBtechReviewAgent;
 // reacts only to its own run. Its logger is a property, not a field, because the engine is created before Program.cs
 // sets AppLog.Factory. Without Report:SupportStatement the paper asks the authors for their funding; it never prints
 // configuration advice. ChatFactory and SourceFactory are test hooks for the model and the source gateways, and ModelId
-// is the default Mistral model, which Llm:Model overrides (kept for tools/ScreeningEval).
+// is the default Mistral model, which Llm:Model overrides (kept for tools/ScreeningEval). A run on a provider the caller
+// may not use (ModelChoice) is refused before it registers, and gives its place in line back.
 //
 // A run keeps these rules. Every log line written while it works carries its run id, so a bug report can be matched to
 // the server log. Every caller gets the same input checks (ReviewInputGuard): text is normalised, a field that is too
@@ -68,8 +69,6 @@ public partial class PrismaReviewEngine
 
     public OpenSourcesOptions OpenSources { get; init; } = new();
 
-    public LlmOptions Llm { get; init; } = new();
-
     public RunMetricsStore MetricsStore { get; init; } = RunMetricsStore.Disabled;
 
     public ReviewCache Cache { get; init; } = ReviewCache.Disabled;
@@ -109,10 +108,17 @@ public partial class PrismaReviewEngine
         }
         request = inputCheck.Request;
 
+        var model = ChooseModel(request.UserKeys);
+        if (model.Refused)
+        {
+            Coordinator.Withdraw(sessionId);
+            throw new ArgumentException(model.Refusal);
+        }
+        UseModel(model);
         var stop = Coordinator.Register(sessionId);
-        var (activeMistral, activeElsevier, activeIeee, activeScholar) = ResolveKeys(request.UserKeys);
+        var (_, activeElsevier, activeIeee, activeScholar) = ResolveKeys(request.UserKeys);
 
-        IChatCompletionService innerChat = ChatFactory != null ? ChatFactory(activeMistral) : LlmFactory.CreateForReview(Llm, activeMistral, _runsOptions.MaxConcurrentRuns);
+        IChatCompletionService innerChat = ChatFactory != null ? ChatFactory(model.Key) : LlmFactory.CreateForReview(Llm, model.Key, _runsOptions.MaxConcurrentRuns);
         var chat = new RecordingChatCompletionService(innerChat, Llm.Model, stop: stop);
 
         int yearFrom = request.YearFrom, yearTo = request.YearTo;

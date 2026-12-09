@@ -19,6 +19,7 @@ namespace AuBtechReviewAgent;
 // run cleaned it (#369), so a quote found then is found now, and the same two-step check runs on that one citation. The
 // new verdict replaces the old one in citation-audit.json, the old one is kept under Rechecks (CitationRecheck) with the
 // time, and the run's counts are updated; citations the second repair pass removed stay counted on their own (#234).
+// It runs on the provider of the reviewer's own key when they gave one (ModelChoice, #1366).
 //
 // The citation-check sentence in prisma-report.json gets the new counts and a note that citations were checked again
 // after the run, so the report and the audit agree. A paragraph written before issue #679 holds the old one-sentence
@@ -106,8 +107,8 @@ public partial class PrismaReviewEngine
             var findings = new Dictionary<int, IReadOnlyList<string>>();
             if (extraction != null) findings[reference] = ThematicSynthesis.VerifiedFindings(extraction).Select(f => f.Finding.Quote).ToList();
 
-            var (activeMistral, _, _, _) = ResolveKeys(userKeys);
-            IChatCompletionService chat = ChatFactory != null ? ChatFactory(activeMistral) : LlmFactory.CreateForReview(Llm, activeMistral);
+            string modelKey = UseModelOrServer(userKeys);
+            IChatCompletionService chat = ChatFactory != null ? ChatFactory(modelKey) : LlmFactory.CreateForReview(Llm, modelKey);
             var cited = new CitedSentence(field, sentenceIndex, before.Sentence, new[] { reference });
             var after = await Grounding.RecheckAsync(chat, cited, referenced, findings)
                 ?? throw new RecheckException("The check gave no answer. Try again later.");
