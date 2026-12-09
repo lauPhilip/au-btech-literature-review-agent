@@ -15,7 +15,8 @@ namespace AuBtechReviewAgent;
 // method of every older run. ReviewMethods orders the cards for the start page and decides what the systematic review's
 // form may run: a card that is switched on and belongs to the systematic module. An older link, an unknown key or a card
 // of another module, such as "grey", whose review has its own pages, falls back to the default and is never run by the
-// PRISMA engine.
+// PRISMA engine. A card in preview (ReviewModulesOptions, Development only) runs here too when the caller passes the
+// options, so the rapid card can be tried on a developer's machine while it stays off in production.
 public sealed record ReviewMethod(
     string Key,
     string Name,
@@ -43,8 +44,9 @@ public static class ReviewMethods
     public static ReviewMethod? Find(string? key) =>
         All.FirstOrDefault(m => m.Key.Equals(key?.Trim() ?? "", StringComparison.OrdinalIgnoreCase));
 
-    public static ReviewMethod AvailableOrDefault(string? key) => Find(key) is { } m && RunsHere(m) ? m : Default;
+    public static ReviewMethod AvailableOrDefault(string? key, ReviewModulesOptions? modules = null) =>
+        Find(key) is { } m && RunsHere(m, modules) ? m : Default;
 
-    public static bool RunsHere(ReviewMethod method) =>
-        method.Available && ReviewModules.ForCard(method.Key).Key == ReviewMethod.SystematicKey;
+    public static bool RunsHere(ReviewMethod method, ReviewModulesOptions? modules = null) =>
+        (method.Available || modules?.IsPreview(method) == true) && ReviewModules.ForCard(method.Key).Key == ReviewMethod.SystematicKey;
 }
