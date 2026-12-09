@@ -67,7 +67,6 @@ public sealed partial class MultivocalWriter
 
     public const string RationaleField = "rationale";
     public const string DiscussionField = "discussion";
-    public const string SummaryField = "summary";
     public const string LimitationsField = "limitations";
     public const string ImplicationsField = "implications";
     public const string FutureResearchField = "future-research";
@@ -99,7 +98,6 @@ public sealed partial class MultivocalWriter
         fields.AddRange(file.Answers.Where(a => a.Kind == "written").Select(a => (a.Field, Plain(a.Text, a.Field))));
         fields.Add((DiscussionField, Plain(file.Discussion, DiscussionField)));
         fields.AddRange(ClosingParts().Where(p => !string.IsNullOrWhiteSpace(p.Get(file))).Select(p => (p.Field, Plain(p.Get(file), p.Field))));
-        if (file.SummaryItems.Count > 0) fields.Add((SummaryField, string.Join("\n", file.SummaryItems.Select(i => Plain(i, SummaryField)))));
         for (int i = 0; i < fields.Count; i++)
         {
             var validation = CitationValidator.ValidateAndStrip(fields[i].Text, referenceCount, fields[i].Field);
@@ -126,11 +124,6 @@ public sealed partial class MultivocalWriter
             answer.Text = text.GetValueOrDefault(answer.Field, answer.Text);
         foreach (var (field, get, set) in ClosingParts())
             set(file, text.GetValueOrDefault(field, get(file)));
-        if (text.TryGetValue(SummaryField, out var summary))
-        {
-            var items = summary.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
-            if (items.Count > 0) file.SummaryItems = items;
-        }
 
         var cited = new SortedSet<int>(grounding.Fields.SelectMany(f => ThematicSynthesis.CitedIn(f.Text)).Where(r => r >= 1 && r <= referenceCount));
         audit.SourcesCited = cited.Count;
