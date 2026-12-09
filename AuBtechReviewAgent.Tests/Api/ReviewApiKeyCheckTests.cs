@@ -60,12 +60,12 @@ public class ReviewApiKeyCheckTests
     public async Task A_Mistral_that_does_not_answer_does_not_stop_the_start()
     {
         using var host = new ApiTestHost();
-        var hung = new MistralKeyCheck(new HandlerFactory(new StubHandler(async (_, token) =>
+        var hung = new ModelKeyCheck(new HandlerFactory(new StubHandler(async (_, token) =>
         {
             await Task.Delay(Timeout.Infinite, token);
             return new HttpResponseMessage(HttpStatusCode.OK);
         })), TimeSpan.FromMilliseconds(100));
-        using var slow = host.WithWebHostBuilder(b => b.ConfigureTestServices(s => s.AddSingleton<IMistralKeyCheck>(hung)));
+        using var slow = host.WithWebHostBuilder(b => b.ConfigureTestServices(s => s.AddSingleton<IModelKeyCheck>(hung)));
 
         var response = await ReviewApiTests.PostAsync(slow.CreateClient(), ReviewApiTests.GoodBody(), GoodKey);
 
@@ -120,13 +120,13 @@ public class ReviewApiKeyCheckTests
                      (HttpStatusCode.BadRequest, false) })
         {
             using var response = new HttpResponseMessage(status);
-            var check = new MistralKeyCheck(new HandlerFactory(new StubHandler((_, _) => Task.FromResult(response))));
+            var check = new ModelKeyCheck(new HandlerFactory(new StubHandler((_, _) => Task.FromResult(response))));
             Assert.Equal(refused, await check.IsRefusedAsync("https://mistral.test/v1", GoodKey));
             foreach (var provider in new[] { ModelProvider.OpenAI, ModelProvider.Anthropic })
                 Assert.Equal(refused, await check.IsRefusedAsync(provider, "https://provider.test/v1", GoodKey));
             Assert.Equal(refused || status == HttpStatusCode.BadRequest, await check.IsRefusedAsync(ModelProvider.Gemini, "https://gemini.test/v1beta/openai", GoodKey));
         }
-        var broken = new MistralKeyCheck(new HandlerFactory(new StubHandler((_, _) => throw new HttpRequestException("no route"))));
+        var broken = new ModelKeyCheck(new HandlerFactory(new StubHandler((_, _) => throw new HttpRequestException("no route"))));
         Assert.False(await broken.IsRefusedAsync("https://mistral.test/v1", GoodKey));
     }
 
@@ -136,7 +136,7 @@ public class ReviewApiKeyCheckTests
         var seen = new List<HttpRequestMessage>();
         using var first = new HttpResponseMessage(HttpStatusCode.OK);
         using var second = new HttpResponseMessage(HttpStatusCode.OK);
-        var check = new MistralKeyCheck(new HandlerFactory(new StubHandler((request, _) =>
+        var check = new ModelKeyCheck(new HandlerFactory(new StubHandler((request, _) =>
         {
             seen.Add(request);
             return Task.FromResult(seen.Count == 1 ? first : second);
@@ -157,7 +157,7 @@ public class ReviewApiKeyCheckTests
         var claude = seen[^1];
         Assert.Equal("https://claude.test/v1/models", claude.RequestUri!.ToString());
         Assert.Equal(GoodKey, claude.Headers.GetValues("x-api-key").Single());
-        Assert.Equal(MistralKeyCheck.AnthropicVersion, claude.Headers.GetValues("anthropic-version").Single());
+        Assert.Equal(ModelKeyCheck.AnthropicVersion, claude.Headers.GetValues("anthropic-version").Single());
         Assert.Null(claude.Headers.Authorization);
     }
 

@@ -30,7 +30,7 @@ namespace AuBtechReviewAgent.Components.Pages;
 // the click visibly did something.
 public partial class Home
 {
-    [Inject] private AuBtechReviewAgent.IMistralKeyCheck KeyCheck { get; set; } = default!;
+    [Inject] private AuBtechReviewAgent.IModelKeyCheck KeyCheck { get; set; } = default!;
 
     internal string TabTitle()
     {

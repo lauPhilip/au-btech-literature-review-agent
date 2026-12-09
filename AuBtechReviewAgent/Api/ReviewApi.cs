@@ -35,11 +35,11 @@ public sealed partial class ReviewApi
     private readonly RunQuotaService _quota;
     private readonly ApiKeyFingerprint _fingerprint;
     private readonly StartLimits _starts;
-    private readonly IMistralKeyCheck _keyCheck;
+    private readonly IModelKeyCheck _keyCheck;
 
     private static ILogger Log => AppLog.For<ReviewApi>();
 
-    public ReviewApi(PrismaReviewEngine engine, RunQuotaService quota, ApiKeyFingerprint fingerprint, IMistralKeyCheck keyCheck, ILimitStore? limits = null)
+    public ReviewApi(PrismaReviewEngine engine, RunQuotaService quota, ApiKeyFingerprint fingerprint, IModelKeyCheck keyCheck, ILimitStore? limits = null)
     {
         _engine = engine;
         _quota = quota;

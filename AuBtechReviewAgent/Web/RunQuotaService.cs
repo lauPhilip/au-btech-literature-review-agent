@@ -185,12 +185,12 @@ public partial class RunQuotaService
             case QuotaTier.OwnKey:
             {
                 int limit = _options.OwnKeyRunsPerHour;
-                if (limit <= 0) return new QuotaStatus(tier, true, 0, int.MaxValue, "Own Mistral key: no run limit.");
+                if (limit <= 0) return new QuotaStatus(tier, true, 0, int.MaxValue, "Own model key: no run limit.");
                 int used = Count(BucketFor(clientAddress, tier), now.AddHours(-1));
-                if (used < limit) return new QuotaStatus(tier, true, used, limit, $"Own Mistral key: {limit - used} of {limit} runs left this hour.");
+                if (used < limit) return new QuotaStatus(tier, true, used, limit, $"Own model key: {limit - used} of {limit} runs left this hour.");
                 DateTime frees = Oldest(BucketFor(clientAddress, tier), now.AddHours(-1)).AddHours(1);
                 return new QuotaStatus(tier, false, used, limit,
-                    $"Own Mistral key: all {limit} runs for this hour are used. The next one is available {ResetText(frees - now)}.", frees);
+                    $"Own model key: all {limit} runs for this hour are used. The next one is available {ResetText(frees - now)}.", frees);
             }
 
             default:
@@ -202,10 +202,10 @@ public partial class RunQuotaService
                 DateTime midnight = now.Date.AddDays(1);
                 if (used >= limit)
                     return new QuotaStatus(tier, false, used, limit,
-                        $"Free tier: you have used all {limit} runs for today. New runs are available {ResetText(midnight - now)} (midnight UTC), or right away with your own Mistral key.", midnight);
+                        $"Free tier: you have used all {limit} runs for today. New runs are available {ResetText(midnight - now)} (midnight UTC), or right away with your own model key.", midnight);
                 if (_options.GlobalFreeRunsPerDay > 0 && globalUsed >= _options.GlobalFreeRunsPerDay)
                     return new QuotaStatus(tier, false, used, limit,
-                        $"Free tier: today's shared free runs are used up by all visitors together. New runs are available {ResetText(midnight - now)} (midnight UTC), or right away with your own Mistral key.", midnight);
+                        $"Free tier: today's shared free runs are used up by all visitors together. New runs are available {ResetText(midnight - now)} (midnight UTC), or right away with your own model key.", midnight);
                 return new QuotaStatus(tier, true, used, limit, $"Free tier: {limit - used} of {limit} runs left today.");
             }
         }
