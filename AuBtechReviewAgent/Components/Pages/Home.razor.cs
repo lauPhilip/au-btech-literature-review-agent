@@ -195,6 +195,7 @@ public partial class Home
         Unsubscribe();
         monitorCts?.Cancel();
         monitorCts?.Dispose();
+        DropUploadedParent();
     }
 
     private AuBtechReviewAgent.Components.Layout.TabTitleSync? tabTitle;
