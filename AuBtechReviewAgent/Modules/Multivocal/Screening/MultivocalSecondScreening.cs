@@ -9,7 +9,7 @@ namespace AuBtechReviewAgent;
 // method, the flow diagram, the funnel and the paper. Kappa is computed over the audit sample only; the targeted
 // screenings' agreement is counted, never put into kappa. A run screened before the rule had every source screened
 // twice, with kappa over all of them.
-public static partial class MultivocalSecondScreening
+public static class MultivocalSecondScreening
 {
     public static double? Kappa(IEnumerable<GreyScreening> sources)
     {
