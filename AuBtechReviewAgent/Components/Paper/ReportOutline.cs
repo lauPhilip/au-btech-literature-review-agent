@@ -11,7 +11,7 @@ namespace AuBtechReviewAgent;
 // the overview of the synthesis as 4.1 (OverviewId, issue #1267) and each theme under section 4, numbered 4.2 on; declarations are section 7 with a conclusion and 6 without (older runs).
 // A multivocal paper has each result under section 4, numbered 4.1 on ("RQ1: heading" for a written theme), then the
 // conclusion as section 6 when it has one (issue #461), with the systematic report's id, and the declarations. It has
-// no summary for practitioners (decided 9 December 2026).
+// no summary for practitioners (decided 9 December 2026), and ends with the appendix, as the systematic report does (#1445).
 // When the conclusion answers the questions as prose, the results close with the full cited answers, as main.tex does
 // (issues #1147, #1233): AnswersId, numbered after the last theme.
 // The self-check table sits under the citation summary and the Done card links to it. The appendix table of the
@@ -112,6 +112,7 @@ public static class ReportOutline
         if (!string.IsNullOrWhiteSpace(paper.Conclusion)) list.Add(new(ConclusionId, "6 Conclusion", 1));
         list.Add(new(DeclarationsId, $"{DeclarationsNumber(paper)} Declarations", 1));
         list.Add(new(ReferencesId, "References", 1));
+        list.Add(new(AppendixId, "Appendix", 1));
         return list;
     }
 

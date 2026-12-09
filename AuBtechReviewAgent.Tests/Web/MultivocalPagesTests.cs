@@ -32,7 +32,7 @@ public class MultivocalPagesTests
     {
         var outline = ReportOutline.Multivocal(Paper(conclusion: true));
 
-        Assert.Equal(new[] { "abstract", "s1", "s2", "s3", "s4", "s4-1", "s4-2", "s5", "s6", "declarations", "references" }, outline.Select(e => e.Id));
+        Assert.Equal(new[] { "abstract", "s1", "s2", "s3", "s4", "s4-1", "s4-2", "s5", "s6", "declarations", "references", "appendix" }, outline.Select(e => e.Id));
         Assert.Equal("6 Conclusion", outline.Single(e => e.Id == ReportOutline.ConclusionId).Label);
         Assert.Equal("4.1 RQ1: Guardrails", outline.Single(e => e.Id == "s4-1").Label);
         Assert.Equal("4.2 Kinds of sources", outline.Single(e => e.Id == "s4-2").Label);
@@ -66,6 +66,13 @@ public class MultivocalPagesTests
         foreach (string id in new[] { "DiscussionId", "ConclusionId" })
             Assert.Contains($"id=\"@AuBtechReviewAgent.ReportOutline.{id}\" data-report-section", closing);
         Assert.Contains("<MultivocalPaperClosing ", page);
+        // The data appendix follows the references, drawn from the same tables as main.tex (issue #1445).
+        string? appendix = Source("Modules", "Multivocal", "Pages", "MultivocalPaperAppendix.razor");
+        Assert.Contains("<MultivocalPaperAppendix Input=\"input\" />", page);
+        Assert.True(page!.IndexOf("<MultivocalPaperAppendix", StringComparison.Ordinal) > page.IndexOf("ReportOutline.ReferencesId", StringComparison.Ordinal));
+        Assert.Contains("id=\"@AuBtechReviewAgent.ReportOutline.AppendixId\" data-report-section", appendix);
+        Assert.Contains("MultivocalAppendix.Tables(Input)", appendix);
+        Assert.Contains("<caption ", appendix);
         Assert.Contains("id=\"@AuBtechReviewAgent.ReportOutline.ResultId(k)\" data-report-section", page);
         // The page is on the output page every review shares (issue #1421): front page on screen, A4 sheets, the
         // contents list, the citation-check panel and one Download card.
