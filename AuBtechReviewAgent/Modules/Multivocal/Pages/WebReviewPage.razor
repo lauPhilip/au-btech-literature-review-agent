@@ -8,19 +8,24 @@
 @inject NavigationManager Nav
 @inject IJSRuntime JS
 @inject ILogger<WebReviewPage> Logger
+@inject AuBtechReviewAgent.WebReviewRunner Runner
+@inject AuBtechReviewAgent.WebSearcher Searcher
+@inject AuBtechReviewAgent.WebPageReader Reader
+@implements IDisposable
 
 @* The one-screen planning form of the lean grey literature review (docs/roadmap/grey-review.md, step W-2): the
    question, the search strings the model proposes and the person edits, the dates, the sites and the hits kept per
    string, with the searches the run will use shown before it starts. It opens only where the multivocal module is in
    preview (Development); in production the page says the review is not available, and the grey card keeps its
-   current review until the lean one is finished. /web-review/{id} shows a planned run and its protocol. *@
+   current review until the lean one is finished. /web-review/{id} shows a planned run as it searches, screens and reads
+   its pages (WebReviewPageRun), with its protocol. *@
 
 <SeoHead Title="Web review" Path="/web-review" NoIndex="true"
          Description="Plan a lean grey literature review of what the web says about one question, with every citation checked against its page." />
 
 <div class="max-w-3xl w-full mx-auto p-4 lg:p-6 space-y-4">
     <div>
-        <h1 class="font-display text-[clamp(26px,2.4vw,40px)] font-semibold leading-tight tracking-[-0.025em] text-heading">@(planned == null ? "New web review" : "Web review planned")</h1>
+        <h1 class="font-display text-[clamp(26px,2.4vw,40px)] font-semibold leading-tight tracking-[-0.025em] text-heading">@(planned == null ? "New web review" : "Web review")</h1>
         <p class="text-sm text-muted mt-1">A grey literature review of what the web says about one question. Every citation will be checked against the page it cites.</p>
     </div>
 
@@ -30,10 +35,7 @@
     }
     else if (planned != null)
     {
-        <div class="bg-page border border-line shadow-sm p-4 space-y-2">
-            <p class="text-sm text-ink">The protocol is on file. Running the review is the next step being built, so nothing has been searched yet.</p>
-            <pre class="text-xs text-ink whitespace-pre-wrap border border-line bg-active p-3 max-h-[60vh] overflow-auto">@protocolText</pre>
-        </div>
+        <WebReviewPageRun Stage="@StageLine()" Status="@status" Search="@search" Pages="@pages" CanStart="@CanStart" OnStart="StartAsync" Protocol="@protocolText" />
     }
     else if (RunId != null)
     {
