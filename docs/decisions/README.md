@@ -33,4 +33,5 @@ To add a decision, take the next number, write the file, and add a row below in 
 | [0023](0023-reframe-too-few-studies.md) | 2026-12-09 | screening | accepted | A run with fewer than 3 included studies pauses and offers reframed searches |
 | [0024](0024-offer-untested-providers.md) | 2026-12-09 | models | accepted | Offer OpenAI, Gemini and Claude without our own benchmark, labelled as not tested |
 | [0025](0025-no-practitioner-summary.md) | 2026-12-09 | report | accepted | The multivocal report has no summary for practitioners |
-| [0026](0026-mlr-report-structure.md) | 2026-12-09 | report | accepted | The multivocal report keeps Garousi's sections and takes the systematic report's order and look |
+| [0026](0026-lean-grey-review.md) | 2026-12-09 | product | accepted | The grey literature review is a lean web review through Tavily |
+| [0027](0027-mlr-report-structure.md) | 2026-12-09 | report | accepted | The multivocal report keeps Garousi's sections and takes the systematic report's order and look |

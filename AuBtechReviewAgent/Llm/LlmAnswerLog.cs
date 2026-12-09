@@ -76,18 +76,18 @@ public sealed class LlmAnswerLog
         await JsonSerializer.SerializeAsync(zip, file, Options);
     }
 
-    public static LlmAnswerFile? Read(string folder)
+    public static LlmAnswerFile? Read(string folder, string fileName = FileName)
     {
-        string path = Path.Join(folder, FileName);
+        string path = Path.Join(folder, fileName);
         if (!File.Exists(path)) return null;
         using var stream = File.OpenRead(path);
         using var zip = new GZipStream(stream, CompressionMode.Decompress);
         return JsonSerializer.Deserialize<LlmAnswerFile>(zip, Options);
     }
 
-    public static IReadOnlyList<LlmAnswerRecord> TryRead(string folder)
+    public static IReadOnlyList<LlmAnswerRecord> TryRead(string folder, string fileName = FileName)
     {
-        try { return Read(folder)?.Answers ?? new List<LlmAnswerRecord>(); }
+        try { return Read(folder, fileName)?.Answers ?? new List<LlmAnswerRecord>(); }
         catch (Exception ex) when (ex is InvalidDataException or JsonException or IOException) { return new List<LlmAnswerRecord>(); }
     }
 

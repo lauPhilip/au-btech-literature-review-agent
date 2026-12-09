@@ -146,7 +146,7 @@ public sealed partial class MultivocalRunner
         try
         {
             string folder = _runs.FolderOf(runId);
-            var recorder = _chat == null ? null : new RecordingChatCompletionService(_chat(), _model, keepAllAnswers: KeepAllAnswers);
+            var recorder = _chat == null ? null : new RecordingChatCompletionService(ChatFor(folder), _model, keepAllAnswers: KeepAllAnswers);
             var earlier = recorder == null ? new List<LlmCallRecord>() : MultivocalRunLog.LoadCalls(folder)?.Calls ?? new List<LlmCallRecord>();
             var earlierAnswers = recorder == null ? Array.Empty<LlmAnswerRecord>() : LlmAnswerLog.TryRead(folder);
             using var recording = recorder == null ? null : LlmRecording.Begin(recorder);

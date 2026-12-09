@@ -28,6 +28,12 @@ The module lives in `Modules/Multivocal/`. It keeps one file per step in the sam
 
 The rules below act when their step runs. A run that passed that step before a rule existed keeps what it stored.
 
+## Running a review again from a step
+
+A whole run takes hours, which makes a change to a late step slow to try. Where the multivocal module is a preview (Development), the Progress tab of a run that is not running offers "Run again from a step" to the browser that planned it. `MultivocalRunCopy` copies the run into a new run with its own id and edit key, and the runner starts the copy at the chosen step: screening, quality scoring, the map, extraction, synthesis, or writing and the citation check. A step can be chosen once the run has reached it.
+
+The copy keeps the files of every step before the chosen one, the kept page texts and full texts, and the reviewer's notes, so nothing is searched or fetched again. It drops the chosen step's files and those of every later step, and starts its call log, timeline, metrics and kept answers empty, so they show what the rerun cost. Its plan file gets the new run id. The protocol and the earlier steps' files keep the source run's id, since they were made there, and `run-copy.json` names the source run, the stage it had reached and the step chosen. The source run is not changed, so the two papers can be compared. Production never offers this, since the module is not a preview there.
+
 ## One name per tool
 
 Sources spell the same tool in different ways, and the map counts values, so names are cleaned after the extraction and before anything is counted. Two classes do this for every open attribute, and every value they touch is on file.
@@ -94,3 +100,9 @@ The kept text has a fixed layout, so the same API answer always gives the same t
 | `Answer 1 of N (score S, accepted)` | Each answer, best voted first (ties by answer id), "accepted" on the accepted one only, then its body read the same way |
 
 The snapshot records its text basis ("Stack Exchange API: question and N answers") and the raw API answers in `ApiResponses`, each saved as `PageText/stackexchange-<sha>.json` with its SHA-256. `Attribution` keeps each post's author, author link, post link and licence (CC BY-SA, as the API names it), as the licence asks. Like page text, the raw answers stay in the run folder; the archive has their fingerprints and the attribution. The source's address, reference and Wayback link stay the question's page, and the Sources tab says the text came from the API, with its authors. Table 7, the extraction and the quote and citation checks then read the kept text as they read any page.
+
+## Replaying recorded answers
+
+A multivocal run on a development server keeps every model answer in `llm-answers.json.gz`, keyed by the SHA-256 of its prompt (`MultivocalRunner.KeepAllAnswers`, decision 0022). When a run folder also holds `replay-answers.json.gz`, a file of the same shape from another run, the runner puts `ReplayChatCompletionService` between its recording service and the model. A prompt that the recorded run asked is answered from the file, in the order it was answered there; only a prompt that changed goes to the model. So when a step's prompt is changed and the run is started again from that step, only the calls that changed cost anything. The recording service still logs every call, so the run's call log and kept answers stay whole, and the code validates a replayed answer as it does any other.
+
+The tests use the same service without a live model, where a changed prompt fails at once with `ReplayMissException`. `MultivocalReplayTests` records a whole run of the module kit's fake review, runs it again from the synthesis with its own answers, and checks that the model is never asked and the paper comes out the same. Real runs are not committed as fixtures, because their kept page texts are other people's work.
