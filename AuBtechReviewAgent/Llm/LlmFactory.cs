@@ -22,7 +22,9 @@ namespace AuBtechReviewAgent;
 // structured answer failed validation and was asked for twice. The global endpoint at list price is the default (Lau's
 // choice, 27 November 2026); the EU endpoint processes requests in the EU at 1.1 times the price and is chosen by setting
 // Llm:MistralBaseUrl. A setting that is not an https address falls back to the default, so a mistyped setting never sends
-// a key in clear text or to a relative path.
+// a key in clear text or to a relative path. OpenAI and Gemini (#1120) go through the same client at their profile's
+// address (ModelProvider), with the key the caller passes; only OpenAICompatible uses Llm:ApiKey instead. Claude goes
+// through AnthropicChatService on its Messages API (#1365).
 public interface IStageModels
 {
     string ModelFor(string stage);
@@ -65,23 +67,23 @@ public sealed class StageRoutedChatService : IChatCompletionService, IStageModel
 
 public static class LlmFactory
 {
-    public static IChatCompletionService CreateForReview(LlmOptions options, string mistralApiKey, int concurrentRuns = 3)
+    public static IChatCompletionService CreateForReview(LlmOptions options, string apiKey, int concurrentRuns = 3)
     {
-        var main = Limited(options, mistralApiKey, concurrentRuns);
+        var main = Limited(options, apiKey, concurrentRuns);
         var others = new List<(string, IChatCompletionService)>();
-        if (options.HasFastModel) others.Add((options.FastModel.Trim(), Limited(options.ForFastModel(), mistralApiKey, concurrentRuns)));
+        if (options.HasFastModel) others.Add((options.FastModel.Trim(), Limited(options.ForFastModel(), apiKey, concurrentRuns)));
         string second = options.SecondScreenerModel.Trim();
         if (options.HasSecondScreenerModel && !second.Equals(options.Model.Trim(), StringComparison.Ordinal))
-            others.Add((second, Limited(options.ForSecondScreener(), mistralApiKey, concurrentRuns)));
+            others.Add((second, Limited(options.ForSecondScreener(), apiKey, concurrentRuns)));
         return others.Count == 0 ? main : new StageRoutedChatService(main, options, others.ToArray());
     }
 
-    private static IChatCompletionService Limited(LlmOptions options, string mistralApiKey, int concurrentRuns)
+    private static IChatCompletionService Limited(LlmOptions options, string apiKey, int concurrentRuns)
     {
-        string endpoint = options.IsOpenAICompatible ? options.BaseUrl : MistralEndpoint(options);
-        string key = options.IsOpenAICompatible ? options.ApiKey : mistralApiKey;
+        string endpoint = Endpoint(options);
+        string key = options.IsOpenAICompatible ? options.ApiKey : apiKey;
         var gate = ModelCallLimiter.GateFor(endpoint, options.Model, key, ModelCallLimiter.CapacityFor(options.QualityParallelism, concurrentRuns));
-        return new LimitedChatService(Create(options, mistralApiKey), gate);
+        return new LimitedChatService(Create(options, apiKey), gate);
     }
 
     public const string MistralBaseUrl = "https://api.mistral.ai/v1";
@@ -93,13 +95,19 @@ public static class LlmFactory
             ? url.ToString().TrimEnd('/')
             : MistralBaseUrl;
 
-    private static readonly HttpClient MistralHttp = new() { Timeout = TimeSpan.FromMinutes(10) };
+    public static string Endpoint(LlmOptions options) =>
+        options.IsOpenAICompatible ? options.BaseUrl : options.IsMistral ? MistralEndpoint(options) : options.ProviderProfile.BaseUrl;
 
-    public static IChatCompletionService Create(LlmOptions options, string mistralApiKey)
+    private static readonly HttpClient ProviderHttp = new() { Timeout = TimeSpan.FromMinutes(10) };
+
+    public static IChatCompletionService Create(LlmOptions options, string apiKey)
     {
         if (options.IsOpenAICompatible)
             return new OpenAICompatibleChatService(options.BaseUrl, options.Model, options.ApiKey);
 
-        return new OpenAICompatibleChatService(MistralEndpoint(options), options.Model, mistralApiKey, MistralHttp, options.ReasoningEffort, options.StageReasoningEffort);
+        if (options.ProviderProfile == ModelProvider.Anthropic)
+            return new AnthropicChatService(options.Model, apiKey, options.ReasoningEffort, options.StageReasoningEffort, ProviderHttp);
+
+        return new OpenAICompatibleChatService(Endpoint(options), options.Model, apiKey, ProviderHttp, options.ReasoningEffort, options.StageReasoningEffort);
     }
 }

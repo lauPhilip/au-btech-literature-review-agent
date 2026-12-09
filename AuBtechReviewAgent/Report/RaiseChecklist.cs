@@ -20,6 +20,7 @@ public sealed record RaiseFacts
     public bool HumanScreeningChecked { get; init; }
     public int HumanReviewed { get; init; }
     public int HumanOverrides { get; init; }
+    public string? BlindSample { get; init; }
     public double? ScreeningKappa { get; init; }
     public int CitationsChecked { get; init; }
     public bool HasProtocol { get; init; }
@@ -33,6 +34,7 @@ public sealed record RaiseFacts
         HumanScreeningChecked = AiUseOversight.HumanChecked(state),
         HumanReviewed = state.Stats.HumanReviewed,
         HumanOverrides = state.Stats.HumanOverrides,
+        BlindSample = BlindSampleText.Amstar(state.BlindSample),
         ScreeningKappa = state.Stats.DualScreened > 0 ? state.Stats.ScreeningKappa : null,
         CitationsChecked = state.Stats.CitationsChecked,
         HasProtocol = hasProtocol,
@@ -65,7 +67,10 @@ public static class RaiseChecklist
             new("2", "Assess the tool's own evaluations", "", ChecklistStatus.Authors, "the paper reports what this run measured; the authors judge whether the tool performs as claimed"),
             new("3", "Justify the use of AI for this review", Statement + "; Automated Citation Check (Methodology)", ChecklistStatus.InPart,
                 "the checks of this run are reported; whether AI use suits this review is for the authors to argue"),
-            f.HumanScreeningChecked
+            f.BlindSample != null
+                ? new("4", "Keep human oversight", Statement + "; Selection Automation (Methodology)", ChecklistStatus.InPart,
+                    f.BlindSample + (f.HumanScreeningChecked ? $"; a person checked {f.HumanReviewed} screening decisions and changed {f.HumanOverrides}" : "") + "; no person checked the other steps inside the tool")
+            : f.HumanScreeningChecked
                 ? new("4", "Keep human oversight", Statement + "; Human Screening Review (Discussion)", ChecklistStatus.InPart,
                     $"a person checked {f.HumanReviewed} screening decisions and changed {f.HumanOverrides}; no person checked the other steps inside the tool")
                 : new("4", "Keep human oversight", Statement, ChecklistStatus.NotDone,

@@ -189,6 +189,7 @@ public partial class Home
             completedUtc = null;
             awaitingReview = false;
             reviewLogs = null;
+            blindSample = null;
             stage = AuBtechReviewAgent.RunStages.StageQueued;
             isSearching = true;
             rawJsonLogs = "{\n  \"status\": \"Starting run...\"\n}";
@@ -211,6 +212,7 @@ public partial class Home
                 DualScreening: State.DualScreening, CitationChaining: State.CitationChaining, ArtifactKind: State.ArtifactKind,
                 SearchStrings: draft.SearchStrings, Method: ReviewMethod.Key,
                 ResearchQuestions: draft.ResearchQuestions, ArxivCategories: draft.ArxivCategories, ExtractionFields: draft.ExtractionFields, Frame: draft.Frame);
+            request = request with { BlindScreeningSample = State.BlindScreeningSample };
 
             Subscribe();
 

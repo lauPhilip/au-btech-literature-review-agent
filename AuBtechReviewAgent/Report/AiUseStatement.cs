@@ -63,9 +63,11 @@ public static class AiUseStatement
                 : "Every record was screened twice by independent prompts; disagreements were settled by a third reading and flagged");
             text.Append(s.ScreeningKappa is double k && calls == null ? string.Create(inv, $" (Cohen's kappa = {k:0.00}). ") : ". ");
         }
+        if (BlindSampleText.Oversight(state.BlindSample) is { } blind)
+            text.Append(blind);
         if (state.HumanScreeningReviewRequested && s.HumanReviewed > 0)
             text.Append(inv, $"A human reviewer checked {s.HumanReviewed} screening decisions and changed {s.HumanOverrides} of them. ");
-        else if (calls == null)
+        else if (calls == null && !BlindSampleText.Measured(state.BlindSample))
             text.Append("Screening decisions were not checked by a human reviewer within the tool. ");
 
         if (s.CitationsChecked > 0)

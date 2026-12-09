@@ -16,7 +16,7 @@ namespace AuBtechReviewAgent;
 // sub-topic, a methodology framing) so the search finds papers the primary phrase alone would miss. The form can ask for
 // them before a run (the caller limits how often). Rules: the reviewer's text is passed as data (PromptSafety), the answer
 // is JSON validated in code (LlmJson), and on any failure the primary query is used alone, so a flaky call never blocks
-// the run.
+// the run. A preview asks the provider of the reviewer's own key when they gave one (ModelChoice, #1366).
 public partial class PrismaReviewEngine
 {
     internal static List<string> WithPrimaryQuery(string query, IEnumerable<string> extra)
@@ -32,8 +32,8 @@ public partial class PrismaReviewEngine
 
     public async Task<List<string>> PreviewSearchStringsAsync(string query, string objective, string inclusion, UserApiKeys? userKeys)
     {
-        var (activeMistral, _, _, _) = ResolveKeys(userKeys);
-        IChatCompletionService chat = ChatFactory != null ? ChatFactory(activeMistral) : LlmFactory.Create(Llm, activeMistral);
+        string modelKey = UseModelOrServer(userKeys);
+        IChatCompletionService chat = ChatFactory != null ? ChatFactory(modelKey) : LlmFactory.Create(Llm, modelKey);
         string cleanQuery = ReviewInputGuard.Normalize(query, singleLine: true);
         var all = await GenerateSearchPerspectivesAsync(chat, cleanQuery,
             ReviewInputGuard.Normalize(objective, singleLine: false), ReviewInputGuard.Normalize(inclusion, singleLine: false));

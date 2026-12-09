@@ -61,7 +61,11 @@ public class CommentRuleTests
                 continue;
             }
             if (text.StartsWith("///", StringComparison.Ordinal)) { bad.Add(i + 1); continue; }
-            if (text.StartsWith("//", StringComparison.Ordinal)) { if (begun) bad.Add(i + 1); continue; }
+            if (text.StartsWith("//", StringComparison.Ordinal))
+            {
+                if (begun) bad.Add(i + 1);
+                continue;
+            }
             if (!begun && text.Length > 0 && (TypeStart.IsMatch(lines[i]) || IsStatement(text, topLevelStatements)))
             {
                 begun = true;

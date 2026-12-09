@@ -110,7 +110,10 @@ public static class RunManifest
                     if (archiveHashes.TryGetValue(names[i], out var actual) && !string.Equals(actual, hashes[i], StringComparison.OrdinalIgnoreCase)) differing.Add(names[i]);
             }
         }
-        catch (JsonException) { }
+        catch (JsonException)
+        {
+            return differing;
+        }
         return differing.Distinct(StringComparer.Ordinal).ToList();
 
         static string[] Split(JsonElement log, string name) => log.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String
@@ -172,7 +175,8 @@ public static class RunManifest
 public static class ProtocolWriter
 {
     public static string Write(Guid runId, ReviewRequest request, IReadOnlyList<string> sourceNames, string model, RunsOptions runs, DateTime createdUtc,
-        IReadOnlyList<string>? inputFlags = null, int seedStudies = 0, int seedPerDirection = 0, string? secondScreeningModel = null)
+        IReadOnlyList<string>? inputFlags = null, int seedStudies = 0, int seedPerDirection = 0, string? secondScreeningModel = null,
+        string temperature = MethodsSectionWriter.ZeroTemperature)
     {
         var sb = new StringBuilder();
         sb.AppendLine("# Review protocol");
@@ -211,9 +215,11 @@ public static class ProtocolWriter
         sb.AppendLine("## Selection, extraction and appraisal");
         sb.AppendLine();
         sb.AppendLine(request.DualScreening && MethodsSectionWriter.TwoScreeningModels(model, secondScreeningModel)
-            ? $"- Screening at temperature 0 on title, abstract and metadata, done twice with two independent prompts, first by {model} and then by a second model, {secondScreeningModel!.Trim()}; disagreements are settled by a third reading against the criteria and flagged for human attention."
-            : $"- Screening by {model} at temperature 0 on title, abstract and metadata{(request.DualScreening ? ", done twice with two independent prompts; disagreements are settled by a third reading against the criteria and flagged for human attention" : "")}.");
+            ? $"- Screening at {temperature} on title, abstract and metadata, done twice with two independent prompts, first by {model} and then by a second model, {secondScreeningModel!.Trim()}; disagreements are settled by a third reading against the criteria and flagged for human attention."
+            : $"- Screening by {model} at {temperature} on title, abstract and metadata{(request.DualScreening ? ", done twice with two independent prompts; disagreements are settled by a third reading against the criteria and flagged for human attention" : "")}.");
         sb.AppendLine($"- Human check of screening decisions before the write-up: {(request.HumanScreeningReview ? $"yes (waits up to {runs.ScreeningReviewTimeoutHours} hours)" : "no")}");
+        if (request.BlindScreeningSample)
+            sb.AppendLine($"- Blind sample: a person screens {BlindScreeningSample.DrawRule}, without seeing the model's decisions; seed {MultivocalSecondScreening.SeedOf(runId)}.");
         sb.AppendLine("- Data extraction (study type, method, sample, findings, limitations) and quality appraisal with MMAT 2018 for each included study, every item backed by a verified quote.");
         foreach (var f in request.ExtractionFields ?? Array.Empty<ExtractionField>())
             sb.AppendLine($"- Extraction field set by the reviewer: {f.Name}{(f.Description.Length > 0 ? $" ({f.Description})" : "")}{(f.Allowed is { Count: > 0 } a ? $"; values: {string.Join(", ", a)}" : "")}{(f.Question is { Length: > 0 } q ? $"; serves {q}" : "")}.");

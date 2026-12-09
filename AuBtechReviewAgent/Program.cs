@@ -16,7 +16,9 @@
 // with DataProtection:KeyDirectory sets the shared key ring (Web/KeyRing.cs). The quota and cache options are
 // registered for the privacy page.
 //
-// The language model is Mistral (default) or any OpenAI-compatible server, such as a local Ollama. The shipped
+// The language model is Mistral (default), OpenAI, Gemini (#1120: the server key is the provider profile's KeySetting,
+// e.g. OPENAI_API_KEY) or any OpenAI-compatible server, such as a local Ollama. The keys of the other hosted providers,
+// when set, go to the engine as ServerModelKeys, for developer-token runs only (#1366). The shipped
 // placeholder key, and a value with nothing usable left after cleaning, count as missing; for an optional source key a
 // placeholder means the source is skipped. OpenAlex, Semantic Scholar and Crossref need no key. Metrics and the gallery
 // are kept in App_Data so they outlive the run folders, the gallery by the owners' consent.
@@ -97,12 +99,17 @@ builder.Services.AddRazorComponents()
 
 builder.Services.AddScoped<AuBtechReviewAgent.UiStateContainer>();
 
-var llmOptions = builder.Configuration.GetSection("Llm").Get<AuBtechReviewAgent.LlmOptions>() ?? new AuBtechReviewAgent.LlmOptions();
+var llmOptions = (builder.Configuration.GetSection("Llm").Get<AuBtechReviewAgent.LlmOptions>() ?? new AuBtechReviewAgent.LlmOptions()).WithProviderDefaults();
+llmOptions.CheckProvider();
 AuBtechReviewAgent.LlmJson.RetryAsEditDefault = llmOptions.RetryAsEdit;
 var stageEffortWarnings = llmOptions.CheckStageReasoningEffort();
-string mistralApiKey = AuBtechReviewAgent.KeyCleaner.ConfiguredServerKey(builder.Configuration["MISTRAL_API_KEY"]);
-if (!llmOptions.IsOpenAICompatible && string.IsNullOrWhiteSpace(mistralApiKey))
-    throw new InvalidOperationException("MISTRAL_API_KEY is missing. Set it with dotnet user-secrets, or set Llm:Provider to OpenAICompatible.");
+string serverKeyName = llmOptions.ProviderProfile.KeySetting;
+string modelApiKey = serverKeyName.Length == 0 ? "" : AuBtechReviewAgent.KeyCleaner.ConfiguredServerKey(builder.Configuration[serverKeyName]);
+if (!llmOptions.IsOpenAICompatible && string.IsNullOrWhiteSpace(modelApiKey))
+    throw new InvalidOperationException($"{serverKeyName} is missing. Set it with dotnet user-secrets, or set Llm:Provider to OpenAICompatible.");
+var serverModelKeys = AuBtechReviewAgent.ModelProvider.All.Where(p => p.IsHosted && p != llmOptions.ProviderProfile)
+    .Select(p => (p.Name, Key: AuBtechReviewAgent.KeyCleaner.ConfiguredServerKey(builder.Configuration[p.KeySetting])))
+    .Where(p => p.Key.Length > 0).ToDictionary(p => p.Name, p => p.Key);
 string elsevierApiKey = AuBtechReviewAgent.KeyCleaner.ConfiguredServerKey(builder.Configuration["ELSEVIER_API_KEY"]);
 string ieeeApiKey = AuBtechReviewAgent.KeyCleaner.ConfiguredServerKey(builder.Configuration["IEEE_API_KEY"]);
 var openSources = builder.Configuration.GetSection("OpenSources").Get<AuBtechReviewAgent.OpenSourcesOptions>() ?? new AuBtechReviewAgent.OpenSourcesOptions();
@@ -129,11 +136,12 @@ builder.Services.AddSingleton(sp => new AuBtechReviewAgent.GalleryStore(galleryO
 var synthesisOptions = builder.Configuration.GetSection("Synthesis").Get<AuBtechReviewAgent.SynthesisOptions>() ?? new AuBtechReviewAgent.SynthesisOptions();
 
 var reviewModules = AuBtechReviewAgent.ReviewModulesOptions.From(builder.Configuration, builder.Environment.IsDevelopment());
-var reviewEngine = new AuBtechReviewAgent.PrismaReviewEngine(mistralApiKey, elsevierApiKey, ieeeApiKey, scholarApiKey, supportStatement, runsOptions)
+var reviewEngine = new AuBtechReviewAgent.PrismaReviewEngine(modelApiKey, elsevierApiKey, ieeeApiKey, scholarApiKey, supportStatement, runsOptions)
 {
     Modules = reviewModules,
     OpenSources = openSources,
     Llm = llmOptions,
+    ServerModelKeys = serverModelKeys,
     Cache = reviewCache,
     Synthesis = synthesisOptions,
     MetricsStore = metricsStore,
@@ -153,7 +161,7 @@ var multivocalSearcher = new AuBtechReviewAgent.MultivocalSearcher(reviewEngine.
 builder.Services.AddSingleton(multivocalSearcher);
 var multivocalLlm = llmOptions;
 var multivocalChat = () => (Microsoft.SemanticKernel.ChatCompletion.IChatCompletionService?)AuBtechReviewAgent.LlmRecording.Current
-    ?? AuBtechReviewAgent.LlmFactory.CreateForReview(multivocalLlm, mistralApiKey, runsOptions.MaxConcurrentRuns);
+    ?? AuBtechReviewAgent.LlmFactory.CreateForReview(multivocalLlm, modelApiKey, runsOptions.MaxConcurrentRuns);
 var multivocalScreener = new AuBtechReviewAgent.MultivocalScreener(reviewEngine.Store, multivocalPlanner, multivocalSearcher,
     multivocalChat, reviewEngine.Cache, multivocalLlm.ModelFor("screening"), multivocalLlm.ParallelismFor("screening"), multivocalLlm.ModelFor)
 {
@@ -185,7 +193,7 @@ var multivocalWriter = new AuBtechReviewAgent.MultivocalWriter(reviewEngine.Stor
 builder.Services.AddSingleton(multivocalWriter);
 var multivocalRunner = new AuBtechReviewAgent.MultivocalRunner(reviewEngine.Store, multivocalSearcher, multivocalScreener, multivocalQuality,
     multivocalMapper, multivocalExtractor, multivocalSynthesiser, multivocalPages, multivocalWriter,
-    () => AuBtechReviewAgent.LlmFactory.CreateForReview(multivocalLlm, mistralApiKey, runsOptions.MaxConcurrentRuns), llmOptions.Model)
+    () => AuBtechReviewAgent.LlmFactory.CreateForReview(multivocalLlm, modelApiKey, runsOptions.MaxConcurrentRuns), llmOptions.Model)
     {
         Coordinator = reviewEngine.Coordinator,
         ReferenceLookup = AuBtechReviewAgent.PrismaReviewEngine.DefaultReferenceLookup,
@@ -265,7 +273,7 @@ var siteBuilt = AuBtechReviewAgent.SiteSeo.BuildDate();
 app.MapGet("/sitemap.xml", (HttpRequest request, AuBtechReviewAgent.GalleryStore gallery, AuBtechReviewAgent.ReviewModulesOptions modules) =>
     Results.Text(AuBtechReviewAgent.SiteSeo.SitemapXml(AuBtechReviewAgent.SiteSeo.BaseUrl(siteConfiguration, request), siteBuilt,
         AuBtechReviewAgent.GalleryCard.SitemapPages(gallery, modules).Concat(AuBtechReviewAgent.WikiDocs.SitemapPages)), "application/xml; charset=utf-8"));
-bool serverModelKey = !string.IsNullOrWhiteSpace(mistralApiKey) && !mistralApiKey.Contains("PLACEHOLDER", StringComparison.OrdinalIgnoreCase);
+bool serverModelKey = !string.IsNullOrWhiteSpace(modelApiKey) && !modelApiKey.Contains("PLACEHOLDER", StringComparison.OrdinalIgnoreCase);
 app.MapGet("/health", () =>
 {
     var report = AuBtechReviewAgent.SiteHealth.Build(reviewEngine, serverModelKey, DateTime.UtcNow, multivocalRunner.ActiveRunCount);

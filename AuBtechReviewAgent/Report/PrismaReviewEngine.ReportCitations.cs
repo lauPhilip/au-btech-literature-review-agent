@@ -261,7 +261,8 @@ public partial class PrismaReviewEngine
                 .Select((question, i) => new ResearchAnswer { Number = i + 1, Question = question, Answer = textOf[$"researchAnswer{i + 1}"],
                     Note = SecondaryStudy.AnswerNote(textOf[$"researchAnswer{i + 1}"], secondary) })
                 .ToList(),
-            BiasAssessmentItem = (MethodsSectionWriter.DataAndAppraisal(finalState.Extractions ?? new List<StudyExtraction>(), Llm.DisplayName) + " " +
+            BiasAssessmentItem = (MethodsSectionWriter.DataAndAppraisal(finalState.Extractions ?? new List<StudyExtraction>(), Llm.DisplayName,
+                RecordingChatCompletionService.TemperatureText(run.Chat, "extraction")) + " " +
                 ReferenceEnrichmentText.Sentence(ReferenceEnrichmentText.Load(GetWorkspaceFolderPath(sessionId)), "included study", "included studies") + " " +
                 ReferenceRealityText.Sentence(ReferenceRealityText.Load(GetWorkspaceFolderPath(sessionId))) + " " +
                 SecondaryStudy.MethodsSentence(secondary)).Trim(),

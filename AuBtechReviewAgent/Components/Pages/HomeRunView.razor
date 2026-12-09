@@ -56,7 +56,22 @@ else
             }
         </Notify>
         <Main>
-            @if (Page.awaitingReview && Page.reviewLogs != null)
+            @if (Page.awaitingReview && Page.blindSample != null && Page.blindItems != null)
+            {
+                @if (Page.canEdit)
+                {
+                    <div class="ui-card mt-4 flex h-[70vh] flex-col overflow-hidden">
+                        <BlindSamplePanel Items="Page.blindItems" Sample="@(Page.blindSample.Scored ? Page.blindSample : null)" Inclusion="@(Page.runInfo?.InclusionCriteria ?? "")"
+                                          Exclusion="@(Page.runInfo?.ExclusionCriteria ?? "")" Sending="Page.blindSending" Error="@Page.blindError"
+                                          OnSend="EventCallback.Factory.Create<IReadOnlyList<AuBtechReviewAgent.ScreeningOverride>>(Page, Page.OnBlindSampleSent)" />
+                    </div>
+                }
+                else
+                {
+                    <p class="ui-card mt-4 p-4 text-sm text-ink">This run is waiting for the person who started it to screen a blind sample. Only the browser that started a run can do that.</p>
+                }
+            }
+            else if (Page.awaitingReview && Page.reviewLogs != null)
             {
                 @if (Page.canEdit)
                 {

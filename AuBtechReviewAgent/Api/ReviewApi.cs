@@ -12,7 +12,9 @@ namespace AuBtechReviewAgent;
 // limits with each other and with the New review form. A start and a dry run (Plan) both call Prepare, so they refuse
 // the same requests for the same reasons. No databases asked for means every one the caller's keys reach.
 //
-// The caller's Mistral key goes into the run's ReviewRequest and nowhere else. The engine resolves it into the chat
+// The caller's model key goes into the run's ReviewRequest and nowhere else. It may be for any provider the server offers
+// (X-Model-Provider, #1366); a provider it may not use is refused before anything else (ModelChoice), and the key is
+// checked with that provider. The engine resolves it into the chat
 // service and never writes the request's keys (the protocol is written with UserKeys = null). There are no free reviews
 // here: without the caller's own key nothing starts, and the server's key is never a fallback. The one exception is the
 // developer token (X-Dev-Token, issue #1135): a request with no Mistral key and the server's own Quota:AdminToken runs
@@ -52,13 +54,15 @@ public sealed partial class ReviewApi
         if (_engine.Llm.IsOpenAICompatible) return ApiProblems.NoMistral();
         if (body == null) return ApiProblems.Invalid("The request has no body. Send the review's fields as JSON.", Array.Empty<string>());
 
-        bool developer = keys!.Mistral.Length == 0;
+        bool developer = keys!.Model.Length == 0;
         var userKeys = keys.ToUserKeys(developer);
+        var model = _engine.ChooseModel(userKeys);
+        if (model.Refused) return ApiProblems.ProviderRefused(model.Refusal!);
         var (request, check, problems) = Prepare(body, userKeys);
         if (problems.Count > 0) return ApiProblems.Invalid("Some fields need a change before the review can start.", problems);
         if (check.Flags.Count > 0 && !body.AcceptFlaggedInput) return ApiProblems.Flagged(check.Flags.Select(f => f.ToString()).ToList());
 
-        if (!developer && await _keyCheck.IsRefusedAsync(LlmFactory.MistralEndpoint(_engine.Llm), keys.Mistral)) return ApiProblems.KeyRefused();
+        if (!developer && await _keyCheck.IsRefusedAsync(model.Provider, LlmFactory.Endpoint(model.Options), model.Key)) return ApiProblems.KeyRefused(model.Provider);
 
         var runId = Guid.NewGuid();
         var admission = _engine.Coordinator.TryAdmit(runId, clientAddress);
@@ -88,7 +92,7 @@ public sealed partial class ReviewApi
 
     private string? Caller(ApiCallerKeys? keys) =>
         keys == null ? null
-        : keys.Mistral.Length > 0 ? keys.Mistral
+        : keys.Model.Length > 0 ? keys.Model
         : _quota.IsValidAdminToken(keys.DevToken) ? keys.DevToken
         : null;
 

@@ -233,6 +233,29 @@ public class RunViewTests
         return count;
     }
 
+    [Fact]
+    public async Task TheBlindSamplePanelShowsNoModelDecisionUntilThePersonHasSentTheirs()
+    {
+        var items = new[] { new BlindSampleItem("a", "Loops in agents", "An abstract."), new BlindSampleItem("b", "Soil", null) };
+        string blind = await RenderAsync<BlindSamplePanel>(new() { ["Items"] = items, ["Inclusion"] = "Agent loops", ["Exclusion"] = "Agronomy" });
+
+        Assert.DoesNotContain(typeof(BlindSamplePanel).GetProperties(), p => p.PropertyType == typeof(ScreeningLog) || p.PropertyType.ToString().Contains("ScreeningLog"));
+        Assert.Contains("Loops in agents", blind);
+        Assert.Contains("No abstract was found", blind);
+        Assert.Contains("Agronomy", blind);
+        Assert.DoesNotContain("Model", blind);
+        Assert.DoesNotContain("model's decision", blind.Replace("the model's decisions until", ""));
+        Assert.Contains("disabled", blind);
+
+        var sample = new BlindSampleRecord { PaperIds = new() { "a", "b" }, Agreed = 1, Kappa = 0, Pabak = 0,
+            Rows = new() { new("a", "Included", null, "Included"), new("b", "Included", null, "Excluded") } };
+        string settle = await RenderAsync<BlindSamplePanel>(new() { ["Items"] = items, ["Sample"] = sample });
+        Assert.Contains("agreed on 1 of 2", settle);
+        Assert.Contains("Soil", settle);
+        Assert.DoesNotContain("Loops in agents", settle);
+        Assert.Contains("Yours stands", settle);
+    }
+
     private static async Task<string> RenderAsync<TComponent>(Dictionary<string, object?> parameters) where TComponent : IComponent
     {
         var services = new ServiceCollection();

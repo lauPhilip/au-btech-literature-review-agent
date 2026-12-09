@@ -158,6 +158,7 @@
                             @Option("o-dual", "dual-screening", "Screen every record twice", "Two independent screening prompts; a third reading settles disagreements, which are flagged, and the agreement (Cohen's kappa) is reported.", State.DualScreening, v => State.DualScreening = v)
                             @Option("o-chaining", "citation-chaining", "Citation chaining", "Also screen the papers the included studies cite and the papers citing them (one round, via OpenAlex).", State.CitationChaining, v => State.CitationChaining = v)
                             @Option("o-check", "screening", "Let me check the screening decisions", "The run pauses after screening so you can include or exclude papers yourself.", State.ReviewScreeningFirst, v => State.ReviewScreeningFirst = v)
+                            @Option("o-blind", "screening", "Screen a blind sample myself", "After screening, you decide a random sample of records without seeing the model's decisions; the paper reports how often you agree.", State.BlindScreeningSample, v => State.BlindScreeningSample = v)
                             @Option("o-peer", null, "Peer-reviewed only", "Leave out preprints and working papers before screening.", requirePeerReview, v => requirePeerReview = v)
                             <div class="flex items-center justify-between gap-3">
                                 <label for="f-max" class="text-sm text-ink">Records per source
@@ -189,7 +190,7 @@ else
 @code {
     internal RenderFragment LogPanel() => __builder =>
     {
-        if (showLog)
+        if (showLog && blindSample == null)
         {
             <section id="run-log" class="ui-card mt-4 overflow-hidden" aria-labelledby="run-log-title">
                 <div class="flex items-center justify-between gap-2 border-b border-line px-4 py-1">

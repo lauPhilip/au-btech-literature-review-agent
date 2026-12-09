@@ -66,6 +66,14 @@
         "resolved": "4.0.2",
         "contentHash": "zRaPcOvd5MTEJlYqRVf4J3zgr2yNL/QDUV13hNJAumjHOwEXvAnSBqSoWTkILdFXbWyQ+VJki7eTWoLJwv5AhQ=="
       },
+      "Anthropic": {
+        "type": "Transitive",
+        "resolved": "13.18.0",
+        "contentHash": "YqAFeX/6Ugk2fPzJSVf7GtcxYR4e6KTT/TZCDjFY2a4pHRVveBWSXATj+it/Q5oRxpvjmWktSwfRb8u/aNxzJQ==",
+        "dependencies": {
+          "Microsoft.Extensions.AI.Abstractions": "10.5.1"
+        }
+      },
       "Azure.AI.OpenAI": {
         "type": "Transitive",
         "resolved": "2.9.0-beta.1",
@@ -642,6 +650,7 @@
       "aubtechreviewagent": {
         "type": "Project",
         "dependencies": {
+          "Anthropic": "[13.18.0, )",
           "Markdig": "[1.6.0, )",
           "Microsoft.AspNetCore.OpenApi": "[10.0.15, )",
           "Microsoft.SemanticKernel": "[1.83.0, )",

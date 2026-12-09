@@ -40,6 +40,12 @@ public class LandingTests
         Assert.Contains("Pause the example", html);
         Assert.Contains("Play the example", html);
         Assert.Contains("h-11 w-11", html);
+        // The button shows only on hover or keyboard focus; the caption is for screen readers only.
+        Assert.Contains("opacity-0", html);
+        Assert.Contains("group-hover:opacity-100", html);
+        Assert.Contains("focus-visible:opacity-100", html);
+        Assert.Contains("<figcaption class=\"sr-only\"", html);
+        Assert.DoesNotContain("A sentence from a real review", html);
         // Hidden under 640 px, so the landing page fits a phone's screen.
         Assert.Contains("max-sm:hidden", html);
         // The moving card is hidden from screen readers; the caption names the three verdicts once.
@@ -74,9 +80,13 @@ public class LandingTests
 
         Assert.Contains("@layout LandingLayout", page);
         Assert.Contains("<CitationLoop />", page);
-        Assert.Contains("Literature reviews where every citation is checked", page);
+        Assert.Contains("Literature reviews you can trace to the source", page);
         Assert.Contains("href=\"/start\"", page);
         Assert.Contains("href=\"/about\"", page);
+        // The hero is the headline and the two buttons only.
+        Assert.DoesNotContain("Made at Aarhus University", page);
+        Assert.DoesNotContain("Every claim shows the passage it came from", page);
+        Assert.DoesNotContain("A few free reviews a day", page);
         // No statistics row and no fixed colours: the page takes the dark theme.
         Assert.DoesNotContain("MetricsStore", page);
         Assert.DoesNotMatch(@"\b(bg-white|text-gray-\d+|bg-brand|text-brand)\b", page);
