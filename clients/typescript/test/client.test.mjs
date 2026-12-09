@@ -134,14 +134,20 @@ test("a download takes the path of an address of the status and asks this site f
   assert.equal(calls.length, 1);
 });
 
-test("a cancel sends the edit key and the reason, and refuses a blank key or a bad id", async () => {
-  const { fetch, calls } = scripted(json(202, { id: ID, reason: "Wrong question", links: { status: "s", page: "p" } }));
+test("a cancel and a living update send the edit key, and refuse a blank key or a bad id", async () => {
+  const { fetch, calls } = scripted(json(202, { id: ID, reason: "Wrong question", links: { status: "s", page: "p" } }),
+    json(202, { id: ID, editKey: "next", stage: "Queued", links: { status: "s", page: "p" } }));
   const api = client(fetch);
   await api.cancel(ID, "edit-key", "Wrong question");
   assert.equal(calls[0].method, "DELETE");
   assert.equal(calls[0].headers["X-Edit-Key"], "edit-key");
   assert.equal(calls[0].url.searchParams.get("reason"), "Wrong question");
   assert.throws(() => api.cancel(ID, " "), TypeError);
+  await api.updateLivingReview(ID, "edit-key");
+  assert.equal(calls[1].headers["X-Edit-Key"], "edit-key");
+  assert.equal(calls[1].headers["X-Mistral-Key"], KEY);
+  assert.equal(JSON.parse(calls[1].body).updatesRun, ID);
+  assert.throws(() => api.updateLivingReview(ID, ""), TypeError);
   assert.throws(() => api.status("../../etc/passwd"), TypeError);
 });
 
