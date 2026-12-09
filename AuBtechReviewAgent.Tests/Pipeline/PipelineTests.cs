@@ -113,7 +113,7 @@ public class PipelineTests : IDisposable
         using var texReader = new StreamReader(archive.GetEntry("main.tex")!.Open());
         string tex = texReader.ReadToEnd();
         Assert.Contains("PRISMA 2020 flow diagram", tex);
-        Assert.Contains("Automated Citation Check", tex);
+        Assert.Contains(ReportHeadings.CitationCheck, tex);
 
         using var auditReader = new StreamReader(archive.GetEntry("citation-audit.json")!.Open());
         string audit = auditReader.ReadToEnd();
@@ -147,7 +147,7 @@ public class PipelineTests : IDisposable
         Assert.Equal("yes", appraisal[0].Answer);
         Assert.Equal("cant_tell", appraisal[1].Answer); // "no" with a quote that is not in the paper
         Assert.Contains(@"\label{tab:A.2}", tex);
-        Assert.Contains("Registration and Protocol", tex);
+        Assert.Contains(ReportHeadings.Registration, tex);
         Assert.Contains("screened twice", File.ReadAllText(Path.Join(_root, runId.ToString("N"), "prisma-report.json")));
     }
 
@@ -159,26 +159,26 @@ public class PipelineTests : IDisposable
         string tex = await ReviewPaperTests.SystematicMainTexAsync(_root);
         int At(string text) { int i = tex.IndexOf(text, StringComparison.Ordinal); Assert.True(i >= 0, $"main.tex has \"{text}\""); return i; }
 
-        int section3 = At(@"\section{Characteristics of the Included Studies}");
-        int results = At(@"\section{Results \& Synthesis}");
+        int section3 = At(@"\section{" + ReportHeadings.Studies + @"}");
+        int results = At(@"\section{" + PaperLatex.Escape(ReportHeadings.Results) + "}");
         int references = At(@"\end{thebibliography}");
         int appendix = At(@"\section*{Appendix}");
 
         Assert.InRange(At(@"Table~\ref{tab:A.1} in the appendix lists each included study."), section3, results);
         Assert.InRange(At(@"Table~\ref{tab:A.3} the quality appraisal of each study with MMAT 2018."), section3, results);
         Assert.InRange(At("PRISMA 2020 flow diagram"), section3, results);
-        Assert.InRange(At(@"\caption{Papers per Year}"), section3, results);
-        Assert.InRange(At(@"\caption{Venue Share}"), section3, results);
+        Assert.InRange(At(@"\caption{" + ReportHeadings.Years + @"}"), section3, results);
+        Assert.InRange(At(@"\caption{" + ReportHeadings.Venues + @"}"), section3, results);
 
         Assert.True(appendix > references, "the appendix comes after the references");
         int a1 = At(@"\caption{Included studies}\label{tab:A.1}");
         int a1Note = At(@"Table~\ref{tab:A.1} lists each included study with a short summary");
-        int a2 = At(@"\caption{Extracted Study Data}\label{tab:A.2}");
+        int a2 = At(@"\caption{" + ReportHeadings.ExtractionTable + @"}\label{tab:A.2}");
         // The dagger is explained only when a value in Table A.2 carries one (issue #168).
         int a2End = tex.IndexOf(@"\end{tabularx}", a2, StringComparison.Ordinal);
         bool daggers = tex[a2..a2End].Contains(@"$^{\dagger}$", StringComparison.Ordinal);
         int a2Note = daggers ? At(@"$^{\dagger}$ The supporting quote given by the model was not found") : a2End;
-        int a3 = At(@"\caption{Quality Appraisal (MMAT 2018)}\label{tab:A.3}");
+        int a3 = At(@"\caption{" + ReportHeadings.AppraisalTable + @"}\label{tab:A.3}");
         Assert.True(appendix < a1 && a1 < a1Note && a1Note < a2 && a2 < a2Note && a2Note < a3, "the tables keep their order, each with its note");
         Assert.True(a3 < At(@"\end{document}"));
         Assert.DoesNotMatch(@"Table 3\.[123]", tex);
