@@ -59,7 +59,8 @@ internal sealed class ApiTestHost : WebApplicationFactory<Program>
     /// <param name="papers">Papers the fake sources return besides their usual ones, such as an attack paper.</param>
     /// <param name="devToken">Quota:AdminToken, the server's developer token, or null for none.</param>
     /// <param name="serverSourceKey">The server's own Elsevier and IEEE key, or empty for none.</param>
-    public ApiTestHost(bool? enabled = true, string environment = "Development", ManualResetEventSlim? gate = null, AcademicPaper[]? papers = null, bool throwingRoutes = false, Func<string, string, string>? rewriteAnswer = null, string? devToken = null, string serverSourceKey = "")
+    /// <param name="preview">Module or card keys shown as a preview, such as "living".</param>
+    public ApiTestHost(bool? enabled = true, string environment = "Development", ManualResetEventSlim? gate = null, AcademicPaper[]? papers = null, bool throwingRoutes = false, Func<string, string, string>? rewriteAnswer = null, string? devToken = null, string serverSourceKey = "", string[]? preview = null)
     {
         _devToken = devToken;
         _throwingRoutes = throwingRoutes;
@@ -68,6 +69,8 @@ internal sealed class ApiTestHost : WebApplicationFactory<Program>
         Engine = new PrismaReviewEngine(ServerKey, serverSourceKey, serverSourceKey.Length > 0 ? serverSourceKey : null, null, null, new RunsOptions())
         {
             WorkspaceRoot = Root,
+            Modules = new ReviewModulesOptions { Preview = (preview ?? Array.Empty<string>()).ToList() },
+            LivingVersions = new LivingVersionStore(Path.Join(Root, "living")),
             ChatFactory = key =>
             {
                 KeysSeenByModel.Enqueue(key);
