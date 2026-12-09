@@ -1,0 +1,21 @@
+@* On the living form, the way to update a living review whose run is gone (decision 0029, step L6): the owner chooses
+   the archive of its latest version, which the page checks at once (Home.Living.cs). One short row, so the form stays
+   close to one screen; a refused file says why under it. *@
+
+<div class="flex flex-wrap items-center justify-between gap-2 border border-line bg-soft p-2 text-xs text-ink">
+    <span id="living-archive-help">Updating a living review whose run is gone? Start from the archive of its latest version.</span>
+    <label for="living-archive" class="ui-btn ui-btn-sm cursor-pointer py-1 focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-heading">
+        @(Reading ? "Checking the archive…" : "Update from an archive")
+        <InputFile id="living-archive" OnChange="OnChosen" accept=".zip,application/zip" disabled="@Reading" aria-describedby="living-archive-help" class="sr-only" />
+    </label>
+</div>
+@if (Problem != null)
+{
+    <p class="text-xs text-not-supported" role="alert">@Problem</p>
+}
+
+@code {
+    [Parameter] public bool Reading { get; set; }
+    [Parameter] public string? Problem { get; set; }
+    [Parameter] public EventCallback<InputFileChangeEventArgs> OnChosen { get; set; }
+}

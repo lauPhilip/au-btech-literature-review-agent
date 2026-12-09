@@ -11,7 +11,8 @@ namespace AuBtechReviewAgent;
 // archive this server writes for that run, built in a temporary file because its source PDFs can be large, and listed
 // as a living version as every living archive is; from an uploaded archive, it is that archive. A parent that is
 // refused, or a review that has retired (LivingNoteText.Retires: the plan's quiet updates in a row reached, or its end
-// date passed), seeds nothing, and the caller gives the run back before any model call (decision 0007).
+// date passed), seeds nothing, and the caller gives the run back before any model call (decision 0007). CheckParent
+// runs the same checks without seeding, so the form can say at once whether an uploaded archive can be updated.
 public partial class PrismaReviewEngine
 {
     public const string RetiredProblem = "This living review has retired, as its plan says, so it is not updated again.";
@@ -35,12 +36,19 @@ public partial class PrismaReviewEngine
         }
     }
 
-    public async Task<LivingParentCheck> SeedUpdateAsync(Stream archive, Guid updateRun)
+    public LivingParentCheck CheckParent(Stream archive)
     {
         var parent = LivingParent.Check(archive, LivingVersions);
         if (!parent.Accepted) return parent;
         if (LivingNoteText.Retires(parent.Ledger!) || LivingProfile.EndDateOf(parent.Ledger!.Living!) is { } end && end <= DateTime.UtcNow.Date)
             return parent with { Problems = new List<string> { RetiredProblem } };
+        return parent;
+    }
+
+    public async Task<LivingParentCheck> SeedUpdateAsync(Stream archive, Guid updateRun)
+    {
+        var parent = CheckParent(archive);
+        if (!parent.Accepted) return parent;
         string folder = GetWorkspaceFolderPath(updateRun);
         Directory.CreateDirectory(folder);
         await LivingParent.SeedAsync(archive, parent, folder);

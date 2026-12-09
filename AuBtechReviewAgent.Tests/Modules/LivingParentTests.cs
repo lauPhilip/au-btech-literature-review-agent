@@ -184,6 +184,33 @@ public class LivingParentTests : IDisposable
     }
 
     [Fact]
+    public async Task AnUploadedArchiveIsCheckedAtOnceAndARetiredReviewIsRefused()
+    {
+        var engine = Engine();
+        var parentId = Guid.NewGuid();
+        await engine.RunReviewAsync(parentId, new ReviewRequest("agent loops", "Map agent loop safety", "Agent architecture", "Agronomy", 3,
+            SelectedSources: new[] { "arxiv" }, DualScreening: false, Method: LivingProfile.Key, Living: new LivingPlan("quarterly", null, 1)));
+        using var zip = new MemoryStream();
+        Assert.True(engine.WriteWorkspaceArchive(parentId, zip));
+        zip.Position = 0;
+        var parent = engine.CheckParent(zip);
+        Assert.True(parent.Accepted, string.Join(" ", parent.Problems));
+
+        // The run folder is gone, as after seven days; the owner brings the archive back.
+        Directory.Delete(Path.Join(_root, "runs", parentId.ToString("N")), recursive: true);
+        var updateId = Guid.NewGuid();
+        zip.Position = 0;
+        Assert.True((await engine.SeedUpdateAsync(zip, updateId)).Accepted);
+        await engine.RunReviewAsync(updateId, LivingUpdate.RequestFor(parent.Ledger!) with { DualScreening = false });
+        Assert.Equal(("1", "1.1"), (engine.LoadState(updateId)!.LivingUpdate!.ParentVersion, engine.LoadState(updateId)!.LivingUpdate!.Version));
+
+        using var quietZip = new MemoryStream();
+        Assert.True(engine.WriteWorkspaceArchive(updateId, quietZip));
+        quietZip.Position = 0;
+        Assert.Equal(new[] { PrismaReviewEngine.RetiredProblem }, engine.CheckParent(quietZip).Problems);
+    }
+
+    [Fact]
     public async Task AnArchiveThatWasChangedNotListedOrNotLivingIsRefused()
     {
         var (engine, _, zip) = await RunAsync(LivingProfile.Key);

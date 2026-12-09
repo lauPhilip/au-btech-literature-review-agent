@@ -49,6 +49,10 @@
                             }
                         </div>
                     }
+                    @if (IsLiving && !isSearching && !Updating)
+                    {
+                        <LivingArchiveUpload Reading="readingArchive" Problem="@archiveProblem" OnChosen="LoadParentArchiveAsync" />
+                    }
                 </Notice>
                 <Problems>
                     @if (inputCheck is { IsValid: false } failedCheck)
