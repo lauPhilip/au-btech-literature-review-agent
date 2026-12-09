@@ -13,7 +13,7 @@ namespace AuBtechReviewAgent;
 // multi-perspective search), and SearchStringYields how many records each string found that no earlier one had.
 // SelectedSources and UnavailableSources (ticked but with no usable key) feed the PRISMA item 6 text written in code,
 // MaxResultsPerSource is the hard per-source cap (item 7), YearFrom and YearTo the year window applied after retrieval
-// (0 is no limit), and ArxivCategories the arXiv limit (#774). ProtocolHash is the short fingerprint of the protocol, and
+// (0 is no limit) and YearReason a rapid review's stated reason for it (#1430, left out when there is none), and ArxivCategories the arXiv limit (#774). ProtocolHash is the short fingerprint of the protocol, and
 // ProtocolSha256 the hash of protocol.md as written before the search. MemoryReadings hold the server's memory at each
 // step (#980); a run stopped by a restart gets the last reading from progress-step.json. FullTextSources say where each
 // included paper's full text came from or why there is none. RemovedBeforeScreening lists every record taken out before
@@ -82,6 +82,8 @@ public class ReviewState
 
     public int YearFrom { get; set; }
     public int YearTo { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? YearReason { get; set; }
 
     public string ProtocolHash { get; set; } = string.Empty;
 
