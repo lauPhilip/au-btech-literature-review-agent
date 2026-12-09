@@ -47,8 +47,8 @@ public sealed partial class ReviewApi
     }
 
     private static IReadOnlyList<ApiTextFlag> FlagsOf(PrismaReport report, IEnumerable<ApiReportSection> sections) => ApiTextFlags.Of(
-        new[] { ("title", (string?)SpecMatrix.ScrubAnchors(report.TitleItem)), ("abstract", SpecMatrix.ScrubAnchors(report.AbstractItem)) }
-            .Concat(sections.Select(s => ($"sections.{s.Id}", (string?)s.Text))).ToArray());
+        new (string Where, string? Text)[] { ("title", SpecMatrix.ScrubAnchors(report.TitleItem)), ("abstract", SpecMatrix.ScrubAnchors(report.AbstractItem)) }
+            .Concat(sections.Select<ApiReportSection, (string Where, string? Text)>(s => ($"sections.{s.Id}", s.Text))).ToArray());
 
     private static List<ApiReportCitation> CitationsOf(string folder, ReportEditLog edits, IReadOnlyList<ApiReportReference> references)
     {
