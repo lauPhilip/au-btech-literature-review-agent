@@ -30,6 +30,11 @@ namespace AuBtechReviewAgent;
 // counted among "abstract only (n = 7)" where 6 were read from abstracts. NoText counts them; AbstractOnly leaves them
 // out, the side box gives them on a line of their own, and the assessed box names them. Source names and exclusion reasons come
 // from the run and are escaped as all text is (#538).
+//
+// A living review update (decision 0029, step L5) follows the PRISMA 2020 flow diagram for updated reviews: the
+// records an earlier version screened are a removal line of their own, the boxes count only this update's own records,
+// and two more boxes give the studies included in earlier versions (less any now found retracted) and the total over
+// all versions. Every other run's diagram is unchanged.
 public class PrismaFlowCounts
 {
     public List<(string Source, int Count)> IdentifiedBySource { get; set; } = new();
@@ -51,6 +56,12 @@ public class PrismaFlowCounts
     public int Included { get; set; }
     public int FullTextRetrieved { get; set; }
     public int NoText { get; set; }
+    public int ScreenedEarlier { get; set; }
+    public bool LivingUpdate { get; set; }
+    public int EarlierRecords { get; set; }
+    public int EarlierIncluded { get; set; }
+    public int EarlierRetracted { get; set; }
+    public int TotalIncluded => EarlierIncluded - EarlierRetracted + Included;
     public int NotRetrieved => Math.Max(0, Included - FullTextRetrieved);
     public int AbstractOnly => Math.Max(0, NotRetrieved - NoText);
 
@@ -76,7 +87,7 @@ public class PrismaFlowCounts
         NotRetrievedByReason.Sum(r => r.Count) == NotRetrieved ? NotRetrievedByReason.Select(r => $"{r.Reason} (n = {r.Count})").ToList() : new();
 
     public bool IsConsistent =>
-        Identified == DuplicatesRemoved + OutsideDateRange + OtherLanguage + CappedBeyondMax + ExcludedPeerReview + Screened + ScreeningErrors
+        Identified == RemovedBeforeScreening + Screened
         && Screened == ExcludedAtScreening + Included;
 
     public static int ScreenedByModel(ReviewStats s) => Math.Max(0, s.Screened - s.FailedPeerReviewCheck);
@@ -89,11 +100,13 @@ public class PrismaFlowCounts
         Included = s.Included, FullTextRetrieved = s.FullTextRetrieved,
     };
 
-    public int RemovedBeforeScreening => DuplicatesRemoved + OutsideDateRange + OtherLanguage + CappedBeyondMax + ExcludedPeerReview + ScreeningErrors;
+    public int RemovedBeforeScreening => DuplicatesRemoved + ScreenedEarlier + OutsideDateRange + OtherLanguage + CappedBeyondMax + ExcludedPeerReview + ScreeningErrors;
 
     public static PrismaFlowCounts From(ReviewState state)
     {
         var s = state.Stats;
+        var own = state.Phases.Screening.Where(l => l.Origin != PrismaReviewEngine.OriginEarlierVersion).ToList();
+        var earlier = state.Phases.Screening.Where(l => l.Origin == PrismaReviewEngine.OriginEarlierVersion).ToList();
         return new PrismaFlowCounts
         {
             IdentifiedBySource = state.SearchLogs
@@ -112,17 +125,22 @@ public class PrismaFlowCounts
             ScreeningErrors = s.ScreeningErrors,
             ExcludedPeerReview = s.FailedPeerReviewCheck,
             ExcludedAtScreening = s.Excluded,
-            ExcludedByReason = ExclusionReasons.Count(state.Phases.Screening)
+            ExcludedByReason = ExclusionReasons.Count(own)
                 .Where(g => g.Key != ExclusionReasons.NotPeerReviewed && g.Key != ExclusionReasons.Unspecified && g.Key != ExclusionReasons.Retracted)
                 .Select(g => (g.Label, g.Count))
                 .ToList(),
-            ExcludedRetracted = state.Phases.Screening.Count(l => l.Decision == "Excluded" && l.ExclusionReason == ExclusionReasons.Retracted),
+            ExcludedRetracted = own.Count(l => l.Decision == "Excluded" && l.ExclusionReason == ExclusionReasons.Retracted),
             HumanOverrides = s.HumanOverrides,
             HumanReviewed = s.HumanReviewed > 0,
             Included = s.Included,
             FullTextRetrieved = s.FullTextRetrieved,
             NoText = NoTextOf(state),
             NotRetrievedByReason = NotRetrievedReasons(state.FullTextSources.Values),
+            LivingUpdate = state.LivingUpdate != null,
+            ScreenedEarlier = state.LivingUpdate?.ScreenedEarlier ?? 0,
+            EarlierRecords = earlier.Count,
+            EarlierIncluded = state.LivingUpdate?.CarriedIncluded ?? 0,
+            EarlierRetracted = Math.Max(0, (state.LivingUpdate?.CarriedIncluded ?? 0) - earlier.Count(l => l.Decision == "Included")),
         };
     }
 }
@@ -142,6 +160,7 @@ public static class PrismaFlowDiagram
         sources += OtherMethods(c.IdentifiedViaCitations, c.IdentifiedViaSeedChaining);
 
         var removed = new List<string> { $"Duplicates (n = {c.DuplicatesRemoved})" };
+        if (c.LivingUpdate) removed.Add($"Screened in an earlier version (n = {c.ScreenedEarlier})");
         if (c.OutsideDateRange > 0) removed.Add($"Outside year range (n = {c.OutsideDateRange})");
         if (c.OtherLanguage > 0) removed.Add($"Not in English (n = {c.OtherLanguage})");
         if (c.CappedBeyondMax > 0) removed.Add($"Over per-source cap (n = {c.CappedBeyondMax})");
@@ -170,7 +189,16 @@ public static class PrismaFlowDiagram
         sb.AppendLine($"\\node[sidebox, right=of sought] (notretrieved) {{{NotRetrievedBox} (n = {c.AbstractOnly}){(c.NoText > 0 ? $"\\\\ No abstract either, so nothing was read (n = {c.NoText})" : "")}{reasons}}};");
         sb.AppendLine(Box("assessed", ", below=of sought", $"Reports assessed for eligibility (n = {c.Included})\\\\ on title and abstract at screening; full text used (n = {c.FullTextRetrieved}); abstract only (n = {c.AbstractOnly}){(c.NoText > 0 ? $"; no text (n = {c.NoText})" : "")}"));
         sb.AppendLine($"\\node[sidebox, right=of assessed] (reportsexcluded) {{Reports excluded (n = 0):\\\\ the tool does not exclude a study on its full text}};");
-        sb.AppendLine(Box("included", ", below=of assessed", $"Studies included in review (n = {c.Included})\\\\ Reports of included studies (n = {c.Included})"));
+        sb.AppendLine(Box("included", ", below=of assessed", c.LivingUpdate
+            ? $"New studies included in this update (n = {c.Included})\\\\ Reports of new studies (n = {c.Included})"
+            : $"Studies included in review (n = {c.Included})\\\\ Reports of included studies (n = {c.Included})"));
+        if (c.LivingUpdate)
+        {
+            sb.AppendLine($"\\node[sidebox, right=of included] (earlier) {{Studies included in earlier versions (n = {c.EarlierIncluded})\\\\ Records screened in earlier versions (n = {c.EarlierRecords}){(c.EarlierRetracted > 0 ? $"\\\\ Now found retracted, so removed (n = {c.EarlierRetracted})" : "")}}};");
+            sb.AppendLine(Box("total", ", below=of included", $"Total studies included in review (n = {c.TotalIncluded})"));
+            sb.AppendLine(@"\draw[arrow] (included) -- (total);");
+            sb.AppendLine(@"\draw[arrow] (earlier) |- (total);");
+        }
         sb.AppendLine(@"\draw[arrow] (id) -- (screened);");
         sb.AppendLine(@"\draw[arrow] (screened) -- (sought);");
         sb.AppendLine(@"\draw[arrow] (sought) -- (assessed);");
