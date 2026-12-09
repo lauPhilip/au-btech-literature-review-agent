@@ -8,7 +8,8 @@ namespace AuBtechReviewAgent.Tests;
 /// <summary>
 /// The parent of a living review update (decision 0029, step L3): a living run's archive is listed by its manifest's
 /// own SHA-256 when it is written, an update accepts it only when it is unchanged and listed, and seeding unpacks it
-/// and writes the chain of earlier versions. Anything else is refused with a reason before any model call.
+/// and writes the chain of earlier versions. Anything else is refused with a reason before any model call. An update
+/// (step L4) then screens only the records no earlier version screened and carries the earlier studies over.
 /// </summary>
 public class LivingParentTests : IDisposable
 {
@@ -16,11 +17,17 @@ public class LivingParentTests : IDisposable
 
     public void Dispose() => TestFolders.TryDelete(_root);
 
-    private PrismaReviewEngine Engine() => new("test-key", "", null, null, null, new RunsOptions())
+    private int _extractions;
+
+    private PrismaReviewEngine Engine(params AcademicPaper[] extra) => new("test-key", "", null, null, null, new RunsOptions())
     {
         WorkspaceRoot = Path.Join(_root, "runs"),
-        ChatFactory = _ => new FakeChatService().RespondsWith(PipelineTests.Respond),
-        SourceFactory = _ => new PipelineTests.FakeSource(),
+        ChatFactory = _ => new FakeChatService().RespondsWith(prompt =>
+        {
+            if (prompt.Contains("You are extracting data from one study")) Interlocked.Increment(ref _extractions);
+            return PipelineTests.Respond(prompt);
+        }),
+        SourceFactory = _ => new PipelineTests.FakeSource(extra),
         Cache = ReviewCache.Disabled,
         FullTextFetcher = (_, _) => Task.FromResult(new FullTextResult(Array.Empty<DocumentChunk>(), "none (test)", null)),
         Modules = new ReviewModulesOptions { Preview = { LivingProfile.Key } },
@@ -61,6 +68,45 @@ public class LivingParentTests : IDisposable
         var link = Assert.Single(chain.Versions);
         Assert.Equal((runId, "1", parent.ManifestSha256), (link.RunId, link.Version, link.ManifestSha256));
         Assert.Contains(LivingChain.FileName, new SystematicModule().ArchiveFiles);
+    }
+
+    [Fact]
+    public async Task AnUpdateScreensOnlyNewRecordsAndCarriesTheEarlierStudies()
+    {
+        var (first, parentId, zip) = await RunAsync(LivingProfile.Key);
+        var parentState = first.LoadState(parentId)!;
+        int parentIncluded = parentState.Phases.Screening.Count(l => l.Decision == "Included");
+        Assert.True(parentIncluded > 0);
+        int firstExtractions = _extractions;
+
+        var fresh = new AcademicPaper("SCHOLAR_new", "Agent loops checked at run time", "Run-time checks stop unsafe agent loops.", "Published: 2026",
+            new() { "Ana Silva" }, "Journal of Agents", "10.1234/agents.2026.1");
+        var engine = Engine(fresh);
+        using var stream = new MemoryStream(zip);
+        var parent = LivingParent.Check(stream, first.LivingVersions);
+        var updateId = Guid.NewGuid();
+        string folder = Path.Join(_root, "runs", updateId.ToString("N"));
+        Directory.CreateDirectory(folder);
+        await LivingParent.SeedAsync(stream, parent, folder);
+        await engine.RunReviewAsync(updateId, LivingUpdate.RequestFor(parent.Ledger!) with { DualScreening = false });
+
+        var state = engine.LoadState(updateId)!;
+        var update = state.LivingUpdate!;
+        Assert.Equal((parentId, "1", "2"), (update.ParentRunId, update.ParentVersion, update.Version));
+        Assert.Equal(parentState.Phases.Screening.Count, update.CarriedRecords);
+        Assert.Equal(parentIncluded, update.CarriedIncluded);
+        Assert.Equal(parentState.Phases.Screening.Count, update.ScreenedEarlier);
+        Assert.Equal(parentState.Phases.Screening.Count, state.RemovedBeforeScreening.Count(r => r.Reason == RemovedRecord.ScreenedEarlier));
+        var newLog = Assert.Single(state.Phases.Screening, l => l.Origin != PrismaReviewEngine.OriginEarlierVersion);
+        Assert.Equal(("SCHOLAR_new", "Included"), (newLog.PaperId, newLog.Decision));
+        Assert.Equal(1, state.Stats.Included);
+        Assert.Equal(parentIncluded + 1, state.Extractions.Count);
+        Assert.Equal(firstExtractions / parentIncluded, _extractions - firstExtractions);
+        Assert.Equal(parentState.Extractions.Select(e => e.Method.Quote), state.Extractions.Where(e => e.PaperId != "SCHOLAR_new").Select(e => e.Method.Quote));
+        string protocol = File.ReadAllText(Path.Join(folder, "protocol.md"));
+        Assert.Contains($"- Version 2, an update of version 1 (run {parentId}), whose archive was checked", protocol);
+        Assert.Contains($"The sources are asked for records from {DateTime.UtcNow.Year} on;", protocol);
+        Assert.Equal(parentId, Assert.Single(LivingChain.Read(folder)!.Versions).RunId);
     }
 
     [Fact]

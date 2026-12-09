@@ -9,6 +9,8 @@ The systematic review, after PRISMA 2020, and its rapid and living variants. `Sy
 | `LivingProfile.cs` | The living review's plan (decision 0029): the cadences, the fixed triggers for a new version, the retirement rule, and the input rules the form and engine enforce |
 | `LivingParent.cs` | The previous version's archive as the parent of a living review update: checked (unchanged, listed by this site, a living review) and unpacked into the update's `parent/` folder |
 | `LivingChainFile.cs` | `living-chain.json`: every earlier version of a living review with its run id, version, start and manifest SHA-256 |
+| `LivingUpdate.cs` | What a living review update did (`LivingUpdateRecord` in the ledger), and the request of an update made from the previous version's ledger |
+| `PrismaReviewEngine.LivingUpdate.cs` | The engine's part of an update: read the previous version, ask the sources from its year, remove records it screened, carry its decisions and studies over, reuse its extractions |
 | `SystematicEvidence.cs` | The review's extraction and codebook in the shared shape, for the shared writing steps |
 | `SystematicCertainty.cs` | The review's input to the certainty rating of each answer |
 | `SystematicSelfCheck.cs` | Gives the finished paper to the self-check (`Report/PaperSelfCheck.cs`) and writes `self-check.json` |

@@ -18,6 +18,7 @@ namespace AuBtechReviewAgent;
 // A rapid run (decision 0021, #1429) keeps English records only: a record whose source names another language
 // (RecordLanguage) is removed after the year check and counted in OtherLanguage, and one whose source names none is kept
 // and counted in LanguageUnknown. A copy removed for its year or its language gives way to a later copy that passes both.
+// A living review update removes a record an earlier version screened (ScreenedEarlier, decision 0029) before the years.
 public partial class PrismaReviewEngine
 {
     private sealed class Slot
@@ -115,6 +116,8 @@ public partial class PrismaReviewEngine
             See(slotId);
             return false;
         }
+
+        if (ScreenedEarlier(ctx, candidate, reason => Removed(reason))) return false;
 
         if (!inYears)
         {

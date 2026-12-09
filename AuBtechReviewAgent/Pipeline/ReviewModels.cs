@@ -187,4 +187,5 @@ public record RemovedRecord(
     public const string OutsideYearRange = "Outside year range";
     public const string OverCap = "Over per-source cap";
     public const string OtherLanguage = "Not in English";
+    public const string ScreenedEarlier = "Screened in an earlier version";
 }

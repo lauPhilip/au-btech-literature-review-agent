@@ -46,6 +46,7 @@ public partial class PrismaReviewEngine
 
         public List<(bool First, bool Second)> DualPairs { get; } = new();
 
+        public EarlierVersion? Earlier { get; set; }
         public int SearchPassesDone;
         public int SearchPassesTotal;
     }
@@ -150,7 +151,8 @@ public partial class PrismaReviewEngine
 
     private async Task WriteProtocolAsync(RunContext ctx)
     {
-        string text = ProtocolFor(ctx.RunId, ctx.Request, ctx.State.SelectedSources.Except(ctx.State.UnavailableSources).ToList(), DateTime.UtcNow, ctx.State.InputFlags);
+        string text = ProtocolFor(ctx.RunId, ctx.Request, ctx.State.SelectedSources.Except(ctx.State.UnavailableSources).ToList(), DateTime.UtcNow, ctx.State.InputFlags)
+            + LivingModeText.Update(ctx.State.LivingUpdate);
         string path = Path.Join(ctx.Workspace, "protocol.md");
         await File.WriteAllTextAsync(path, text, new UTF8Encoding(false));
         ctx.State.ProtocolSha256 = RunManifest.Sha256(File.ReadAllBytes(path));
