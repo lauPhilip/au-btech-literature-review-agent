@@ -58,7 +58,9 @@ public static class AiUseStatement
         if (state.SeedChaining is { Seeds.Count: > 0 })
             text.Append("The seed studies for citation chaining were chosen in code from the citation counts in the databases' metadata, not by the model. ");
 
-        if (state.DualScreeningRequested && s.DualScreened > 0)
+        if (state.TargetedScreening is { } targeted)
+            text.Append(TargetedScreeningText.Oversight(targeted, s.ThirdReadings > 0 || s.ScreeningDisagreements == 0));
+        else if (state.DualScreeningRequested && s.DualScreened > 0)
         {
             text.Append(s.ScreeningDisagreements > 0 && s.ThirdReadings == 0
                 ? "Every record was screened twice by independent prompts; disagreements were kept and flagged"

@@ -73,7 +73,7 @@ public static partial class MethodsSectionWriter
     {
         var s = state.Stats;
         var sb = new StringBuilder("This review has limits of its own. ");
-        sb.Append($"The records were screened by {ScreenedBy(screeningModel, secondScreeningModel, state.DualScreeningRequested && s.DualScreened > 0)}");
+        sb.Append($"The records were screened by {(state.TargetedScreening is { } targeted ? TargetedScreeningText.ScreenedBy(targeted, screeningModel) : ScreenedBy(screeningModel, secondScreeningModel, state.DualScreeningRequested && s.DualScreened > 0))}");
         sb.Append(state.HumanScreeningReviewRequested && s.HumanReviewed > 0
             ? $", and a human reviewer checked {s.HumanReviewed} of the decisions. "
             : ", and no human reviewer checked the decisions within the tool. ");

@@ -25,7 +25,9 @@ namespace AuBtechReviewAgent;
 // disagreed, confidence was low, or the paper's text held instruction-like phrases. Origin is "database search" or
 // "citation chaining", ExclusionReason the group of reasons for PRISMA item 16a (ExclusionReasons), CriteriaParts each
 // part of the inclusion criterion as each screener judged it (#564), and RecordSubject and OnSubject what the record is
-// about and whether that is the subject of the research questions (#962). A PlatformSearchLog names the search-string
+// about and whether that is the subject of the research questions (#962). In a rapid run, SecondReason says why a record was
+// screened a second time and AuditSample that it was in the audit sample (TargetedSecondScreening); both are left out of
+// every other run's ledger. A PlatformSearchLog names the search-string
 // phrasing used, the file with the source's raw answer and its SHA-256, whether the response came from the cache, and TotalHits, the
 // matches the database said it had for the string, when its answer named them (#1027).
 //
@@ -116,7 +118,9 @@ public record ScreeningLog(
     string? SecondRecordSubject = null,
     string? SecondOnSubject = null,
     string? ThirdDecision = null,
-    string? ThirdReasoning = null
+    string? ThirdReasoning = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? SecondReason = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] bool? AuditSample = null
 );
 
 public class PlatformSearchLog

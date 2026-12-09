@@ -5,7 +5,8 @@ namespace AuBtechReviewAgent.Tests;
 
 /// <summary>
 /// The methods text with Llm:SecondScreenerModel (#777): both screening models are named, and the agreement is not
-/// called that of one model. Without the setting, the text is word for word what it was.
+/// called that of one model. Without the setting, the text is word for word what it was. A rapid run's targeted second
+/// screening is described in code: the protocol's rule, the method's counts and the audit kappa (decision 0021).
 /// </summary>
 public class SecondScreenerMethodsTests
 {
@@ -98,5 +99,38 @@ public class SecondScreenerMethodsTests
 
         var single = new ReviewState { Stats = new ReviewStats { Included = 2, FullTextRetrieved = 2 } };
         Assert.DoesNotContain("open-mistral-nemo", MethodsSectionWriter.ReviewProcessLimitations(single, "m", "m", "open-mistral-nemo (Mistral API)"));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ARapidRunSaysWhichRecordsWereScreenedTwiceAndWhy(bool everyTwice)
+    {
+        var t = new TargetedScreeningRecord { Seed = "3f2a91bc", KappaThreshold = 0.8, Screened = 40, ForIncluded = 6, ForFlagged = 1, Audit = 10, AuditOnly = 8,
+            AuditKappa = everyTwice ? 0.52 : 0.86, EveryRecordTwice = everyTwice, ScreenedTwice = everyTwice ? 40 : 15 };
+        var stats = new ReviewStats { Screened = 40, Included = 6, Excluded = 34, DualScreened = t.ScreenedTwice, ScreeningDisagreements = 1, ThirdReadings = 1, ScreeningKappa = t.AuditKappa };
+        const string Model = "mistral-small-latest (Mistral API)";
+
+        string text = MethodsSectionWriter.SelectionProcess(false, stats, modelName: Model, targeted: t);
+
+        Assert.Contains("each remaining record was screened once by a language model (mistral-small-latest, Mistral API, temperature 0), using its title, authors, date, venue and abstract as returned by the source, and a second time with an independent prompt that works through the criteria in a different order for the 6 records the first screening included, the 1 record whose text held instruction-like phrases and a random audit sample of 10 records (20% of the 40 screened, at least 10, drawn with the seed 3f2a91bc). ", text);
+        Assert.Contains(everyTwice ? "kappa on the audit sample was 0.52, below 0.8, so, as the protocol set out, every record was then screened a second time. "
+                                   : "kappa on the audit sample was 0.86, at least 0.8, so, as the protocol set out, the other 25 records were screened once. ", text);
+        Assert.Contains($"The two screenings agreed on {t.ScreenedTwice - 1} of {t.ScreenedTwice} records screened twice", text);
+        Assert.Equal(everyTwice, text.Contains("(Cohen's kappa = 0.52)"));
+        Assert.DoesNotContain("Each remaining record was screened twice", text);
+        Assert.DoesNotContain("unsure", text);
+
+        var state = new ReviewState { DualScreeningRequested = true, TargetedScreening = t, Stats = stats };
+        Assert.Contains(everyTwice ? "screened by the language model m, twice with independent prompts after the audit sample disagreed too often" : "screened by the language model m, once, and a second time for 15 of the 40 records",
+            MethodsSectionWriter.ReviewProcessLimitations(state, "m", "m"));
+        Assert.Contains(everyTwice ? "Every record was screened once, and every record a second time" : "Every record was screened once, and 15 of 40 a second time",
+            AiUseStatement.Methods(state, Guid.Empty));
+        Assert.DoesNotContain("Every record was screened twice", AiUseStatement.Methods(state, Guid.Empty));
+
+        var rapid = new ReviewRequest("q", "o", "i", "e", 50, Method: RapidProfile.Key);
+        string protocol = ProtocolWriter.Write(Guid.Parse("3f2a91bc-0000-4000-8000-000000000001"), rapid, new[] { "Crossref", "OpenAlex" }, Model, new RunsOptions(), DateTime.UnixEpoch);
+        Assert.Contains("a random audit sample of 20% of the screened records, at least 10 (seed 3f2a91bc). If Cohen's kappa on the audit sample is below 0.8, every record is screened a second time.", protocol);
+        Assert.DoesNotContain("done twice", protocol);
     }
 }
