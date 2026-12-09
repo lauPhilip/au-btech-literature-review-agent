@@ -114,7 +114,7 @@ public partial class Home
     internal bool? criteriaOpen;
     internal AuBtechReviewAgent.ReviewState? runInfo;
 
-    internal string yearReason = "";
+    internal string yearReason { get; set; } = "";
 
     internal const string LabelClass = "ui-label";
     internal const string InputClass = "ui-input";
