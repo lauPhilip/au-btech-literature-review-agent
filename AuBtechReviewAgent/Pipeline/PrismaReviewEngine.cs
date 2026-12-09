@@ -33,7 +33,8 @@ namespace AuBtechReviewAgent;
 // with a slot from the RunCoordinator, so at most Runs:MaxConcurrentRuns reviews call the model at once; a run waiting
 // for the human screening review holds no slot. With Llm:FastModel set, screenings and citation checks go to it. A
 // retracted study is excluded before its full text is read. After the last safe point the run is finished, and a late
-// cancel changes nothing.
+// cancel changes nothing. The run's recorder is current for the whole run, so LlmJson keeps the answers it rejects; a
+// developer-token run (ServerSourceKeys) keeps every answer, and they are written to llm-answers.json.gz (#627).
 public partial class PrismaReviewEngine
 {
     private readonly string _globalMistralKey;
@@ -113,7 +114,8 @@ public partial class PrismaReviewEngine
         var (activeMistral, activeElsevier, activeIeee, activeScholar) = ResolveKeys(request.UserKeys);
 
         IChatCompletionService innerChat = ChatFactory != null ? ChatFactory(activeMistral) : LlmFactory.CreateForReview(Llm, activeMistral, _runsOptions.MaxConcurrentRuns);
-        var chat = new RecordingChatCompletionService(innerChat, Llm.Model, stop: stop);
+        var chat = new RecordingChatCompletionService(innerChat, Llm.Model, stop: stop, keepAllAnswers: request.UserKeys?.ServerSourceKeys == true);
+        using var recording = LlmRecording.Begin(chat);
 
         int yearFrom = request.YearFrom, yearTo = request.YearTo;
         if (yearFrom > 0 && yearTo > 0 && yearFrom > yearTo) (yearFrom, yearTo) = (yearTo, yearFrom);
@@ -240,6 +242,7 @@ public partial class PrismaReviewEngine
                 await File.WriteAllTextAsync(Path.Join(ctx.Workspace, "llm-calls.json"),
                     JsonSerializer.Serialize(new { ctx.State.RunSettings, Calls = chat.Calls }, new JsonSerializerOptions { WriteIndented = true }));
                 await RunTimeline.WriteAsync(ctx.Workspace, chat.Calls);
+                await chat.Answers.WriteAsync(ctx.Workspace);
             }
             catch (Exception ex)
             {
