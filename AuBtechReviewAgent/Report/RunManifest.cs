@@ -76,6 +76,20 @@ public static class RunManifest
 
     public static string Sha256(byte[] content) => Convert.ToHexString(SHA256.HashData(content)).ToLowerInvariant();
 
+    public static string? SelfSha256(string manifestJson)
+    {
+        try
+        {
+            var node = System.Text.Json.Nodes.JsonNode.Parse(manifestJson)?.AsObject();
+            return node != null && node.TryGetPropertyValue("ManifestSha256", out var value) && value is System.Text.Json.Nodes.JsonValue v
+                && v.TryGetValue(out string? sha) ? sha : null;
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
+
     public static bool? ManifestIsIntact(string manifestJson)
     {
         var node = System.Text.Json.Nodes.JsonNode.Parse(manifestJson)?.AsObject();
