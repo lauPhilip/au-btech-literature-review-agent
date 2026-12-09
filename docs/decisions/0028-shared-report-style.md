@@ -1,5 +1,5 @@
 ---
-id: 0027
+id: 0028
 date: 2026-12-09
 status: accepted
 area: design

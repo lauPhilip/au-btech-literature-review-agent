@@ -1,6 +1,6 @@
 # 21. The report style every review shares
 
-TraceableAI writes more than one kind of review: the systematic review, the multivocal review, and soon the rapid brief and the living review. Each follows its own guideline, so each has its own sections. They should still look like issues of one journal, so a reader who knows one report can read any other. This page explains how the shared style is kept and where the code applies it. The style itself, with every colour, font and size, is in the [design folder](../../design/README.md), and the choice is [decision 0027](../decisions/0027-shared-report-style.md).
+TraceableAI writes more than one kind of review: the systematic review, the multivocal review, and soon the rapid brief and the living review. Each follows its own guideline, so each has its own sections. They should still look like issues of one journal, so a reader who knows one report can read any other. This page explains how the shared style is kept and where the code applies it. The style itself, with every colour, font and size, is in the [design folder](../../design/README.md), and the choice is [decision 0028](../decisions/0028-shared-report-style.md).
 
 ## One source for the style
 

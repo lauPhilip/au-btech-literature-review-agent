@@ -1,6 +1,6 @@
 # design
 
-This folder holds TraceableAI's report style: the one look that every report shares, whatever kind of review wrote it. The systematic review set the style, and the multivocal review, the rapid brief and the later living review follow it. They differ in what they say and in the order of their sections, not in how they look. Lau agreed the style on 9 December 2026 ([decision 0027](../docs/decisions/0027-shared-report-style.md)). The canvas it was drawn on is [TraceableAI report style](https://claude.ai/artifact/6yizmdEijMo6ecF2Ju8U12).
+This folder holds TraceableAI's report style: the one look that every report shares, whatever kind of review wrote it. The systematic review set the style, and the multivocal review, the rapid brief and the later living review follow it. They differ in what they say and in the order of their sections, not in how they look. Lau agreed the style on 9 December 2026 ([decision 0028](../docs/decisions/0028-shared-report-style.md)). The canvas it was drawn on is [TraceableAI report style](https://claude.ai/artifact/6yizmdEijMo6ecF2Ju8U12).
 
 The colours, fonts, sizes and rules are kept as data in [tokens.json](tokens.json), so a tool or an agent can read them. The site applies them through the theme variables in `Styles/tailwind.input.css`, the `ui-*` classes and `wwwroot/css/report-paper.css`; main.tex applies them in `Report/PaperLatex.Preamble.cs`. When a value changes, change it here and in those files in the same pull request. How the parts are built is on [wiki page 21](../docs/wiki/21-report-style.md).
 
