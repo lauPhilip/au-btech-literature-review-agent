@@ -203,9 +203,13 @@ public class MultivocalWritingTests
         Assert.Contains("What this theme rests on", built.Themes[0].Latex);
         // The discussion opens on the answers, then its parts, the review's limitations in code, and the citation check (issue #461).
         Assert.Equal("", built.Discussion);
-        Assert.Equal(new[] { "Answers to the research questions", "Interpretation", "Limitations of the evidence", "Limitations of the review", "Implications for practitioners", "Implications for researchers", "Automated citation check" },
+        Assert.Equal(new[] { "Answers to the research questions", "Interpretation", "Limitations of the evidence", "Threats to validity", "Implications for practitioners", "Implications for researchers", "Benefits of this review", "Automated citation check" },
             built.DiscussionNotes.Select(n => n.Heading));
         Assert.Contains(@"\textbf{RQ1.1. Which tools", built.DiscussionNotes[0].Latex);
+        // The benefits of the review (G14) are written in code from the run's counts.
+        string benefits = built.DiscussionNotes.Single(n => n.Heading == MultivocalPaper.BenefitsHeading).Text;
+        Assert.StartsWith("For researchers and practitioners, this review gathers in one place what 3 sources say on its topic, in ", benefits);
+        Assert.Contains("an answer to each of its 5 research questions", benefits);
         Assert.Contains("could not be verified", built.DiscussionNotes[^1].Text);
         Assert.Equal("Conclusion", built.Conclusion!.Heading);
         Assert.Null(built.Summary);
