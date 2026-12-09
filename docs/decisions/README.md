@@ -33,3 +33,4 @@ To add a decision, take the next number, write the file, and add a row below in 
 | [0023](0023-reframe-too-few-studies.md) | 2026-12-09 | screening | accepted | A run with fewer than 3 included studies pauses and offers reframed searches |
 | [0024](0024-offer-untested-providers.md) | 2026-12-09 | models | accepted | Offer OpenAI, Gemini and Claude without our own benchmark, labelled as not tested |
 | [0025](0025-no-practitioner-summary.md) | 2026-12-09 | report | accepted | The multivocal report has no summary for practitioners |
+| [0027](0027-shared-report-style.md) | 2026-12-09 | design | accepted | Every report shares one style, kept in design/ |
