@@ -3,7 +3,8 @@ using System.Collections.Generic;
 namespace AuBtechReviewAgent;
 
 // The systematic review (PRISMA 2020), and its rapid and living variants. The rapid card's fixed rules are in
-// RapidProfile (decision 0021); it stays off until a real run has been read. The module's runs are done by PrismaReviewEngine; the
+// RapidProfile (decision 0021) and the living card's plan in LivingProfile (decision 0029); both stay off until a real
+// run has been read. The module's runs are done by PrismaReviewEngine; the
 // PRISMA-only files move into this folder step by step. It lists the ledger and audit files of a systematic review in
 // the order they appear in the archive.
 public sealed class SystematicModule : IReviewModule
@@ -48,8 +49,8 @@ public sealed class SystematicModule : IReviewModule
             "PRISMA 2020, kept up to date",
             "Elliott et al. (2017), Living systematic review: 1. Introduction, the why, what, when, and how, Journal of Clinical Epidemiology 91",
             "https://doi.org/10.1016/j.jclinepi.2017.08.010",
-            "A systematic review that searches again on a schedule and adds new studies as they are published.",
-            new[] { "Search rerun on a schedule", "Each update recorded and dated", "Every citation checked against the paper" },
+            "A systematic review you keep up to date. Each update searches again, decides only the new records and says what changed.",
+            new[] { "Update plan in the protocol", "Each version dated, with what changed", "Every citation checked against the paper" },
             Available: false),
     };
 }
