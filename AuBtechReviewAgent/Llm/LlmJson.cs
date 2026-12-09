@@ -68,6 +68,7 @@ public static partial class LlmJson
             if (IsBlank(raw) && blanks < BlankRetries)
             {
                 ((chat as RecordingChatCompletionService) ?? LlmRecording.Current)?.Answers.Rejected(LlmStage.Name, raw, BlankProblem);
+                LlmRejections.Add(BlankProblem);
                 if (++blanks == BlankRetries) { editHistory = null; currentPrompt = prompt; }
                 form = BlankForm;
                 attempt--;
@@ -88,6 +89,7 @@ public static partial class LlmJson
             if (value != null && lastProblem.Length == 0) return value;
 
             ((chat as RecordingChatCompletionService) ?? LlmRecording.Current)?.Answers.Rejected(LlmStage.Name, raw, lastProblem);
+            LlmRejections.Add(lastProblem);
             editHistory = asEdit && value != null ? EditHistory(prompt, extracted, lastProblem) : null;
             currentPrompt = ResendPrompt(prompt, lastProblem);
             form = editHistory != null ? EditForm : ResendForm;
