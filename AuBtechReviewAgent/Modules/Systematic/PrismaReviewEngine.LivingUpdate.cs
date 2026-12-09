@@ -42,9 +42,7 @@ public partial class PrismaReviewEngine
     {
         string folder = Path.Join(workspace, LivingParent.Folder);
         if (!LivingProfile.Applies(request) || !Directory.Exists(folder)) return null;
-        ReviewState? ledger = null;
-        try { ledger = JsonSerializer.Deserialize<ReviewState>(File.ReadAllText(Path.Join(folder, RunManifest.LedgerFile))); }
-        catch (Exception ex) when (ex is IOException or JsonException) { }
+        var ledger = ReadEarlierLedger(folder);
         var chain = LivingChain.Read(workspace);
         if (ledger == null || chain == null || chain.Versions.Count == 0)
             return new EarlierVersion { Ledger = new ReviewState(), Folder = folder, Chain = LivingChain.Empty, Problem = "The previous version of this living review could not be read." };
@@ -56,6 +54,18 @@ public partial class PrismaReviewEngine
             if (PaperTitle.Normalize(log.Title) is { Length: > 0 } title) earlier.Titles.Add(title);
         }
         return earlier;
+    }
+
+    private static ReviewState? ReadEarlierLedger(string folder)
+    {
+        try
+        {
+            return JsonSerializer.Deserialize<ReviewState>(File.ReadAllText(Path.Join(folder, RunManifest.LedgerFile)));
+        }
+        catch (Exception ex) when (ex is IOException or JsonException)
+        {
+            return null;
+        }
     }
 
     private static void BeginUpdate(RunContext ctx)

@@ -22,7 +22,8 @@ namespace AuBtechReviewAgent;
 // numbers a \label used twice so every one is unique, and prints the name of a \ref to a missing table or figure
 // instead of "??". A structured abstract (AbstractChecklist.IsStructured, issue #1030) prints each part as a paragraph
 // with its heading in bold; any other abstract is one paragraph as before. A paper with a Brief is set as a rapid review's
-// short brief instead (PaperLatex.Brief.cs).
+// short brief instead (PaperLatex.Brief.cs). A living review's paper adds its version strip under the title and opens
+// with "Changes in this version" before the introduction (LivingPaperText); no other paper changes.
 public static partial class PaperLatex
 {
     private static readonly Regex CiteCommand = new(@"\\cite\{([^}]*)\}", RegexOptions.CultureInvariant);
@@ -68,6 +69,11 @@ public static partial class PaperLatex
 
         sb.AppendLine(@"\begin{multicols}{2}");
         sb.AppendLine();
+        if (paper.Living is { } living)
+        {
+            Heading("section", living.Changes.Heading);
+            Paragraph(Prose(living.Changes.Text));
+        }
         Heading("section", "Introduction");
         Heading("subsection", "Rationale");
         Paragraph(Prose(paper.Rationale));
@@ -158,6 +164,8 @@ public static partial class PaperLatex
         sb.AppendLine(@"  {\sffamily\small\color{greyText} " + Escape(paper.Authors) + @"\par}");
         sb.AppendLine(@"  \vspace{4pt}");
         sb.AppendLine(@"  {\ttfamily\scriptsize\color{gray} Protocol fingerprint: " + Escape(paper.ProtocolHash) + @" \textbar{} Generated: " + Escape(paper.GeneratedAt) + @"\par}");
+        if (paper.Living is { } living)
+            sb.AppendLine(@"  {\sffamily\small\color{navy} " + Escape(living.Strip) + @"\par}");
         sb.AppendLine(@"\end{center}");
         sb.AppendLine(@"{\footnotesize\noindent\textsuperscript{*}" + Escape(ArticleInfo.AuthorNote) + " " + Escape(ArticleInfo.NotPeerReviewed) + @"\par}");
         sb.AppendLine(@"{\color{lightgray}\hrule}");

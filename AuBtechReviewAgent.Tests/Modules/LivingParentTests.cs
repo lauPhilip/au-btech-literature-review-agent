@@ -107,6 +107,26 @@ public class LivingParentTests : IDisposable
         Assert.Contains($"- Version 2, an update of version 1 (run {parentId}), whose archive was checked", protocol);
         Assert.Contains($"The sources are asked for records from {DateTime.UtcNow.Year} on;", protocol);
         Assert.Equal(parentId, Assert.Single(LivingChain.Read(folder)!.Versions).RunId);
+
+        string firstTex = Entry(zip, "main.tex");
+        Assert.Contains(": a living systematic review (version 1)", firstTex);
+        Assert.Contains("first version | next update due by", firstTex);
+        Assert.Contains("This is the first version of this living review.", firstTex);
+        using var updateZip = new MemoryStream();
+        Assert.True(engine.WriteWorkspaceArchive(updateId, updateZip));
+        string tex = Entry(updateZip.ToArray(), "main.tex");
+        Assert.Contains(LivingPaperText.KindLabel, tex);
+        Assert.Contains(": a living systematic review (version 2)", tex);
+        Assert.Contains("Version 2 | searched", tex);
+        Assert.True(tex.IndexOf(@"\section{Changes in this version}", StringComparison.Ordinal) < tex.IndexOf(@"\section{Introduction}", StringComparison.Ordinal));
+        int added = state.Phases.Screening.Count(l => l.Origin != PrismaReviewEngine.OriginEarlierVersion);
+        Assert.Contains($"It updates version 1, and its search asked the sources for records from {DateTime.UtcNow.Year} on.", tex);
+        Assert.Matches(@"1 new study was included\W*\\cite\{[^}]+\}", tex);
+        Assert.Contains($"{parentIncluded} {(parentIncluded == 1 ? "study was" : "studies were")} carried over from earlier versions", tex);
+        Assert.Equal(1, added);
+        Assert.Contains(LivingPaperText.HistoryCaption, tex);
+        Assert.Contains($@"\nolinkurl{{{parentId}}}", tex);
+        Assert.DoesNotContain("living systematic review", Entry((await RunAsync(ReviewMethod.SystematicKey)).Zip, "main.tex"));
     }
 
     [Fact]
