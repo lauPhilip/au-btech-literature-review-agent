@@ -13,7 +13,9 @@ namespace AuBtechReviewAgent;
 // loses a section to a citation count. A clause boundary is "; " or ", and", ", but", ", while", ", whereas" right
 // after a marker, with or without the comma; neighbouring clauses are joined back where the rule allows, so the split
 // is as small as it can be, and a clause that opens with "but", "while" or "whereas" becomes a sentence that opens with
-// "By contrast,". Nothing else changes: no marker is dropped, moved or added. A sentence that cannot be split that way
+// "By contrast,", unless the sentence splits into two or more such pieces: then none opens with it, since the pieces
+// cannot all contrast with the one before them (issue #1438, Tasarsu run 8ae1e09d printed two "By contrast" sentences
+// in a row, and the first was no contrast at all). Nothing else changes: no marker is dropped, moved or added. A sentence that cannot be split that way
 // (one clause cites too many, or a part has no words besides its markers, as in a list of markers) is left as it is.
 // The ", and" before the last item of a list ("costs [1], habits [2], and range [3], with ...") is not a clause
 // boundary: split there, the last item became a sentence without a verb (issue #1302, Kozak run 233c16bb).
@@ -81,12 +83,14 @@ public static partial class ReviewWriter
         if (merged.Any(p => CitationSupportChecker.ReferencesIn(p.Text).Count > MaxReferencesPerSentence || !HasOwnWords(p.Text))) return null;
 
         string end = Regex.Match(sentence.TrimEnd(), @"[.!?]$").Value;
+        bool Contrast((string Text, string? Link) p) => p.Link is "but" or "while" or "whereas";
+        bool oneContrast = merged.Skip(1).Count(Contrast) == 1;
         var sentences = merged.Select((p, i) =>
         {
             string body = p.Text.Trim();
             if (i < merged.Count - 1) body = body.TrimEnd(',', ' ') + ".";
             if (i == 0) return body;
-            return p.Link is "but" or "while" or "whereas" ? "By contrast, " + body : Capitalised(body);
+            return oneContrast && Contrast(p) ? "By contrast, " + body : Capitalised(body);
         }).ToList();
         string joinedSentences = string.Join(" ", sentences);
         return end.Length > 0 && !joinedSentences.EndsWith(end, StringComparison.Ordinal) ? joinedSentences + end : joinedSentences;

@@ -53,6 +53,20 @@ public class UncitedSentenceDropTests
     }
 
     [Fact]
+    public void QuantitativeBeforeAMetricIsNotAStudyDesign()
+    {
+        // Razaq run 3d91b732 (issue #1469) lost the one sentence that tied its themes together to "quantitative".
+        const string razaq = "The three themes together address the review objective: Diagnostic Enhancement and Usability covers recognition and interpretability, " +
+                             "Data Integration for Diagnosis covers numerical sensor data incorporation, and Model Accuracy and Performance covers quantitative performance metrics.";
+        var notes = new List<string>();
+        Assert.Equal(razaq, ReviewWriter.DropUncitedAttribution(razaq, Facts, "the discussion", notes));
+        Assert.Empty(notes);
+        Assert.Null(ReviewWriter.UncitedAttribution("Qualitative differences between the themes remain.", Facts));
+        Assert.Contains("names a study design (\"quantitative\")", ReviewWriter.UncitedAttribution("The quantitative and qualitative studies disagree on cost.", Facts));
+        Assert.Contains("names a study design (\"qualitative\")", ReviewWriter.UncitedAttribution("The qualitative evidence points to trust.", Facts));
+    }
+
+    [Fact]
     public void AWholeParagraphOfFindingsLeavesNoGap()
     {
         var notes = new List<string>();

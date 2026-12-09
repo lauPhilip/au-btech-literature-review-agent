@@ -25,6 +25,9 @@ namespace AuBtechReviewAgent;
 // are kept. When the kept sentence right after a dropped one in the same paragraph opens on a word that points back
 // ("These", "Such", "They"; "This review" names the review itself and does not count), a note says so (issue #947): in
 // run 07eda61c the limitations then opened on "These designs", and nothing before them named any designs.
+// "Qualitative" and "quantitative" name a design only before a word for studies, their methods or what they yield
+// ("quantitative studies", "qualitative evidence", "quantitative and qualitative studies"), not before a metric (issue
+// #1469: Razaq run 3d91b732 lost the one sentence tying its themes together to "quantitative performance metrics").
 public static partial class ReviewWriter
 {
     public static string EvidenceThenReadingRule(WritingProfile profile) =>
@@ -54,7 +57,9 @@ public static partial class ReviewWriter
         RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
     private static readonly Regex DesignWord = new(
-        @"\b(?:randomi[sz]ed|trials?|case[- ]stud(?:y|ies)|surveys?|experiments?|experimental|interviews?|cohorts?|qualitative|quantitative|mixed[- ]methods?|longitudinal|cross[- ]sectional|meta[- ]analys[ie]s|ethnograph\w*|observational)\b",
+        @"\b(?:randomi[sz]ed|trials?|case[- ]stud(?:y|ies)|surveys?|experiments?|experimental|interviews?|cohorts?|" +
+        @"(?:qualitative|quantitative)(?=(?:,?\s+(?:and|or)\s+(?:qualitative|quantitative|mixed[- ]methods?))?\s+(?:stud(?:y|ies)|designs?|research|methods?|methodolog(?:y|ies)|evidence|data|findings|results|approach(?:es)?|analys[ie]s|work)\b)|" +
+        @"mixed[- ]methods?|longitudinal|cross[- ]sectional|meta[- ]analys[ie]s|ethnograph\w*|observational)\b",
         RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
     private static readonly Regex StudiesAfterCount = new(
