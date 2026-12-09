@@ -50,12 +50,19 @@ jobs:
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: '22'
+          node-version: '24'   # Node 24 ships npm 11, which trusted publishing needs (11.5.1 or newer)
           registry-url: 'https://registry.npmjs.org'
 
-      # Trusted publishing needs npm 11.5.1 or newer; the runner's Node 22 brings an older npm.
-      - name: Use a new enough npm
-        run: npm install --global npm@^11.5.1
+      # The npm that came with Node is used as it is: installing a newer one with "npm install --global" is a dependency
+      # that is not pinned by hash (OpenSSF Scorecard, Pinned-Dependencies). This step stops the job if it is too old.
+      - name: Check that npm is new enough for trusted publishing
+        run: |
+          version=$(npm --version)
+          echo "npm $version"
+          if [ "$(printf '%s\n' 11.5.1 "$version" | sort -V | head -n 1)" != "11.5.1" ]; then
+            echo "::error title=npm too old::Trusted publishing needs npm 11.5.1 or newer; this runner has $version."
+            exit 1
+          fi
 
       - name: Build and test the client
         working-directory: clients/typescript
