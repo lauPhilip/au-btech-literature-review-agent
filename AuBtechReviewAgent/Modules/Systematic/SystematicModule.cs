@@ -20,7 +20,7 @@ public sealed class SystematicModule : IReviewModule
         "stylistic-transformation-ledger.json", "grounded-outline.txt", ReferenceEnrichmentFile.FileName, PaperSelfCheckFile.FileName,
         RetractionCheckFile.FileName, ReferenceRealityFile.FileName, TikzDiagram.FileName, RunStepFile.FileName, RunTimeline.FileName, PriorReviewFile.FileName,
         LlmAnswerLog.FileName,
-        ReframeFile.FileName,
+        ReframeFile.FileName, LivingChain.FileName,
     };
 
     public IReadOnlyList<ReviewMethod> Cards { get; } = new[]

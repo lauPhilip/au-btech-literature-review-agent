@@ -76,6 +76,8 @@ public partial class PrismaReviewEngine
 
     public ReviewModulesOptions Modules { get; init; } = new();
 
+    public LivingVersionStore LivingVersions { get; init; } = LivingVersionStore.None;
+
     private static ILogger _log => AppLog.For<PrismaReviewEngine>();
 
     public PrismaReviewEngine(string mistralApiKey, string elsevierApiKey, string? ieeeApiKey = null, string? scholarApiKey = null, string? supportStatement = null, RunsOptions? runsOptions = null)

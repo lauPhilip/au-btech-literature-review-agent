@@ -20,8 +20,9 @@
 // e.g. OPENAI_API_KEY) or any OpenAI-compatible server, such as a local Ollama. The keys of the other hosted providers,
 // when set, go to the engine as ServerModelKeys, for developer-token runs only (#1366). The shipped
 // placeholder key, and a value with nothing usable left after cleaning, count as missing; for an optional source key a
-// placeholder means the source is skipped. OpenAlex, Semantic Scholar and Crossref need no key. Metrics and the gallery
-// are kept in App_Data so they outlive the run folders, the gallery by the owners' consent.
+// placeholder means the source is skipped. OpenAlex, Semantic Scholar and Crossref need no key. Metrics, the gallery
+// and the list of living review versions (decision 0029) are kept in App_Data so they outlive the run folders, the
+// gallery by the owners' consent.
 //
 // The multivocal steps (planning, searches, screening, page snapshots, quality, map, extraction, synthesis, report and
 // paper) are registered as a preview, with the run folders and the one line shared with the systematic review, and
@@ -146,6 +147,7 @@ var reviewEngine = new AuBtechReviewAgent.PrismaReviewEngine(modelApiKey, elsevi
     Cache = reviewCache,
     Synthesis = synthesisOptions,
     MetricsStore = metricsStore,
+    LivingVersions = new AuBtechReviewAgent.LivingVersionStore(Path.Join(builder.Environment.ContentRootPath, "App_Data", "living")),
 };
 builder.Services.AddSingleton(reviewEngine);
 builder.Services.AddSingleton(reviewEngine.Store);
