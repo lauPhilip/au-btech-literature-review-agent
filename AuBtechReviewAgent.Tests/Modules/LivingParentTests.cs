@@ -112,6 +112,9 @@ public class LivingParentTests : IDisposable
         Assert.Contains(": a living systematic review (version 1)", firstTex);
         Assert.Contains("first version | next update due by", firstTex);
         Assert.Contains("This is the first version of this living review.", firstTex);
+        Assert.Contains("\\subsection{Living mode}\\label{sec:living-mode}\n\nThis is a living review (PRISMA-LSR item L1).", firstTex.ReplaceLineEndings("\n"));
+        Assert.Contains(PrismaLsrChecklist.Caption, firstTex);
+        Assert.DoesNotContain(LivingMethodText.ChangesCaption, firstTex);
         using var updateZip = new MemoryStream();
         Assert.True(engine.WriteWorkspaceArchive(updateId, updateZip));
         string tex = Entry(updateZip.ToArray(), "main.tex");
@@ -126,6 +129,15 @@ public class LivingParentTests : IDisposable
         Assert.Equal(1, added);
         Assert.Contains(LivingPaperText.HistoryCaption, tex);
         Assert.Contains($@"\nolinkurl{{{parentId}}}", tex);
+        Assert.Contains("The methods are the same as in version 1 (PRISMA-LSR item L2", tex);
+        Assert.Contains(LivingMethodText.ChangesCaption, tex);
+        Assert.Contains(PrismaLsrChecklist.Caption, tex);
+        var flow = PrismaFlowCounts.From(state);
+        Assert.True(flow.IsConsistent);
+        Assert.Equal((parentIncluded, 0, parentIncluded + 1), (flow.EarlierIncluded, flow.EarlierRetracted, flow.TotalIncluded));
+        Assert.Contains($"Screened in an earlier version (n = {update.ScreenedEarlier})", tex);
+        Assert.Contains("New studies included in this update (n = 1)", tex);
+        Assert.Contains($"Total studies included in review (n = {parentIncluded + 1})", tex);
         Assert.DoesNotContain("living systematic review", Entry((await RunAsync(ReviewMethod.SystematicKey)).Zip, "main.tex"));
     }
 
