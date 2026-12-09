@@ -134,6 +134,7 @@ flowchart LR
 | `OpenSources:ContactEmail` | empty | Contact address for OpenAlex, Crossref and Unpaywall |
 | `OpenSources:SemanticScholarApiKey` | empty | Optional Semantic Scholar key (secret) |
 | `OpenSources:OpenAlexApiKey` | empty | OpenAlex key (secret); without it most OpenAlex queries are refused once the small keyless budget is used up |
+| `Tavily:ApiKey` | empty | Tavily search key (secret; `Tavily__ApiKey` on the server) for the lean grey literature review being built (decision 0026). Without it a web run stops before its search and says why. Each search string costs one credit |
 | `OpenSources:ChainingPerPaper` | 5 | References and citing papers taken per included paper in citation chaining |
 | `OpenSources:SeedStudies` | 10 | With citation chaining on, how many included studies, those with the most citations per year, are built out further as seeds (0 switches the seed step off; at most 50) |
 | `OpenSources:SeedChainingPerDirection` | 20 | References and citing works kept per seed, those with the most citations per year first (at most 100) |

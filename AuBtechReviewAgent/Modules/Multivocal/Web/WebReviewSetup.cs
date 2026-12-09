@@ -1,0 +1,26 @@
+using System;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.SemanticKernel.ChatCompletion;
+
+namespace AuBtechReviewAgent;
+
+// Registers the lean grey literature review's services (docs/roadmap/grey-review.md): the planner, the search and
+// screening step, the page reader and the runner. The Tavily key is read from Tavily:ApiKey (the environment variable
+// Tavily__ApiKey on the server, user-secrets locally) and never from appsettings.json; with none, the planner still
+// works and a run stops before its search with a plain reason. The model is the multivocal review's, with the
+// screening model named for the protocol. Its own page fetcher paces each site for web runs.
+public static class WebReviewSetup
+{
+    public static void Add(IServiceCollection services, IConfiguration configuration, RunStore runs, Func<IChatCompletionService> chat, LlmOptions llm)
+    {
+        string key = configuration["Tavily:ApiKey"]?.Trim() ?? "";
+        var planner = new WebReviewPlanner(runs, chat) { ScreeningModel = llm.ModelFor("screening") };
+        var searcher = new WebSearcher(runs, planner, filter => key.Length == 0 ? null : new TavilySource(key, filter), chat, llm.ModelFor("screening"));
+        var reader = new WebPageReader(runs, searcher, new PageFetcher());
+        services.AddSingleton(planner);
+        services.AddSingleton(searcher);
+        services.AddSingleton(reader);
+        services.AddSingleton(new WebReviewRunner(runs, searcher, reader));
+    }
+}

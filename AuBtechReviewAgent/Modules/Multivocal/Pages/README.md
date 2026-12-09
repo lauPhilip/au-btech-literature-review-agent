@@ -7,7 +7,7 @@ The pages of the multivocal review. They get their usings from `Modules/_Imports
 | `/mlr`, `/mlr/{RunId}` | `MultivocalStart.razor` | The planning form, then the planned run with its tabs |
 | `/mlr-report/{RunId}` | `MultivocalReportPage.razor` | The report of a synthesised run, written in code from its files |
 | `/mlr-paper/{RunId}` | `MultivocalPaperPage.razor` | The paper of a checked run, with its citations |
-| `/web-review`, `/web-review/{RunId}` | `WebReviewPage.razor` | The one-screen form of the lean grey literature review (decision 0026), and a planned run's protocol; Development only while it is built. Its state is in `WebReviewPage.razor.cs` |
+| `/web-review`, `/web-review/{RunId}` | `WebReviewPage.razor` | The one-screen form of the lean grey literature review (decision 0026), and a planned run as it searches, screens and reads its pages (`WebReviewPageRun.razor`), with its protocol; Development only while it is built. Its state is in `WebReviewPage.razor.cs` |
 
 ## Parts of the planning and run page
 
