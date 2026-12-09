@@ -2,8 +2,8 @@ using Microsoft.AspNetCore.Components;
 
 namespace AuBtechReviewAgent.Components.Pages;
 
-// Following a run: reading its state file, subscribing to progress, the blind sample (#1029) and the human screening
-// check; the blind sample's panel gets the model's decisions only once the ledger holds the person's (Scored). The engine is shared
+// Following a run: reading its state file, subscribing to progress, the blind sample (#1029), the reframe pause (#1384,
+// Home.Reframe.cs) and the human screening check; the blind sample's panel gets the model's decisions only once the ledger holds the person's (Scored). The engine is shared
 // by all users, so the page reacts only to its own run. The ledger is parsed only when it changed since the last tick
 // (issue #306), and if the page went away while the state was shown, the loop ends or tries again next tick. The saved
 // ledger can be a little behind the live events, so the progress bar never moves back. While the review is written and
@@ -89,6 +89,7 @@ public partial class Home
         blindItems = blindSample == null ? null : AuBtechReviewAgent.BlindScreeningSample.Items(blindSample, state.Phases.Screening);
         if (awaitingReview && blindSample == null) reviewLogs ??= state.Phases.Screening.ToList();
         else reviewLogs = null;
+        ApplyReframe(state);
         if (rawJson != null) rawJsonLogs = rawJson;
     }
 
@@ -176,7 +177,7 @@ public partial class Home
             stage = updatedStats.ProcessingStage;
             queuePosition = updatedStats.QueuePosition;
             excludedCount = updatedStats.Excluded + updatedStats.FailedPeerReviewCheck;
-            if (stage == AuBtechReviewAgent.RunStages.StageAwaitingReview && !awaitingReview)
+            if ((stage == AuBtechReviewAgent.RunStages.StageAwaitingReview && !awaitingReview) || (stage == AuBtechReviewAgent.RunStages.StageAwaitingReframe && !awaitingReframe))
             {
                 var state = ReviewEngine.LoadState(currentSessionId);
                 if (state != null) ApplyState(state, null);
