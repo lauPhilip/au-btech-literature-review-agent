@@ -8,7 +8,7 @@ namespace AuBtechReviewAgent.Tests;
 /// each part once, the grey literature review asks for its limitations in one paragraph, and code merges a
 /// discussion that still describes them twice, on file, for both kinds of review. Issue #1334: a sentence that only
 /// restates the count of the evidence base or a certainty level, as the Kozak run 233c16bb ended its interpretation, is
-/// left out on file, and a revision that adds one is rejected. Issue #1469: a reading that names a connection without
+/// left out on file, and a revision that adds one is rejected; so is one made only of certainty clauses (#1499). Issue #1469: a reading that names a connection without
 /// saying what it is ("This complements the other themes.", Razaq run 3d91b732) is sent back once and then left out on
 /// file the same way.
 /// </summary>
@@ -103,6 +103,11 @@ public class DiscussionPartsTests : IDisposable
     [InlineData("The evidence base comprises five studies, of which three are quantitative descriptive, so none can show cause.", false)]
     [InlineData("The certainty of the evidence is high because three studies measured the same outcome.", false)]
     [InlineData("Recovery and audits complement each other [1, 2].", false)]
+    [InlineData("The certainty of the evidence behind the answer on economic competitiveness is moderate, and the certainty behind the answer on adoption factors is high.", true)]
+    [InlineData("The certainty of the evidence varies across the research questions.", true)]
+    [InlineData("The answer to RQ1 rests on very low certainty, the answer to RQ3 on moderate certainty, and the answer to RQ4 on low certainty.", true)]
+    [InlineData("The answer to RQ1 is of low certainty, because three of its four studies were read from the abstract only.", false)]
+    [InlineData("The certainty behind RQ1 is moderate, and cost and adoption interact [2].", false)]
     public void ASentenceThatOnlyRestatesACountOrACertaintyIsFound(string sentence, bool bare) =>
         Assert.Equal(bare, ReviewWriter.BareRestatement(sentence));
 
