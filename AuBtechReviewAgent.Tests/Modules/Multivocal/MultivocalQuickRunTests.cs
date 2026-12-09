@@ -34,12 +34,14 @@ public class MultivocalQuickRunTests : IDisposable
 
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
-            if (request.RequestUri!.AbsolutePath != "/robots.txt") Interlocked.Increment(ref Pages);
-            return Task.FromResult(new HttpResponseMessage(request.RequestUri!.AbsolutePath == "/robots.txt" ? HttpStatusCode.NotFound : HttpStatusCode.OK)
-            {
-                Content = new StringContent($"<html><body><main><p>{PageWords}</p></main></body></html>", Encoding.UTF8, "text/html"),
-            });
+            bool robots = request.RequestUri!.AbsolutePath == "/robots.txt";
+            if (!robots) Interlocked.Increment(ref Pages);
+            return Task.FromResult(Respond(robots ? HttpStatusCode.NotFound : HttpStatusCode.OK));
         }
+
+        // The HttpClient that called the handler owns and disposes the response.
+        private static HttpResponseMessage Respond(HttpStatusCode status) =>
+            new(status) { Content = new StringContent($"<html><body><main><p>{PageWords}</p></main></body></html>", Encoding.UTF8, "text/html") };
     }
 
     [Theory]
