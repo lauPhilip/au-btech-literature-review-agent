@@ -14,6 +14,10 @@ namespace AuBtechReviewAgent;
 // their default models. A Model or FastModel left at Mistral's default names is replaced by the provider's own
 // (WithProviderDefaults), so switching the provider alone is enough; CheckProvider refuses a provider name not in the list.
 // Claude takes no temperature, so the protocol plans its decisions at the model's default (PlannedTemperature, #1371).
+// ForProvider gives the settings for a run on another provider's key (#1366): that provider's default models, a fast
+// model only when the server uses one, and no second screener, since the server's names belong to its own provider.
+// PreviewProviders lists the providers a visitor may bring a key for besides Mistral and the server's own; a provider
+// is listed only after a benchmark run on it (decision 0020), so the list is empty by default (Offers).
 //
 // QualityParallelism is how many items one run sends to the main model at once (extraction, coding, writing, and every
 // stage when there is no fast model); reasoning models take 30 to 110 seconds a call, so the calls are bound by waiting,
@@ -136,6 +140,24 @@ public class LlmOptions
     public bool TakesTemperature => ProviderProfile != ModelProvider.Anthropic;
 
     public string PlannedTemperature => TakesTemperature ? MethodsSectionWriter.ZeroTemperature : MethodsSectionWriter.DefaultTemperature;
+
+    public List<string> PreviewProviders { get; set; } = new();
+
+    public bool Offers(ModelProvider provider) =>
+        provider.IsHosted && (provider == ModelProvider.Mistral || provider == ProviderProfile
+            || PreviewProviders.Any(p => provider.Name.Equals((p ?? "").Trim(), StringComparison.OrdinalIgnoreCase)));
+
+    public LlmOptions ForProvider(ModelProvider provider)
+    {
+        if (provider == ProviderProfile) return this;
+        var copy = (LlmOptions)MemberwiseClone();
+        copy.Provider = provider.Name;
+        copy.Model = provider.DefaultModel;
+        copy.FastModel = HasFastModel ? provider.DefaultFastModel : "";
+        copy.SecondScreenerModel = "";
+        copy.SecondScreenerReasoningEffort = null;
+        return copy;
+    }
 
     public void CheckProvider()
     {
