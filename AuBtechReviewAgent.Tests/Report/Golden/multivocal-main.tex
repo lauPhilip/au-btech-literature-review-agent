@@ -20,7 +20,8 @@
 % holds the same works under the same keys, so every \cite keeps working if you replace the
 % thebibliography environment with \bibliographystyle{...} and \bibliography{references}.
 %
-% Fonts: TeX Gyre Termes for text, TeX Gyre Heros for sans serif and TeX Gyre Cursor for code. Where
+% Fonts: XCharter for text where installed (Overleaf has it), else Bitstream Charter, the face the report
+% page uses (design/README.md); TeX Gyre Heros for sans serif and TeX Gyre Cursor for code. Where
 % Aarhus University's AU Passata package (AUPassata.sty) is installed, it sets the sans serif text
 % instead. AU Passata belongs to Aarhus University and is not shipped with this file; staff and
 % students can install it from https://math.medarbejdere.au.dk/latex/au-fonts-for-latex
@@ -31,7 +32,7 @@
 %% Encoding and fonts
 \usepackage[T1]{fontenc}
 \usepackage[utf8]{inputenc}
-\usepackage{tgtermes}
+\IfFileExists{XCharter.sty}{\usepackage{XCharter}}{\usepackage{charter}} % the report page's serif
 \IfFileExists{AUPassata.sty}{\usepackage{AUPassata}}{\usepackage{tgheros}} % AU Passata only where installed
 \usepackage{tgcursor}
 \usepackage{microtype} % fewer badly spaced lines in the narrow columns
@@ -66,9 +67,14 @@
 \usepgfplotslibrary{statistics}
 \pgfplotsset{compat=1.18}
 \usetikzlibrary{matrix,arrows.meta,positioning}
-\definecolor{auBlue}{HTML}{003B5C}
+\definecolor{navy}{HTML}{13294B} % the site's navy, and its tints for count charts (design/tokens.json)
+\definecolor{navyMid}{HTML}{2E4A7A}
+\definecolor{navyLight}{HTML}{ADBDD6}
+\definecolor{navyPale}{HTML}{D6DEEB}
 \definecolor{greyText}{HTML}{4B5563}
 \definecolor{customIndigo}{HTML}{312E81}
+\usepackage{sectsty} % section headings in navy, as on the report page
+\allsectionsfont{\color{navy}}
 
 %% Citations, links and the PDF's metadata (hyperref comes last)
 \usepackage{cite} % sorts and ranges the numbers: [1--4]
