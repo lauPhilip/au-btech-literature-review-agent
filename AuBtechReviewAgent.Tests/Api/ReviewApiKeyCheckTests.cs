@@ -74,11 +74,15 @@ public class ReviewApiKeyCheckTests
     public async Task Only_a_401_or_403_from_Mistral_refuses_the_key()
     {
         foreach (var (status, refused) in new[] { (HttpStatusCode.OK, false), (HttpStatusCode.Unauthorized, true), (HttpStatusCode.Forbidden, true),
-                     (HttpStatusCode.TooManyRequests, false), (HttpStatusCode.InternalServerError, false), (HttpStatusCode.BadGateway, false) })
+                     (HttpStatusCode.TooManyRequests, false), (HttpStatusCode.InternalServerError, false), (HttpStatusCode.BadGateway, false),
+                     (HttpStatusCode.BadRequest, false) })
         {
             using var response = new HttpResponseMessage(status);
             var check = new MistralKeyCheck(new HandlerFactory(new StubHandler((_, _) => Task.FromResult(response))));
             Assert.Equal(refused, await check.IsRefusedAsync("https://mistral.test/v1", GoodKey));
+            foreach (var provider in new[] { ModelProvider.OpenAI, ModelProvider.Anthropic })
+                Assert.Equal(refused, await check.IsRefusedAsync(provider, "https://provider.test/v1", GoodKey));
+            Assert.Equal(refused || status == HttpStatusCode.BadRequest, await check.IsRefusedAsync(ModelProvider.Gemini, "https://gemini.test/v1beta/openai", GoodKey));
         }
         var broken = new MistralKeyCheck(new HandlerFactory(new StubHandler((_, _) => throw new HttpRequestException("no route"))));
         Assert.False(await broken.IsRefusedAsync("https://mistral.test/v1", GoodKey));
@@ -106,6 +110,13 @@ public class ReviewApiKeyCheckTests
             Assert.Equal("https://mistral.test/v1/models", r.RequestUri!.ToString());
             Assert.Equal(GoodKey, r.Headers.Authorization!.Parameter);
         });
+
+        await check.IsRefusedAsync(ModelProvider.Anthropic, "https://claude.test", GoodKey);
+        var claude = seen[^1];
+        Assert.Equal("https://claude.test/v1/models", claude.RequestUri!.ToString());
+        Assert.Equal(GoodKey, claude.Headers.GetValues("x-api-key").Single());
+        Assert.Equal(MistralKeyCheck.AnthropicVersion, claude.Headers.GetValues("anthropic-version").Single());
+        Assert.Null(claude.Headers.Authorization);
     }
 
     private sealed class StubHandler(Func<HttpRequestMessage, CancellationToken, Task<HttpResponseMessage>> answer) : HttpMessageHandler

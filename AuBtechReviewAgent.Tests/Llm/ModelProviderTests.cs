@@ -63,15 +63,29 @@ public class ModelProviderTests
     }
 
     [Theory]
-    [InlineData("OpenAI")]
-    [InlineData("Gemini")]
-    [InlineData("Anthropic")]
-    [InlineData("OpenAICompatible")]
-    public async Task ACallersMistralKeyIsNotCheckedAgainstAnotherProvider(string provider)
+    [InlineData("OpenAI", "", "Mistral", "https://api.mistral.ai/v1")]
+    [InlineData("Gemini", "", "Mistral", "https://api.mistral.ai/v1")]
+    [InlineData("Anthropic", "", "Mistral", "https://api.mistral.ai/v1")]
+    [InlineData("Mistral", "", "Mistral", "https://api.mistral.ai/v1")]
+    [InlineData("Mistral", "Anthropic", "Anthropic", "https://api.anthropic.com")]
+    [InlineData("Gemini", "gemini", "Gemini", "https://generativelanguage.googleapis.com/v1beta/openai")]
+    public async Task ACallersKeyIsCheckedOnlyAgainstItsOwnProvider(string server, string named, string asked, string endpoint)
     {
-        var refusal = await FormKeyCheck.RefusalAsync(new RefuseEveryKey(), new LlmOptions { Provider = provider }, new UserApiKeys("own-key"));
-        Assert.Null(refusal);
-        Assert.NotNull(await FormKeyCheck.RefusalAsync(new RefuseEveryKey(), new LlmOptions(), new UserApiKeys("own-key")));
+        var check = new RefuseEveryKey();
+        var keys = new UserApiKeys("own-key", Provider: named.Length > 0 ? named : null);
+        var refusal = await FormKeyCheck.RefusalAsync(check, new LlmOptions { Provider = server, PreviewProviders = { "Anthropic" } }, keys);
+        Assert.Equal(FormKeyCheck.RefusedBy(ModelProvider.Find(asked)!), refusal);
+        Assert.Equal((asked, endpoint), check.Asked.Single());
+    }
+
+    [Fact]
+    public async Task NoKeyIsCheckedForALocalModelOrAProviderThatIsNotOffered()
+    {
+        var check = new RefuseEveryKey();
+        Assert.Null(await FormKeyCheck.RefusalAsync(check, new LlmOptions { Provider = "OpenAICompatible" }, new UserApiKeys("own-key")));
+        Assert.Null(await FormKeyCheck.RefusalAsync(check, new LlmOptions(), null));
+        Assert.Contains("not offered", await FormKeyCheck.RefusalAsync(check, new LlmOptions(), new UserApiKeys("own-key", Provider: "OpenAI")));
+        Assert.Empty(check.Asked);
     }
 
     [Theory]
@@ -124,6 +138,14 @@ public class ModelProviderTests
 
     private sealed class RefuseEveryKey : IMistralKeyCheck
     {
+        public List<(string Provider, string Endpoint)> Asked { get; } = new();
+
         public Task<bool> IsRefusedAsync(string endpoint, string key, CancellationToken cancellationToken = default) => Task.FromResult(true);
+
+        public Task<bool> IsRefusedAsync(ModelProvider provider, string endpoint, string key, CancellationToken cancellationToken = default)
+        {
+            Asked.Add((provider.Name, endpoint));
+            return Task.FromResult(true);
+        }
     }
 }
