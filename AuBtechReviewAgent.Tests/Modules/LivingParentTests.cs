@@ -104,7 +104,8 @@ public class LivingParentTests : IDisposable
         Assert.Equal(firstExtractions / parentIncluded, _extractions - firstExtractions);
         Assert.Equal(parentState.Extractions.Select(e => e.Method.Quote), state.Extractions.Where(e => e.PaperId != "SCHOLAR_new").Select(e => e.Method.Quote));
         string protocol = File.ReadAllText(Path.Join(folder, "protocol.md"));
-        Assert.Contains($"- Version 2, an update of version 1 (run {parentId}), whose archive was checked", protocol);
+        Assert.Contains($"- An update of version 1 (run {parentId}), whose archive was checked", protocol);
+        Assert.Contains("It becomes version 2 if it includes a new study, finds an included study retracted or changes the method, and otherwise version 1.1, a short update note", protocol);
         Assert.Contains($"The sources are asked for records from {DateTime.UtcNow.Year} on;", protocol);
         Assert.Equal(parentId, Assert.Single(LivingChain.Read(folder)!.Versions).RunId);
 
@@ -139,6 +140,51 @@ public class LivingParentTests : IDisposable
         Assert.Contains("New studies included in this update (n = 1)", tex);
         Assert.Contains($"Total studies included in review (n = {parentIncluded + 1})", tex);
         Assert.DoesNotContain("living systematic review", Entry((await RunAsync(ReviewMethod.SystematicKey)).Zip, "main.tex"));
+    }
+
+    [Fact]
+    public async Task AnUpdateThatFindsNothingNewIsAMinorVersionWithAShortNote()
+    {
+        var (first, parentId, zip) = await RunAsync(LivingProfile.Key);
+        int parentIncluded = first.LoadState(parentId)!.Phases.Screening.Count(l => l.Decision == "Included");
+        int extractions = _extractions;
+
+        var (engine, quietId, state) = await UpdateAsync(first, zip);
+        Assert.Equal(("1", "1.1", true), (state.LivingUpdate!.ParentVersion, state.LivingUpdate.Version, state.LivingUpdate.Quiet));
+        Assert.Equal(extractions, _extractions);
+        Assert.Empty(state.Extractions);
+        using var quietZip = new MemoryStream();
+        Assert.True(engine.WriteWorkspaceArchive(quietId, quietZip));
+        string tex = Entry(quietZip.ToArray(), "main.tex");
+        Assert.Contains(LivingNoteText.KindLabel, tex);
+        Assert.Contains(": a living systematic review (version 1.1)", tex);
+        Assert.Contains(@"\section{" + LivingNoteText.WhyHeading + "}", tex);
+        Assert.Contains("The findings of version 1 stand.", tex);
+        Assert.Contains("No new record was left to screen, so none was included.", tex);
+        Assert.Contains("1 update in a row has included no new study; the review retires after 3 such updates.", tex);
+        Assert.Contains($"Total studies included in review (n = {parentIncluded})", tex);
+        Assert.Contains(LivingMethodText.ChangesCaption, tex);
+        Assert.DoesNotContain(@"\section{Introduction}", tex);
+
+        var (_, _, second) = await UpdateAsync(engine, quietZip.ToArray());
+        Assert.Equal(("1.1", "1.2", true), (second.LivingUpdate!.ParentVersion, second.LivingUpdate.Version, second.LivingUpdate.Quiet));
+        second.Living = second.Living! with { RetireAfterQuietUpdates = 2 };
+        Assert.True(LivingNoteText.Retires(second));
+        Assert.StartsWith("With this update, 2 updates in a row have included no new study", LivingNoteText.Sections(second, "")[2].Text);
+    }
+
+    private async Task<(PrismaReviewEngine Engine, Guid RunId, ReviewState State)> UpdateAsync(PrismaReviewEngine parentEngine, byte[] zip, params AcademicPaper[] extra)
+    {
+        var engine = Engine(extra);
+        using var stream = new MemoryStream(zip);
+        var parent = LivingParent.Check(stream, parentEngine.LivingVersions);
+        Assert.True(parent.Accepted, string.Join(" ", parent.Problems));
+        var runId = Guid.NewGuid();
+        string folder = Path.Join(_root, "runs", runId.ToString("N"));
+        Directory.CreateDirectory(folder);
+        await LivingParent.SeedAsync(stream, parent, folder);
+        await engine.RunReviewAsync(runId, LivingUpdate.RequestFor(parent.Ledger!) with { DualScreening = false });
+        return (engine, runId, engine.LoadState(runId)!);
     }
 
     [Fact]
