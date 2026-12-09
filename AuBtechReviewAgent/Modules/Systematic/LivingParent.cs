@@ -19,6 +19,7 @@ namespace AuBtechReviewAgent;
 // Seed unpacks the accepted archive into the new run's parent/ folder, refusing any entry whose path leaves it, and
 // writes the new run's living-chain.json: the parent's chain with the parent added. The parent's version is the one its
 // ledger gives itself (1 for the first version), so a minor version such as 2.1 keeps its number in the chain.
+// ReadLedger and ReadTitle give the unpacked parent's ledger and paper title to the paper and its page, as data.
 public sealed record LivingParentCheck(IReadOnlyList<string> Problems, Guid RunId, string ManifestSha256, ReviewState? Ledger, LivingChain Chain, DateTime StartedUtc = default)
 {
     public bool Accepted => Problems.Count == 0 && Ledger != null;
@@ -95,6 +96,23 @@ public static class LivingParent
         var chain = parent.Chain.Then(new LivingLink(parent.RunId, parent.Version, parent.StartedUtc, parent.ManifestSha256));
         await SafeFile.WriteAllTextAsync(Path.Join(runFolder, LivingChain.FileName), chain.ToJson());
         return count;
+    }
+
+    public static ReviewState? ReadLedger(string runFolder) => ReadText(Path.Join(runFolder, Folder, RunManifest.LedgerFile)) is { } json ? Parse<ReviewState>(json) : null;
+
+    public static string? ReadTitle(string runFolder) =>
+        ReadText(Path.Join(runFolder, Folder, "prisma-report.json")) is { } json && Parse<PrismaReport>(json)?.TitleItem is { Length: > 0 } title ? title : null;
+
+    private static string? ReadText(string path)
+    {
+        try
+        {
+            return File.Exists(path) ? File.ReadAllText(path) : null;
+        }
+        catch (IOException)
+        {
+            return null;
+        }
     }
 
     private static Dictionary<string, string?> Read(Stream zip, params string[] names)

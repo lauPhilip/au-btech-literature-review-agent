@@ -55,7 +55,7 @@ public static class LivingMethodText
     {
         Row("Review question", earlier.SearchQuery, now.SearchQuery, KeptAsMade),
         Row("Objective", earlier.ReviewObjective, now.ReviewObjective, KeptAsMade),
-        Row("Research questions", string.Join(" | ", earlier.ResearchQuestions), string.Join(" | ", now.ResearchQuestions), KeptAsMade),
+        Row("Research questions", Listed(earlier.ResearchQuestions), Listed(now.ResearchQuestions), KeptAsMade),
         Row("Inclusion criteria", earlier.InclusionCriteria, now.InclusionCriteria, KeptAsMade),
         Row("Exclusion criteria", earlier.ExclusionCriteria, now.ExclusionCriteria, KeptAsMade),
         Row("Sources", Sorted(earlier.SelectedSources), Sorted(now.SelectedSources), NewSearchOnly),
@@ -94,6 +94,8 @@ public static class LivingMethodText
         string text = string.IsNullOrWhiteSpace(value) ? NotRecorded : value.Trim();
         return text.Length <= ShownLength ? text : text[..ShownLength].TrimEnd() + "...";
     }
+
+    private static string Listed(IReadOnlyCollection<string>? items) => items is { Count: > 0 } ? string.Join(" | ", items) : "none";
 
     private static string Sorted(IEnumerable<string> items) => string.Join(", ", items.OrderBy(s => s, StringComparer.Ordinal));
 

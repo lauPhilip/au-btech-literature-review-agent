@@ -41,7 +41,10 @@ public static class LivingNoteText
             + $"The findings of version {major} stand.";
     }
 
-    public static IReadOnlyList<PaperSection> Sections(ReviewState state, string flowLatex)
+    public const string TableInNote = "the appendix table lists each part";
+    public const string TableInArchive = "the note's main.tex in the run archive lists each part";
+
+    public static IReadOnlyList<PaperSection> Sections(ReviewState state, string flowLatex, string tableWhere = TableInNote)
     {
         var update = state.LivingUpdate!;
         var own = state.Phases.Screening.Where(l => l.Origin != PrismaReviewEngine.OriginEarlierVersion).ToList();
@@ -57,7 +60,7 @@ public static class LivingNoteText
             + (checkedStudies > 0
                 ? $"The retraction check asked Crossref about {Count(checkedStudies, "included study", "included studies")} and found none retracted. "
                 : "No included study was found retracted. ")
-            + $"Each part of the method was the same as in version {update.ParentVersion} (see the appendix table).";
+            + $"Each part of the method was the same as in version {update.ParentVersion}; {tableWhere}.";
 
         int quiet = LivingVersion.QuietInARow(update.Version);
         var plan = state.Living ?? new LivingPlan();
