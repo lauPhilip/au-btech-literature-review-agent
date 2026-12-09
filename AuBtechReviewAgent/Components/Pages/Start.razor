@@ -5,8 +5,8 @@
 @* The first step of a new review: choose the kind of review. Every kind shares the same core (every claim grounded
    in a quote from a source); each card names the reporting standard it follows. Kinds the engine does not run yet
    are shown as "coming soon" from the same list (ReviewMethods), so switching one on later is a setting. The kinds
-   that can be started include those in preview on this deployment. Each card starts on its own module's pages; only
-   the systematic module's cards use its form. *@
+   that can be started include those in preview on this deployment, by module or by card. Each card starts on its own
+   module's pages; only the systematic module's cards, the rapid preview among them, use its form. *@
 
 <SeoHead Title="Start a review" Path="/start"
          Description="Choose the kind of literature review: a PRISMA 2020 systematic review today, with multivocal, rapid, living and grey literature reviews coming soon." />
@@ -58,7 +58,7 @@
                     }
                     else
                     {
-                        <a href="@($"{owner.RoutePrefix}?card={m.Key}")" class="ui-btn-secondary min-h-[52px] w-full" aria-describedby="@titleId">Open the preview</a>
+                        <a href="@(AuBtechReviewAgent.ReviewMethods.RunsHere(m, ModuleOptions) ? $"/review?method={m.Key}" : $"{owner.RoutePrefix}?card={m.Key}")" class="ui-btn-secondary min-h-[52px] w-full" aria-describedby="@titleId">Open the preview</a>
                         <p class="mt-2 text-sm text-muted">Shown here only while it is being built; not available to others yet.</p>
                     }
                 </div>
@@ -95,7 +95,7 @@
 
 @code {
     private List<AuBtechReviewAgent.ReviewMethod> Open =>
-        AuBtechReviewAgent.ReviewMethods.All.Where(m => m.Available || ModuleOptions.IsPreview(AuBtechReviewAgent.ReviewModules.ForCard(m.Key).Key)).ToList();
+        AuBtechReviewAgent.ReviewMethods.All.Where(ModuleOptions.Opens).ToList();
 
     private List<AuBtechReviewAgent.ReviewMethod> Soon => AuBtechReviewAgent.ReviewMethods.All.Except(Open).ToList();
 }

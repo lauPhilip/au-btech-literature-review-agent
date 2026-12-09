@@ -43,6 +43,25 @@ public class ReviewModulesOptionsTests
     }
 
     [Fact]
+    public void ACardOfALiveModuleCanBePreviewedByItsOwnKey()
+    {
+        var development = ReviewModulesOptions.From(Settings("rapid"), isDevelopment: true);
+        var production = ReviewModulesOptions.From(Settings("rapid"), isDevelopment: false);
+        var rapid = ReviewMethods.Find("rapid")!;
+
+        Assert.True(development.Shows("rapid"));
+        Assert.True(development.IsPreview(rapid));
+        Assert.False(development.Shows("living"));   // only the card named is opened, not its whole module
+        Assert.False(production.Shows("rapid"));     // the card stays off in production
+        Assert.True(ReviewMethods.RunsHere(rapid, development));
+        Assert.False(ReviewMethods.RunsHere(rapid, production));
+        Assert.False(ReviewMethods.RunsHere(rapid));
+        Assert.Equal("rapid", ReviewMethods.AvailableOrDefault("rapid", development).Key);
+        Assert.Equal("systematic", ReviewMethods.AvailableOrDefault("rapid", production).Key);
+        Assert.False(ReviewMethods.RunsHere(ReviewMethods.Find("multivocal")!, ReviewModulesOptions.From(Settings("multivocal"), isDevelopment: true)));
+    }
+
+    [Fact]
     public void ARunOpensOnTheModuleThatMadeIt()
     {
         var runId = Guid.NewGuid();

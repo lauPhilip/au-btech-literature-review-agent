@@ -62,7 +62,7 @@
                 </div>
             </div>
             <div id="f-sources" tabindex="-1" role="group" aria-labelledby="l-sources">
-                <span id="l-sources" class="ui-label">Databases <span class="font-normal text-muted">(at least one · @SourceCountText())</span></span>
+                <span id="l-sources" class="ui-label">Databases <span class="font-normal text-muted">(at least @(MinSources == 1 ? "one" : "two") · @SourceCountText())</span></span>
                 <div class="flex flex-wrap gap-1.5">
                     @foreach (var source in AuBtechReviewAgent.SourceCatalog.All.Where(s => IsAvailable(s.Key)))
                     {
@@ -146,6 +146,7 @@
     [Parameter] public bool? Open { get; set; }
     [Parameter] public EventCallback<bool?> OpenChanged { get; set; }
     [Parameter] public string MethodName { get; set; } = "Systematic review";
+    [Parameter] public int MinSources { get; set; } = 1;
     [Parameter] public IReadOnlyDictionary<string, bool> SourceAvailability { get; set; } = new Dictionary<string, bool>();
     [Parameter] public AuBtechReviewAgent.InputCheck? InputCheck { get; set; }
     [Parameter] public bool Busy { get; set; }

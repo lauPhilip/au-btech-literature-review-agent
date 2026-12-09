@@ -52,6 +52,39 @@ public class ReviewMethodTests : IDisposable
         Assert.True(ReviewMethods.RunsHere(ReviewMethods.Default));
     }
 
+    private static readonly ReviewModulesOptions RapidPreview = new() { Preview = { "rapid" } };
+
+    private static ReviewRequest Rapid() => new("agent loops", "", "Agent architecture", "", RapidProfile.MaxRecordsPerSource,
+        SelectedSources: new[] { "arxiv", "openalex" }, YearFrom: 2020, YearTo: 2026, Method: "rapid",
+        ResearchQuestions: new[] { "Which loops are used?", "How are they evaluated?" });
+
+    [Fact]
+    public void ARapidReviewRunsOnlyWhereItsCardIsInPreview()
+    {
+        Assert.True(ReviewInputGuard.Check(Rapid(), RapidPreview).IsValid);
+        Assert.Contains(ReviewInputGuard.Check(Rapid()).Errors, e => e.Contains("not available yet")); // production: no preview
+        Assert.True(ReviewInputGuard.Check(Rapid() with { Method = "systematic", MaxResultsPerSource = 200, CitationChaining = true }).IsValid);
+    }
+
+    public static TheoryData<string, Func<ReviewRequest, ReviewRequest>> RapidRules => new()
+    {
+        { "Research questions: a rapid review answers at most 2", r => r with { ResearchQuestions = new[] { "One?", "Two?", "Three?" } } },
+        { "Databases: a rapid review searches at least 2", r => r with { SelectedSources = new[] { "arxiv" } } },
+        { "Records per database: a rapid review takes at most 50", r => r with { MaxResultsPerSource = 51 } },
+        { "Years: a rapid review needs a year range", r => r with { YearFrom = 0 } },
+        { "Years: a rapid review needs a year range", r => r with { YearTo = 0 } },
+        { "Citation chaining is off in a rapid review", r => r with { CitationChaining = true } },
+    };
+
+    [Theory]
+    [MemberData(nameof(RapidRules))]
+    public void ARapidReviewKeepsItsShortcutsFixed(string error, Func<ReviewRequest, ReviewRequest> change)
+    {
+        var check = ReviewInputGuard.Check(change(Rapid()), RapidPreview);
+        Assert.Contains(check.Errors, e => e.StartsWith(error, StringComparison.Ordinal));
+        Assert.Single(check.Errors);
+    }
+
     [Fact]
     public async Task ARunRecordsItsMethodInTheLedgerAndProtocol()
     {

@@ -135,8 +135,10 @@ builder.Services.AddSingleton(sp => new AuBtechReviewAgent.GalleryStore(galleryO
 
 var synthesisOptions = builder.Configuration.GetSection("Synthesis").Get<AuBtechReviewAgent.SynthesisOptions>() ?? new AuBtechReviewAgent.SynthesisOptions();
 
+var reviewModules = AuBtechReviewAgent.ReviewModulesOptions.From(builder.Configuration, builder.Environment.IsDevelopment());
 var reviewEngine = new AuBtechReviewAgent.PrismaReviewEngine(modelApiKey, elsevierApiKey, ieeeApiKey, scholarApiKey, supportStatement, runsOptions)
 {
+    Modules = reviewModules,
     OpenSources = openSources,
     Llm = llmOptions,
     ServerModelKeys = serverModelKeys,
@@ -199,7 +201,7 @@ var multivocalRunner = new AuBtechReviewAgent.MultivocalRunner(reviewEngine.Stor
     };
 builder.Services.AddSingleton(multivocalRunner);
 reviewEngine.AddCanceller(multivocalRunner.Cancel);
-builder.Services.AddSingleton(AuBtechReviewAgent.ReviewModulesOptions.From(builder.Configuration, builder.Environment.IsDevelopment()));
+builder.Services.AddSingleton(reviewModules);
 
 builder.Services.AddHostedService<AuBtechReviewAgent.SessionCleanupWorker>();
 AuBtechReviewAgent.SharedRuns.Add(builder.Services, builder.Configuration);
