@@ -212,6 +212,10 @@ public partial class Home
                 SearchStrings: draft.SearchStrings, Method: ReviewMethod.Key,
                 ResearchQuestions: draft.ResearchQuestions, ArxivCategories: draft.ArxivCategories, ExtractionFields: draft.ExtractionFields, Frame: draft.Frame);
             request = request with { BlindScreeningSample = State.BlindScreeningSample };
+            request = request with { ReframeWhenTooFew = true, ReframesRun = reframesRun };
+            reframesRun = null;
+            reframe = null;
+            awaitingReframe = false;
 
             Subscribe();
 
