@@ -17,6 +17,8 @@ namespace AuBtechReviewAgent;
 // never kept: code builds them again from the inputs in the archive. An answer is linked to its line in llm-calls.json by
 // ResponseSha256; when every answer is kept, a rejected one marks its entry instead of adding a second. A rejected answer
 // longer than MaxRejectedChars is cut, and says so. The file is gzipped JSON and is written only when it holds an answer.
+// A run that is started more than once (the multivocal module, #1367) passes the answers already in the file as earlier,
+// so each start adds its answers after them; TryRead gives none for a file that is missing or cannot be read.
 public sealed class LlmAnswerLog
 {
     public const string FileName = "llm-answers.json.gz";
@@ -64,11 +66,11 @@ public sealed class LlmAnswerLog
         }
     }
 
-    public async Task WriteAsync(string folder)
+    public async Task WriteAsync(string folder, IReadOnlyList<LlmAnswerRecord>? earlier = null)
     {
-        var answers = Answers;
+        var answers = (earlier ?? Array.Empty<LlmAnswerRecord>()).Concat(Answers).ToList();
         if (answers.Count == 0) return;
-        var file = new LlmAnswerFile { Kept = KeepAll ? KeptAll : KeptRejected, Answers = answers.ToList() };
+        var file = new LlmAnswerFile { Kept = KeepAll ? KeptAll : KeptRejected, Answers = answers };
         await using var stream = File.Create(Path.Join(folder, FileName));
         await using var zip = new GZipStream(stream, CompressionLevel.SmallestSize);
         await JsonSerializer.SerializeAsync(zip, file, Options);
@@ -81,6 +83,12 @@ public sealed class LlmAnswerLog
         using var stream = File.OpenRead(path);
         using var zip = new GZipStream(stream, CompressionMode.Decompress);
         return JsonSerializer.Deserialize<LlmAnswerFile>(zip, Options);
+    }
+
+    public static IReadOnlyList<LlmAnswerRecord> TryRead(string folder)
+    {
+        try { return Read(folder)?.Answers ?? new List<LlmAnswerRecord>(); }
+        catch (Exception ex) when (ex is InvalidDataException or JsonException or IOException) { return new List<LlmAnswerRecord>(); }
     }
 
     private static readonly JsonSerializerOptions Options = new() { WriteIndented = false };
