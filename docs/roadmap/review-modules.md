@@ -45,7 +45,7 @@ The important choice is that **five cards need only two modules**. A rapid revie
 | Card | Module | What the card changes |
 |---|---|---|
 | Systematic Literature Review | Systematic | Nothing; the default |
-| Rapid Review | Systematic | Shortcuts chosen from the Cochrane guidance, for example single screening or no citation chaining; the report lists each one |
+| Rapid Review | Systematic | A fast topic overview in a short brief, with shortcuts chosen from the Cochrane guidance and each one stated ([rapid-review.md](rapid-review.md)) |
 | Living Systematic Review | Systematic | Search reruns on a schedule; each update round is recorded and dated, and the report says what changed since the last round |
 | Multivocal Literature Review | Multivocal | Nothing; the default |
 | Grey Literature Review | Multivocal | The academic pool is off |
