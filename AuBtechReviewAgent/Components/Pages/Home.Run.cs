@@ -110,7 +110,7 @@ public partial class Home
             Method: ReviewMethod.Key, ResearchQuestions: AuBtechReviewAgent.ReviewInputGuard.ResearchQuestionLines(researchQuestionsText),
             SelectedSources: SelectedAvailableSources(), YearFrom: yearFrom, YearTo: yearTo, CitationChaining: State.CitationChaining,
             ArxivCategories: ArxivCategoriesSent(), ExtractionFields: AuBtechReviewAgent.StudyExtractor.FieldLines(State.ExtractionFields), Frame: State.QuestionFrame());
-        if (IsRapid) draft = draft with { YearReason = yearReason };
+        if (IsRapid) draft = draft with { YearReason = yearReason, Audience = audience };
         if (IsLiving) draft = draft with { Living = livingPlan };
         inputCheck = AuBtechReviewAgent.ReviewInputGuard.Check(draft, ModuleOptions);
         if (!inputCheck.IsValid)
@@ -216,7 +216,7 @@ public partial class Home
                 SearchStrings: draft.SearchStrings, Method: ReviewMethod.Key,
                 ResearchQuestions: draft.ResearchQuestions, ArxivCategories: draft.ArxivCategories, ExtractionFields: draft.ExtractionFields, Frame: draft.Frame);
             request = request with { BlindScreeningSample = State.BlindScreeningSample };
-            request = request with { YearReason = draft.YearReason };
+            request = request with { YearReason = draft.YearReason, Audience = draft.Audience };
             request = request with { Living = draft.Living };
             request = request with { ReframeWhenTooFew = true, ReframesRun = reframesRun };
             reframesRun = null;
