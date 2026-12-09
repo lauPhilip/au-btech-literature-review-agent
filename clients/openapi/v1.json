@@ -2200,6 +2200,16 @@
           },
           "countMatches": {
             "type": "boolean"
+          },
+          "reframeWhenTooFew": {
+            "type": "boolean"
+          },
+          "reframesRun": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
           }
         }
       }
