@@ -18,7 +18,8 @@ namespace AuBtechReviewAgent;
 // no Origin passes, as a server-side client sends none, while "null" or a second Origin is refused. Answers are never
 // compressed (BREACH), since a tool's answer can carry an edit key. A POST that is not JSON is a problem, not a 500,
 // because the SDK reads every POST as JSON and throws; so is a call whose own parameters do not fit their type. The
-// server introduces itself as TraceableAI with the version /health gives, not the assembly's code name (#1278).
+// server introduces itself as TraceableAI with the version /health gives, not the assembly's code name (#1278). The
+// living review's tools (LivingMcpTools) are listed only while the living card opens, as the API page lists its fields.
 public static class McpSetup
 {
     public const string Path = "/mcp";
@@ -29,10 +30,20 @@ public static class McpSetup
     {
         services.AddMcpServer(options => options.ServerInfo = new() { Name = ServerName, Version = ToolVersion.Number(ToolVersion.Current) })
             .WithHttpTransport(options => options.Stateless = true)
-            .WithTools<ReviewMcpTools>()
+            .WithTools<ReviewMcpTools>().WithTools<LivingMcpTools>()
+            .WithRequestFilters(filters => filters.AddListToolsFilter(next => async (context, cancellationToken) =>
+            {
+                var result = await next(context, cancellationToken);
+                if (!LivingOpens(context.Services))
+                    result.Tools = result.Tools.Where(t => !LivingMcpTools.Names.Contains(t.Name)).ToList();
+                return result;
+            }))
             .WithResources<ReviewMcpResources>().WithPrompts<ReviewMcpPrompts>();
         return services;
     }
+
+    private static bool LivingOpens(IServiceProvider? services) =>
+        services?.GetService<PrismaReviewEngine>()?.Modules.Shows(LivingProfile.Key) == true;
 
     internal static bool IsJson(string? contentType) =>
         MediaTypeHeaderValue.TryParse(contentType, out var type) && type.MediaType.Value is { } name && (type.Charset.Length == 0 || type.Encoding != null)
