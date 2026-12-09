@@ -109,11 +109,11 @@ public partial class PrismaReviewEngine
         string key = ReviewCache.Key(ScreeningPromptVersion, ScreeningTemplateSha256(secondScreener), secondScreener ? "second" : "first",
             Llm.ModelFor(secondScreener ? "screening-second" : "screening"), r.Inclusion, r.Exclusion, subject, paper.Title, paper.Abstract, paper.JournalSource, paper.PublishedDate, string.Join(";", paper.Authors ?? new()));
         if (Cache.TryGet<ScreeningAnswer>("screening", key, out var cached) && cached != null && ScreeningAnswer.Validate(cached) == null)
-            return (cached.Normalized(), true);
+            return (CheckAnswer(cached, paper, r.Inclusion), true);
 
-        var answer = await ScreenPaperAsync(ctx.Chat, paper, r.Inclusion, r.Exclusion, secondScreener, subject);
-        Cache.Set("screening", key, answer);
-        return (answer, false);
+        var read = await ReadPaperAsync(ctx.Chat, paper, r.Inclusion, r.Exclusion, secondScreener, subject);
+        Cache.Set("screening", key, read);
+        return (CheckAnswer(read, paper, r.Inclusion), false);
     }
 
     private async Task<ScreeningAnswer?> ThirdReadingAsync(RunContext ctx, AcademicPaper paper, ScreeningAnswer first, ScreeningAnswer second)
@@ -124,14 +124,14 @@ public partial class PrismaReviewEngine
         string key = ReviewCache.Key(ScreeningPromptVersion, ScreeningTemplateSha256(false), ThirdReading.Version, Llm.ModelFor(ThirdReading.Stage),
             r.Inclusion, r.Exclusion, subject, paper.Title, paper.Abstract, paper.JournalSource, paper.PublishedDate, string.Join(";", paper.Authors ?? new()), block);
         if (Cache.TryGet<ScreeningAnswer>("screening", key, out var cached) && cached != null && ScreeningAnswer.Validate(cached) == null)
-            return cached.Normalized();
+            return CheckAnswer(cached, paper, r.Inclusion);
         try
         {
-            ScreeningAnswer answer;
+            ScreeningAnswer read;
             using (LlmStage.Begin("screening-third"))
-                answer = await ScreenPaperAsync(ctx.Chat, paper, r.Inclusion, r.Exclusion, false, subject, block);
-            Cache.Set("screening", key, answer);
-            return answer;
+                read = await ReadPaperAsync(ctx.Chat, paper, r.Inclusion, r.Exclusion, false, subject, block);
+            Cache.Set("screening", key, read);
+            return CheckAnswer(read, paper, r.Inclusion);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {

@@ -5,7 +5,8 @@
    1500 px the citation-check panel with the verdict bar, the filters, "Next flagged citation" and the Download card.
    Below 1500 px the attention bar steps through the flagged citations and the same Download card sits above the
    report, folded away (issue #969), so the toolbar holds no downloads. The toolbar shows only when the page gives a
-   way back (BackHref); a gallery copy gives none and no downloads (ShowDownloads). The page owns its state: which
+   way back (BackHref); a gallery copy gives none and no downloads (ShowDownloads). Multivocal and Web choose the
+   Download card's rows for those reviews. The page owns its state: which
    citation is open, the filter and the step; the shell only shows it. AfterReport is for what is about the tool and
    not part of the paper, such as the self-check and the edit history, under the sheets and on screen only. *@
 
@@ -33,7 +34,7 @@
             {
                 <details class="mb-4 min-[1500px]:hidden print:hidden" data-download-narrow>
                     <summary class="ui-btn-secondary min-h-[44px] cursor-pointer list-none [&::-webkit-details-marker]:hidden">Download<span class="sr-only"> the run's files or print the report</span></summary>
-                    <DownloadCard RunId="RunId" HasProtocol="HasProtocol" Multivocal="Multivocal" OnPrint="OnPrint" Class="ui-card mt-2 p-5" TitleId="download-narrow-title" />
+                    <DownloadCard RunId="RunId" HasProtocol="HasProtocol" Multivocal="Multivocal" Web="Web" OnPrint="OnPrint" Class="ui-card mt-2 p-5" TitleId="download-narrow-title" />
                 </details>
             }
             <div class="paper-desk p-3 sm:p-6 xl:p-8 print:p-0">
@@ -50,7 +51,7 @@
 
         <div class="hidden min-[1500px]:block print:hidden">
             <CitationCheckPanel Checks="Checks" Filter="@CheckFilter" OnFilter="OnCheckFilter" Position="CheckIndex" OnNext="OnNextCheck"
-                                RunId="RunId" HasProtocol="HasProtocol" Multivocal="Multivocal" ShowDownloads="ShowDownloads" OnPrint="OnPrint" />
+                                RunId="RunId" HasProtocol="HasProtocol" Multivocal="Multivocal" Web="Web" ShowDownloads="ShowDownloads" OnPrint="OnPrint" />
         </div>
     </div>
 </div>
@@ -87,5 +88,6 @@
     [Parameter] public bool ShowDownloads { get; set; } = true;
     [Parameter] public bool HasProtocol { get; set; }
     [Parameter] public bool Multivocal { get; set; }
+    [Parameter] public bool Web { get; set; }
     [Parameter] public EventCallback OnPrint { get; set; }
 }

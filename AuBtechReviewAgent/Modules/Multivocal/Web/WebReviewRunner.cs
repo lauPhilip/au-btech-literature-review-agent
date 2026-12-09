@@ -7,10 +7,10 @@ using Microsoft.Extensions.Logging;
 namespace AuBtechReviewAgent;
 
 // Runs a planned lean grey literature review from where it stands, without a click between the steps
-// (docs/roadmap/grey-review.md, steps W-3 and W-4): search and screen, read the included pages, list each page's
-// findings with checked quotes, then group them into themes. Which step comes next is read from the run's stage, so a
-// run stopped part way continues from its step; a run left "Searching" by a restart is planned again first. The report
-// follows in a later step (W-5), so a run ends once its findings are grouped. It runs on the server, so closing the page does not stop it. The status of a run on this server holds its
+// (docs/roadmap/grey-review.md, steps W-3 to W-5): search and screen, read the included pages, list each page's
+// findings with checked quotes, group them into themes, then write the short report and check its citations (W-5). Which step comes next is read from the run's stage, so a
+// run stopped part way continues from its step; a run left "Searching" by a restart is planned again first. A run ends
+// once its report is checked ("Reported"). It runs on the server, so closing the page does not stop it. The status of a run on this server holds its
 // step, last progress line and why it stopped; a second start while it runs is refused.
 public sealed record WebRunStatus(bool Running, string Step, string? Progress, string? Error);
 
@@ -23,17 +23,19 @@ public sealed class WebReviewRunner
     private readonly WebPageReader _reader;
     private readonly WebFinder _finder;
     private readonly WebThemer _themer;
+    private readonly WebReportWriter _writer;
     private readonly ConcurrentDictionary<Guid, WebRunStatus> _status = new();
 
     public event Action<Guid>? Changed;
 
-    public WebReviewRunner(RunStore runs, WebSearcher searcher, WebPageReader reader, WebFinder finder, WebThemer themer)
+    public WebReviewRunner(RunStore runs, WebSearcher searcher, WebPageReader reader, WebFinder finder, WebThemer themer, WebReportWriter writer)
     {
         _runs = runs;
         _searcher = searcher;
         _reader = reader;
         _finder = finder;
         _themer = themer;
+        _writer = writer;
     }
 
     public WebRunStatus? StatusOf(Guid runId) => _status.TryGetValue(runId, out var status) ? status : null;
@@ -58,6 +60,7 @@ public sealed class WebReviewRunner
         WebSearcher.StageScreened or WebPageReader.StageReading => "Reading the pages",
         WebPageReader.StageRead or WebFinder.StageFinding => "Listing the findings",
         WebFinder.StageFound or WebThemer.StageTheming => "Grouping the findings into themes",
+        WebThemer.StageThemed or WebReportWriter.StageWriting => "Writing and checking the report",
         _ => "Done",
     };
 
@@ -82,7 +85,7 @@ public sealed class WebReviewRunner
         string step = "Starting";
         try
         {
-            for (int guard = 0; guard < 6; guard++)
+            for (int guard = 0; guard < 7; guard++)
             {
                 var header = _runs.LoadHeader(runId) ?? throw new InvalidOperationException("This run could not be found.");
                 step = StepFor(header.Stage);
@@ -95,7 +98,8 @@ public sealed class WebReviewRunner
                 if (header.Stage is MultivocalPlanner.StagePlanned or WebSearcher.StageSearching) await _searcher.SearchAndScreenAsync(runId, editKey, progress);
                 else if (header.Stage is WebSearcher.StageScreened or WebPageReader.StageReading) await _reader.ReadAsync(runId, editKey, progress);
                 else if (header.Stage is WebPageReader.StageRead or WebFinder.StageFinding) await _finder.FindAsync(runId, editKey, progress);
-                else await _themer.ThemeAsync(runId, editKey, progress);
+                else if (header.Stage is WebFinder.StageFound or WebThemer.StageTheming) await _themer.ThemeAsync(runId, editKey, progress);
+                else await _writer.WriteAsync(runId, editKey, progress);
             }
             Set(runId, new WebRunStatus(false, "Done", null, null));
         }

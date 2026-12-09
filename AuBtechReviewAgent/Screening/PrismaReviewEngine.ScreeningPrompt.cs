@@ -22,11 +22,21 @@ namespace AuBtechReviewAgent;
 // prompt text: the cache keeps an answer after the checks in code, so the outcome check of #1297 needed a new version,
 // or the Tasarsu rerun on 528e935 reused 11 answers whose outcome parts the old key-term check had turned unclear.
 // screening-v15 says in the key-term rule that a learned agent or the plan it outputs is not an algorithm (#1359).
+// Since screening-v16 the cache keeps the model's answer as read (ReadPaperAsync), before the checks in code, and
+// CheckAnswer runs the checks on every use, cached or new, on a copy, so a change to a check reaches cached answers
+// without a new version (#1355). Entries of v15 and earlier hold answers already checked, so v16 leaves them unused.
 public partial class PrismaReviewEngine
 {
-    public const string ScreeningPromptVersion = "screening-v15";
+    public const string ScreeningPromptVersion = "screening-v16";
 
     public static async Task<ScreeningAnswer> ScreenPaperAsync(IChatCompletionService chatService, AcademicPaper paper, string inclusionCriteria, string exclusionCriteria, bool secondScreener = false,
+        string? reviewSubject = null, string? thirdReading = null) =>
+        CheckAnswer(await ReadPaperAsync(chatService, paper, inclusionCriteria, exclusionCriteria, secondScreener, reviewSubject, thirdReading), paper, inclusionCriteria);
+
+    public static ScreeningAnswer CheckAnswer(ScreeningAnswer read, AcademicPaper paper, string inclusionCriteria) =>
+        SubjectCheck.Apply(CriterionParts.Apply(Copy(read).Normalized(), paper, inclusionCriteria));
+
+    public static async Task<ScreeningAnswer> ReadPaperAsync(IChatCompletionService chatService, AcademicPaper paper, string inclusionCriteria, string exclusionCriteria, bool secondScreener = false,
         string? reviewSubject = null, string? thirdReading = null)
     {
         bool noAbstract = string.IsNullOrWhiteSpace(paper.Abstract);
@@ -35,20 +45,23 @@ public partial class PrismaReviewEngine
         string? Parts(ScreeningAnswer a) => CriterionParts.Problem(a, inclusionCriteria) ?? SubjectCheck.Problem(a);
 
         if (!noAbstract)
-            return SubjectCheck.Apply(CriterionParts.Apply((await LlmJson.GetAsync<ScreeningAnswer>(chatService, prompt, JsonMode(0.0), a => ScreeningAnswer.Validate(a) ?? Parts(a))).Normalized(), paper, inclusionCriteria));
+            return (await LlmJson.GetAsync<ScreeningAnswer>(chatService, prompt, JsonMode(0.0), a => ScreeningAnswer.Validate(a) ?? Parts(a))).Normalized();
 
         try
         {
-            return SubjectCheck.Apply(CriterionParts.Apply((await LlmJson.GetAsync<ScreeningAnswer>(chatService, prompt, JsonMode(0.0), a => ScreeningAnswer.ValidateWithoutAbstract(a) ?? Parts(a))).Normalized(), paper, inclusionCriteria));
+            return (await LlmJson.GetAsync<ScreeningAnswer>(chatService, prompt, JsonMode(0.0), a => ScreeningAnswer.ValidateWithoutAbstract(a) ?? Parts(a))).Normalized();
         }
         catch (LlmOutputException)
         {
-            var answer = SubjectCheck.Apply(CriterionParts.Apply((await LlmJson.GetAsync<ScreeningAnswer>(chatService, prompt, JsonMode(0.0), a => ScreeningAnswer.Validate(a) ?? Parts(a))).Normalized(), paper, inclusionCriteria));
+            var answer = (await LlmJson.GetAsync<ScreeningAnswer>(chatService, prompt, JsonMode(0.0), a => ScreeningAnswer.Validate(a) ?? Parts(a))).Normalized();
             if (ScreeningAnswer.ClaimsAnAbstract(answer.Reasoning) || ScreeningAnswer.ClaimsAnAbstract(answer.BriefSummary))
                 answer.Reasoning = AbstractClaimWarning + " " + answer.Reasoning;
             return answer;
         }
     }
+
+    private static ScreeningAnswer Copy(ScreeningAnswer a) =>
+        System.Text.Json.JsonSerializer.Deserialize<ScreeningAnswer>(System.Text.Json.JsonSerializer.Serialize(a))!;
 
     public static string ScreeningPrompt(AcademicPaper paper, string inclusionCriteria, string exclusionCriteria, bool secondScreener, string? reviewSubject = null)
     {
