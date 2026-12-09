@@ -159,7 +159,8 @@ public record ReviewRequest(
     IReadOnlyList<ExtractionField>? ExtractionFields = null,
     QuestionFrame? Frame = null,
     bool BlindScreeningSample = false,
-    bool ReframeWhenTooFew = false
+    bool ReframeWhenTooFew = false,
+    Guid? ReframesRun = null
 );
 
 public record RemovedRecord(
