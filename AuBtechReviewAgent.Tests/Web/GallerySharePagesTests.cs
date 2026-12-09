@@ -93,7 +93,8 @@ public sealed class GallerySharePagesTests : IDisposable
         Assert.Contains("<meta property=\"og:title\" content=\"Do &lt;i&gt;AI&lt;/i&gt; tutors help?", html);
         Assert.Contains("Report: Tutors &quot;&lt;b&gt;&quot; in schools", html);
         Assert.Contains("<meta name=\"twitter:description\" content=\"An example systematic literature review made with TraceableAI, with every citation checked against its source. Do &lt;i&gt;AI&lt;/i&gt; tutors help?\"", html);
-        Assert.Contains("<meta property=\"og:image\" content=\"https://reviews.example.org/img/og-card.png\"", html);
+        Assert.Contains("<meta property=\"og:image\" content=\"https://reviews.example.org/img/og-card-trace.png\"", html);
+        Assert.Contains("<meta property=\"og:image:alt\" content=\"TraceableAI: literature reviews you can trace to the source.\"", html);
         Assert.DoesNotContain("<i>AI</i>", html);
 
         Assert.Contains("<meta property=\"og:type\" content=\"website\"", await client.GetStringAsync("/gallery"));

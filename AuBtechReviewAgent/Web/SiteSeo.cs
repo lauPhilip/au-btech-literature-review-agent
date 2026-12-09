@@ -32,7 +32,7 @@ public static class SiteSeo
         "Open-source PRISMA 2020 literature reviews in which every citation is checked against the paper it cites, " +
         "with the supporting quote and a complete, verifiable record of every step.";
 
-    public const string SocialImagePath = "img/og-card.png";
+    public const string SocialImagePath = "img/og-card-trace.png";
 
     public static readonly IReadOnlyList<(string Path, string ChangeFrequency, string Priority)> IndexedPages = new[]
     {
