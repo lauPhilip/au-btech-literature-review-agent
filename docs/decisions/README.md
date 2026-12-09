@@ -26,3 +26,4 @@ To add a decision, take the next number, write the file, and add a row below in 
 | [0016](0016-merge-when-green.md) | 2026-12-08 | workflow | accepted | Merge a PR once its checks pass and comments are resolved |
 | [0017](0017-claim-issues.md) | 2026-12-08 | workflow | accepted | Parallel sessions claim an issue with a "Working on this" comment |
 | [0018](0018-half-abstract-only.md) | 2026-12-08 | quality | accepted | Half of an answer's sources read from the abstract only lowers its certainty |
+| [0019](0019-server-source-keys-for-testing.md) | 2026-12-09 | security | accepted | The server's Elsevier and IEEE keys are for test runs only |

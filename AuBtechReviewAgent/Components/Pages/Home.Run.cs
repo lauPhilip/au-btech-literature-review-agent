@@ -206,7 +206,7 @@ public partial class Home
             runInfo = null;
             var request = new AuBtechReviewAgent.ReviewRequest(
                 draft.Query, draft.Objective, draft.Inclusion, draft.Exclusion, runMaxResults,
-                requirePeerReview, draft.SynthesisDirective, sessionKeys, runSources, yearFrom, yearTo, State.ReviewScreeningFirst,
+                requirePeerReview, draft.SynthesisDirective, runKeys, runSources, yearFrom, yearTo, State.ReviewScreeningFirst,
                 DualScreening: State.DualScreening, CitationChaining: State.CitationChaining, ArtifactKind: State.ArtifactKind,
                 SearchStrings: draft.SearchStrings, Method: ReviewMethod.Key,
                 ResearchQuestions: draft.ResearchQuestions, ArxivCategories: draft.ArxivCategories, ExtractionFields: draft.ExtractionFields, Frame: draft.Frame);

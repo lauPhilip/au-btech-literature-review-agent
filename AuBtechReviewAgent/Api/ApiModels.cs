@@ -76,8 +76,8 @@ public sealed class QuestionFrameBody
 
 public sealed record ApiCallerKeys(string Mistral, string Elsevier = "", string Ieee = "", string Scholar = "", string DevToken = "")
 {
-    public UserApiKeys ToUserKeys() => new(Mistral,
-        Elsevier.Length > 0 ? Elsevier : null, Ieee.Length > 0 ? Ieee : null, Scholar.Length > 0 ? Scholar : null);
+    public UserApiKeys ToUserKeys(bool developer = false) => new(Mistral,
+        Elsevier.Length > 0 ? Elsevier : null, Ieee.Length > 0 ? Ieee : null, Scholar.Length > 0 ? Scholar : null) { ServerSourceKeys = developer };
 
     public override string ToString() => "ApiCallerKeys { (hidden) }";
 }

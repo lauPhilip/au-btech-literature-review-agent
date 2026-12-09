@@ -8,7 +8,9 @@ namespace AuBtechReviewAgent;
 // Small helpers of the engine: which databases can be queried with the server's keys plus the caller's own (the
 // dashboard greys out a source without a key), the gateway for a SourceCatalog key (or the test hook's fake; arXiv may be
 // limited to categories), and a gateway with the server's own keys for another module's search, such as the multivocal
-// review's formal pool. A caller's key always wins over the server's. A run's sources are given its publication years,
+// review's formal pool. A caller's key always wins over the server's. The server's Elsevier and IEEE keys are used only
+// for a caller with ServerSourceKeys (the developer token); everyone else, and another module's search, needs their own
+// (decision 2026-12-09), so Scopus and IEEE Xplore are never searched on the server's licence for an ordinary user. A run's sources are given its publication years,
 // so each database is asked for those years only (issue #1114); another module's search gets none. SourceLabel names
 // an included record found by citation chaining as such, not by the database whose id it carries (#1163). Titles and
 // the source of a paper id are in PaperTitle and PaperSource.
@@ -53,8 +55,8 @@ public partial class PrismaReviewEngine
 
     private (string Mistral, string Elsevier, string? Ieee, string? Scholar) ResolveKeys(UserApiKeys? userKeys) => (
         !string.IsNullOrWhiteSpace(userKeys?.MistralApiKey) ? userKeys.MistralApiKey : _globalMistralKey,
-        !string.IsNullOrWhiteSpace(userKeys?.ElsevierApiKey) ? userKeys.ElsevierApiKey : _globalElsevierKey,
-        !string.IsNullOrWhiteSpace(userKeys?.IeeeApiKey) ? userKeys.IeeeApiKey : _globalIeeeKey,
+        !string.IsNullOrWhiteSpace(userKeys?.ElsevierApiKey) ? userKeys.ElsevierApiKey : userKeys?.ServerSourceKeys == true ? _globalElsevierKey : "",
+        !string.IsNullOrWhiteSpace(userKeys?.IeeeApiKey) ? userKeys.IeeeApiKey : userKeys?.ServerSourceKeys == true ? _globalIeeeKey : null,
         !string.IsNullOrWhiteSpace(userKeys?.ScholarApiKey) ? userKeys.ScholarApiKey : _globalScholarKey);
 
     public const string ChainingLabel = "Citation chaining";

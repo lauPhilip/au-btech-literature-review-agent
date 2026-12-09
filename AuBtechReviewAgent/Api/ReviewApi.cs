@@ -16,7 +16,8 @@ namespace AuBtechReviewAgent;
 // service and never writes the request's keys (the protocol is written with UserKeys = null). There are no free reviews
 // here: without the caller's own key nothing starts, and the server's key is never a fallback. The one exception is the
 // developer token (X-Dev-Token, issue #1135): a request with no Mistral key and the server's own Quota:AdminToken runs
-// on the server's keys, so a maintainer's script sends no key at all. The token is compared in constant time
+// on the server's keys, so a maintainer's script sends no key at all; only such a run may use the server's Elsevier and IEEE
+// keys (decision 2026-12-09), and a caller with their own Mistral key searches Scopus and IEEE Xplore with their own keys. The token is compared in constant time
 // (RunQuotaService.IsValidAdminToken); a wrong one, or one sent to a server with none, gets the same answer as no key, so
 // the answer does not tell whether a token is set. Its starts are limited like any key's, under the token's fingerprint. A key Mistral refuses
 // never takes a place in the line (issue #856); Mistral not answering is not a refusal. A full line, or a client with
@@ -52,7 +53,7 @@ public sealed partial class ReviewApi
         if (body == null) return ApiProblems.Invalid("The request has no body. Send the review's fields as JSON.", Array.Empty<string>());
 
         bool developer = keys!.Mistral.Length == 0;
-        var userKeys = keys.ToUserKeys();
+        var userKeys = keys.ToUserKeys(developer);
         var (request, check, problems) = Prepare(body, userKeys);
         if (problems.Count > 0) return ApiProblems.Invalid("Some fields need a change before the review can start.", problems);
         if (check.Flags.Count > 0 && !body.AcceptFlaggedInput) return ApiProblems.Flagged(check.Flags.Select(f => f.ToString()).ToList());

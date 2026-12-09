@@ -114,6 +114,28 @@ public class ReviewApiPlanTests
     }
 
     [Fact]
+    public async Task Only_the_developer_token_reaches_the_servers_Elsevier_and_IEEE_keys()
+    {
+        const string devToken = "dev-TOKEN-8a1f-traceable-plan-test-do-not-store", licence = "server-LICENCE-KEY-not-for-users";
+        using var host = new ApiTestHost(devToken: devToken, serverSourceKey: licence);
+        var body = new { searchWords = "agent loops", inclusion = "Agent architecture", databases = new[] { "scopus", "ieee" }, visualSummary = "none" };
+
+        var user = await PlanOf(host.CreateClient(), body);
+        Assert.Equal(new[] { "Mistral: your key", "Scopus / ScienceDirect: no key", "IEEE Xplore: no key" },
+            user.GetProperty("keys").EnumerateArray().Select(k => k.GetString()));
+        Assert.Equal(new[] { false, false }, user.GetProperty("databases").EnumerateArray().Select(d => d.GetProperty("searched").GetBoolean()));
+
+        using var response = await PlanAsync(host.CreateClient(), body, key: null, (ApiEndpoints.DevTokenHeader, devToken));
+        string text = await response.Content.ReadAsStringAsync();
+        Assert.DoesNotContain(licence, text);
+        var developer = JsonDocument.Parse(text).RootElement;
+        Assert.Equal(new[] { "Mistral: the server's key (developer access)", "Scopus / ScienceDirect: server key", "IEEE Xplore: server key" },
+            developer.GetProperty("keys").EnumerateArray().Select(k => k.GetString()));
+        Assert.Equal(new[] { true, true }, developer.GetProperty("databases").EnumerateArray().Select(d => d.GetProperty("searched").GetBoolean()));
+        AssertNothingHappened(host);
+    }
+
+    [Fact]
     public async Task A_body_a_start_would_refuse_is_answered_with_its_errors_and_no_protocol()
     {
         using var host = new ApiTestHost();

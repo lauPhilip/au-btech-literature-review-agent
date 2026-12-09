@@ -25,7 +25,7 @@ public sealed partial class ReviewApi
         if (!TryTakePlan(caller, clientAddress, out var wait)) return TooManyPlans(wait);
         if (body == null) return ApiProblems.Invalid("The request has no body. Send the review's fields as JSON.", Array.Empty<string>());
 
-        var userKeys = keys!.ToUserKeys();
+        var userKeys = keys!.ToUserKeys(developer: keys.Mistral.Length == 0);
         var (request, check, problems) = Prepare(body, userKeys);
         var cleaned = check.Request;
         var asked = PrismaReviewEngine.SelectedSourceKeys(request);
