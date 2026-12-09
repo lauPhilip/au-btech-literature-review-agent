@@ -42,8 +42,8 @@ public class LastTryTests
     [Fact]
     public async Task AnAnswerThatCannotBeReadIsNotCheckedSoTheLastFlagFollowsTheTryNotTheCheck()
     {
-        // The first answer is not JSON, so the validator first sees the second, which is the last of two tries.
-        var chat = new FakeChatService().Returns("not json").Returns("""{"text":"b"}""");
+        // The first answer is broken JSON, so the validator first sees the second, which is the last of two tries.
+        var chat = new FakeChatService().Returns("{not json").Returns("""{"text":"b"}""");
         var seen = new List<bool>();
 
         await LlmJson.GetAsync<Answer>(chat, "Answer.", null, (TryValidator<Answer>)((_, last) => { seen.Add(last); return null; }), repairAttempts: 1);
