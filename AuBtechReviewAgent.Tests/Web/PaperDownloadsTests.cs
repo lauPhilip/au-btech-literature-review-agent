@@ -77,13 +77,14 @@ public class PaperDownloadsTests
         string? page = PageSource.Read("SpecMatrix");
         if (page == null) return; // not run from the repository (packaged tests)
         string shell = ReportPageSource.Shell();
+        string paper = File.ReadAllText(Path.Join(AppRoot(), "Modules", "Multivocal", "Pages", "MultivocalPaperPage.razor"));
 
         // The header bar: the shell's way back and each page's own actions (issue #1421).
         int start = shell.IndexOf("@BackLabel", StringComparison.Ordinal);
         int end = shell.IndexOf("@Actions", start, StringComparison.Ordinal);
         Assert.True(start > 0 && end > start, "the shell has its header bar");
         string actions = Between(page, "<Actions>", "</Actions>");
-        foreach (string header in new[] { shell[start..end], actions })
+        foreach (string header in new[] { shell[start..end], actions, paper })
         {
             foreach (string file in new[] { "/archive", "/deposit", "/references.bib", "/references.ris", "/screened.ris", "/protocol.md", "/main.tex" })
                 Assert.DoesNotContain(file, header);
@@ -103,7 +104,15 @@ public class PaperDownloadsTests
         Assert.Contains("OnPrint=\"OnPrint\"", narrow.Value);
         Assert.Equal(1, Count(shell, "<DownloadCard "));
         Assert.Contains("ShowDownloads=\"!InGallery\" HasProtocol=\"hasProtocol\" OnPrint=\"PrintReport\"", page);
-        Assert.Equal(0, Count(page, "<DownloadCard "));
+        Assert.Contains("HasProtocol=\"hasProtocol\" Multivocal=\"true\" OnPrint=\"PrintPaper\"", paper);
+        Assert.Equal(0, Count(page, "<DownloadCard ") + Count(paper, "<DownloadCard "));
+    }
+
+    private static string AppRoot()
+    {
+        string? root = AppContext.BaseDirectory;
+        while (root != null && !File.Exists(Path.Join(root, "AuBtechReviewAgent.sln"))) root = Path.GetDirectoryName(root);
+        return Path.Join(root!, "AuBtechReviewAgent");
     }
 
     private static string Between(string text, string from, string to)
