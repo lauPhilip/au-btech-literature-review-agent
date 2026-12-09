@@ -27,9 +27,9 @@ public class MultivocalScreeningTextTests
         s.AuditMinimum = 10;
         s.Kappa = 0.9;
         var (a, b, c, d) = (s.Sources[0], s.Sources[1], s.Sources[2], s.Sources[3]);
-        (a.First, a.Second, a.SecondReason, a.AuditSample) = (A("Included"), A("Included"), MultivocalSecondScreening.Included, true);
-        (b.First, b.Second, b.SecondReason) = (A("Excluded", "medium"), A("Included"), MultivocalSecondScreening.Uncertain);
-        (c.First, c.Second, c.SecondReason) = (A("Included"), A("Included"), MultivocalSecondScreening.Included);
+        (a.First, a.Second, a.SecondReason, a.AuditSample) = (A("Included"), A("Included"), TargetedSecondScreening.Included, true);
+        (b.First, b.Second, b.SecondReason) = (A("Excluded", "medium"), A("Included"), TargetedSecondScreening.Uncertain);
+        (c.First, c.Second, c.SecondReason) = (A("Included"), A("Included"), TargetedSecondScreening.Included);
         d.First = A("Excluded");
         return input;
     }

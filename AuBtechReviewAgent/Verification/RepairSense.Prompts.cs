@@ -24,7 +24,7 @@ public static partial class RepairSense
 
     private static async Task<(RepairSenseCheck Entry, string? Rewrite, List<CitationSupportResult>? Fresh)> ParagraphAsync(
         IChatCompletionService chat, string field, string paragraph, IReadOnlyList<CitationRepair> changed, List<CitationSupportResult> checks,
-        IReadOnlyList<ReferencedPaper> sources, IReadOnlyDictionary<int, IReadOnlyList<string>> verifiedQuotes, GroundingOptions options)
+        IReadOnlyList<ReferencedPaper> sources, IReadOnlyDictionary<int, IReadOnlyList<string>> verifiedQuotes, GroundingOptions options, string? dangling = null)
     {
         var changes = new StringBuilder();
         foreach (var c in changed)
@@ -40,7 +40,8 @@ public static partial class RepairSense
             {"readsWell":true,"problem":"one short sentence naming what does not read well, or an empty string"}
             """;
         SenseAnswer sense;
-        try
+        if (dangling != null) sense = new SenseAnswer { ReadsWell = false, Problem = $"\"{dangling}\" opens on a word that points back to a sentence the repair removed." };
+        else try
         {
             using (LlmStage.Begin("citation-repair-sense"))
                 sense = await CachedAsync<SenseAnswer>(chat, sensePrompt, options.Cache, a =>

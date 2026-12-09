@@ -48,8 +48,10 @@ public partial class Home
         string sScholar = AuBtechReviewAgent.KeyCleaner.SanitizeApiKey(modalScholar);
 
         var provider = modalProviderProfile;
+        bool local = provider == AuBtechReviewAgent.ModelProvider.OpenAICompatible;
         sessionKeys = new AuBtechReviewAgent.UserApiKeys(sMistral, sElsevier, sIeee, sScholar,
-            provider == AuBtechReviewAgent.ModelProvider.Mistral ? null : provider.Name);
+            provider == AuBtechReviewAgent.ModelProvider.Mistral ? null : provider.Name,
+            local ? modalLocalUrl.Trim() : null, local ? modalLocalModel.Trim() : null);
 
         string jsonPayload = JsonSerializer.Serialize(sessionKeys);
         await SessionStorage.SetAsync("encrypted_byok_payload", jsonPayload);
@@ -70,6 +72,7 @@ public partial class Home
     {
         modalMistral = modalElsevier = modalIeee = modalScholar = modalAdminToken = adminToken = "";
         modalProvider = AuBtechReviewAgent.ModelProvider.Mistral.Name;
+        modalLocalUrl = modalLocalModel = "";
         sessionKeys = null;
         await SessionStorage.DeleteAsync("encrypted_byok_payload");
         await SessionStorage.DeleteAsync("developer_access_token");

@@ -30,6 +30,8 @@ namespace AuBtechReviewAgent;
 // (QuestionFrame, #1026), left out of the ledger when there is none. BlindSample is the blind sample a person screened
 // without the model's decisions, with the agreement and how each disagreement was settled (#1029). Reframe is the help
 // offered when screening left too few studies: the suggested phrases, their counts and the choice (#1384; also reframe.json).
+// TargetedScreening is a rapid run's targeted second screening: the audit draw, its kappa and whether every record was
+// then screened twice (TargetedSecondScreening, decision 0021); it is left out of every other run's ledger.
 //
 // In ReviewStats, ScreeningErrors are records the model could not screen and are not counted as screened; HumanOverrides
 // are part of HumanReviewed, IdentifiedViaCitations part of TotalIdentified (PRISMA "other methods"), and
@@ -113,6 +115,9 @@ public class ReviewState
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public SeedChainingRecord? SeedChaining { get; set; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public TargetedScreeningRecord? TargetedScreening { get; set; }
 
     public bool HumanScreeningReviewRequested { get; set; }
     public string? HumanScreeningReviewOutcome { get; set; }

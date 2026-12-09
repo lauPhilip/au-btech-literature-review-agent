@@ -12,7 +12,10 @@ namespace AuBtechReviewAgent;
 // the evidence has no secondary study, so the prompt is as before. A sentence that cites only reviews and does not say
 // anywhere that its finding is a review's ("a systematic review reports", "across the 25 studies it reviewed", "a
 // meta-analysis pooled", "the survey found") is sent back once. A sentence that also cites a primary study is not
-// judged, since that study's own evidence backs the claim too. The checks are public for unit tests.
+// judged, since that study's own evidence backs the claim too. A sentence of several clauses names each review in its
+// own clause or an earlier one: "An earlier systematic review [1] reports X, and [7] reports Y" cites two reviews but
+// names only the first (El-Attar run 3363621a, issue #1361). The answers to the research questions are checked too, and
+// sent back once (ReviewWriter.Discussion.cs). The checks are public for unit tests.
 public static partial class ReviewWriter
 {
     private static readonly Regex ReviewWord = new(
@@ -28,7 +31,8 @@ public static partial class ReviewWriter
         foreach (var sentence in CitationSupportChecker.SplitSentences(text ?? ""))
         {
             var refs = CitationSupportChecker.ReferencesIn(sentence).Distinct().ToList();
-            if (refs.Count == 0 || !refs.All(secondary.ContainsKey) || SaysItIsAReview(sentence)) continue;
+            if (refs.Count == 0 || !refs.All(secondary.ContainsKey) || EachReviewNamed(sentence)) continue;
+            refs = UnnamedReviews(sentence);
             string named = string.Join(" and ", refs.Select(r => $"{SecondaryArticle(secondary[r])} {secondary[r]} [{r}]"));
             return $"{part}: \"{sentence.Trim()}\" cites only {named}, a review of other studies, but reports the finding as if one study had found it. " +
                    $"Say that the review found it, across the studies it covers (\"{SecondaryArticle(secondary[refs[0]])} {secondary[refs[0]]} of earlier studies reports X [{refs[0]}]\").";
@@ -44,6 +48,25 @@ public static partial class ReviewWriter
         string list = string.Join(", ", here.Select(r => $"[{r}] ({evidence.SecondaryStudies[r]})"));
         return $"{list} {(one ? "is a review" : "are reviews")} of other studies: report {(one ? "its" : "their")} findings as what the review found across the studies it covers " +
                "(\"a systematic review of 25 studies reports X [n]\"), never as a finding of its own. Code sends back once a sentence that cites only a review and does not say so.";
+    }
+
+    private static readonly Regex ReviewClauseBreak = new(@";|,\s+(?:and|but|while|whereas|yet)\b|\s(?:while|whereas)\b", RegexOptions.Compiled, TimeSpan.FromSeconds(1));
+
+    private static bool EachReviewNamed(string sentence) => UnnamedReviews(sentence).Count == 0;
+
+    private static List<int> UnnamedReviews(string sentence)
+    {
+        var named = new HashSet<int>();
+        var unnamed = new List<int>();
+        bool carried = false;
+        foreach (var clause in ReviewClauseBreak.Split(sentence))
+        {
+            var refs = CitationSupportChecker.ReferencesIn(clause).Distinct().ToList();
+            if (SaysItIsAReview(clause) || carried) named.UnionWith(refs);
+            else unnamed.AddRange(refs.Where(r => !named.Contains(r)));
+            carried = refs.Count == 0 && (carried || SaysItIsAReview(clause));
+        }
+        return unnamed.Distinct().ToList();
     }
 
     private static string SecondaryArticle(string kind) => kind.Length > 0 && "aeiou".Contains(char.ToLowerInvariant(kind[0])) ? "an" : "a";

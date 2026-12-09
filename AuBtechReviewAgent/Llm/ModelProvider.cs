@@ -11,7 +11,8 @@ namespace AuBtechReviewAgent;
 // key. Mistral is the default and stays as it was. OpenAICompatible is any other server in the OpenAI format, such as a
 // local Ollama, reached through Llm:BaseUrl with Llm:ApiKey. The default models are the providers' own names on
 // 9 December 2026; a deployment sets Llm:Model and Llm:FastModel to pin others. A name that is not in the list is refused
-// at startup, so a mistyped provider never sends a key elsewhere.
+// at startup, so a mistyped provider never sends a key elsewhere. Tested says whether TraceableAI's own benchmark reviews
+// ran on the provider: Mistral only on 9 December 2026 (decision 0024); the others are offered labelled as not tested.
 public sealed record ModelProvider(string Name, string Label, string BaseUrl, string KeySetting, string DefaultModel, string DefaultFastModel, string KeyPage)
 {
     public static readonly ModelProvider Mistral = new("Mistral", "Mistral API", LlmFactory.MistralBaseUrl, "MISTRAL_API_KEY",
@@ -34,4 +35,6 @@ public sealed record ModelProvider(string Name, string Label, string BaseUrl, st
         All.FirstOrDefault(p => p.Name.Equals((name ?? "").Trim(), StringComparison.OrdinalIgnoreCase));
 
     public bool IsHosted => BaseUrl.Length > 0;
+
+    public bool Tested => this == Mistral;
 }

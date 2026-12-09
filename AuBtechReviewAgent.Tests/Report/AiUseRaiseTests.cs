@@ -78,6 +78,12 @@ public class AiUseRaiseTests
         Assert.Equal(1, withKappa.Split("were judged supported").Length - 1);
         Assert.DoesNotContain("The citation check judged", withKappa);
         Assert.Contains("The known limits are these.", after);
+        Assert.DoesNotContain("not tested", before + after);
+
+        state.RunSettings!.UntestedProvider = "OpenAI API";
+        string untested = AiUseStatement.Methods(state, id);
+        Assert.Contains("(run " + id + "). The model was reached through the OpenAI API, which TraceableAI's own benchmark reviews have not tested;", untested);
+        Assert.Equal(before.Length + AiUseStatement.UntestedModel(state).Length, untested.Length);
     }
 
     [Fact]

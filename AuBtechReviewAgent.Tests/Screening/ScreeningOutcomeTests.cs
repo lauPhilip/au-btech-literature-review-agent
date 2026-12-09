@@ -7,7 +7,8 @@ namespace AuBtechReviewAgent.Tests;
 /// <summary>
 /// Pins down the screening stage as it is: the exact cache keys of a search answer and of both screenings, how
 /// two screenings are combined into one ledger line, the third reading that settles a disagreement (#1138), the
-/// peer-review filter, a failed screening call, and the parts of the screening prompt.
+/// peer-review filter, a failed screening call, the parts of the screening prompt, and a rapid run's targeted second
+/// screening with its kappa fallback (decision 0021).
 /// </summary>
 public class ScreeningOutcomeTests : IDisposable
 {
@@ -17,9 +18,10 @@ public class ScreeningOutcomeTests : IDisposable
     private const string Inclusion = "Agent architecture";
     private const string Exclusion = "Agronomy";
 
-    private PrismaReviewEngine Engine(Func<string, string> respond, IAcademicSource? source = null, ReviewCache? cache = null) =>
+    private PrismaReviewEngine Engine(Func<string, string> respond, IAcademicSource? source = null, ReviewCache? cache = null, ReviewModulesOptions? modules = null) =>
         new("test-key", "", null, null, null, new RunsOptions())
         {
+            Modules = modules ?? new(),
             WorkspaceRoot = Path.Join(_root, "runs"),
             ChatFactory = _ => new FakeChatService().RespondsWith(respond),
             SourceFactory = _ => source ?? new PipelineTests.FakeSource(),
@@ -105,6 +107,41 @@ public class ScreeningOutcomeTests : IDisposable
         Assert.Equal((3, 1, 2, 3, 1, 1), (state.Stats.Screened, state.Stats.Included, state.Stats.Excluded, state.Stats.DualScreened, state.Stats.ScreeningDisagreements, state.Stats.UncertainDecisions));
         Assert.Equal((1, 1), (state.Stats.ThirdReadings, state.Stats.ThirdReadingExclusions));
         Assert.All(state.Phases.Screening, l => Assert.Equal(PrismaReviewEngine.OriginDatabase, l.Origin));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ARapidRunScreensTwiceOnlyTheTargetsAndTheAuditUnlessTheAuditDisagrees(bool secondIncludesWheat)
+    {
+        string Respond(string prompt)
+        {
+            if (!prompt.Contains("Evaluate the following academic paper") || prompt.Contains("THIRD READING")) return PipelineTests.Respond(prompt);
+            bool include = Title(prompt).StartsWith("Agent") || (secondIncludesWheat && Second(prompt) && Title(prompt).StartsWith("Wheat"));
+            return include ? """{"decision":"Included","reasoning":"Agents.","briefSummary":"A","confidence":"high"}"""
+                           : """{"decision":"Excluded","reasoning":"Crops.","briefSummary":"C","confidence":"high","exclusionReason":"off-topic"}""";
+        }
+        var wheat = Enumerable.Range(1, 22).Select(n => new AcademicPaper($"WHEAT_{n}", $"Wheat study {n}", "Wheat yields in a field trial.", "Published: 2024", new() { "Ola Nordmann" }, "Field Crops Research")).ToArray();
+        var request = Request(cap: RapidProfile.MaxRecordsPerSource) with { Method = RapidProfile.Key, SelectedSources = new[] { "arxiv", "openalex" }, YearFrom = 2020, YearTo = 2026 };
+
+        var runId = Guid.NewGuid();
+        var engine = Engine(Respond, new PipelineTests.FakeSource(wheat), modules: new() { Preview = { RapidProfile.Key } });
+        await engine.RunReviewAsync(runId, request);
+        var state = engine.LoadState(runId)!;
+        var t = state.TargetedScreening!;
+        var logs = state.Phases.Screening;
+
+        Assert.Equal((25, 2, 0, 0, 10), (t.Screened, t.ForIncluded, t.ForUncertain, t.ForFlagged, t.Audit));
+        Assert.Equal(TargetedSecondScreening.SeedOf(runId), t.Seed);
+        Assert.Equal(TargetedSecondScreening.AuditSample(t.Seed, logs.Select(l => l.PaperId)).OrderBy(id => id), logs.Where(l => l.AuditSample == true).Select(l => l.PaperId).OrderBy(id => id));
+        Assert.All(logs.Where(l => l.PaperId.StartsWith("SCHOLAR_") && l.PaperId != "SCHOLAR_b"), l => Assert.Equal(TargetedSecondScreening.Included, l.SecondReason));
+        Assert.Equal(10, t.AuditPairs);
+        Assert.Equal(secondIncludesWheat, t.EveryRecordTwice);
+        Assert.Equal(secondIncludesWheat ? 25 : 2 + t.AuditOnly, t.ScreenedTwice);
+        Assert.Equal((t.ScreenedTwice, t.Once), (state.Stats.DualScreened, logs.Count(l => l.SecondDecision == null)));
+        if (secondIncludesWheat) Assert.True(t.AuditKappa < RapidProfile.KappaForSingleScreening && state.Stats.ScreeningKappa < RapidProfile.KappaForSingleScreening);
+        else Assert.Equal((1.0, 1.0, 0), (t.AuditKappa, state.Stats.ScreeningKappa, state.Stats.ScreeningDisagreements));
+        Assert.Equal((2, 23), (state.Stats.Included, state.Stats.Excluded));
     }
 
     [Fact]

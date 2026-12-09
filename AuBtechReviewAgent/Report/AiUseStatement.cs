@@ -25,7 +25,8 @@ namespace AuBtechReviewAgent;
 // flag, those whose text was kept, and those with only weak flags (they name prompts or instructions as a subject,
 // which a review about language models does all the time); a flag changes no decision, and the statement says so. A
 // paper that only lost invisible characters is on file too (#369) but is not counted, and flags from an older run's
-// scan are judged again with the current patterns (#478). With no flags the sentences are empty.
+// scan are judged again with the current patterns (#478). With no flags the sentences are empty. A run on a provider the
+// tool's own benchmarks did not test (RunSettings.UntestedProvider, decision 0024) says so after the first sentence.
 public static class AiUseStatement
 {
     public static string Methods(ReviewState state, Guid runId, ReportEditLog? edits = null, ReviewArtifact? artifact = null, IReadOnlyList<LlmCallRecord>? calls = null)
@@ -43,6 +44,7 @@ public static class AiUseStatement
 
         var text = new StringBuilder();
         text.Append(inv, $"This review was conducted with TraceableAI{version}, an open-source tool that runs PRISMA 2020 systematic reviews with {model}, on {date} (run {runId}). ");
+        text.Append(UntestedModel(state));
         text.Append("The review protocol (question, eligibility criteria and sources) was written by the authors and fingerprinted before the search. ");
 
         var automated = new List<string> { "generating additional search phrasings", "screening titles and abstracts against the eligibility criteria" };
@@ -56,7 +58,9 @@ public static class AiUseStatement
         if (state.SeedChaining is { Seeds.Count: > 0 })
             text.Append("The seed studies for citation chaining were chosen in code from the citation counts in the databases' metadata, not by the model. ");
 
-        if (state.DualScreeningRequested && s.DualScreened > 0)
+        if (state.TargetedScreening is { } targeted)
+            text.Append(TargetedScreeningText.Oversight(targeted, s.ThirdReadings > 0 || s.ScreeningDisagreements == 0));
+        else if (state.DualScreeningRequested && s.DualScreened > 0)
         {
             text.Append(s.ScreeningDisagreements > 0 && s.ThirdReadings == 0
                 ? "Every record was screened twice by independent prompts; disagreements were kept and flagged"
@@ -91,6 +95,10 @@ public static class AiUseStatement
         text.Append(PaperDeclarations.Responsibility);
         return text.ToString();
     }
+
+    public static string UntestedModel(ReviewState state) => state.RunSettings?.UntestedProvider is { Length: > 0 } provider
+        ? $"The model was reached through the {provider}, which TraceableAI's own benchmark reviews have not tested; they ran on Mistral models, so how well screening, extraction and the citation checks work with this model has not been measured by the tool's makers. "
+        : "";
 
     public const string StepsPointer = " The steps, models, checks and limits are set out in the statement on the use of artificial intelligence in the declarations.";
 

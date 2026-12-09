@@ -32,6 +32,12 @@
         Keys are named, never shown. Send your Mistral key here too. It is not used, but it shows early if it is missing.
         You may ask 30 times a minute.
     </p>
+    <p class="mt-4">
+        Add <code class="@Code">"countMatches": true</code> to learn how many records each search string finds in each
+        database. The plan then asks each database once per string, and the totals come back in
+        <code class="@Code">matches</code>. A string that finds next to nothing gets a warning. A high total does not mean
+        the studies fit. You may count 5 times a minute.
+    </p>
     <CodeBlock Id="plan-request" Label="Request" Code="@AuBtechReviewAgent.ApiDocExamples.PlanCurl(BaseUrl)" />
     <CodeBlock Id="plan-answer" Label="200 OK" Code="@AuBtechReviewAgent.ApiDocExamples.Plan" />
     <p class="mt-4">
@@ -105,6 +111,7 @@
         {
             ("exclusion", "What leaves a study out.", NoValues),
             ("searchStrings", "Up to four more search strings. Left out, the model proposes them.", NoValues),
+            ("countMatches", "For a plan only. True to count the matches of each search string in each database. A start ignores it.", NoValues),
             ("yearFrom, yearTo", "The first and last year of publication. 0 means no limit.", NoValues),
             ("databases", "The databases to search. Left out, every one your keys can reach.", AuBtechReviewAgent.SourceCatalog.AllKeys.ToArray()),
             ("arxivCategories", "Up to eight arXiv subject categories, such as cs.SE. arXiv is then searched only in them.", NoValues),

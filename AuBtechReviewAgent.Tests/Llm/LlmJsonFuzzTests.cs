@@ -49,7 +49,8 @@ public class LlmJsonFuzzTests
         if (error != null)
         {
             if (error is not LlmOutputException) throw new InvalidOperationException($"ended in {error.GetType().Name}: {error.Message}", error);
-            if (chat.Prompts.Count != 2 || !chat.Prompts[1].Contains("REJECTED")) throw new InvalidOperationException("the answer was not sent back once before giving up");
+            int calls = LlmJson.IsBlank(text) ? 2 + LlmJson.BlankRetries : 2;
+            if (chat.Prompts.Count != calls || !chat.Prompts[^1].Contains("REJECTED")) throw new InvalidOperationException("the answer was not sent back once before giving up");
             return;
         }
         if (validate(value!) is { } problem) throw new InvalidOperationException("accepted an object the validator rejects: " + problem);

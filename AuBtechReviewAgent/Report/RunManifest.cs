@@ -214,12 +214,14 @@ public static class ProtocolWriter
         sb.AppendLine();
         sb.AppendLine("## Selection, extraction and appraisal");
         sb.AppendLine();
-        sb.AppendLine(request.DualScreening && MethodsSectionWriter.TwoScreeningModels(model, secondScreeningModel)
+        if (RapidProfile.Applies(request))
+            sb.AppendLine(TargetedScreeningText.Protocol(model, temperature, runId));
+        else sb.AppendLine(request.DualScreening && MethodsSectionWriter.TwoScreeningModels(model, secondScreeningModel)
             ? $"- Screening at {temperature} on title, abstract and metadata, done twice with two independent prompts, first by {model} and then by a second model, {secondScreeningModel!.Trim()}; disagreements are settled by a third reading against the criteria and flagged for human attention."
             : $"- Screening by {model} at {temperature} on title, abstract and metadata{(request.DualScreening ? ", done twice with two independent prompts; disagreements are settled by a third reading against the criteria and flagged for human attention" : "")}.");
         sb.AppendLine($"- Human check of screening decisions before the write-up: {(request.HumanScreeningReview ? $"yes (waits up to {runs.ScreeningReviewTimeoutHours} hours)" : "no")}");
         if (request.BlindScreeningSample)
-            sb.AppendLine($"- Blind sample: a person screens {BlindScreeningSample.DrawRule}, without seeing the model's decisions; seed {MultivocalSecondScreening.SeedOf(runId)}.");
+            sb.AppendLine($"- Blind sample: a person screens {BlindScreeningSample.DrawRule}, without seeing the model's decisions; seed {TargetedSecondScreening.SeedOf(runId)}.");
         if (request.ReframeWhenTooFew)
             sb.AppendLine($"- If screening includes fewer than {TopicReframe.MinIncluded} studies, the run pauses before the write-up and offers reframed search phrases; the person may go on or stop to search again (waits up to {runs.ScreeningReviewTimeoutHours} hours).");
         if (request.ReframesRun is { } earlier)
