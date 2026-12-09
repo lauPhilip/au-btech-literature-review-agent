@@ -1,6 +1,6 @@
 # The grey literature review as a lean web review
 
-On 9 December 2026 Lau found that the Grey Literature Review card felt too close to the full multivocal review of Garousi et al. (2019), when it is meant to search the internet and review what it finds. This note is the plan for turning the card into a lean web review. It was agreed on the same day (decision [0024](../decisions/0024-lean-grey-review.md)); nothing in it is built yet.
+On 9 December 2026 Lau found that the Grey Literature Review card felt too close to the full multivocal review of Garousi et al. (2019), when it is meant to search the internet and review what it finds. This note is the plan for turning the card into a lean web review. It was agreed on the same day (decision [0025](../decisions/0025-lean-grey-review.md)); nothing in it is built yet.
 
 ## Why it changes
 

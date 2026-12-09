@@ -1,5 +1,5 @@
 ---
-id: 0024
+id: 0025
 date: 2026-12-09
 status: accepted
 area: product
