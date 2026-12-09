@@ -80,6 +80,20 @@ public class ReviewApiPlanTests
         var per = search.GetProperty("perDatabase").EnumerateArray().ToList();
         Assert.Equal(new[] { "arxiv", "openalex" }, per.Select(p => p.GetProperty("key").GetString()));
         Assert.All(per, p => Assert.Equal(2, p.GetProperty("strings").GetArrayLength()));
+        Assert.False((await PlanOf(host.CreateClient(), body)).TryGetProperty("matches", out _));
+
+        var counted = (await PlanOf(host.CreateClient(), new { body.searchWords, body.inclusion, body.databases, body.searchStrings, countMatches = true })).GetProperty("matches");
+        Assert.Equal(new[] { "agent loops", "loop supervision" }, counted.GetProperty("strings").EnumerateArray().Select(s => s.GetProperty("searchString").GetString()));
+        var cells = counted.GetProperty("strings")[0].GetProperty("databases").EnumerateArray().ToList();
+        Assert.Equal(new[] { "arxiv", "openalex" }, cells.Select(c => c.GetProperty("key").GetString()));
+        Assert.All(cells, c => Assert.Equal("not counted: the database gave no total", c.GetProperty("error").GetString()));
+        Assert.Contains("No model was asked", counted.GetProperty("note").GetString());
+        for (int i = 1; i < ReviewApi.CountsPerMinute; i++) await PlanOf(host.CreateClient(), new { body.searchWords, body.inclusion, countMatches = true });
+        var limited = (await PlanOf(host.CreateClient(), new { body.searchWords, body.inclusion, countMatches = true })).GetProperty("matches");
+        Assert.Equal(0, limited.GetProperty("strings").GetArrayLength());
+        Assert.StartsWith("Not counted: this key or this address has counted matches 5 times", limited.GetProperty("note").GetString());
+        var refused = (await PlanOf(host.CreateClient(), new { searchWords = "agent loops", countMatches = true })).GetProperty("matches");
+        Assert.StartsWith("Not counted: fix the errors", refused.GetProperty("note").GetString());
         AssertNothingHappened(host);
     }
 

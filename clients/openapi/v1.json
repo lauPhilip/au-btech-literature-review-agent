@@ -117,7 +117,7 @@
         "tags": [
           "AuBtechReviewAgent"
         ],
-        "summary": "Check a review's fields before starting it: the protocol, the search strings, the input check and the databases and keys, with nothing started. Needs X-Mistral-Key, which is not used.",
+        "summary": "Check a review's fields before starting it: the protocol, the search strings, the input check and the databases and keys, with nothing started. With countMatches, each search string's matches per database. Needs X-Mistral-Key, which is not used.",
         "operationId": "PlanReview",
         "requestBody": {
           "content": {
@@ -685,6 +685,38 @@
           }
         }
       },
+      "ApiPlanDatabaseMatches": {
+        "required": [
+          "key",
+          "name",
+          "total",
+          "error"
+        ],
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "total": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "error": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "ApiPlanFlag": {
         "required": [
           "field",
@@ -723,6 +755,31 @@
             "items": {
               "$ref": "#/components/schemas/ApiPlanFlag"
             }
+          }
+        }
+      },
+      "ApiPlanMatches": {
+        "required": [
+          "strings",
+          "warning",
+          "note"
+        ],
+        "type": "object",
+        "properties": {
+          "strings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ApiPlanStringMatches"
+            }
+          },
+          "warning": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "note": {
+            "type": "string"
           }
         }
       },
@@ -778,6 +835,28 @@
             "type": "array",
             "items": {
               "type": "string"
+            }
+          }
+        }
+      },
+      "ApiPlanStringMatches": {
+        "required": [
+          "searchString",
+          "nearZero",
+          "databases"
+        ],
+        "type": "object",
+        "properties": {
+          "searchString": {
+            "type": "string"
+          },
+          "nearZero": {
+            "type": "boolean"
+          },
+          "databases": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ApiPlanDatabaseMatches"
             }
           }
         }
@@ -1151,6 +1230,16 @@
           },
           "note": {
             "type": "string"
+          },
+          "matches": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ApiPlanMatches"
+              }
+            ]
           }
         }
       },
@@ -1959,6 +2048,9 @@
             "type": "boolean"
           },
           "acceptFlaggedInput": {
+            "type": "boolean"
+          },
+          "countMatches": {
             "type": "boolean"
           }
         }

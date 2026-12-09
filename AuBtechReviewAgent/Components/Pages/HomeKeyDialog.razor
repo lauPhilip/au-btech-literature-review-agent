@@ -1,8 +1,9 @@
 @inject AuBtechReviewAgent.PrismaReviewEngine ReviewEngine
 
 @* A modal dialog: Escape closes it, Tab stays inside it, and focus returns to the "API keys" button. The model provider
-   list shows only when the server offers more than Mistral (ModelChoice.Offered, #1387), so it stays hidden in
-   production until a provider is listed in Llm:PreviewProviders; the key field is named after the chosen provider. *@
+   list shows when the server offers more than Mistral (ModelChoice.Offered, #1387; Llm:OfferOtherProviders), and the
+   key field is named after the chosen provider. A provider TraceableAI's own benchmarks did not run on carries a note
+   that it is not tested (ModelProvider.Tested, decision 0024). *@
 <div class="fixed inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center z-[100] p-4 font-sans animate-fadeIn" @onkeydown="EventCallback.Factory.Create<KeyboardEventArgs>(Page, Page.KeyDialogKeyDown)">
     <div id="key-dialog" role="dialog" aria-modal="true" aria-labelledby="key-dialog-title" aria-describedby="key-dialog-note"
          class="bg-page border border-line w-full max-w-md shadow-lift overflow-hidden flex flex-col text-left">
@@ -23,13 +24,17 @@
             {
                 <div>
                     <label for="k-provider" class="ui-label text-xs">Model provider</label>
-                    <select id="k-provider" value="@Page.modalProvider" @onchange="@(EventCallback.Factory.Create<ChangeEventArgs>(Page, e => Page.modalProvider = e.Value?.ToString() ?? "Mistral"))" class="ui-input text-xs">
+                    <select id="k-provider" aria-describedby="@(Page.modalProviderProfile.Tested ? null : "k-provider-note")" value="@Page.modalProvider" @onchange="@(EventCallback.Factory.Create<ChangeEventArgs>(Page, e => Page.modalProvider = e.Value?.ToString() ?? "Mistral"))" class="ui-input text-xs">
                         @foreach (var provider in Page.offeredProviders)
                         {
                             var name = provider.Name;
                             <option value="@name">@provider.Label</option>
                         }
                     </select>
+                    @if (!Page.modalProviderProfile.Tested)
+                    {
+                        <p id="k-provider-note" class="text-xs text-partly mt-1">Not tested by TraceableAI. Our benchmark reviews ran on Mistral, so results on this model may differ. The report will say so.</p>
+                    }
                 </div>
             }
             <div>

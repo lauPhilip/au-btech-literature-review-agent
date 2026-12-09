@@ -31,4 +31,5 @@ To add a decision, take the next number, write the file, and add a row below in 
 | [0021](0021-rapid-review-design.md) | 2026-12-09 | product | accepted | The rapid review is a fast topic overview in a short brief |
 | [0022](0022-slim-answer-store.md) | 2026-12-09 | ledger | accepted | Runs keep a slice of the model's answers, never the prompts |
 | [0023](0023-reframe-too-few-studies.md) | 2026-12-09 | screening | accepted | A run with fewer than 3 included studies pauses and offers reframed searches |
-| [0024](0024-lean-grey-review.md) | 2026-12-09 | product | accepted | The grey literature review is a lean web review through Tavily |
+| [0024](0024-offer-untested-providers.md) | 2026-12-09 | models | accepted | Offer OpenAI, Gemini and Claude without our own benchmark, labelled as not tested |
+| [0025](0025-lean-grey-review.md) | 2026-12-09 | product | accepted | The grey literature review is a lean web review through Tavily |

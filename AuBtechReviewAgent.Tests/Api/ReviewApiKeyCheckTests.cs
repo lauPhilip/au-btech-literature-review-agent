@@ -80,7 +80,7 @@ public class ReviewApiKeyCheckTests
     public async Task A_key_for_another_provider_starts_only_where_the_server_offers_it(string provider, string preview, bool developer, HttpStatusCode expected, string? reason)
     {
         using var host = new ApiTestHost(devToken: "dev-token-for-provider-tests");
-        if (preview.Length > 0) host.Engine.Llm.PreviewProviders.Add(preview);
+        host.Engine.Llm.OfferOtherProviders = preview.Length > 0;
         using var message = new HttpRequestMessage(HttpMethod.Post, "/api/v1/reviews") { Content = JsonContent.Create(ReviewApiTests.GoodBody()) };
         message.Headers.Add(ApiEndpoints.ModelProviderHeader, provider);
         if (developer) message.Headers.Add(ApiEndpoints.DevTokenHeader, "dev-token-for-provider-tests");
@@ -107,6 +107,8 @@ public class ReviewApiKeyCheckTests
         Assert.Contains("gpt-6.2-astra (OpenAI API)", protocol);
         Assert.DoesNotContain("mistral-large-latest", protocol);
         Assert.Equal("mistral-large-latest", host.Engine.Llm.Model);
+        string calls = await File.ReadAllTextAsync(Path.Join(host.Engine.Store.FolderOf(id), "llm-calls.json"));
+        Assert.Contains("\"UntestedProvider\": \"OpenAI API\"", calls);
         Assert.DoesNotContain(GoodKey, host.Logs.All);
     }
 

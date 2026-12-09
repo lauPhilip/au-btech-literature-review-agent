@@ -73,7 +73,7 @@ public class ModelProviderTests
     {
         var check = new RefuseEveryKey();
         var keys = new UserApiKeys("own-key", Provider: named.Length > 0 ? named : null);
-        var refusal = await FormKeyCheck.RefusalAsync(check, new LlmOptions { Provider = server, PreviewProviders = { "Anthropic" } }, keys);
+        var refusal = await FormKeyCheck.RefusalAsync(check, new LlmOptions { Provider = server, OfferOtherProviders = true }, keys);
         Assert.Equal(FormKeyCheck.RefusedBy(ModelProvider.Find(asked)!), refusal);
         Assert.Equal((asked, endpoint), check.Asked.Single());
     }
@@ -84,7 +84,7 @@ public class ModelProviderTests
         var check = new RefuseEveryKey();
         Assert.Null(await FormKeyCheck.RefusalAsync(check, new LlmOptions { Provider = "OpenAICompatible" }, new UserApiKeys("own-key")));
         Assert.Null(await FormKeyCheck.RefusalAsync(check, new LlmOptions(), null));
-        Assert.Contains("not offered", await FormKeyCheck.RefusalAsync(check, new LlmOptions(), new UserApiKeys("own-key", Provider: "OpenAI")));
+        Assert.Contains("not offered", await FormKeyCheck.RefusalAsync(check, new LlmOptions { OfferOtherProviders = false }, new UserApiKeys("own-key", Provider: "OpenAI")));
         Assert.Empty(check.Asked);
     }
 
@@ -107,7 +107,7 @@ public class ModelProviderTests
         string provider, string model, string key, string? refusal)
     {
         var options = new LlmOptions { Provider = server, Model = server == "OpenAICompatible" ? "local-model" : "mistral-large-latest", FastModel = "mistral-small-latest" }.WithProviderDefaults();
-        if (preview.Length > 0) options.PreviewProviders.Add(preview);
+        options.OfferOtherProviders = preview.Length > 0;
         var serverKeys = new Dictionary<string, string> { ["OpenAI"] = "server-openai", ["Anthropic"] = "server-anthropic" };
         string serverKey = server == "OpenAICompatible" ? "" : "server-" + server.ToLowerInvariant();
         var keys = new UserApiKeys(own.Length > 0 ? own : null, Provider: named.Length > 0 ? named : null) { ServerSourceKeys = developer };
@@ -125,15 +125,15 @@ public class ModelProviderTests
     [Fact]
     public void AnotherProvidersSettingsKeepTheServersButNotItsModelNames()
     {
-        var server = new LlmOptions { FastModel = "mistral-small-latest", SecondScreenerModel = "magistral-medium-latest", ReasoningEffort = "medium", QualityParallelism = 5 };
+        var server = new LlmOptions { FastModel = "mistral-small-latest", SecondScreenerModel = "magistral-medium-latest", ReasoningEffort = "medium", QualityParallelism = 5, OfferOtherProviders = false };
         var claude = server.ForProvider(ModelProvider.Anthropic);
         Assert.Equal(("claude-opus-5-5", "claude-haiku-5-5", "", "medium", 5), (claude.Model, claude.FastModel, claude.SecondScreenerModel, claude.ReasoningEffort, claude.QualityParallelism));
         Assert.Equal("", new LlmOptions().ForProvider(ModelProvider.Gemini).FastModel);
         Assert.Same(server, server.ForProvider(ModelProvider.Mistral));
         Assert.Equal("mistral-large-latest", server.Model);
         Assert.Equal(new[] { "Mistral" }, ModelChoice.Offered(server).Select(p => p.Name));
-        server.PreviewProviders.Add(" gemini ");
-        Assert.Equal(new[] { "Mistral", "Gemini" }, ModelChoice.Offered(server).Select(p => p.Name));
+        server.OfferOtherProviders = true;
+        Assert.Equal(new[] { "Mistral", "OpenAI", "Gemini", "Anthropic" }, ModelChoice.Offered(server).Select(p => p.Name));
     }
 
     private sealed class RefuseEveryKey : IMistralKeyCheck

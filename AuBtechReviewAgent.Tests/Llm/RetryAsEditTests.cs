@@ -66,7 +66,7 @@ public class RetryAsEditTests
     {
         var histories = new List<ChatHistory>();
         var chat = new FakeChatService()
-            .Returns(h => { histories.Add(h); return "not json"; })
+            .Returns(h => { histories.Add(h); return "{not json"; })
             .Returns(h => { histories.Add(h); return """{"text":"y"}"""; });
 
         using (LlmJson.RetryAsEditScope(true))

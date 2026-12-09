@@ -95,13 +95,14 @@ public class LegalPagesTests
         using var host = factory.WithWebHostBuilder(b =>
         {
             b.UseSetting("MISTRAL_API_KEY", "server-key");
-            if (preview.Length > 0) b.UseSetting("Llm:PreviewProviders:0", preview);
+            b.UseSetting("Llm:OfferOtherProviders", preview.Length > 0 ? "true" : "false");
         });
 
         string html = await host.CreateClient().GetStringAsync("/privacy");
 
         Assert.Contains("Mistral AI (the language model), France", html);
         Assert.Equal(named, html.Contains("Google (Gemini), USA (the language model), only with your own key"));
-        Assert.DoesNotContain("OpenAI, USA", html);
+        Assert.Equal(named, html.Contains("OpenAI, USA (the language model)"));
+        Assert.Equal(named, html.Contains("Anthropic (Claude), USA (the language model)"));
     }
 }

@@ -42,12 +42,60 @@ public class LastTryTests
     [Fact]
     public async Task AnAnswerThatCannotBeReadIsNotCheckedSoTheLastFlagFollowsTheTryNotTheCheck()
     {
-        // The first answer is not JSON, so the validator first sees the second, which is the last of two tries.
-        var chat = new FakeChatService().Returns("not json").Returns("""{"text":"b"}""");
+        // The first answer is broken JSON, so the validator first sees the second, which is the last of two tries.
+        var chat = new FakeChatService().Returns("{not json").Returns("""{"text":"b"}""");
         var seen = new List<bool>();
 
         await LlmJson.GetAsync<Answer>(chat, "Answer.", null, (TryValidator<Answer>)((_, last) => { seen.Add(last); return null; }), repairAttempts: 1);
 
         Assert.Equal(new[] { true }, seen);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    [InlineData("I could not decide.")]
+    public async Task ABlankAnswerIsAskedForAgainWithoutUsingATry(string blank)
+    {
+        var chat = new FakeChatService().Returns(blank).Returns("""{"text":"a"}""");
+        var seen = new List<bool>();
+
+        var answer = await LlmJson.GetAsync<Answer>(chat, "Answer.", null, (TryValidator<Answer>)((_, last) => { seen.Add(last); return null; }), repairAttempts: 0);
+
+        Assert.Equal("a", answer.Text);
+        Assert.Equal(new[] { "Answer.", "Answer." }, chat.Prompts);
+        Assert.Equal(new[] { true }, seen);
+    }
+
+    [Fact]
+    public async Task TheSecondBlankAfterASendBackIsAskedWithTheOriginalPromptAndStaysTheLastTry()
+    {
+        // Kozak run bb47e106 (#1358): a send-back, then a blank on the last try, lost the whole closing.
+        var chat = new FakeChatService().Returns("""{"text":"a"}""").Returns("").Returns("").Returns("""{"text":"b"}""");
+        var seen = new List<(string, bool)>();
+
+        var answer = await LlmJson.GetAsync<Answer>(chat, "Answer.", null, (TryValidator<Answer>)((a, last) =>
+        {
+            seen.Add((a.Text, last));
+            return last ? null : "try again.";
+        }), repairAttempts: 1);
+
+        Assert.Equal("b", answer.Text);
+        Assert.Equal(new[] { ("a", false), ("b", true) }, seen);
+        Assert.Contains("try again.", chat.Prompts[1]);
+        Assert.Equal(chat.Prompts[1], chat.Prompts[2]);
+        Assert.Equal("Answer.", chat.Prompts[3]);
+    }
+
+    [Fact]
+    public async Task AModelThatNeverAnswersStillFailsTheCall()
+    {
+        var chat = new FakeChatService().Returns("").Returns("").Returns("");
+
+        var ex = await Assert.ThrowsAsync<LlmOutputException>(() =>
+            LlmJson.GetAsync<Answer>(chat, "Answer.", null, (TryValidator<Answer>)((_, _) => null), repairAttempts: 0));
+
+        Assert.Contains("not valid JSON", ex.Message);
+        Assert.Equal(1 + LlmJson.BlankRetries, chat.Prompts.Count);
     }
 }

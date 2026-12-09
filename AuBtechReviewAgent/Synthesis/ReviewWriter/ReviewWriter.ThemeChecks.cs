@@ -28,8 +28,21 @@ namespace AuBtechReviewAgent;
 // matched on its words (first five letters), so a shortened name ("under AI integration") still finds its theme; a
 // phrase after "under" that matches no theme ("under laboratory conditions") is no pointer, but one after "in the theme"
 // or "in the section" is. The checks are public for unit tests.
+//
+// A theme that cannot be written is marked so in its coverage, with its studies not cited, and each try that was sent
+// back is noted with its problem, then the reason it was given up (issue #1357). In El-Attar run 3363621a three themes
+// were lost and the codebook held no note for them.
 public static partial class ReviewWriter
 {
+    public static void MarkUnwritten(ThemeCoverage coverage, EvidenceTheme theme, IReadOnlyList<string> rejected, string reason)
+    {
+        var notes = coverage.WritingNotes ??= new();
+        notes.AddRange(rejected.Select((p, i) => $"Try {i + 1} of the subsection was sent back: {p}"));
+        notes.Add($"The subsection could not be written: {reason}");
+        coverage.FillPass = ThematicSynthesis.UnwrittenTheme;
+        coverage.NotCited = theme.Sources.ToList();
+    }
+
     public static string SayItOnceRule(WritingProfile profile) =>
         $"Say each finding once: never follow a sentence with one that says it again for the same {profile.Source} in other words " +
         $"(\"[4] identifies a gap in combining X with Y. The remaining gap is that no framework combines X with Y [4].\"); give what the second sentence adds, or leave it out.";
