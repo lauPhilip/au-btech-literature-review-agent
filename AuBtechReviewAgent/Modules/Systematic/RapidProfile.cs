@@ -9,7 +9,8 @@ namespace AuBtechReviewAgent;
 // citation chaining or most-cited seeds (R7), a second screening of a 20% audit sample plus every include and unsure
 // record, with every record screened twice when the audit's kappa is below 0.8 (R8, R9), and at most three themes. English
 // only and 50 records per source are Lau's provisional defaults. The year range needs a one-line reason (R3.3 to R3.5,
-// #1430), at most MaxYearReason characters, which the protocol and the limitations quote as the reviewer's words. The shortcuts are fixed in code, not chosen per run, so
+// #1430), at most MaxYearReason characters, which the protocol and the limitations quote as the reviewer's words. Who the
+// overview is for is optional (PRISMA-RR item 3, #1460), at most MaxAudience characters, quoted in the protocol and the scope. The shortcuts are fixed in code, not chosen per run, so
 // every rapid run is comparable and its limitations can be written in code. Problems names each broken rule in plain
 // words, starting with the form field's label where there is one, so the form can take the reviewer to the field.
 public static class RapidProfile
@@ -23,6 +24,8 @@ public static class RapidProfile
     public const double KappaForSingleScreening = 0.8;
     public const string Language = "English";
     public const int MaxYearReason = 300;
+    public const int MaxAudience = 200;
+    public const string AudienceLabel = "Who is this overview for";
 
     public static bool Applies(ReviewRequest request) => IsRapid(request.Method);
 

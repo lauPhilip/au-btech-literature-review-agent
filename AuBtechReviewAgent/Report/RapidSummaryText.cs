@@ -11,7 +11,7 @@ namespace AuBtechReviewAgent;
 // model's, taken from the run's abstract, which the front-matter step has already checked: the first sentence of its
 // findings after the counts that code writes there, else the first of its interpretation. With neither, a code sentence
 // says that every finding below is cited and checked. The topic and the theme names are the run's data and are quoted;
-// the year reason is the reviewer's words. Zero is written in words, and no sentence opens on a numeral.
+// the year reason, and who the overview is for (#1460), are the reviewer's words. Zero is written in words, and no sentence opens on a numeral.
 public static class RapidSummaryText
 {
     private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
@@ -44,6 +44,8 @@ public static class RapidSummaryText
         if (state.YearFrom > 0 && state.YearTo > 0)
             sentences.Add($"It covers studies in {RapidProfile.Language} published from {state.YearFrom} to {state.YearTo}" +
                 (string.IsNullOrWhiteSpace(state.YearReason) ? "." : $", because “{state.YearReason.Trim().TrimEnd('.')}”."));
+        if (!string.IsNullOrWhiteSpace(state.Audience))
+            sentences.Add($"The reviewer made it for “{state.Audience.Trim().TrimEnd('.')}”.");
         sentences.Add("The box below lists every shortcut it took and the bias each may bring, and the full method is in the appendix.");
         return string.Join(" ", sentences);
     }

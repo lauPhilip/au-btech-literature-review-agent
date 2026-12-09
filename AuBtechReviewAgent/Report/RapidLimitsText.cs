@@ -9,7 +9,8 @@ namespace AuBtechReviewAgent;
 // review guidance asks a review to justify its date limits (R3.3 to R3.5) and to report each restricted method with the
 // bias it may bring (R24); PRISMA-RR adds the same for the report. The protocol states the limits before the search; the
 // method gives what they removed; the limitations name each shortcut and its likely bias. The reviewer's reason for the
-// years is quoted as their words, with its final full stop dropped so it fits the sentence. Each text ends with a space
+// years is quoted as their words, with its final full stop dropped so it fits the sentence; so is who the overview is for
+// (PRISMA-RR item 3, #1460), as a second protocol line when it is given. Each text ends with a space
 // when it is not empty, and is empty for any run that is not rapid.
 public static class RapidLimitsText
 {
@@ -18,7 +19,8 @@ public static class RapidLimitsText
     public static string Protocol(ReviewRequest request) => !RapidProfile.Applies(request) ? "" :
         $"- Rapid review limits, fixed in code (Cochrane rapid review guidance): publication years {request.YearFrom}–{request.YearTo}{Because(request.YearReason)}; " +
         $"English only, so a record whose source names another language is removed before screening and one whose source names none is kept; " +
-        $"at least {RapidProfile.MinSources} databases and at most {RapidProfile.MaxRecordsPerSource} records from each; no citation chaining and no most-cited seed studies.";
+        $"at least {RapidProfile.MinSources} databases and at most {RapidProfile.MaxRecordsPerSource} records from each; no citation chaining and no most-cited seed studies." +
+        (string.IsNullOrWhiteSpace(request.Audience) ? "" : $"\n- Who the overview is for (the reviewer's words): “{request.Audience.Trim().TrimEnd('.')}”.");
 
     public static string Method(ReviewState state)
     {

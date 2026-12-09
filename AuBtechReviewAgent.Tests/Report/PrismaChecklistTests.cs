@@ -47,6 +47,9 @@ public class PrismaChecklistTests
         Assert.Equal(new[] { "RR1", "RR2", "RR3", "RR4", "RR5", "RR6" }, rr.Select(r => r.Item));
         Assert.Contains("it fired, so every record was screened twice", rr[0].Reason);
         Assert.Equal(ChecklistStatus.NotDone, PrismaRrChecklist.Rows(new PrismaRrFacts())[1].Status);
+        Assert.Equal(("", ChecklistStatus.NotDone), (rr[2].Where, rr[2].Status));
+        var told = PrismaRrChecklist.Rows(new PrismaRrFacts { AudienceGiven = true })[2];
+        Assert.Equal((PaperLatex.ScopeHeading, ChecklistStatus.InPart), (told.Where, told.Status));
         string tex = PrismaRrChecklist.Latex(rr, "tab:A.10", PaperLatex.Escape);
         Assert.Contains(@"\caption{" + PrismaRrChecklist.Caption + @"}\label{tab:A.10}", tex);
         Assert.Contains(@"Stevens, Hersi, Garritty, Hartling, Shea, Stewart, Welch \& Tricco (2024)", tex);

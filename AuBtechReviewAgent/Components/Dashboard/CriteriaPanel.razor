@@ -16,7 +16,8 @@
    Choosing a kind fills in its default instruction, unless the reviewer wrote their own, and the note shows for
    Custom or whenever it is not the kind's default, so text the reviewer wrote, or an example or a draft brought in,
    is never sent unseen. A rapid review asks why it searches only these years (AskYearReason, #1430), one line under
-   the years. A living review asks for its plan (Living, decision 0029) under the years, in LivingPlanFields. *@
+   the years, and, optionally, who the overview is for (Audience, PRISMA-RR item 3, #1460). A living review asks for
+   its plan (Living, decision 0029) under the years, in LivingPlanFields. *@
 
 @{
     string body = Open switch { null => "hidden lg:block", true => "block", _ => "hidden" };
@@ -69,6 +70,10 @@
                                maxlength="@AuBtechReviewAgent.RapidProfile.MaxYearReason" value="@YearReason" @oninput="SetYearReason"
                                placeholder="e.g. the tools studied first appeared in 2018" class="ui-input" />
                         <FieldHelp Id="h-year-reason" Text="One line, kept in the protocol and the limitations." Value="@YearReason" Max="AuBtechReviewAgent.RapidProfile.MaxYearReason" />
+                        <label for="f-audience" class="ui-label mt-3">@AuBtechReviewAgent.RapidProfile.AudienceLabel <span class="font-normal text-muted">(optional)</span></label>
+                        <input id="f-audience" type="text" aria-describedby="h-audience" aria-invalid="@FieldHelp.Invalid(InputCheck, AuBtechReviewAgent.RapidProfile.AudienceLabel)"
+                               maxlength="@AuBtechReviewAgent.RapidProfile.MaxAudience" value="@Audience" @oninput="SetAudience" placeholder="e.g. hospital IT managers choosing an AI tool" class="ui-input" />
+                        <FieldHelp Id="h-audience" Text="One line, kept in the protocol and the scope." Value="@Audience" Max="AuBtechReviewAgent.RapidProfile.MaxAudience" />
                     </div>
                 }
             </div>
@@ -165,6 +170,8 @@
     [Parameter] public bool AskYearReason { get; set; }
     [Parameter] public string YearReason { get; set; } = "";
     [Parameter] public EventCallback<string> YearReasonChanged { get; set; }
+    [Parameter] public string Audience { get; set; } = "";
+    [Parameter] public EventCallback<string> AudienceChanged { get; set; }
     [Parameter] public AuBtechReviewAgent.LivingPlan? Living { get; set; }
     [Parameter] public EventCallback<AuBtechReviewAgent.LivingPlan> LivingChanged { get; set; }
     [Parameter] public IReadOnlyDictionary<string, bool> SourceAvailability { get; set; } = new Dictionary<string, bool>();
@@ -197,6 +204,8 @@
         await YearReasonChanged.InvokeAsync(YearReason);
         await Changed();
     }
+
+    private async Task SetAudience(ChangeEventArgs e) { Audience = e.Value?.ToString() ?? ""; await AudienceChanged.InvokeAsync(Audience); await Changed(); }
 
     private async Task SetLiving(AuBtechReviewAgent.LivingPlan plan)
     {

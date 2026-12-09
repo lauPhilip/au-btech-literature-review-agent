@@ -123,6 +123,11 @@ public class SystematicSelfCheckTests
         Assert.Equal((CheckOutcome.Pass, "Findings present"), (file.Checks.Single(c => c.Id == "parts").Outcome, file.Checks.Single(c => c.Id == "parts").Title));
         Assert.Equal(CheckOutcome.Pass, file.Checks.Single(c => c.Id == "answers").Outcome);
 
+        state.Audience = "Hospital IT managers";
+        var told = PaperSelfCheck.Run(SystematicSelfCheck.Input(report, state, audit)).Checks[15];
+        Assert.Equal((CheckOutcome.Note, "PRISMA-RR 3: Involvement of knowledge users"), (told.Outcome, told.Title));
+        Assert.StartsWith("In part: the scope names who the overview is for", told.Summary);
+
         state.TargetedScreening = null;
         var missing = PaperSelfCheck.Run(SystematicSelfCheck.Input(report, state, audit)).Checks[13];
         Assert.Equal(CheckOutcome.Fault, missing.Outcome);
