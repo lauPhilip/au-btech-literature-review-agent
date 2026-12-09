@@ -6,7 +6,8 @@ namespace AuBtechReviewAgent.Tests;
 /// <summary>
 /// Running a multivocal review again from a step (development only): the copy keeps the files of the steps before the
 /// chosen one and the kept page texts, drops the chosen step's files and everything after, starts at the stage before
-/// that step, and leaves the source run as it was. New because no test covered copying a run folder.
+/// that step, brings the source's answers along for replay when it kept every one, and leaves the source run as it
+/// was. New because no test covered copying a run folder.
 /// </summary>
 public class MultivocalRunCopyTests : IDisposable
 {
@@ -18,15 +19,19 @@ public class MultivocalRunCopyTests : IDisposable
     {
         MultivocalSearcher.LedgerFile, MultivocalScreener.ScreeningFile, MultivocalPages.PagesFile, MultivocalQualityAssessor.QualityFile,
         MultivocalMapper.MapFile, MultivocalExtractor.ExtractionFile, MultivocalSynthesiser.SynthesisFile, MultivocalWriter.PaperFile,
-        MultivocalWriter.AuditFile, MultivocalRunLog.CallsFile, LlmAnswerLog.FileName, RunStore.NotesFile,
+        MultivocalWriter.AuditFile, MultivocalRunLog.CallsFile, RunStore.NotesFile,
     };
 
-    private async Task<(RunStore Store, Guid RunId, string Key)> CheckedRun(string stage = MultivocalWriter.StageChecked)
+    private async Task<(RunStore Store, Guid RunId, string Key)> CheckedRun(string stage = MultivocalWriter.StageChecked, bool keepAll = true)
     {
         var store = new RunStore(_root);
         var (runId, key) = await new MultivocalPlanner(store).CreateAsync(MultivocalPlan.Example());
         string folder = store.FolderOf(runId);
         foreach (string file in StepFiles) File.WriteAllText(Path.Join(folder, file), "{}");
+        var answers = new LlmAnswerLog(keepAll);
+        answers.Answered("synthesis", "abc", "def", "an answer");
+        answers.Rejected("synthesis", "a rejected answer", "a problem");
+        await answers.WriteAsync(folder);
         Directory.CreateDirectory(Path.Join(folder, MultivocalPages.TextFolder));
         File.WriteAllText(Path.Join(folder, MultivocalPages.TextFolder, "page.txt"), "kept text");
         await RunHeader.WriteAsync(folder, store.LoadHeader(runId)! with { Stage = stage });
@@ -57,6 +62,7 @@ public class MultivocalRunCopyTests : IDisposable
         Assert.False(File.Exists(Path.Join(folder, MultivocalWriter.AuditFile)));
         Assert.False(File.Exists(Path.Join(folder, MultivocalRunLog.CallsFile)));
         Assert.False(File.Exists(Path.Join(folder, LlmAnswerLog.FileName)));
+        Assert.Equal("an answer", Assert.Single(LlmAnswerLog.TryRead(folder, MultivocalRunner.ReplayFile), a => !a.Rejected).Answer);
         Assert.Equal(runId, new MultivocalPlanner(store).Load(runId)!.RunId);
         Assert.Equal(new MultivocalPlanner(store).Load(from)!.ProtocolSha256, new MultivocalPlanner(store).Load(runId)!.ProtocolSha256);
         var record = MultivocalRunCopy.Load(folder)!;
@@ -70,7 +76,7 @@ public class MultivocalRunCopyTests : IDisposable
     [Fact]
     public async Task OnlyTheOwnerCanCopyAndOnlyFromAStepTheRunReached()
     {
-        var (store, from, key) = await CheckedRun(MultivocalQualityAssessor.StageAssessed);
+        var (store, from, key) = await CheckedRun(MultivocalQualityAssessor.StageAssessed, keepAll: false);
 
         await Assert.ThrowsAsync<InvalidOperationException>(() => MultivocalRunCopy.CopyAsync(store, from, "wrong key", "map"));
         await Assert.ThrowsAsync<ArgumentException>(() => MultivocalRunCopy.CopyAsync(store, from, key, "synthesis"));
@@ -79,5 +85,6 @@ public class MultivocalRunCopyTests : IDisposable
         Assert.Empty(MultivocalRunCopy.PointsFor("Unknown"));
         var (copy, _) = await MultivocalRunCopy.CopyAsync(store, from, key, "map");
         Assert.Equal(MultivocalQualityAssessor.StageAssessed, store.LoadHeader(copy)!.Stage);
+        Assert.False(File.Exists(Path.Join(store.FolderOf(copy), MultivocalRunner.ReplayFile)));
     }
 }
