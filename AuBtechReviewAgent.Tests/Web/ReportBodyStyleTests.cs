@@ -49,7 +49,7 @@ public class ReportBodyStyleTests
 
         string methods = Read("Components", "Pages", "SpecMatrixIntroduction.razor");
         Assert.DoesNotContain("rounded-card", methods);
-        Assert.True(methods.IndexOf("</ol>", StringComparison.Ordinal) < methods.IndexOf("Figure 2.1: Flow of records through the review (PRISMA 2020)</figcaption>", StringComparison.Ordinal));
+        Assert.True(methods.IndexOf("</ol>", StringComparison.Ordinal) < methods.IndexOf("Figure @(Number).1: Flow of records through the review (PRISMA 2020)</figcaption>", StringComparison.Ordinal));
 
         string results = Read("Components", "Pages", "SpecMatrixResults.razor");
         Assert.DoesNotContain("Artifact: ", results);
