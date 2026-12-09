@@ -122,6 +122,11 @@ public class TopicReframeTests : IDisposable
         Assert.Contains("search again for \"team cognition\"", state.CancelReason);
         Assert.Empty(state.SynthesizedRecords);
         Assert.Empty(state.Extractions);
+
+        var next = Guid.NewGuid();
+        await engine.RunReviewAsync(next, Request(reframe: false) with { Query = "team cognition", ReframesRun = runId });
+        string protocol = File.ReadAllText(Path.Join(_root, next.ToString("N"), "protocol.md"));
+        Assert.Contains($"searches again with a reframed query after run {runId}", protocol);
     }
 
     [Fact]

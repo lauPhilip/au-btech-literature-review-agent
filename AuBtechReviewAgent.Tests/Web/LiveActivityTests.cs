@@ -68,6 +68,8 @@ public class LiveActivityTests
     public void TheHumanCheckAndTheQueueAreWaitsNotWork()
     {
         Assert.Equal("your-check", Line(Stats(RunProgress.Review, "Waiting for your screening decisions"), RunStages.StageAwaitingReview).Kind);
+        var reframe = Line(Stats(RunProgress.Review, "Waiting for you: the search found too few studies"), RunStages.StageAwaitingReframe);
+        Assert.Equal(("your-check", "Waiting for you: the search found too few studies"), (reframe.Kind, reframe.Text));
         var queued = Line(Stats(""), RunStages.StageQueued, 3);
         Assert.Equal("Waiting in line for a free run slot", queued.Text);
         Assert.Equal("number 3 in line", queued.Count);

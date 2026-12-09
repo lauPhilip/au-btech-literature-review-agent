@@ -17,7 +17,7 @@
     bool failed = Stage is AuBtechReviewAgent.RunStages.StageFailed or AuBtechReviewAgent.RunStages.StageInterrupted
         or AuBtechReviewAgent.RunStages.StageCancelled;
     bool queued = Stage == AuBtechReviewAgent.RunStages.StageQueued;
-    bool waitingForYou = Stage == AuBtechReviewAgent.RunStages.StageAwaitingReview;
+    bool waitingForYou = Stage is AuBtechReviewAgent.RunStages.StageAwaitingReview or AuBtechReviewAgent.RunStages.StageAwaitingReframe;
     int current = AuBtechReviewAgent.ReviewSteps.Current(Stats, Stage);
     string barColor = failed ? "bg-not-supported-chart" : "bg-heading";
     bool liveShown = Running && !failed;
@@ -198,6 +198,7 @@
             return !string.IsNullOrEmpty(QueueText) ? $"Waiting for a free run slot. {QueueText}"
                 : QueuePosition > 0 ? $"Waiting for a free run slot (number {QueuePosition} in line)" : "Waiting for a free run slot";
         if (Stage == AuBtechReviewAgent.RunStages.StageAwaitingReview) return "Waiting for your screening decisions";
+        if (Stage == AuBtechReviewAgent.RunStages.StageAwaitingReframe) return "Waiting for you: the search found too few studies";
         if (Stage == AuBtechReviewAgent.RunStages.StageFailed) return "The run stopped with an error";
         if (Stage == AuBtechReviewAgent.RunStages.StageInterrupted) return "The run was interrupted";
         if (Stage == AuBtechReviewAgent.RunStages.StageCancelled) return "The run was cancelled";
