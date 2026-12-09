@@ -57,7 +57,7 @@ public partial class SpecMatrix
     internal AuBtechReviewAgent.ArticleInfo? articleInfo;
     internal string dateLine = "";
 
-    internal List<AuBtechReviewAgent.OutlineEntry> Outline => AuBtechReviewAgent.ReportOutline.Systematic(report);
+    internal List<AuBtechReviewAgent.OutlineEntry> Outline => IsBrief ? AuBtechReviewAgent.ReportOutline.Brief(report) : AuBtechReviewAgent.ReportOutline.Systematic(report);
 
     internal bool HasReport => !deleted && report != null && !string.IsNullOrEmpty(report.TitleItem) && report.TitleItem != "Pending...";
 
@@ -234,8 +234,9 @@ public partial class SpecMatrix
         await LoadAuditAsync(folder, reloadReport: false);
 
         var state = LoadLedger();
+        briefState = BriefOf(state);
         if (HasReport)
-            articleInfo = AuBtechReviewAgent.ArticleInfo.ForSystematic(ReportRunId, state, report, ScrubAnchors(report.TitleItem), ScrubAnchors(report.AbstractItem), hasProtocol,
+            articleInfo = AuBtechReviewAgent.ArticleInfo.ForSystematic(ReportRunId, state, report, ScrubAnchors(report.TitleItem), FrontAbstract(state, ScrubAnchors(report.AbstractItem)), hasProtocol,
                 AuBtechReviewAgent.VerdictTally.From(auditChecks, auditRemoved), InGallery ? ReportHref : null, AuBtechReviewAgent.GallerySelfCheck.Read(folder),
                 state?.Extractions is { Count: > 0 } withExtractions ? AuBtechReviewAgent.SecondaryStudy.ReviewCount(withExtractions) : null,
                 AuBtechReviewAgent.RetractionTally.From(state?.RetractionCheck));

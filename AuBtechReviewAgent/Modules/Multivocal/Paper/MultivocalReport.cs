@@ -13,7 +13,8 @@ namespace AuBtechReviewAgent;
 // and sections with a heading level of 2 or 3; a section holds blocks of kind "paragraph", "quote", "list" or "table".
 // Every sentence is written in code from the run's files, loaded into one input record, never by the model; the only
 // model text in it is the themes' names and descriptions, which say so, and every quotation is a finding whose quote
-// was found in the kept page text.
+// was found in the kept page text. A RepositoryRow is one source of the source repository, which the paper's appendix
+// also shows (issue #1445).
 public sealed class ReportBlock
 {
     public string Kind { get; init; } = "paragraph";
@@ -79,6 +80,8 @@ public sealed class MultivocalReport
 
     private static string Cell(string text) => text.Replace("|", "\\|").Replace("\r", " ").Replace("\n", " ");
 }
+
+public sealed record RepositoryRow(int Number, string Title, string Kind, string Tier, string Quality, string Url, string Accessed, string Wayback);
 
 public sealed record MultivocalReportInput(
     PlannedRun Planned,

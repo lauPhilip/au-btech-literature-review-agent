@@ -77,6 +77,7 @@ public partial class Home
         if (string.IsNullOrWhiteSpace(inclusionCriteria)) return "Say which studies to include, under Criteria.";
         if (SelectedAvailableSources().Count == 0) return "Select at least one database, under Criteria.";
         if (IsRapid && SelectedAvailableSources().Count < AuBtechReviewAgent.RapidProfile.MinSources) return "A rapid review searches at least two databases. Select another, under Criteria.";
+        if (IsRapid && string.IsNullOrWhiteSpace(yearReason)) return "Say why a rapid review searches only these years, under Criteria.";
         return null;
     }
 
@@ -87,6 +88,7 @@ public partial class Home
         if (string.IsNullOrWhiteSpace(inclusionCriteria)) return "f-inclusion";
         if (SelectedAvailableSources().Count == 0) return "f-sources";
         if (IsRapid && SelectedAvailableSources().Count < AuBtechReviewAgent.RapidProfile.MinSources) return "f-sources";
+        if (IsRapid && string.IsNullOrWhiteSpace(yearReason)) return "f-year-reason";
         return null;
     }
 
@@ -118,7 +120,8 @@ public partial class Home
         ("Search query", "f-query"), ("Review objective", "f-objective"), ("Research question", "f-questions"),
         ("Inclusion criteria", "f-inclusion"), ("Exclusion criteria", "f-exclusion"), ("Artifact target", "f-directive"),
         (AuBtechReviewAgent.Components.Dashboard.ArxivCategoriesField.ErrorPrefix, "f-arxiv-categories"),
-        ("Databases", "f-sources"), ("Records per database", "f-max"),
+        ("Databases", "f-sources"), ("Records per database", "f-max"), ("Why these years", "f-year-reason"),
+        ("Update every", "f-living-cadence"), ("End date", "f-living-end"), ("Quiet updates", "f-living-quiet"),
     };
 
     internal void FocusFirstInvalidField()

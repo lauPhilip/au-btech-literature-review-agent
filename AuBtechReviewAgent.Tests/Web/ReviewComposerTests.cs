@@ -200,6 +200,15 @@ public class ReviewComposerTests
         var custom = new UiStateContainer { ArtifactKind = ArtifactKinds.Custom, SynthesisTargetDirective = "" };
         string withNote = await RenderAsync<CriteriaPanel>(custom, new() { ["SourceAvailability"] = OpenSourcesOnly });
         Assert.Contains("id=\"f-directive\"", withNote);
+
+        Assert.DoesNotContain("f-living-cadence", html);
+        var endDate = new InputCheck(null!, new[] { "End date: at most 10 years ahead." }, Array.Empty<InputFlag>());
+        string living = await RenderAsync<CriteriaPanel>(new UiStateContainer(), new()
+            { ["SourceAvailability"] = OpenSourcesOnly, ["InputCheck"] = endDate, ["Living"] = new LivingPlan("yearly", "2030-01-31", 2) });
+        Assert.Contains("<option value=\"yearly\" selected>Yearly</option>", living);
+        Assert.Contains("id=\"f-living-end\" type=\"date\" value=\"2030-01-31\" aria-invalid=\"true\"", living);
+        Assert.Contains("id=\"f-living-quiet\" type=\"number\" min=\"1\" max=\"12\" value=\"2\"", living);
+        Assert.Equal(LivingProfile.Cadences.Count + ArtifactKinds.All.Count, Count(living, "<option value="));
     }
 
     [Fact]

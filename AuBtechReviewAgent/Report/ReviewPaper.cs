@@ -20,8 +20,11 @@ namespace AuBtechReviewAgent;
 // names are serialised and stay as they are. Answers closes the results with the full cited answers to the research
 // questions when the conclusion answers them as prose, so the certainty table's brief answers have their whole text (#1147).
 // DiscussionHeading names the section that holds the discussion and its notes; a rapid brief has no discussion and calls it
-// Limitations (decision 0021).
+// Limitations (decision 0021). Brief holds the parts only a rapid review's brief has (RapidBrief); a paper with one is set
+// as a one-column brief (PaperLatex.Brief.cs), and every other paper leaves it null.
 public sealed record PaperSection(string Heading, string Text, string? Latex = null);
+
+public sealed record RapidBrief(string Scope, string MethodBoxLatex, string EvidenceLatex);
 
 public sealed class ReviewPaper
 {
@@ -40,11 +43,11 @@ public sealed class ReviewPaper
 
     public List<PaperSection> Methods { get; init; } = new();
 
-    public string DataHeading { get; init; } = "Data & Collection Metrics";
+    public string DataHeading { get; init; } = ReportHeadings.DataDefault;
     public string DataText { get; init; } = "";
     public string DataLatex { get; init; } = "";
 
-    public string ResultsHeading { get; init; } = "Results & Synthesis";
+    public string ResultsHeading { get; init; } = ReportHeadings.Results;
     public string ResultsText { get; init; } = "";
 
     public string? ResultsOverviewHeading { get; init; }
@@ -74,4 +77,6 @@ public sealed class ReviewPaper
     public List<string> ReferenceKeys { get; init; } = new();
 
     public ArticleInfo? Article { get; init; }
+
+    public RapidBrief? Brief { get; init; }
 }

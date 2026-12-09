@@ -17,8 +17,8 @@ namespace AuBtechReviewAgent;
 // The data text's last sentence points at the figures in words for the page; main.tex leaves it out and names the
 // figures by number.
 //
-// The declarations give the use of AI, the protocol, where the code and the archive are, then funding and the
-// declarations only the authors can make (PaperDeclarations). The availability sentence names the run's own version
+// The declarations come in the systematic report's order: the protocol, funding, where the code and the archive are,
+// the use of AI, then the declarations only the authors can make (PaperDeclarations). The availability sentence names the run's own version
 // without the commit (#468), or says the run's files record none. The statement on the use of AI is written from what
 // the run did, in Elsevier's form ("the authors used ... in order to ...") and as a short statement for
 // acknowledgements (IEEE, ACM); only a strong injection flag counts as one, and a page that only names prompts is a
@@ -26,7 +26,8 @@ namespace AuBtechReviewAgent;
 // are named with what they did, from the run's files: the screening file names the screenings' model and the paper file
 // the citation checks' model. The data appendix's line on the models (#484) uses the same words: one model, or each
 // other model with what it answered; the main model is the paper's, or the synthesis's before the paper is written, and
-// there is no line when no model is on file.
+// there is no line when no model is on file. The appendix holds the data tables (MultivocalAppendix, #1445), then the
+// statements on the use of AI.
 public static partial class MultivocalPaper
 {
     public const string MainTexFile = "main.tex";
@@ -84,7 +85,7 @@ public static partial class MultivocalPaper
             Conclusion = ConclusionSection(paper),
             Declarations = Declarations(input, paper),
             Keywords = MultivocalArticleInfo.For(input, paper, hasProtocol: false).Keywords,
-            AppendixLatex = PaperDeclarations.PublisherVariantsLatex(AiUseTool(input, paper), AiUsePurpose, AiUseShort(input, paper), AiUse(input, paper)),
+            AppendixLatex = MultivocalAppendix.Latex(input) + PaperDeclarations.PublisherVariantsLatex(AiUseTool(input, paper), AiUsePurpose, AiUseShort(input, paper), AiUse(input, paper)),
             References = references.Select(GreyReferences.Line).ToList(),
             ReferenceKeys = PaperLatex.BibKeys(GreyReferences.ToBibTeX(references)),
             Article = article,
@@ -143,20 +144,18 @@ public static partial class MultivocalPaper
 
     public static List<PaperSection> Declarations(MultivocalReportInput input, MultivocalPaperFile paper)
     {
-        var declarations = CoreDeclarations(input, paper);
-        declarations.Add(new PaperSection("Support and funding", PaperDeclarations.ToComplete));
+        var declarations = new List<PaperSection>
+        {
+            new("Registration and protocol",
+                $"The review was not registered. Its protocol (need and audience, the decision to include grey literature, research questions, kinds of grey literature, searches and search strings, stopping rule, criteria and quality threshold) was written on {input.Planned.CreatedUtc:yyyy-MM-dd} (UTC), before any search; its SHA-256 fingerprint begins {Short(input.Planned.ProtocolSha256)}. The file is part of the run archive."),
+            new("Support and funding", PaperDeclarations.ToComplete),
+            new("Availability of data and code",
+                $"The code of the tool is openly available at {ToolVersion.RepositoryUrl}. {VersionSentence(paper.AppVersion)} The run archive contains the protocol, the raw search answers, every screening decision and quality score with its quotes, the systematic map, the extraction, the synthesis, the written paper, the citation audit and a manifest.json with the SHA-256 fingerprint of every file. The kept page texts are fingerprinted but not redistributed."),
+            new("Use of artificial intelligence", AiUse(input, paper)),
+        };
         declarations.AddRange(PaperDeclarations.Placeholders());
         return declarations;
     }
-
-    private static List<PaperSection> CoreDeclarations(MultivocalReportInput input, MultivocalPaperFile paper) => new()
-    {
-        new PaperSection("Use of artificial intelligence", AiUse(input, paper)),
-        new PaperSection("Registration and protocol",
-            $"The review was not registered. Its protocol (need and audience, the decision to include grey literature, research questions, kinds of grey literature, searches and search strings, stopping rule, criteria and quality threshold) was written on {input.Planned.CreatedUtc:yyyy-MM-dd} (UTC), before any search; its SHA-256 fingerprint begins {Short(input.Planned.ProtocolSha256)}. The file is part of the run archive."),
-        new PaperSection("Availability",
-            ($"The code of the tool is openly available at {ToolVersion.RepositoryUrl}. {VersionSentence(paper.AppVersion)} The run archive contains the protocol, the raw search answers, every screening decision and quality score with its quotes, the systematic map, the extraction, the synthesis, the written paper, the citation audit and a manifest.json with the SHA-256 fingerprint of every file. The kept page texts are fingerprinted but not redistributed.")),
-    };
 
     public static string VersionNumber(string? version) => ToolVersion.Number(version) is { Length: > 0 } number ? number : "unknown";
 

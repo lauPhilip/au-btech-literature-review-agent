@@ -9,13 +9,15 @@
 @inject IJSRuntime JS
 @inject ILogger<MultivocalPaperPage> Logger
 
-@* The paper of a checked multivocal run (MLR G-8), laid out like the systematic review's Review output page and
-   built from the same shared parts (Components/Paper): every citation in the written text is a button that opens what
-   the check found, and the bar at the top steps through the citations that need attention. The written parts come
+@* The paper of a checked multivocal run (MLR G-8), on the output page every review shares (Components/Paper/ReportShell,
+   issue #1421): the front page on screen, the paper as A4 sheets, the contents list, and the citation-check panel with
+   the verdict bar and the Download card, as on the systematic review's Review output page. Every citation in the
+   written text is a button that opens what the check found, and the bar at the top steps through the citations that
+   need attention. The written parts come
    from mlr-paper.json; the method, the data, the answers in code, the notes, the declarations and the references are
    written in code from the run's files each time the page opens, as main.tex is, so the lead and the tables always
    match the map. A review with both pools shows them side by side, in the same table as the run view's funnel
-   (block I-6). *@
+   (block I-6). The data appendix follows the references (MultivocalPaperAppendix, issue #1445). *@
 
 <SeoHead Title="Grey literature review paper" Path="/mlr-paper" NoIndex="true" AiGeneratedBy="@articleInfo?.Models"
          Description="The paper of a grey literature review following the Garousi et al. (2019) guidelines, with every citation checked." />
@@ -32,68 +34,15 @@
 }
 else
 {
-    string api = $"/api/workspace/{RunId}";
-    var counts = AuBtechReviewAgent.VerdictTally.From(checks, audit?.RemovedCitations.Count ?? 0);
-    <div class="mx-auto w-full max-w-[1600px] px-[clamp(16px,3vw,40px)] py-4 sm:py-8 print:max-w-none print:p-0">
-
-        <div class="mb-4 flex flex-wrap items-center justify-between gap-2 print:hidden">
-            <a href="@($"/mlr/{RunId}")" class="ui-btn-ghost min-h-[44px] px-2"><span aria-hidden="true">←</span> Back to the review</a>
-            <div class="flex flex-wrap items-center gap-2">
-                <button type="button" @onclick="PrintPaper" class="ui-btn-secondary min-h-[44px] max-sm:hidden" title="Print the paper, or choose Save as PDF in the print window">Print or save as PDF</button>
-                <a href="@($"{api}/archive")" class="ui-btn-primary min-h-[44px]" title="Every file of the run, with a manifest of their fingerprints">
-                    <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
-                    Download archive
-                </a>
-                <details class="relative">
-                    <summary class="ui-btn-secondary min-h-[44px] cursor-pointer list-none [&::-webkit-details-marker]:hidden">More<span class="sr-only"> actions for this paper</span></summary>
-                    <div class="absolute right-0 z-40 mt-2 w-[min(20rem,calc(100vw-2rem))] space-y-1 rounded-card border border-line bg-page p-2 shadow-lift">
-                        <a href="@($"{api}/main.tex")" target="_blank" class="flex min-h-[44px] items-center rounded-btn px-3 text-sm text-ink hover:bg-active">The paper as LaTeX (main.tex)</a>
-                        <a href="@($"{api}/references.bib")" target="_blank" class="flex min-h-[44px] items-center rounded-btn px-3 text-sm text-ink hover:bg-active">References as BibTeX</a>
-                        <a href="@($"{api}/references.ris")" target="_blank" class="flex min-h-[44px] items-center rounded-btn px-3 text-sm text-ink hover:bg-active">References as RIS (Zotero, EndNote)</a>
-                        <a href="@($"{api}/screened.ris")" target="_blank" class="flex min-h-[44px] items-center rounded-btn px-3 text-sm text-ink hover:bg-active" title="Every screened source, tagged with its decision">Every screened source as RIS</a>
-                        <a href="@($"/mlr-report/{RunId}")" class="flex min-h-[44px] items-center rounded-btn px-3 text-sm text-ink hover:bg-active" title="The run's report written in code: guidelines table, quotations and source repository">Data appendix</a>
-                    </div>
-                </details>
-            </div>
-        </div>
-
-        <div class="grid grid-cols-1 items-start gap-6 lg:grid-cols-[220px_minmax(0,1fr)] xl:gap-8 min-[1500px]:grid-cols-[220px_minmax(0,1fr)_350px] print:block">
-            <div class="max-lg:hidden print:hidden">
-                <ReportContents Entries="Outline" PageHref="@($"/mlr-paper/{RunId}")" />
-            </div>
-
-            <div class="min-w-0">
-                <CitationAttentionBar Attention="Attention" Index="attentionIndex" OnStep="StepAttention" HideFromLarge="true" />
-                <article class="mx-auto w-full max-w-[880px] rounded-card border border-line bg-page px-5 py-6 ui-read text-ink shadow-card sm:px-10 sm:py-10 [&_h3]:max-w-[70ch] print:max-w-none print:rounded-none print:border-0 print:p-0 print:text-[11pt] print:leading-normal print:shadow-none journal">
+    <ReportShell Outline="Outline" PageHref="@($"/mlr-paper/{RunId}")" RunId="RunId" BackHref="@($"/mlr/{RunId}")"
+                 Checks="checks" CheckFilter="@checkFilter" OnCheckFilter="SetCheckFilter" CheckIndex="checkIndex" OnNextCheck="StepCheck"
+                 Attention="Attention" AttentionIndex="attentionIndex" OnStepAttention="StepAttention"
+                 HasProtocol="hasProtocol" Multivocal="true" OnPrint="PrintPaper">
+        <ChildContent>
                     @if (articleInfo != null)
                     {
-                        <ArticleFront Info="articleInfo" />
+                        <ArticleFront Info="articleInfo" OnScreen="true" AbstractId="@AuBtechReviewAgent.ReportOutline.AbstractId" />
                     }
-
-                    <header class="border-b border-line pb-6 print:hidden">
-                        <p class="font-display text-xs font-semibold uppercase tracking-[0.14em] text-muted">@AuBtechReviewAgent.MultivocalPaper.KindLabel(input.Planned.Plan) · Garousi et al. (2019) · @paper.WrittenUtc.ToString("d MMMM yyyy", System.Globalization.CultureInfo.InvariantCulture)</p>
-                        <h1 class="mt-2 max-w-[24ch] font-display text-[clamp(26px,2.4vw,40px)] font-semibold leading-tight tracking-[-0.025em] text-heading">@paper.Title</h1>
-                        <p class="mt-3 text-[15px] text-muted">@RunLine</p>
-                        <p class="mt-1 text-xs text-muted">
-                            <span class="break-all font-mono">protocol @input.Planned.ProtocolSha256</span>
-                        </p>
-                        @if (counts.Total > 0)
-                        {
-                            <div class="mt-5 rounded-card border border-line bg-soft p-4 sm:p-5 print:hidden">
-                                <h2 class="font-display text-base font-semibold text-heading">@CheckedHeading(counts)</h2>
-                                <div class="mt-2"><VerdictBar Counts="counts" /></div>
-                                <p class="mt-2 text-[15px] text-muted">
-                                    Each number in the text is coloured by what the check found against the kept text of the cited page. Open one to see the passage it was checked against.
-                                    @(counts.Flagged > 0 ? $"{counts.Flagged} {(counts.Flagged == 1 ? "citation is" : "citations are")} only partly or not supported; they stay in the paper, marked." : "")
-                                </p>
-                            </div>
-                        }
-                    </header>
-
-                    <section id="@AuBtechReviewAgent.ReportOutline.AbstractId" data-report-section class="scroll-mt-20 pt-6 print:hidden">
-                        <h2 class="font-display text-xl font-semibold tracking-tight text-heading">Abstract</h2>
-                        <p class="mt-2">@paper.Abstract</p>
-                    </section>
 
                     <div class="space-y-10 pt-8">
                         <section id="@AuBtechReviewAgent.ReportOutline.IntroductionId" data-report-section class="scroll-mt-20 space-y-5">
@@ -211,19 +160,16 @@ else
                             }
                         </ol>
                     </section>
-                    @if (selfCheck is { Checks.Count: > 0 })
-                    {
-                        <SelfCheckTable Result="selfCheck" />
-                    }
-                </article>
-            </div>
 
-            <div class="hidden min-[1500px]:block print:hidden">
-                <CitationCheckPanel Checks="checks" Filter="@checkFilter" OnFilter="SetCheckFilter" Position="checkIndex" OnNext="StepCheck"
-                                    RunId="RunId" Multivocal="true" />
-            </div>
-        </div>
-    </div>
+                    <MultivocalPaperAppendix Input="input" />
+        </ChildContent>
+        <AfterReport>
+            @if (selfCheck is { Checks.Count: > 0 })
+            {
+                <div class="mx-auto w-full max-w-[880px]"><SelfCheckTable Result="selfCheck" /></div>
+            }
+        </AfterReport>
+    </ReportShell>
 }
 
 @code {

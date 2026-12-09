@@ -84,8 +84,9 @@ public class MultivocalPaperCountsTests : IDisposable
         // The real run: 1283 checked after the repair, 136 removed; the card said 1419 checked.
         var counts = new VerdictTally(Supported: 1175, Partly: 105, NotSupported: 0, AbstractOnly: 0, Unverifiable: 3, Removed: 136);
 
-        Assert.Equal("1283 citations checked against the sources, and 136 removed", MultivocalPaperPage.CheckedHeading(counts));
-        Assert.Equal("1 citation checked against the sources", MultivocalPaperPage.CheckedHeading(new VerdictTally(1, 0, 0, 0, 0)));
+        // The front page's Article info gives it, as the systematic report's does (issue #1421).
+        var info = new ArticleInfo { Citations = counts };
+        Assert.Contains("Citations 1,175 of 1,283 supported", info.InfoGroups().Single(g => g.Label == "Checks").Lines);
     }
 
     [Fact]
@@ -95,12 +96,13 @@ public class MultivocalPaperCountsTests : IDisposable
         var paper = new MultivocalPaperFile { Model = "m", WrittenUtc = new DateTime(2026, 11, 23), AppVersion = RunVersion };
 
         var declarations = MultivocalPaper.Declarations(input, paper);
+        string Of(IEnumerable<PaperSection> list, string heading) => list.Single(d => d.Heading.StartsWith(heading, StringComparison.Ordinal)).Text;
 
-        Assert.Contains("TraceableAI (version 0.4.1-alpha.0.102), an open-source tool", declarations[0].Text);
-        Assert.Contains("This run used version 0.4.1-alpha.0.102 (commit 5cb1ea0), which is not a published release; its code is at https://github.com/lauPhilip/au-btech-literature-review-agent/tree/5cb1ea03c4aca1e67ea2f9b2099c0bea4e45afcd.", declarations[2].Text);
+        Assert.Contains("TraceableAI (version 0.4.1-alpha.0.102), an open-source tool", Of(declarations, "Use of artificial intelligence"));
+        Assert.Contains("This run used version 0.4.1-alpha.0.102 (commit 5cb1ea0), which is not a published release; its code is at https://github.com/lauPhilip/au-btech-literature-review-agent/tree/5cb1ea03c4aca1e67ea2f9b2099c0bea4e45afcd.", Of(declarations, "Availability"));
         var unknown = MultivocalPaper.Declarations(input, new MultivocalPaperFile { Model = "m", WrittenUtc = new DateTime(2026, 11, 23) });
-        Assert.Contains("TraceableAI (version unknown)", unknown[0].Text);
-        Assert.Contains("The run's files do not record which version of the tool made it.", unknown[2].Text);
+        Assert.Contains("TraceableAI (version unknown)", Of(unknown, "Use of artificial intelligence"));
+        Assert.Contains("The run's files do not record which version of the tool made it.", Of(unknown, "Availability"));
     }
 
     [Fact]

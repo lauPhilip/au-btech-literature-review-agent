@@ -111,8 +111,16 @@ public sealed partial class MultivocalReporter
 
     private static ReportSection Guidelines(MultivocalReportInput input)
     {
-        var plan = input.Planned.Plan;
         var section = new ReportSection { Heading = "8. How the guidelines were followed (G1–G14)" };
+        section.Blocks.Add(ReportBlock.Table(GuidelineHeaders, GuidelineRows(input)));
+        return section;
+    }
+
+    public static readonly IReadOnlyList<string> GuidelineHeaders = new[] { "Guideline", "What it asks", "In this review" };
+
+    public static List<string[]> GuidelineRows(MultivocalReportInput input)
+    {
+        var plan = input.Planned.Plan;
         var fixedMap = input.Map.Versions.FirstOrDefault(v => v.Number == input.Map.FixedVersion) ?? input.Map.Latest;
         var rows = new List<string[]>
         {
@@ -129,10 +137,9 @@ public sealed partial class MultivocalReporter
             new[] { "G11", "Quality of the sources", $"Table 7 checklist, threshold {input.Quality.Threshold} of {input.Quality.MaxPoints} points; every point backed by a quote.{(input.Ledger.HasFormalPool ? " Academic sources appraised with MMAT, as in the systematic review, on their full text or abstract; the threshold is for grey sources only." : "")}" },
             new[] { "G12", "Data extraction and systematic map", $"Map version {fixedMap.Number} with {Count(fixedMap.Attributes.Count, "attribute")}, fixed before extraction; every value backed by a quote." },
             new[] { "G13", "Synthesis", $"Qualitative coding into {Count(MultivocalPaperParts.ShownThemes(input).Count, "theme")}; evidence counted in code; opinion pieces with the critical questions." },
-            new[] { "G14", "Reporting for the audience", "This report, written in code from the run's files, with its source repository; the paper and its summary for practitioners are written from the same files." },
+            new[] { "G14", "Reporting for the audience", "This report, written in code from the run's files, with its source repository; the paper is written from the same files, and its discussion gives the implications for practitioners and researchers and the benefits of the review." },
         };
-        section.Blocks.Add(ReportBlock.Table(new[] { "Guideline", "What it asks", "In this review" }, rows));
-        return section;
+        return rows;
     }
 
     private static ReportSection Limits(MultivocalReportInput input)
@@ -153,27 +160,30 @@ public sealed partial class MultivocalReporter
     private static ReportSection Repository(MultivocalReportInput input, IReadOnlyDictionary<string, int> numbers)
     {
         var section = new ReportSection { Heading = "Source repository" };
-        var records = input.Ledger.Sources.GroupBy(s => MultivocalSearcher.AddressKey(s.Record.Url)).ToDictionary(g => g.Key, g => g.First().Record);
-        var points = input.Quality.Sources.GroupBy(q => q.Address).ToDictionary(g => g.Key, g => g.First().Points);
-        var pages = input.Pages.Pages.GroupBy(p => MultivocalSearcher.AddressKey(p.Url)).ToDictionary(g => g.Key, g => g.First());
         section.Blocks.Add(ReportBlock.Paragraph(
             "Every source the results rest on, numbered as in the findings' ids (finding F3.2 comes from source S3). The access date is when the page's text was kept; the Wayback Machine link points to the capture nearest that date, which may differ from the text that was kept."));
         section.Blocks.Add(ReportBlock.Table(new[] { "Source", "Title", "Kind", "Tier", "Quality", "Address", "Accessed", "Wayback Machine" },
-            input.Extraction.Sources.Where(s => numbers.ContainsKey(s.Address)).Select(s =>
-            {
-                string kind = records.TryGetValue(s.Address, out var r) ? r.Kind : "";
-                var page = pages.GetValueOrDefault(s.Address);
-                string url = WebAddress.IsHttp(s.Url) ? s.Url : "";
-                var cells = kind == MultivocalSearcher.FormalKind
-                    ? MultivocalFormalText.RepositoryCells(input.Quality.Sources.FirstOrDefault(q => q.Address == s.Address), page)
-                    : (MultivocalGuidelines.GreyTypes.FirstOrDefault(t => t.Key == kind).Label ?? kind, Ordinal(MultivocalSynthesiser.TierOf(kind)),
-                        $"{points.GetValueOrDefault(s.Address).ToString("0.#", CultureInfo.InvariantCulture)} of {input.Quality.MaxPoints}");
-                return new[]
-                {
-                    $"S{numbers[s.Address]}", s.Title, cells.Item1, cells.Item2, cells.Item3,
-                    url, page != null ? page.AccessedUtc.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) : "", page != null && WebAddress.IsHttp(page.WaybackUrl) ? page.WaybackUrl : "",
-                };
-            })));
+            RepositoryRows(input, numbers).Select(r => new[] { $"S{r.Number}", r.Title, r.Kind, r.Tier, r.Quality, r.Url, r.Accessed, r.Wayback })));
         return section;
+    }
+
+    public static List<RepositoryRow> RepositoryRows(MultivocalReportInput input, IReadOnlyDictionary<string, int> numbers)
+    {
+        var records = input.Ledger.Sources.GroupBy(s => MultivocalSearcher.AddressKey(s.Record.Url)).ToDictionary(g => g.Key, g => g.First().Record);
+        var points = input.Quality.Sources.GroupBy(q => q.Address).ToDictionary(g => g.Key, g => g.First().Points);
+        var pages = input.Pages.Pages.GroupBy(p => MultivocalSearcher.AddressKey(p.Url)).ToDictionary(g => g.Key, g => g.First());
+        return input.Extraction.Sources.Where(s => numbers.ContainsKey(s.Address)).Select(s =>
+        {
+            string kind = records.TryGetValue(s.Address, out var r) ? r.Kind : "";
+            var page = pages.GetValueOrDefault(s.Address);
+            var cells = kind == MultivocalSearcher.FormalKind
+                ? MultivocalFormalText.RepositoryCells(input.Quality.Sources.FirstOrDefault(q => q.Address == s.Address), page)
+                : (MultivocalGuidelines.GreyTypes.FirstOrDefault(t => t.Key == kind).Label ?? kind, Ordinal(MultivocalSynthesiser.TierOf(kind)),
+                    $"{points.GetValueOrDefault(s.Address).ToString("0.#", CultureInfo.InvariantCulture)} of {input.Quality.MaxPoints}");
+            return new RepositoryRow(numbers[s.Address], s.Title, cells.Item1, cells.Item2, cells.Item3,
+                WebAddress.IsHttp(s.Url) ? s.Url : "",
+                page != null ? page.AccessedUtc.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) : "",
+                page != null && WebAddress.IsHttp(page.WaybackUrl) ? page.WaybackUrl : "");
+        }).ToList();
     }
 }

@@ -15,10 +15,10 @@ public class SwimPaperTests : IDisposable
     {
         string tex = await ReviewPaperTests.SystematicMainTexAsync(_root);
 
-        string methods = Regex.Match(tex, @"\\subsection\{Synthesis Reporting to SWiM\}.*?(?=\\subsection|\\section)", RegexOptions.Singleline).Value;
+        string methods = Regex.Match(tex, @"\\subsection\{" + ReportHeadings.Swim + @"\}.*?(?=\\subsection|\\section)", RegexOptions.Singleline).Value;
         Assert.NotEmpty(methods);
         Assert.Equal(Enumerable.Range(1, 9).Select(i => i.ToString()), Regex.Matches(methods, @"SWiM item (\d),").Select(m => m.Groups[1].Value));
-        Assert.True(tex.IndexOf(@"\subsection{Synthesis Methods}", StringComparison.Ordinal) < tex.IndexOf(@"\subsection{Synthesis Reporting to SWiM}", StringComparison.Ordinal));
+        Assert.True(tex.IndexOf(@"\subsection{" + ReportHeadings.SynthesisMethods + @"}", StringComparison.Ordinal) < tex.IndexOf(@"\subsection{" + ReportHeadings.Swim + @"}", StringComparison.Ordinal));
 
         int prismaS = tex.IndexOf(@"\caption{PRISMA-S checklist for the search}", StringComparison.Ordinal);
         int swim = tex.IndexOf(@"\caption{SWiM items for the synthesis}", StringComparison.Ordinal);

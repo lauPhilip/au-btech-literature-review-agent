@@ -76,7 +76,7 @@ public class MultivocalRemovedCitationsTests
         string? root = AppContext.BaseDirectory;
         while (root != null && !File.Exists(Path.Join(root, "AuBtechReviewAgent.sln"))) root = Path.GetDirectoryName(root);
         if (root == null) return; // not run from the repository (packaged tests)
-        string page = File.ReadAllText(Path.Join(root, "AuBtechReviewAgent", "Modules", "Multivocal", "Pages", "MultivocalPaperPage.razor"));
-        Assert.Contains("VerdictTally.From(checks, audit?.RemovedCitations.Count ?? 0)", page);
+        string page = File.ReadAllText(Path.Join(root, "AuBtechReviewAgent", "Modules", "Multivocal", "Pages", "MultivocalPaperPage.razor.cs"));
+        Assert.Contains("with { Citations = VerdictTally.From(checks, audit?.RemovedCitations.Count ?? 0) }", page);
     }
 }

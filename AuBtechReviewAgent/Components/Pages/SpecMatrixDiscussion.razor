@@ -6,13 +6,16 @@
    that answers the questions in turn as prose has no list of the answers before it (issue #968). The certainty of
    the answers is its own sentence, written in code from the rating (issue #987). The AI-use statement is ready to
    copy into a paper or thesis and built only from what the run recorded (AiUseStatement). The declarations only the
-   authors can make are listed as in main.tex (PaperDeclarations). *@
+   authors can make are listed as in main.tex (PaperDeclarations). A rapid brief has no discussion or conclusion, so it
+   shows only the declarations (DeclarationsOnly), numbered as its contents list says (#1443). *@
 
+@if (!DeclarationsOnly)
+{
 <section id="@AuBtechReviewAgent.ReportOutline.DiscussionId" data-report-section class="scroll-mt-20 space-y-5">
     <h2 class="font-display text-xl font-semibold tracking-tight text-heading">5. Discussion</h2>
 
 <div class="space-y-2">
-    <h3 class="font-display text-base font-semibold text-heading">5.1 General Interpretation (Item 23a)</h3>
+    <h3 class="font-display text-base font-semibold text-heading">5.1 @ReportHeadings.Interpretation (Item 23a)</h3>
     @Page.CitedText("discussionItem", Page.report.DiscussionItem)
 </div>
 
@@ -20,36 +23,37 @@
 @if (!string.IsNullOrWhiteSpace(Page.report.EvidenceLimitationsItem))
 {
     <div class="space-y-2">
-        <h3 class="font-display text-base font-semibold text-heading">5.@(++discussionPart) Limitations of the Evidence (Item 23b)</h3>
+        <h3 class="font-display text-base font-semibold text-heading">5.@(++discussionPart) @ReportHeadings.EvidenceLimitations (Item 23b)</h3>
         @Page.CitedText("evidenceLimitationsItem", Page.report.EvidenceLimitationsItem)
     </div>
 }
 @if (!string.IsNullOrWhiteSpace(Page.report.ReviewLimitationsItem))
 {
     <div class="space-y-2">
-        <h3 class="font-display text-base font-semibold text-heading">5.@(++discussionPart) Limitations of the Review Process (Item 23c)</h3>
+        <h3 class="font-display text-base font-semibold text-heading">5.@(++discussionPart) @ReportHeadings.ReviewLimitations (Item 23c)</h3>
         <p class="text-ink">@Page.report.ReviewLimitationsItem</p>
     </div>
 }
 @if (!string.IsNullOrWhiteSpace(Page.report.ImplicationsItem))
 {
     <div class="space-y-2">
-        <h3 class="font-display text-base font-semibold text-heading">5.@(++discussionPart) Implications for Practice and Policy (Item 23d)</h3>
+        <h3 class="font-display text-base font-semibold text-heading">5.@(++discussionPart) @ReportHeadings.Implications (Item 23d)</h3>
         @Page.CitedText("implicationsItem", Page.report.ImplicationsItem)
     </div>
 }
 @if (!string.IsNullOrWhiteSpace(Page.report.FutureResearchItem))
 {
     <div class="space-y-2">
-        <h3 class="font-display text-base font-semibold text-heading">5.@(discussionPart + 1) Directions for Future Research (Item 23d)</h3>
+        <h3 class="font-display text-base font-semibold text-heading">5.@(discussionPart + 1) @ReportHeadings.FutureResearch (Item 23d)</h3>
         @Page.CitedText("futureResearchItem", Page.report.FutureResearchItem)
     </div>
 }
 
 </section>
+}
 
-@{ int declarationsNumber = AuBtechReviewAgent.ReportOutline.DeclarationsNumber(Page.report); }
-@if (AuBtechReviewAgent.ReportOutline.HasConclusion(Page.report))
+@{ int declarationsNumber = DeclarationsNumber ?? AuBtechReviewAgent.ReportOutline.DeclarationsNumber(Page.report); }
+@if (!DeclarationsOnly && AuBtechReviewAgent.ReportOutline.HasConclusion(Page.report))
 {
     <section id="@AuBtechReviewAgent.ReportOutline.ConclusionId" data-report-section class="scroll-mt-20 space-y-5">
         <h2 class="font-display text-xl font-semibold tracking-tight text-heading">6. Conclusion</h2>
@@ -86,7 +90,7 @@
     <h2 class="font-display text-xl font-semibold tracking-tight text-heading">@(declarationsNumber). Declarations</h2>
 
 <div class="space-y-2">
-    <h3 class="font-display text-base font-semibold text-heading">@(declarationsNumber).1 Registration and Protocol (Item 24)</h3>
+    <h3 class="font-display text-base font-semibold text-heading">@(declarationsNumber).1 @ReportHeadings.Registration (Item 24)</h3>
     <p class="text-ink">
         @(string.IsNullOrWhiteSpace(Page.report.ProtocolItem) ? AuBtechReviewAgent.PrismaReviewEngine.NoProtocolText : Page.report.ProtocolItem)
         @if (Page.hasProtocol)
@@ -97,12 +101,12 @@
 </div>
 
 <div class="space-y-2">
-    <h3 class="font-display text-base font-semibold text-heading">@(declarationsNumber).2 Support & Funding (Item 25)</h3>
+    <h3 class="font-display text-base font-semibold text-heading">@(declarationsNumber).2 @ReportHeadings.Funding (Item 25)</h3>
     <p class="text-ink">@AuBtechReviewAgent.PaperDeclarations.Funding(SpecMatrix.ScrubAnchors(Page.report.SupportItem))</p>
 </div>
 
 <div class="space-y-2">
-    <h3 class="font-display text-base font-semibold text-heading">@(declarationsNumber).3 Availability of Data and Code (Item 27)</h3>
+    <h3 class="font-display text-base font-semibold text-heading">@(declarationsNumber).3 @ReportHeadings.Availability (Item 27)</h3>
     <p class="text-ink">@SpecMatrix.ScrubAnchors(Page.report.AvailabilityItem)</p>
 </div>
 
@@ -110,7 +114,7 @@
 {
     <div class="space-y-2" id="ai-use">
         <div class="flex flex-wrap items-center justify-between gap-2">
-            <h3 class="font-display text-base font-semibold text-heading">@(declarationsNumber).4 Use of Artificial Intelligence</h3>
+            <h3 class="font-display text-base font-semibold text-heading">@(declarationsNumber).4 @ReportHeadings.AiUse</h3>
             <span class="flex flex-wrap gap-2 print:hidden">
                 <button type="button" class="ui-btn-secondary ui-btn-sm min-h-[44px]" @onclick='EventCallback.Factory.Create(Page, () => Page.CopyStatement(Page.aiStatement, "Methods statement"))'>Copy for the methods</button>
                 <button type="button" class="ui-btn-secondary ui-btn-sm min-h-[44px]" @onclick='EventCallback.Factory.Create(Page, () => Page.CopyStatement(Page.aiShort, "Short declaration"))'>Copy a short declaration</button>
@@ -135,4 +139,8 @@
 
 @code {
     [Parameter, EditorRequired] public SpecMatrix Page { get; set; } = default!;
+
+    [Parameter] public bool DeclarationsOnly { get; set; }
+
+    [Parameter] public int? DeclarationsNumber { get; set; }
 }

@@ -46,7 +46,7 @@ The important choice is that **five cards need only two modules**. A rapid revie
 |---|---|---|
 | Systematic Literature Review | Systematic | Nothing; the default |
 | Rapid Review | Systematic | A fast topic overview in a short brief, with shortcuts chosen from the Cochrane guidance and each one stated ([rapid-review.md](rapid-review.md)) |
-| Living Systematic Review | Systematic | Search reruns on a schedule; each update round is recorded and dated, and the report says what changed since the last round |
+| Living Systematic Review | Systematic | A chain of versions: each update, started by the owner, searches again from the last version's archive, decides only new records, and the paper says what changed ([living-review.md](living-review.md)) |
 | Multivocal Literature Review | Multivocal | Nothing; the default |
 | Grey Literature Review | Multivocal | A lean web review: a Tavily search, one screening, quoted findings and a short report, without Garousi's quality score, map or paper ([grey-review.md](grey-review.md), decided 9 December 2026) |
 

@@ -32,7 +32,7 @@ public class MultivocalPagesTests
     {
         var outline = ReportOutline.Multivocal(Paper(conclusion: true));
 
-        Assert.Equal(new[] { "abstract", "s1", "s2", "s3", "s4", "s4-1", "s4-2", "s5", "s6", "declarations", "references" }, outline.Select(e => e.Id));
+        Assert.Equal(new[] { "abstract", "s1", "s2", "s3", "s4", "s4-1", "s4-2", "s5", "s6", "declarations", "references", "appendix" }, outline.Select(e => e.Id));
         Assert.Equal("6 Conclusion", outline.Single(e => e.Id == ReportOutline.ConclusionId).Label);
         Assert.Equal("4.1 RQ1: Guardrails", outline.Single(e => e.Id == "s4-1").Label);
         Assert.Equal("4.2 Kinds of sources", outline.Single(e => e.Id == "s4-2").Label);
@@ -60,20 +60,37 @@ public class MultivocalPagesTests
 
         // The discussion and the conclusion are in their own component (issue #461).
         string? closing = Source("Modules", "Multivocal", "Pages", "MultivocalPaperClosing.razor");
-        foreach (string id in new[] { "AbstractId", "IntroductionId", "MethodologyId", "StudiesId", "ResultsId", "DeclarationsId", "ReferencesId" })
+        foreach (string id in new[] { "IntroductionId", "MethodologyId", "StudiesId", "ResultsId", "DeclarationsId", "ReferencesId" })
             Assert.Contains($"id=\"@AuBtechReviewAgent.ReportOutline.{id}\" data-report-section", page);
+        Assert.Contains("AbstractId=\"@AuBtechReviewAgent.ReportOutline.AbstractId\"", page); // the abstract is on the front page
         foreach (string id in new[] { "DiscussionId", "ConclusionId" })
             Assert.Contains($"id=\"@AuBtechReviewAgent.ReportOutline.{id}\" data-report-section", closing);
         Assert.Contains("<MultivocalPaperClosing ", page);
+        // The data appendix follows the references, drawn from the same tables as main.tex (issue #1445).
+        string? appendix = Source("Modules", "Multivocal", "Pages", "MultivocalPaperAppendix.razor");
+        Assert.Contains("<MultivocalPaperAppendix Input=\"input\" />", page);
+        Assert.True(page!.IndexOf("<MultivocalPaperAppendix", StringComparison.Ordinal) > page.IndexOf("ReportOutline.ReferencesId", StringComparison.Ordinal));
+        Assert.Contains("id=\"@AuBtechReviewAgent.ReportOutline.AppendixId\" data-report-section", appendix);
+        Assert.Contains("MultivocalAppendix.Tables(Input)", appendix);
+        Assert.Contains("<caption ", appendix);
         Assert.Contains("id=\"@AuBtechReviewAgent.ReportOutline.ResultId(k)\" data-report-section", page);
-        Assert.Contains("<ReportContents Entries=\"Outline\"", page);
-        Assert.Contains("<CitationCheckPanel ", page);
-        Assert.Contains("Multivocal=\"true\"", page);
-        Assert.Contains("HideFromLarge=\"true\"", page);
-        Assert.Contains("<SelfCheckTable Result=\"selfCheck\" />", page); // the paper's self-check under the references (#1097)
-        // Everything the old page offered is still there.
-        foreach (string kept in new[] { "/archive", "/main.tex", "/references.bib", "/references.ris", "/screened.ris", "/mlr-report/", "PrintPaper" })
-            Assert.Contains(kept, page);
+        // The page is on the output page every review shares (issue #1421): front page on screen, A4 sheets, the
+        // contents list, the citation-check panel and one Download card.
+        string? shell = Source("Components", "Paper", "ReportShell.razor");
+        string? downloads = Source("Components", "Paper", "DownloadCard.razor");
+        Assert.Contains("<ReportShell Outline=\"Outline\"", page);
+        Assert.Contains("Multivocal=\"true\" OnPrint=\"PrintPaper\"", page);
+        Assert.Contains("<ArticleFront Info=\"articleInfo\" OnScreen=\"true\"", page);
+        Assert.Contains("<SelfCheckTable Result=\"selfCheck\" />", page); // the paper's self-check under the report (#1097)
+        foreach (string part in new[] { "<ReportContents Entries=\"Outline\"", "<CitationCheckPanel ", "HideFromLarge=\"true\"", "<DownloadCard ", "data-paged-sheet" })
+            Assert.Contains(part, shell);
+        // Everything the old page offered is still there, in the Download card, and the toolbar holds no downloads.
+        foreach (string kept in new[] { "/archive", "/main.tex", "/references.bib", "/references.ris", "/screened.ris", "/mlr-report/" })
+        {
+            Assert.Contains(kept, downloads);
+            Assert.DoesNotContain(kept, page);
+        }
+        Assert.DoesNotContain("<VerdictBar", page);
         Assert.DoesNotContain("max-w-[8.5in]", page);
     }
 

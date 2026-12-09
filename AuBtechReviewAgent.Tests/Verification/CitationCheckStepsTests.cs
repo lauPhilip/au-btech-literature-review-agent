@@ -193,8 +193,8 @@ public class CitationCheckStepsTests
         if (repo == null) return; // not run from the repository (packaged tests)
         string root = Path.Join(repo, "AuBtechReviewAgent", "Components", "Pages");
         Assert.DoesNotContain("CitationCheckSummary", File.ReadAllText(Path.Join(root, "SpecMatrixDiscussion.razor")));
-        string methods = File.ReadAllText(Path.Join(root, "SpecMatrixIntroduction.razor"));
+        string methods = PageSource.WithHeadings(File.ReadAllText(Path.Join(root, "SpecMatrixIntroduction.razor")));
         Assert.Contains("CitationCheckSummary", methods);
-        Assert.Contains("Automated Citation Check", methods);
+        Assert.Contains(ReportHeadings.CitationCheck, methods);
     }
 }

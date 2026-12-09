@@ -203,23 +203,28 @@ public class MultivocalWritingTests
         Assert.Contains("What this theme rests on", built.Themes[0].Latex);
         // The discussion opens on the answers, then its parts, the review's limitations in code, and the citation check (issue #461).
         Assert.Equal("", built.Discussion);
-        Assert.Equal(new[] { "Answers to the research questions", "Interpretation", "Limitations of the evidence", "Limitations of the review", "Implications for practitioners", "Implications for researchers", "Automated citation check" },
+        Assert.Equal(new[] { "Answers to the research questions", "Interpretation", "Limitations of the evidence", "Threats to validity", "Implications for practitioners", "Implications for researchers", "Benefits of this review", "Automated citation check" },
             built.DiscussionNotes.Select(n => n.Heading));
         Assert.Contains(@"\textbf{RQ1.1. Which tools", built.DiscussionNotes[0].Latex);
+        // The benefits of the review (G14) are written in code from the run's counts.
+        string benefits = built.DiscussionNotes.Single(n => n.Heading == MultivocalPaper.BenefitsHeading).Text;
+        Assert.StartsWith("For researchers and practitioners, this review gathers in one place what 3 sources say on its topic, in ", benefits);
+        Assert.Contains("an answer to each of its 5 research questions", benefits);
         Assert.Contains("could not be verified", built.DiscussionNotes[^1].Text);
         Assert.Equal("Conclusion", built.Conclusion!.Heading);
         Assert.Null(built.Summary);
-        Assert.Equal(new[] { "Use of artificial intelligence", "Registration and protocol", "Availability", "Support and funding", "Competing Interests", "Ethics Approval", "Author Contributions" },
+        Assert.Equal(new[] { "Registration and protocol", "Support and funding", "Availability of data and code", "Use of artificial intelligence", ReportHeadings.CompetingInterests, ReportHeadings.Ethics, ReportHeadings.Contributions },
             built.Declarations.Select(d => d.Heading));
-        Assert.Contains("This run used version ", built.Declarations[2].Text);
-        Assert.DoesNotContain("+", built.Declarations[2].Text);
+        string availability = built.Declarations.Single(d => d.Heading.StartsWith("Availability", StringComparison.Ordinal)).Text;
+        Assert.Contains("This run used version ", availability);
+        Assert.DoesNotContain("+", availability);
         Assert.Equal(3, built.References.Count);
 
         string tex = PaperLatex.Build(built);
         Assert.DoesNotContain("Summary for practitioners", tex);
         Assert.True(tex.IndexOf(@"\section{Conclusion}") > tex.IndexOf(@"\section{Discussion}"));
         Assert.True(tex.IndexOf(@"\subsection{Answers to the research questions}") < tex.IndexOf(@"\subsection{Interpretation}"));
-        Assert.Contains("the answers to the research questions and the discussion", built.Declarations[0].Text);
+        Assert.Contains("the answers to the research questions and the discussion", built.Declarations.Single(d => d.Heading == "Use of artificial intelligence").Text);
         Assert.Equal(3, CountOf(tex, @"\bibitem{")); // each with the key of the same source in references.bib
         Assert.Equal(CountOf(tex, @"\begin{"), CountOf(tex, @"\end{"));
     }

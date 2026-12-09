@@ -34,7 +34,7 @@ public partial class PrismaReviewEngine
         var ab = new StringBuilder();
         ab.AppendLine(@"\small");
         ab.AppendLine(@"\begin{tabularx}{\textwidth}{>{\hsize=0.3\hsize}Y >{\hsize=0.7\hsize}Y >{\hsize=1.5\hsize}Y >{\hsize=1.2\hsize}Y >{\hsize=0.6\hsize}Y >{\hsize=1.7\hsize}Y}");
-        ab.Append(PaperLatex.TableHead("Included studies", "tab:A.1", @"\textbf{Ref.} & \textbf{Paper Name} & \textbf{Executive Summary} & \textbf{Inclusion Rationale} & \textbf{Source} & \textbf{Citation (APA 7th)}"));
+        ab.Append(PaperLatex.TableHead("Included studies", "tab:A.1", string.Join(" & ", ReportHeadings.IncludedColumns.Select(c => $"\\textbf{{{EscapeLatexText(c)}}}"))));
         foreach (var row in records)
         {
             string title = EscapeLatexText(ApaCitationBuilder.TitleAsGiven(row.Title))
@@ -120,7 +120,7 @@ public partial class PrismaReviewEngine
         var sb = new StringBuilder();
         sb.AppendLine(@"\vspace{6pt}");
         sb.AppendLine(@"\begin{tabularx}{\textwidth}{>{\hsize=0.9\hsize}Y >{\hsize=1.4\hsize}Y >{\hsize=0.7\hsize}Y}");
-        sb.Append(PaperLatex.TableHead("Evidence Map of the Thematic Synthesis", "tab:evidence-map", @"\textbf{Theme} & \textbf{Description} & \textbf{Studies}"));
+        sb.Append(PaperLatex.TableHead(ReportHeadings.EvidenceMap, "tab:evidence-map", @"\textbf{Theme} & \textbf{Description} & \textbf{Studies}"));
         foreach (var t in book.Themes)
             sb.AppendLine($"{EscapeLatexText(t.Name)} & {EscapeLatexText(t.Description)} & {Cite(t.Studies)} \\\\ \\addlinespace");
         sb.AppendLine(@"\bottomrule");
@@ -149,7 +149,7 @@ public partial class PrismaReviewEngine
             ? string.Join(" ", found.Select((f, i) => $"({i + 1}) {V(f)}")) : StudyExtractor.NotReported;
         var sb = new StringBuilder();
         sb.AppendLine(@"\begin{tabularx}{\textwidth}{>{\hsize=0.25\hsize}Y >{\hsize=0.8\hsize}Y >{\hsize=1.1\hsize}Y >{\hsize=0.9\hsize}Y >{\hsize=1.95\hsize}Y}");
-        sb.Append(PaperLatex.TableHead("Extracted Study Data", "tab:A.2", @"\textbf{Ref.} & \textbf{Study type} & \textbf{Method} & \textbf{Sample} & \textbf{Key findings}"));
+        sb.Append(PaperLatex.TableHead(ReportHeadings.ExtractionTable, "tab:A.2", @"\textbf{Ref.} & \textbf{Study type} & \textbf{Method} & \textbf{Sample} & \textbf{Key findings}"));
         foreach (var e in extractions)
         {
             if (e.Error != null)
@@ -176,7 +176,7 @@ public partial class PrismaReviewEngine
         if (appraised.Count > 0)
         {
             sb.AppendLine(@"\begin{tabularx}{\textwidth}{>{\hsize=0.4\hsize}Y >{\hsize=1.6\hsize}Y c c c c c c}");
-            sb.AppendLine(PaperLatex.TableHead("Quality Appraisal (MMAT 2018)", "tab:A.3", @"\textbf{Ref.} & \textbf{Category} & \textbf{1} & \textbf{2} & \textbf{3} & \textbf{4} & \textbf{5} & \textbf{Met}").TrimEnd());
+            sb.AppendLine(PaperLatex.TableHead(ReportHeadings.AppraisalTable, "tab:A.3", @"\textbf{Ref.} & \textbf{Category} & \textbf{1} & \textbf{2} & \textbf{3} & \textbf{4} & \textbf{5} & \textbf{Met}").TrimEnd());
             foreach (var e in appraised)
             {
                 string category = e.Error != null ? "not appraised" : e.AppraisalCategory.Replace('_', ' ');

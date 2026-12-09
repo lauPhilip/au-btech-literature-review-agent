@@ -60,10 +60,10 @@ public class ArchiveLatexTests : IDisposable
 
         // Undated papers are plotted last as "n.d.", and decimals are written with a point whatever the culture.
         Assert.Contains("xtick={1,2}, xticklabels={2025,n.d.}, xmin=0.5, xmax=2.5, ymin=0, ymax=4,", tex);
-        Assert.Contains(@"\addplot[fill=blue!50] coordinates {(1,1) (2,1)};", tex);
-        Assert.Contains(@"\draw[fill=blue!50] (0,0) circle (1.2cm); \node at (0,0) {\scriptsize 2};", tex);
+        Assert.Contains(@"\addplot[fill=navyLight] coordinates {(1,1) (2,1)};", tex);
+        Assert.Contains(@"\draw[fill=navy!55] (0,0) circle (1.2cm); \node at (0,0) {\scriptsize 2};", tex);
         // The model's diagram is checked and drawn again in code (issue #538): its labels escaped, the mangled "-¿" an arrow.
-        Assert.Contains("\\node[box, right=of a] (b) {Check \\& stop};\n\\draw[link, ->] (a) -- (b);\n\\end{tikzpicture}\n}\n\\caption{Grounded Architectural Synthesis System Model Diagram}", tex);
+        Assert.Contains("\\node[box, right=of a] (b) {Check \\& stop};\n\\draw[link, ->] (a) -- (b);\n\\end{tikzpicture}\n}\n\\caption{" + ReportHeadings.Diagram + "}", tex);
         Assert.Contains("\\begin{tabularx}{\\textwidth}{Y Y}\n\\caption{Design \\& Rules}\\label{tab:artifact}\\\\\n\\toprule\n\\textbf{Rule} & \\textbf{Source} \\\\", tex);
         Assert.Contains("Check & Supervisor \\\\ \\addlinespace\n\\bottomrule\n\\end{tabularx}\n\\vspace{2pt}\\noindent\\small From the studies.\\normalsize\n\\vspace{10pt}", tex);
         // An answer that cites no study is not rated; each answer names its certainty, so the summary stays with the table (#551, #811).
@@ -94,7 +94,7 @@ public class ArchiveLatexTests : IDisposable
         Assert.Contains("\\adjustbox{max width=\\linewidth, max totalheight=0.8\\textheight}{%\n\\begin{tikzpicture}", tex);
         Assert.DoesNotContain("\\begin{multicols}{2}\n\n\\end{multicols}", tex);
         int map = tex.IndexOf("\\label{fig:artifact}", StringComparison.Ordinal);
-        int diagram = tex.IndexOf("Grounded Architectural Synthesis System Model Diagram", StringComparison.Ordinal);
+        int diagram = tex.IndexOf(ReportHeadings.Diagram, StringComparison.Ordinal);
         Assert.True(map > 0 && diagram > map);
         Assert.DoesNotContain("multicols", tex[map..diagram]);
     }
@@ -108,7 +108,8 @@ public class ArchiveLatexTests : IDisposable
         string begin = tex[..caption][tex[..caption].LastIndexOf(@"\begin{tabularx}", StringComparison.Ordinal)..].Trim();
         string table = tex[caption..tex.IndexOf(@"\end{tabularx}", caption, StringComparison.Ordinal)];
 
-        Assert.Contains(@"\textbf{Ref.} & \textbf{Paper Name} & \textbf{Executive Summary} & \textbf{Inclusion Rationale} & \textbf{Source} & \textbf{Citation (APA 7th)}", table);
+        // The column heads come from ReportHeadings, as on the page; the golden files pin their words.
+        Assert.Contains(string.Join(" & ", ReportHeadings.IncludedColumns.Select(c => $@"\textbf{{{c}}}")), table);
         // The row of reference 1 starts with its number, as in Tables A.2 and A.3, and the numbers follow the reference order.
         Assert.Matches(@"\{\\cite\{[^}]+\}\} & Loops & ", table);
         Assert.True(table.IndexOf("& Loops &", StringComparison.Ordinal) < table.IndexOf("& Undated &", StringComparison.Ordinal));
@@ -128,10 +129,10 @@ public class ArchiveLatexTests : IDisposable
         };
         string tex = MainTex(report, TwoJournalPapers());
 
-        int check = tex.IndexOf(@"\subsection{Automated Citation Check}", StringComparison.Ordinal);
-        int synthesis = tex.IndexOf(@"\subsection{Synthesis Methods}", StringComparison.Ordinal);
+        int check = tex.IndexOf(@"\subsection{" + ReportHeadings.CitationCheck + @"}", StringComparison.Ordinal);
+        int synthesis = tex.IndexOf(@"\subsection{" + ReportHeadings.SynthesisMethods + @"}", StringComparison.Ordinal);
         Assert.True(synthesis > 0 && check > synthesis, "the check follows the synthesis methods");
-        Assert.True(check < tex.IndexOf(@"\section{Characteristics of the Included Studies}", StringComparison.Ordinal), "and it is part of the methodology");
+        Assert.True(check < tex.IndexOf(@"\section{" + ReportHeadings.Studies + @"}", StringComparison.Ordinal), "and it is part of the methodology");
         Assert.True(check < tex.IndexOf(@"\section{Discussion}", StringComparison.Ordinal));
         Assert.Single(System.Text.RegularExpressions.Regex.Matches(tex, "The first check judged 4 citations"));
     }

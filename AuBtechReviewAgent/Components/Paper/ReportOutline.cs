@@ -11,14 +11,16 @@ namespace AuBtechReviewAgent;
 // the overview of the synthesis as 4.1 (OverviewId, issue #1267) and each theme under section 4, numbered 4.2 on; declarations are section 7 with a conclusion and 6 without (older runs).
 // A multivocal paper has each result under section 4, numbered 4.1 on ("RQ1: heading" for a written theme), then the
 // conclusion as section 6 when it has one (issue #461), with the systematic report's id, and the declarations. It has
-// no summary for practitioners (decided 9 December 2026).
+// no summary for practitioners (decided 9 December 2026), and ends with the appendix, as the systematic report does (#1445).
 // When the conclusion answers the questions as prose, the results close with the full cited answers, as main.tex does
 // (issues #1147, #1233): AnswersId, numbered after the last theme.
 // The self-check table sits under the citation summary and the Done card links to it. The appendix table of the
 // diagram's boxes that cite a study (issue #738) is Table A.2, or A.4 when the run has extracted data, and a line under
 // the figure points to it. The panel's filters are all, flagged (partly or not supported) and abstract only (the
 // verdict "not enough text to check", or any check that saw only the abstract), each listed in reading order
-// (CitationView.FieldRank).
+// (CitationView.FieldRank). A rapid run's brief (decision 0021, #1443) has its own list (Brief): the summary, scope, method
+// box, findings with a line per theme, evidence table, gaps, limitations and declarations, then the full method and the
+// included studies, which a paper keeps in its appendix, before the references.
 public sealed record OutlineEntry(string Id, string Label, int Level);
 
 public static class ReportOutline
@@ -112,9 +114,40 @@ public static class ReportOutline
         if (!string.IsNullOrWhiteSpace(paper.Conclusion)) list.Add(new(ConclusionId, "6 Conclusion", 1));
         list.Add(new(DeclarationsId, $"{DeclarationsNumber(paper)} Declarations", 1));
         list.Add(new(ReferencesId, "References", 1));
+        list.Add(new(AppendixId, "Appendix", 1));
         return list;
     }
 
+    public const string ScopeId = "brief-scope";
+    public const string MethodBoxId = "brief-method";
+    public const string EvidenceId = "brief-evidence";
+    public const string GapsId = "brief-gaps";
+    public const int BriefDeclarations = 7;
+
+    public static List<OutlineEntry> Brief(PrismaReport report)
+    {
+        var list = new List<OutlineEntry>
+        {
+            new(AbstractId, PaperLatex.BriefSummaryName, 1),
+            new(ScopeId, "1 " + PaperLatex.ScopeHeading, 1),
+            new(MethodBoxId, "2 " + RapidShortcutText.Heading, 1),
+            new(ResultsId, "3 " + PaperLatex.FindingsHeading, 1),
+        };
+        for (int k = 0; k < report.SynthesisSections.Count; k++)
+        {
+            string heading = report.SynthesisSections[k].Heading?.Trim() ?? "";
+            list.Add(new(ThemeId(k), $"3.{k + 1} {(heading.Length == 0 ? "Theme " + (k + 1) : heading)}", 2));
+        }
+        list.Add(new(EvidenceId, "4 " + PaperLatex.EvidenceHeading, 1));
+        list.Add(new(GapsId, "5 " + RapidBriefText.GapsHeading, 1));
+        list.Add(new(DiscussionId, "6 Limitations", 1));
+        list.Add(new(DeclarationsId, $"{BriefDeclarations} Declarations", 1));
+        list.Add(new(MethodologyId, $"{BriefDeclarations + 1} {PaperLatex.FullMethodHeading}", 1));
+        list.Add(new(StudiesId, $"{BriefDeclarations + 2} Included studies", 1));
+        list.Add(new(ReferencesId, "References", 1));
+        list.Add(new(AppendixId, "Appendix", 1));
+        return list;
+    }
 
     public const string All = "all";
     public const string Flagged = "flagged";

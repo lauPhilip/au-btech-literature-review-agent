@@ -10,17 +10,17 @@
     <h2 class="font-display text-xl font-semibold tracking-tight text-heading">Appendix</h2>
 
     <div class="space-y-2 pt-4 max-w-full overflow-hidden">
-        <h3 class="font-display text-base font-semibold text-heading">Table A.1: Included Studies</h3>
+        <h3 class="font-display text-base font-semibold text-heading">Table A.1: @ReportHeadings.IncludedTableOnPage</h3>
         <div class="ui-studies-table border border-line bg-page overflow-x-auto print:overflow-visible" tabindex="0" role="region" aria-label="Scrolls sideways">
             <table class="w-full text-left border-collapse text-xs leading-relaxed table-fixed min-w-[700px] print:min-w-0">
                 <thead>
                     <tr class="bg-soft border-b border-line text-ink font-bold font-mono text-xs uppercase sticky top-0 z-10">
-                        <th class="p-2 border-r border-line w-[5%]">Ref.</th>
-                        <th class="p-2 border-r border-line w-[17%]">Paper Name</th>
-                        <th class="p-2 border-r border-line w-[22%]">Executive Summary</th>
-                        <th class="p-2 border-r border-line w-[20%]">Inclusion Rationale</th>
-                        <th class="p-2 border-r border-line w-[12%] text-center">Source</th>
-                        <th class="p-2 w-[24%]">Citation (APA 7th)</th>
+                        <th class="p-2 border-r border-line w-[5%]">@ReportHeadings.IncludedColumns[0]</th>
+                        <th class="p-2 border-r border-line w-[17%]">@ReportHeadings.IncludedColumns[1]</th>
+                        <th class="p-2 border-r border-line w-[22%]">@ReportHeadings.IncludedColumns[2]</th>
+                        <th class="p-2 border-r border-line w-[20%]">@ReportHeadings.IncludedColumns[3]</th>
+                        <th class="p-2 border-r border-line w-[12%] text-center">@ReportHeadings.IncludedColumns[4]</th>
+                        <th class="p-2 w-[24%]">@ReportHeadings.IncludedColumns[5]</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-line text-ink">
@@ -56,7 +56,7 @@
     @if (Page.extractions.Count > 0)
     {
         <div class="space-y-2 pt-2 max-w-full overflow-hidden">
-            <h3 class="font-display text-base font-semibold text-heading">Table A.2: Extracted Study Data</h3>
+            <h3 class="font-display text-base font-semibold text-heading">Table A.2: @ReportHeadings.ExtractionTable</h3>
             <div class="border border-line bg-page overflow-x-auto print:overflow-visible" tabindex="0" role="region" aria-label="Scrolls sideways">
                 <table class="w-full text-left border-collapse text-xs leading-relaxed table-fixed min-w-[700px] print:min-w-0">
                     <thead>
@@ -113,7 +113,7 @@
         </div>
 
         <div class="space-y-2 pt-2 max-w-full overflow-hidden">
-            <h3 class="font-display text-base font-semibold text-heading">Table A.3: Quality Appraisal and <Term Key="risk-of-bias">Risk of Bias</Term> (MMAT 2018)</h3>
+            <h3 class="font-display text-base font-semibold text-heading">Table A.3: @ReportHeadings.AppraisalOnPage and <Term Key="risk-of-bias">@ReportHeadings.RiskOfBias</Term> (MMAT 2018)</h3>
             @if (Page.extractions.Any(AuBtechReviewAgent.MethodsSectionWriter.ShowInAppraisalTable))
             {
                 <div class="border border-line bg-page overflow-x-auto print:overflow-visible" tabindex="0" role="region" aria-label="Scrolls sideways">
@@ -187,7 +187,7 @@
     @if (Page.report.Artifact is { } diagram && !string.IsNullOrEmpty(Page.mermaidDiagramCode) && AuBtechReviewAgent.ReportOutline.CitedBoxes(diagram) is { Count: > 0 } boxes)
     {
         <div id="@AuBtechReviewAgent.ReportOutline.CitedBoxesId" class="scroll-mt-20 space-y-2 pt-2 max-w-full overflow-hidden" data-cited-boxes>
-            <h3 class="font-display text-base font-semibold text-heading">@AuBtechReviewAgent.ReportOutline.CitedBoxesTable(Page.extractions.Count > 0): Cited Boxes in the Diagram</h3>
+            <h3 class="font-display text-base font-semibold text-heading">@AuBtechReviewAgent.ReportOutline.CitedBoxesTable(Page.extractions.Count > 0): @ReportHeadings.CitedBoxes</h3>
             <p class="text-xs text-muted">Each box of the diagram that cites a study, with its citations. They were checked like the sentences of the report.</p>
             <ol class="space-y-1 text-[15px]">
                 @foreach (int k in boxes)

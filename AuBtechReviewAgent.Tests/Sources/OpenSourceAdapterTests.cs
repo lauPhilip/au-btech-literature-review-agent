@@ -19,14 +19,14 @@ public class OpenSourceAdapterTests
           "id":"https://openalex.org/W4390000001",
           "doi":"https://doi.org/10.3390/fi16010001",
           "display_name":"Agentic loops in practice",
-          "publication_year":2024,
+          "publication_year":2024,"language":"en",
           "authorships":[{"author":{"display_name":"Jane Doe"}},{"author":{"display_name":"Kim Lee"}}],
           "primary_location":{"source":{"display_name":"Future Internet","type":"journal"}},
           "best_oa_location":{"pdf_url":"https://www.mdpi.com/fi16010001.pdf"},
           "abstract_inverted_index":{"loops":[1],"Agent":[0],"recover.":[2]}
         },{
           "id":"https://openalex.org/W4390000002","doi":null,"display_name":"A preprint",
-          "publication_year":2025,"primary_location":{"source":{"display_name":"arXiv (Cornell University)","type":"repository"}}
+          "publication_year":2025,"language":"de","primary_location":{"source":{"display_name":"arXiv (Cornell University)","type":"repository"}}
         }]}
         """;
         var papers = OpenAlexSource.ParseWorks(json);
@@ -41,6 +41,27 @@ public class OpenSourceAdapterTests
         Assert.Equal(new[] { "Jane Doe", "Kim Lee" }, p.Authors);
         Assert.Equal("", papers[1].JournalSource); // repository -> treated as a preprint
         Assert.Equal(("OpenAlex", "OpenAlex API"), PaperSource.Of(p.Id));
+        Assert.Equal("en", p.Language);
+        Assert.Equal("de", papers[1].Language);
+    }
+
+    [Theory]
+    [InlineData("en", "en", false)]
+    [InlineData("EN", "en", false)]
+    [InlineData("en-GB", "en", false)]
+    [InlineData("eng", "en", false)]
+    [InlineData("English", "en", false)]
+    [InlineData("de", "de", true)]
+    [InlineData("ger", "de", true)]
+    [InlineData("zh_CN", "zh", true)]
+    [InlineData("", null, false)]
+    [InlineData(null, null, false)]
+    [InlineData("Klingon", null, false)]
+    [InlineData("e1", null, false)]
+    public void ALanguageIsReadAsItsTwoLetterCodeAndOnlyAKnownOtherLanguageCounts(string? value, string? code, bool other)
+    {
+        Assert.Equal(code, RecordLanguage.Normalize(value));
+        Assert.Equal(other, RecordLanguage.IsOther(value));
     }
 
     [Fact]
@@ -72,7 +93,7 @@ public class OpenSourceAdapterTests
         {"status":"ok","message":{"items":[{
           "DOI":"10.1016/J.EPSR.2025.109876","title":["Grid agents"],"type":"journal-article",
           "author":[{"given":"Jane","family":"Doe"}],"container-title":["Electric Power Systems Research"],
-          "issued":{"date-parts":[[2025,3]]},
+          "issued":{"date-parts":[[2025,3]]},"language":"en",
           "abstract":"<jats:title>Abstract</jats:title><jats:p>Agents &amp; grids work well.</jats:p>",
           "URL":"https://doi.org/10.1016/j.epsr.2025.109876",
           "link":[{"URL":"https://example.org/tdm.xml","content-type":"text/xml","content-version":"vor"},
@@ -87,6 +108,7 @@ public class OpenSourceAdapterTests
         Assert.Equal("Electric Power Systems Research", p.JournalSource);
         Assert.Equal("https://example.org/paper.pdf", p.PdfUrl);
         Assert.Equal(2025, ApaCitationBuilder.ExtractYear(p.PublishedDate));
+        Assert.Equal("en", p.Language);
     }
 
     // The next three tests use records copied (shortened) from live API responses on 2026-09-28, to pin the

@@ -26,7 +26,9 @@ namespace AuBtechReviewAgent;
 // is it, with a timestamp and fingerprint that predate every result. A PICOC or SPIDER frame of the question (#1026) is
 // listed under the question, every element of its kind, with "not given" for an empty one. The second screening's model (#777) is named only
 // when it is another model. Written before the search, it cannot say which strings ran; the search log does (#562), and
-// the search strings the model adds are appended afterwards as a dated amendment. Serialised member names stay as they
+// the search strings the model adds are appended afterwards as a dated amendment. A rapid review's search limits and the
+// reason for its years are one line, written by RapidLimitsText; a living review's plan is one line, written by
+// LivingModeText. Serialised member names stay as they
 // are.
 public static class RunManifest
 {
@@ -73,6 +75,20 @@ public static class RunManifest
     }
 
     public static string Sha256(byte[] content) => Convert.ToHexString(SHA256.HashData(content)).ToLowerInvariant();
+
+    public static string? SelfSha256(string manifestJson)
+    {
+        try
+        {
+            var node = System.Text.Json.Nodes.JsonNode.Parse(manifestJson)?.AsObject();
+            return node != null && node.TryGetPropertyValue("ManifestSha256", out var value) && value is System.Text.Json.Nodes.JsonValue v
+                && v.TryGetValue(out string? sha) ? sha : null;
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
 
     public static bool? ManifestIsIntact(string manifestJson)
     {
@@ -209,6 +225,10 @@ public static class ProtocolWriter
             sb.AppendLine($"- arXiv is searched only in the subject categories {ArxivCategories.Natural(categories)} (cat: in its query); the other sources are not limited by subject.");
         sb.AppendLine($"- At most {request.MaxResultsPerSource} record{(request.MaxResultsPerSource == 1 ? "" : "s")} per source; the language model adds up to three extra search strings (recorded below as an amendment).");
         sb.AppendLine($"- Citation chaining (references and citing papers of included studies via OpenAlex): {(request.CitationChaining ? "yes" : "no")}");
+        if (RapidProfile.Applies(request))
+            sb.AppendLine(RapidLimitsText.Protocol(request));
+        if (LivingProfile.Applies(request))
+            sb.AppendLine(LivingModeText.Protocol(request, createdUtc));
         if (request.CitationChaining && seedStudies > 0)
             sb.AppendLine($"- Seed studies: the {seedStudies} included studies with the most citations per year since publication, chosen in code from the databases' citation counts, are built out further, keeping the {seedPerDirection} references and the {seedPerDirection} citing works with the most citations per year for each.");
         sb.AppendLine();

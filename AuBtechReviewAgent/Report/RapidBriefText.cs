@@ -7,10 +7,13 @@ namespace AuBtechReviewAgent;
 // section that takes the place of a discussion and a conclusion. It names, from the run's codebook, the themes that rest
 // on one study, the research questions no included study spoke to, and the included studies that fit no theme, then
 // says that a rapid search can miss what a full one would find. Theme names and questions come from the run and are
-// quoted as data. With no codebook it says that no gaps can be named.
+// quoted as data. With no codebook it says that no gaps can be named. A brief writes no discussion, so its coverage note
+// says what its findings cite (Citing, #1448).
 public static class RapidBriefText
 {
     public const string GapsHeading = "Gaps in the evidence";
+
+    public const string Citing = "The findings";
 
     public static string Gaps(ThematicCodebook? book, int included)
     {

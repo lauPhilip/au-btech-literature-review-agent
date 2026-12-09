@@ -1,0 +1,118 @@
+using System.IO.Compression;
+using System.Text;
+using AuBtechReviewAgent;
+using Xunit;
+
+namespace AuBtechReviewAgent.Tests;
+
+/// <summary>
+/// The parent of a living review update (decision 0029, step L3): a living run's archive is listed by its manifest's
+/// own SHA-256 when it is written, an update accepts it only when it is unchanged and listed, and seeding unpacks it
+/// and writes the chain of earlier versions. Anything else is refused with a reason before any model call.
+/// </summary>
+public class LivingParentTests : IDisposable
+{
+    private readonly string _root = Path.Join(Path.GetTempPath(), "living-" + Guid.NewGuid().ToString("N"));
+
+    public void Dispose() => TestFolders.TryDelete(_root);
+
+    private PrismaReviewEngine Engine() => new("test-key", "", null, null, null, new RunsOptions())
+    {
+        WorkspaceRoot = Path.Join(_root, "runs"),
+        ChatFactory = _ => new FakeChatService().RespondsWith(PipelineTests.Respond),
+        SourceFactory = _ => new PipelineTests.FakeSource(),
+        Cache = ReviewCache.Disabled,
+        FullTextFetcher = (_, _) => Task.FromResult(new FullTextResult(Array.Empty<DocumentChunk>(), "none (test)", null)),
+        Modules = new ReviewModulesOptions { Preview = { LivingProfile.Key } },
+        LivingVersions = new LivingVersionStore(Path.Join(_root, "living")),
+    };
+
+    private async Task<(PrismaReviewEngine Engine, Guid RunId, byte[] Zip)> RunAsync(string method)
+    {
+        var engine = Engine();
+        var runId = Guid.NewGuid();
+        await engine.RunReviewAsync(runId, new ReviewRequest("agent loops", "Map agent loop safety", "Agent architecture", "Agronomy", 3,
+            SelectedSources: new[] { "arxiv" }, DualScreening: false, Method: method));
+        using var zip = new MemoryStream();
+        Assert.True(engine.WriteWorkspaceArchive(runId, zip));
+        return (engine, runId, zip.ToArray());
+    }
+
+    [Fact]
+    public async Task AListedUnchangedLivingArchiveSeedsTheNextVersion()
+    {
+        var (engine, runId, zip) = await RunAsync(LivingProfile.Key);
+        using var stream = new MemoryStream(zip);
+
+        var parent = LivingParent.Check(stream, engine.LivingVersions);
+
+        Assert.True(parent.Accepted, string.Join(" ", parent.Problems));
+        Assert.Equal(runId, parent.RunId);
+        Assert.Equal("1", parent.Version);
+        Assert.Equal(LivingProfile.Key, parent.Ledger!.Method);
+        Assert.True(engine.LivingVersions.Knows(runId, parent.ManifestSha256));
+
+        string update = Path.Join(_root, "update");
+        Directory.CreateDirectory(update);
+        int files = await LivingParent.SeedAsync(stream, parent, update);
+        Assert.True(files > 3);
+        Assert.True(File.Exists(Path.Join(update, LivingParent.Folder, "transparent-process.json")));
+        var chain = LivingChain.Read(update)!;
+        var link = Assert.Single(chain.Versions);
+        Assert.Equal((runId, "1", parent.ManifestSha256), (link.RunId, link.Version, link.ManifestSha256));
+        Assert.Contains(LivingChain.FileName, new SystematicModule().ArchiveFiles);
+    }
+
+    [Fact]
+    public async Task AnArchiveThatWasChangedNotListedOrNotLivingIsRefused()
+    {
+        var (engine, _, zip) = await RunAsync(LivingProfile.Key);
+
+        Assert.Contains("This site did not make this archive as a living review, so it cannot be its next version.",
+            LivingParent.Check(new MemoryStream(zip), LivingVersionStore.None).Problems);
+        var changed = LivingParent.Check(new MemoryStream(Replace(zip, "protocol.md", "an edited protocol")), engine.LivingVersions);
+        Assert.Contains("The archive was changed after it was made, so it cannot be the start of an update.", changed.Problems);
+        Assert.False(changed.Accepted);
+        Assert.Equal(new[] { "The file is not an archive this site can read." },
+            LivingParent.Check(new MemoryStream(Encoding.UTF8.GetBytes("not a zip")), engine.LivingVersions).Problems);
+
+        var (systematicEngine, systematicId, systematic) = await RunAsync(ReviewMethod.SystematicKey);
+        Assert.False(systematicEngine.LivingVersions.Knows(systematicId, RunManifest.SelfSha256(Entry(systematic, "manifest.json"))));
+        var notLiving = LivingParent.Check(new MemoryStream(systematic), systematicEngine.LivingVersions);
+        Assert.Contains("The archive is not a living review.", notLiving.Problems);
+        Assert.Contains("The archive's ledger is not a living review's.", notLiving.Problems);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => LivingParent.SeedAsync(new MemoryStream(systematic), notLiving, _root));
+    }
+
+    [Theory]
+    [InlineData("{\"Versions\":[]}", true)]
+    [InlineData("{\"Versions\":[{\"RunId\":\"6f1c3c4e-0d6b-4b1a-9c55-0c2f1b7a9e11\",\"Version\":\"2.1\",\"StartedUtc\":\"2026-12-09T10:00:00Z\",\"ManifestSha256\":\"" + Sha + "\"}]}", true)]
+    [InlineData("{\"Versions\":[{\"RunId\":\"00000000-0000-0000-0000-000000000000\",\"Version\":\"1\",\"StartedUtc\":\"2026-12-09T10:00:00Z\",\"ManifestSha256\":\"" + Sha + "\"}]}", false)]
+    [InlineData("{\"Versions\":[{\"RunId\":\"6f1c3c4e-0d6b-4b1a-9c55-0c2f1b7a9e11\",\"Version\":\"one\",\"StartedUtc\":\"2026-12-09T10:00:00Z\",\"ManifestSha256\":\"" + Sha + "\"}]}", false)]
+    [InlineData("{\"Versions\":[{\"RunId\":\"6f1c3c4e-0d6b-4b1a-9c55-0c2f1b7a9e11\",\"Version\":\"1\",\"StartedUtc\":\"2026-12-09T10:00:00Z\",\"ManifestSha256\":\"ABC\"}]}", false)]
+    [InlineData("not json", false)]
+    public void TheChainOfEarlierVersionsIsReadAsData(string json, bool readable) =>
+        Assert.Equal(readable, LivingChain.Parse(json) != null);
+
+    private const string Sha = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+
+    private static string Entry(byte[] zip, string name)
+    {
+        using var archive = new ZipArchive(new MemoryStream(zip), ZipArchiveMode.Read);
+        using var reader = new StreamReader(archive.GetEntry(name)!.Open());
+        return reader.ReadToEnd();
+    }
+
+    private static byte[] Replace(byte[] zip, string name, string content)
+    {
+        var copy = new MemoryStream();
+        copy.Write(zip);
+        using (var archive = new ZipArchive(copy, ZipArchiveMode.Update, leaveOpen: true))
+        {
+            archive.GetEntry(name)!.Delete();
+            using var writer = new StreamWriter(archive.CreateEntry(name).Open());
+            writer.Write(content);
+        }
+        return copy.ToArray();
+    }
+}

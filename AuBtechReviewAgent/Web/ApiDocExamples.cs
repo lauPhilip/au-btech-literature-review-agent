@@ -93,7 +93,8 @@ public static class ApiDocExamples
             "ris": "{{baseUrl}}/api/workspace/{{RunId}}/references.ris",
             "screenedRis": "{{baseUrl}}/api/workspace/{{RunId}}/screened.ris",
             "protocol": "{{baseUrl}}/api/workspace/{{RunId}}/protocol.md"
-          }
+          },
+          "reframe": null
         }
         """;
 

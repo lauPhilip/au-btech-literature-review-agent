@@ -23,7 +23,8 @@ namespace AuBtechReviewAgent;
 // files are never included. Each file is copied from disk in pieces with FileShare.ReadWrite, so a download never fails
 // because the run is writing its ledger and a 40 MB PDF never sits in memory, and fingerprinted as it goes, so the
 // manifest holds the SHA-256 of exactly the bytes written. A file that cannot be opened is left out; one that fails
-// part way stays in with the bytes that were written. Logged values lose their line breaks and anything that looks like
+// part way stays in with the bytes that were written. Write returns the SHA-256 the manifest gives itself, the
+// archive's identity, which a living review lists (LivingVersionStore) so a later update can trust it as its parent. Logged values lose their line breaks and anything that looks like
 // a key.
 public static class RunArchive
 {
@@ -51,7 +52,7 @@ public static class RunArchive
         return memoryStream.ToArray();
     }
 
-    public static void Write(
+    public static string Write(
         Stream output,
         Guid runId,
         string runFolder,
@@ -61,6 +62,7 @@ public static class RunArchive
         string? model)
     {
         var fingerprints = new List<RunManifest.Entry>();
+        string manifestJson;
         using (var archive = new ZipArchive(output, ZipArchiveMode.Create, leaveOpen: true))
         {
             foreach (var (name, content) in generated)
@@ -73,10 +75,12 @@ public static class RunArchive
             foreach (var (path, name) in DiskFiles(runFolder, moduleFiles))
                 if (CopyShared(archive, path, name) is { } entry) fingerprints.Add(entry);
 
-            byte[] manifest = new UTF8Encoding(false).GetBytes(RunManifest.Build(runId, protocolHash, model, fingerprints));
+            manifestJson = RunManifest.Build(runId, protocolHash, model, fingerprints);
+            byte[] manifest = new UTF8Encoding(false).GetBytes(manifestJson);
             using var manifestTarget = archive.CreateEntry("manifest.json", CompressionLevel.Optimal).Open();
             manifestTarget.Write(manifest, 0, manifest.Length);
         }
+        return RunManifest.SelfSha256(manifestJson) ?? "";
     }
 
     private static IEnumerable<(string Path, string Name)> DiskFiles(string runFolder, IReadOnlyList<string> moduleFiles)

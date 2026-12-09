@@ -34,3 +34,6 @@ To add a decision, take the next number, write the file, and add a row below in 
 | [0024](0024-offer-untested-providers.md) | 2026-12-09 | models | accepted | Offer OpenAI, Gemini and Claude without our own benchmark, labelled as not tested |
 | [0025](0025-no-practitioner-summary.md) | 2026-12-09 | report | accepted | The multivocal report has no summary for practitioners |
 | [0026](0026-lean-grey-review.md) | 2026-12-09 | product | accepted | The grey literature review is a lean web review through Tavily |
+| [0027](0027-mlr-report-structure.md) | 2026-12-09 | report | accepted | The multivocal report keeps Garousi's sections and takes the systematic report's order and look |
+| [0028](0028-shared-report-style.md) | 2026-12-09 | design | accepted | Every report shares one style, kept in design/ |
+| [0029](0029-living-review-design.md) | 2026-12-09 | product | accepted | The living review is a chain of versions that the owner updates |

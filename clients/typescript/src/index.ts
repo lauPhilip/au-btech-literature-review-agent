@@ -19,6 +19,7 @@ export type ReviewEvidence = Whole<Schemas["ApiReviewEvidence"]>;
 export type ReviewCitations = Whole<Schemas["ApiReviewCitations"]>;
 export type ReviewPlan = Whole<Schemas["ApiReviewPlan"]>;
 export type ReviewCancelled = Whole<Schemas["ReviewCancelled"]>;
+export type ReframeAnswered = Whole<Schemas["ReframeAnswered"]>;
 
 export const API_VERSION = "v1";
 export const DEFAULT_BASE_URL = "https://au-btech-literature-review-agent.dk";
@@ -160,6 +161,16 @@ export class TraceableAiClient {
     if (!editKey?.trim()) throw new TypeError("The edit key came back when the review started.");
     const query = reason?.trim() ? `?reason=${encodeURIComponent(reason)}` : "";
     return this.#call("DELETE", `/api/v1/reviews/${guid(id)}${query}`, { headers: { "X-Edit-Key": editKey.trim() }, ...options });
+  }
+
+  /**
+   * Answers a review paused because screening kept too few studies (status.reframe.waiting): go on with the studies found when no
+   * query is given, or stop it so a new review can search with the query (send it as searchWords, with this id as reframesRun).
+   */
+  answerReframe(id: string, editKey: string, query?: string, options?: CallOptions): Promise<ReframeAnswered> {
+    if (!editKey?.trim()) throw new TypeError("The edit key came back when the review started.");
+    const body = query?.trim() ? { query } : { continue: true };
+    return this.#call("POST", `/api/v1/reviews/${guid(id)}/reframe`, { body, headers: { "X-Edit-Key": editKey.trim() }, ...options });
   }
 
   /**

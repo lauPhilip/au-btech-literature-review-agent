@@ -66,6 +66,7 @@ public partial class PrismaReviewEngine
         string methodsSearch = MethodsSectionWriter.SearchStrategy(query, effectivePerspectives, finalState.MaxResultsPerSource,
             finalState.Stats.DuplicatesRemoved, finalState.Stats.CappedBeyondMaxResults, finalState.YearFrom, finalState.YearTo, finalState.Stats.OutsideDateRange,
             finalState.SearchStringsReviewed, finalState.SearchStringYields);
+        if (RapidProfile.IsRapid(finalState.Method)) methodsSearch = $"{methodsSearch.TrimEnd()} {RapidLimitsText.Method(finalState).TrimEnd()}";
         string methodsSelection = MethodsSectionWriter.SelectionProcess(finalState.PeerReviewOnlyToggle, finalState.Stats, finalState.HumanScreeningReviewRequested, finalState.HumanScreeningReviewOutcome, Llm.DisplayNameFor("screening"),
             Llm.DisplayNameFor(LlmOptions.SecondScreeningStage), temperature: temperature, targeted: finalState.TargetedScreening);
         if (ExclusionReasons.Sentence(finalState.Phases.Screening) is { } exclusionSentence)
@@ -243,6 +244,7 @@ public partial class PrismaReviewEngine
         string range = state.YearFrom > 0 && state.YearTo > 0 ? $" ({state.YearFrom} to {state.YearTo})" : "";
         var parts = new List<string>();
         if (s.OutsideDateRange > 0) parts.Add($"removed because their publication year was outside the year range{range}: {s.OutsideDateRange}");
+        if (s.OtherLanguage > 0) parts.Add($"removed because their source names a language other than English: {s.OtherLanguage}");
         if (s.CappedBeyondMaxResults > 0) parts.Add($"removed over the per-source cap: {s.CappedBeyondMaxResults}");
         if (s.FailedPeerReviewCheck > 0) parts.Add($"removed before screening by the peer-reviewed-only filter: {s.FailedPeerReviewCheck}");
         if (s.ScreeningErrors > 0) parts.Add($"could not be screened: {s.ScreeningErrors}");
@@ -254,6 +256,7 @@ public partial class PrismaReviewEngine
         {
             ("duplicates", s.DuplicatesRemoved),
             ("the records outside the year range", s.OutsideDateRange),
+            ("the records not in English", s.OtherLanguage),
             ("the records over the per-source cap", s.CappedBeyondMaxResults),
             ("the records that were not peer reviewed", s.FailedPeerReviewCheck),
             ("the records that could not be screened", s.ScreeningErrors),

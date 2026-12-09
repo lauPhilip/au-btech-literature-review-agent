@@ -244,10 +244,10 @@ public static partial class ThematicSynthesis
 
     private static string Listed(IReadOnlyList<string> items) => items.Count == 1 ? items[0] : $"{string.Join(", ", items.Take(items.Count - 1))} and {items[^1]}";
 
-    public static string CoverageSentence(int cited, int included, IReadOnlyList<UncodedStudy> notCited, ThematicCodebook? book = null)
+    public static string CoverageSentence(int cited, int included, IReadOnlyList<UncodedStudy> notCited, ThematicCodebook? book = null, string citing = "The synthesis and discussion")
     {
         if (included == 0) return "";
-        string s = $"The synthesis and discussion cite {cited} of the {included} included {(included == 1 ? "study" : "studies")}.";
+        string s = $"{citing} cite {cited} of the {included} included {(included == 1 ? "study" : "studies")}.";
         if (notCited.Count > 0)
             s += $" Not cited: {string.Join("; ", notCited.GroupBy(n => n.Reason.TrimEnd('.'))
                 .Select(g => $"[{string.Join(", ", g.Select(n => n.Reference).OrderBy(r => r))}] {g.Key}"))}.";

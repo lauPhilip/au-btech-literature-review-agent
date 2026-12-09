@@ -19,7 +19,9 @@ namespace AuBtechReviewAgent;
 // "systematic literature review", "systematic scoping review" or "systematic mapping" (#1143); AbstractChecklist uses
 // the same test. Item 20d points to the certainty table, which prints the sensitivity check of each answer (#1165).
 // A closing part that could not be written, and whose place holds the sentence saying so, is not reported: item 23b is
-// then not done, and 23d is in part or not done, with the part named (#1192).
+// then not done, and 23d is in part or not done, with the part named (#1192). A rapid brief (Brief, #1448) names itself a
+// rapid review, opens with a summary in place of an abstract and has gaps in place of a discussion, so items 1, 2 and
+// 23a say so; the PRISMA-RR table before this one lists how it differs from a systematic review.
 public enum ChecklistStatus { Reported, InPart, NotDone, NotApplicable, Authors }
 
 public sealed record ChecklistRow(string Item, string Topic, string Where, ChecklistStatus Status, string Reason = "");
@@ -46,6 +48,7 @@ public sealed record PrismaChecklistFacts
     public bool ImplicationsUnwritten { get; init; }
     public bool FutureResearchUnwritten { get; init; }
     public string? AbstractTable { get; init; }
+    public bool Brief { get; init; }
 }
 
 public static class PrismaChecklist
@@ -58,9 +61,9 @@ public static class PrismaChecklist
 
     private const string NoStatistics = "the findings were synthesised in words, without a meta-analysis";
 
-    private const string EvidenceMap = "Evidence Map of the Thematic Synthesis";
+    private const string EvidenceMap = ReportHeadings.EvidenceMap;
     private const string FlowDiagram = "PRISMA 2020 flow diagram";
-    private const string CertaintyTable = "Certainty of the Evidence for Each Answer";
+    private const string CertaintyTable = ReportHeadings.CertaintyTable;
     private static readonly (string Name, string Label, string Kind)[] Linked =
     {
         (EvidenceMap, "tab:evidence-map", "Table"), (FlowDiagram, "fig:flow", "Figure"), (CertaintyTable, "tab:certainty", "Table"),
@@ -77,12 +80,12 @@ public static class PrismaChecklist
         var none = new ChecklistRow("", "", "", ChecklistStatus.NotApplicable, "no study was included");
         ChecklistRow IfStudies(ChecklistRow row) => studies ? row : row with { Status = none.Status, Reason = none.Reason };
         string notAssessed = Method(MethodsSectionWriter.NotAssessedHeading);
-        string certainty = Method("Certainty of the Evidence");
+        string certainty = Method(ReportHeadings.Certainty);
         var sensitivity = f.HasCertainty
             ? (ChecklistStatus.InPart, "a check of whether each answer holds without the weakest evidence, not a statistical sensitivity analysis")
             : (ChecklistStatus.NotDone, "no certainty rating, so no sensitivity check");
 
-        return new List<ChecklistRow>
+        var rows = new List<ChecklistRow>
         {
             NamesSystematicReview(f.Title)
                 ? new("1", "Title", "Title", R)
@@ -92,64 +95,73 @@ public static class PrismaChecklist
             f.AbstractTable != null ? new("2", "Abstract", Tables("Abstract", f.AbstractTable), R)
                                     : new("2", "Abstract", "Abstract", ChecklistStatus.InPart, "the abstract does not yet follow the PRISMA 2020 for Abstracts checklist"),
             new("3", "Rationale", "Rationale (Introduction)", R),
-            new("4", "Objectives", f.HasResearchQuestions ? "Objectives (Introduction); Research Questions (Methodology)" : "Objectives (Introduction)", R),
-            new("5", "Eligibility criteria", Method("Eligibility Criteria"), R),
-            new("6", "Information sources", Method("Information Sources"), R),
-            new("7", "Search strategy", Tables(Method("Search Execution"), f.SearchTable), f.SearchTable != null ? R : ChecklistStatus.InPart,
+            new("4", "Objectives", f.HasResearchQuestions ? "Objectives (Introduction); " + ReportHeadings.ResearchQuestions + " (Methodology)" : "Objectives (Introduction)", R),
+            new("5", "Eligibility criteria", Method(ReportHeadings.Eligibility), R),
+            new("6", "Information sources", Method(ReportHeadings.Sources), R),
+            new("7", "Search strategy", Tables(Method(ReportHeadings.Search), f.SearchTable), f.SearchTable != null ? R : ChecklistStatus.InPart,
                 f.SearchTable != null ? "" : "no database was searched, so there is no search table"),
-            new("8", "Selection process", Method("Selection Automation"), R),
-            IfStudies(new("9", "Data collection process", Method("Data Collection and Quality Appraisal"), R)),
-            IfStudies(new("10a", "Data items: outcomes", Method("Data Collection and Quality Appraisal"), ChecklistStatus.InPart,
+            new("8", "Selection process", Method(ReportHeadings.Selection), R),
+            IfStudies(new("9", "Data collection process", Method(ReportHeadings.DataCollection), R)),
+            IfStudies(new("10a", "Data items: outcomes", Method(ReportHeadings.DataCollection), ChecklistStatus.InPart,
                 "up to three key findings per study are extracted with quotes; no outcomes were defined in advance")),
-            IfStudies(new("10b", "Data items: other variables", Method("Data Collection and Quality Appraisal"), R)),
-            IfStudies(new("11", "Study risk of bias assessment", Method("Data Collection and Quality Appraisal"), R)),
+            IfStudies(new("10b", "Data items: other variables", Method(ReportHeadings.DataCollection), R)),
+            IfStudies(new("11", "Study risk of bias assessment", Method(ReportHeadings.DataCollection), R)),
             new("12", "Effect measures", notAssessed, ChecklistStatus.NotDone, NoStatistics),
-            f.HasSynthesisMethods ? new("13a", "Synthesis: which studies in each synthesis", Method("Synthesis Methods"), R)
+            f.HasSynthesisMethods ? new("13a", "Synthesis: which studies in each synthesis", Method(ReportHeadings.SynthesisMethods), R)
                                   : new("13a", "Synthesis: which studies in each synthesis", "", ChecklistStatus.NotDone, "the run wrote no synthesis"),
             new("13b", "Synthesis: preparing the data", notAssessed, ChecklistStatus.NotApplicable, "no statistics were prepared, so no data were converted or imputed"),
             f.HasEvidenceMap ? new("13c", "Synthesis: tabulating the results", EvidenceMap, R)
                              : new("13c", "Synthesis: tabulating the results", "", ChecklistStatus.NotDone, "the run has no themes to map"),
-            f.HasSynthesisMethods ? new("13d", "Synthesis: methods", Tables(Method("Synthesis Methods"), Method(SwimChecklist.Heading), notAssessed), R)
+            f.HasSynthesisMethods ? new("13d", "Synthesis: methods", Tables(Method(ReportHeadings.SynthesisMethods), Method(SwimChecklist.Heading), notAssessed), R)
                                   : new("13d", "Synthesis: methods", notAssessed, ChecklistStatus.NotDone, "the run wrote no synthesis"),
             new("13e", "Synthesis: heterogeneity", notAssessed, ChecklistStatus.NotDone, NoStatistics),
             new("13f", "Synthesis: sensitivity analyses", f.HasCertainty ? certainty : notAssessed, sensitivity.Item1, sensitivity.Item2),
             new("14", "Reporting bias assessment", notAssessed, ChecklistStatus.NotDone, "the risk of bias due to missing results is not assessed"),
             f.HasCertainty ? new("15", "Certainty assessment", certainty, R)
                            : new("15", "Certainty assessment", "", ChecklistStatus.NotDone, "the run rated no answers"),
-            new("16a", "Study selection", FlowDiagram + " in Characteristics of the Included Studies", R),
+            new("16a", "Study selection", FlowDiagram + " in " + ReportHeadings.Studies, R),
             new("16b", "Excluded studies that seemed eligible", "screened.ris in the run archive", ChecklistStatus.InPart,
                 "these studies are not singled out; screened.ris lists every screened record with its decision and reason"),
-            IfStudies(new("17", "Study characteristics", Tables("Characteristics of the Included Studies", "Table A.1", f.ExtractionTable), R)),
+            IfStudies(new("17", "Study characteristics", Tables(ReportHeadings.Studies, "Table A.1", f.ExtractionTable), R)),
             IfStudies(f.AppraisalTable != null ? new("18", "Risk of bias in studies", f.AppraisalTable, R)
                                                : new("18", "Risk of bias in studies", "", ChecklistStatus.NotDone, "no study had an MMAT appraisal to show")),
             IfStudies(f.ExtractionTable != null
                 ? new("19", "Results of individual studies", f.ExtractionTable, ChecklistStatus.InPart, "key findings with quotes; no summary statistics or effect estimates")
                 : new("19", "Results of individual studies", "", ChecklistStatus.NotDone, "no data were extracted")),
-            f.HasEvidenceMap ? new("20a", "Results of syntheses: contributing studies", "Results & Synthesis; " + EvidenceMap, R)
-                             : new("20a", "Results of syntheses: contributing studies", "Results & Synthesis", ChecklistStatus.InPart, "the run has no themes to map"),
+            f.HasEvidenceMap ? new("20a", "Results of syntheses: contributing studies", ReportHeadings.Results + "; " + EvidenceMap, R)
+                             : new("20a", "Results of syntheses: contributing studies", ReportHeadings.Results, ChecklistStatus.InPart, "the run has no themes to map"),
             new("20b", "Results of statistical syntheses", notAssessed, ChecklistStatus.NotDone, NoStatistics),
             new("20c", "Results: heterogeneity", notAssessed, ChecklistStatus.NotDone, NoStatistics),
-            new("20d", "Results: sensitivity analyses", f.HasCertainty ? CertaintyTable + " (Results & Synthesis)" : notAssessed, sensitivity.Item1, sensitivity.Item2),
+            new("20d", "Results: sensitivity analyses", f.HasCertainty ? CertaintyTable + " (" + ReportHeadings.Results + ")" : notAssessed, sensitivity.Item1, sensitivity.Item2),
             new("21", "Reporting biases", notAssessed, ChecklistStatus.NotDone, "the risk of bias due to missing results is not assessed"),
-            f.HasCertainty ? new("22", "Certainty of evidence", CertaintyTable + " (Results & Synthesis); Conclusion", R)
+            f.HasCertainty ? new("22", "Certainty of evidence", CertaintyTable + " (" + ReportHeadings.Results + "); Conclusion", R)
                            : new("22", "Certainty of evidence", "", ChecklistStatus.NotDone, "the run rated no answers"),
-            new("23a", "Discussion: interpretation", Discussion("General Interpretation"), R),
-            Optional("23b", "Discussion: limitations of the evidence", Discussion("Limitations of the Evidence"), f.HasEvidenceLimitations,
+            new("23a", "Discussion: interpretation", Discussion(ReportHeadings.Interpretation), R),
+            Optional("23b", "Discussion: limitations of the evidence", Discussion(ReportHeadings.EvidenceLimitations), f.HasEvidenceLimitations,
                 f.EvidenceLimitationsUnwritten ? Unwritten("limitations of the evidence") : null),
-            Optional("23c", "Discussion: limitations of the review", Discussion("Limitations of the Review Process"), f.HasReviewLimitations),
-            Implications(f, Tables(f.HasImplications ? Discussion("Implications for Practice and Policy") : null,
-                f.HasFutureResearch ? Discussion("Directions for Future Research") : null)),
-            new("24a", "Registration", Declaration("Registration and Protocol"), ChecklistStatus.Authors, "the tool does not register a review"),
-            f.HasProtocol ? new("24b", "Protocol", Tables(Declaration("Registration and Protocol"), "protocol.md in the run archive"), R)
-                          : new("24b", "Protocol", Declaration("Registration and Protocol"), ChecklistStatus.NotDone, "no protocol was recorded for this run"),
-            f.HasProtocol ? new("24c", "Amendments to the protocol", Declaration("Registration and Protocol"), R)
+            Optional("23c", "Discussion: limitations of the review", Discussion(ReportHeadings.ReviewLimitations), f.HasReviewLimitations),
+            Implications(f, Tables(f.HasImplications ? Discussion(ReportHeadings.Implications) : null,
+                f.HasFutureResearch ? Discussion(ReportHeadings.FutureResearch) : null)),
+            new("24a", "Registration", Declaration(ReportHeadings.Registration), ChecklistStatus.Authors, "the tool does not register a review"),
+            f.HasProtocol ? new("24b", "Protocol", Tables(Declaration(ReportHeadings.Registration), "protocol.md in the run archive"), R)
+                          : new("24b", "Protocol", Declaration(ReportHeadings.Registration), ChecklistStatus.NotDone, "no protocol was recorded for this run"),
+            f.HasProtocol ? new("24c", "Amendments to the protocol", Declaration(ReportHeadings.Registration), R)
                           : new("24c", "Amendments to the protocol", "", ChecklistStatus.NotDone, "no protocol was recorded for this run"),
-            f.FundingDeclared ? new("25", "Support", Declaration("Support & Funding"), R)
-                              : new("25", "Support", Declaration("Support & Funding"), ChecklistStatus.Authors, "the run recorded no funding statement"),
-            new("26", "Competing interests", Declaration("Competing Interests"), ChecklistStatus.Authors, "only the authors can declare them"),
-            new("27", "Availability of data, code and other materials", Declaration("Availability of Data and Code"), R),
+            f.FundingDeclared ? new("25", "Support", Declaration(ReportHeadings.Funding), R)
+                              : new("25", "Support", Declaration(ReportHeadings.Funding), ChecklistStatus.Authors, "the run recorded no funding statement"),
+            new("26", "Competing interests", Declaration(ReportHeadings.CompetingInterests), ChecklistStatus.Authors, "only the authors can declare them"),
+            new("27", "Availability of data, code and other materials", Declaration(ReportHeadings.Availability), R),
         };
+        return f.Brief ? rows.Select(BriefRow).ToList() : rows;
     }
+
+    private static ChecklistRow BriefRow(ChecklistRow row) => row.Item switch
+    {
+        "1" => new("1", "Title", "Line above the title", ChecklistStatus.InPart, "the line above the title names the report a rapid review, which shortens a systematic review's method (the PRISMA-RR table lists how)"),
+        "2" => new("2", "Abstract", PaperLatex.BriefSummaryName, ChecklistStatus.InPart, "a rapid brief opens with a five-sentence summary, not a structured abstract"),
+        "23a" => new("23a", "Discussion: interpretation", RapidBriefText.GapsHeading, ChecklistStatus.InPart, "a rapid brief has no discussion; the gaps in the evidence are written in code from the themes"),
+        _ => row,
+    };
 
     private static ChecklistRow Optional(string item, string topic, string where, bool present, string? missing = null) =>
         present ? new(item, topic, where, ChecklistStatus.Reported) : new(item, topic, "", ChecklistStatus.NotDone, missing ?? "the run wrote no such section");

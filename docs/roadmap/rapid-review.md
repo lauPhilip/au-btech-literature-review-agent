@@ -2,7 +2,7 @@
 
 The rapid review is a fast overview of a topic, delivered as a short brief rather than a full paper. It cuts breadth and length, never checks. It searches fewer sources, screens most records once with a measured audit sample, and writes two to four pages: at most three findings with their citations, an evidence table, the gaps, and a box that states every shortcut. Every quote check, citation check, MMAT appraisal and certainty rating stays as it is in the systematic review.
 
-It is the "rapid" card on the systematic module, not a new module, as [review-modules.md](review-modules.md) plans. Lau agreed the design on 9 December 2026 ([decision 0021](../decisions/0021-rapid-review-design.md)). Steps R2 and R3 are built: the card can be previewed in Development, its input rules hold, and a rapid run screens with the targeted second screening and its kappa fallback. The first part of R5 is built: a rapid run keeps at most three themes, writes no discussion, answers or closing parts, and its `main.tex` ends with a section on the gaps written in code. The brief's own layout (the five-sentence summary, the shortcut box and the evidence table) waits for the shared report style that is being designed for every review. The order of work is in the last section. The card stays hidden in production until a real run has been read and its faults fixed.
+It is the "rapid" card on the systematic module, not a new module, as [review-modules.md](review-modules.md) plans. Lau agreed the design on 9 December 2026 ([decision 0021](../decisions/0021-rapid-review-design.md)). Steps R2 and R3 are built: the card can be previewed in Development, its input rules hold, and a rapid run screens with the targeted second screening and its kappa fallback. The first part of R5 is built: a rapid run keeps at most three themes, writes no discussion, answers or closing parts, and its `main.tex` ends with a section on the gaps written in code. R4 is built: a rapid run reads each record's language from its source's metadata, removes records in another language before screening and counts them in the flow diagram, and the reviewer gives a one-line reason for the year range. The protocol, the method and the limitations state every search limit in code. The brief's own layout (the five-sentence summary, the shortcut box and the evidence table) waits for the shared report style that is being designed for every review. The order of work is in the last section. The card stays hidden in production until a real run has been read and its faults fixed.
 
 ## What the guidance asks
 
@@ -69,7 +69,7 @@ The writing stages that make a systematic paper long are dropped; the ones that 
 | Concept map or table artifact | Kept, optional |
 | Citation check, repair and sense check | Kept, unchanged |
 
-The self-check (`SystematicSelfCheck.cs`) gets the six PRISMA-RR items as extra rows for rapid runs, so a missing item shows on the paper page like any other fault.
+The self-check (`SystematicSelfCheck.cs`) gets the six PRISMA-RR items as extra rows for rapid runs, so a missing item shows on the paper page like any other fault. Built in #1443: the rows and an appendix table come from `Report/PrismaRrChecklist.cs`; item 3 stays a note until the form asks who the overview is for (R1).
 
 ## Shared code
 

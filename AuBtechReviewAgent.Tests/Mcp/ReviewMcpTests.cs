@@ -42,12 +42,12 @@ public class ReviewMcpTests
     }
 
     [Fact]
-    public async Task The_server_offers_the_eight_tools()
+    public async Task The_server_offers_the_nine_tools()
     {
         using var host = new ApiTestHost();
         await using var client = await ConnectAsync(host);
         var names = (await client.ListToolsAsync()).Select(t => t.Name).OrderBy(n => n, StringComparer.Ordinal).ToList();
-        Assert.Equal(new[] { "cancel_review", "explain_sentence", "get_review_evidence", "get_review_file", "get_review_report", "get_review_status", "plan_literature_review", "start_literature_review" }, names);
+        Assert.Equal(new[] { "answer_reframe", "cancel_review", "explain_sentence", "get_review_evidence", "get_review_file", "get_review_report", "get_review_status", "plan_literature_review", "start_literature_review" }, names);
     }
 
     [Fact]
@@ -128,7 +128,7 @@ public class ReviewMcpTests
         Assert.Equal(version, client.NegotiatedProtocolVersion);
         // The server names itself as the site does, with the version /health gives (#1278).
         Assert.Equal((McpSetup.ServerName, ToolVersion.Number(ToolVersion.Current)), (client.ServerInfo.Name, client.ServerInfo.Version));
-        Assert.Equal(8, (await client.ListToolsAsync()).Count);
+        Assert.Equal(9, (await client.ListToolsAsync()).Count);
         var (error, text) = await CallAsync(client, "get_review_status", new() { ["id"] = "not-a-run" });
         Assert.True(error);
         Assert.Contains("run id is not valid", text);

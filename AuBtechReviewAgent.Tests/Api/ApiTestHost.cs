@@ -45,7 +45,7 @@ internal sealed class ApiTestHost : WebApplicationFactory<Program>
     public PrismaReviewEngine Engine { get; }
 
     /// <summary>Stands in for Mistral's answer about a key; no API test calls the network.</summary>
-    public FakeMistralKeyCheck KeyCheck { get; } = new();
+    public FakeModelKeyCheck KeyCheck { get; } = new();
 
     /// <summary>Set when the model is first asked; with a gate, the model then waits until the gate opens.</summary>
     public ManualResetEventSlim ModelEntered { get; } = new(false);
@@ -98,7 +98,7 @@ internal sealed class ApiTestHost : WebApplicationFactory<Program>
         builder.ConfigureTestServices(services =>
         {
             services.AddSingleton(Engine);
-            services.AddSingleton<IMistralKeyCheck>(KeyCheck);
+            services.AddSingleton<IModelKeyCheck>(KeyCheck);
             if (_throwingRoutes) services.AddSingleton<Microsoft.AspNetCore.Hosting.IStartupFilter>(new ThrowingRoutes());
         });
     }

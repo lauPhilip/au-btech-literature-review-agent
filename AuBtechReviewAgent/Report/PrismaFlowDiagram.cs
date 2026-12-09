@@ -16,7 +16,8 @@ namespace AuBtechReviewAgent;
 // FromStats gives the run view's funnel the same boxes from the live counters alone, so the page and the paper agree on
 // what was screened (#1264); the per-source and per-reason lists need the ledger (From). Screening exclusions are given by reason when
 // the run recorded reasons, and studies included at screening and then excluded because they were retracted are counted
-// among the screening exclusions.
+// among the screening exclusions. A rapid run's records removed because their source names another language are a removal
+// line of their own, "Not in English", shown only when there are some (#1429).
 //
 // The tool judges eligibility once, on title and abstract (PRISMA 2020 item 16a), so a study whose full text could not
 // be read is kept and read from its abstract, and none is excluded on its full text; the retrieval and eligibility
@@ -37,6 +38,7 @@ public class PrismaFlowCounts
     public int IdentifiedViaSeedChaining { get; set; }
     public int DuplicatesRemoved { get; set; }
     public int OutsideDateRange { get; set; }
+    public int OtherLanguage { get; set; }
     public int CappedBeyondMax { get; set; }
     public int Screened { get; set; }
     public int ScreeningErrors { get; set; }
@@ -74,7 +76,7 @@ public class PrismaFlowCounts
         NotRetrievedByReason.Sum(r => r.Count) == NotRetrieved ? NotRetrievedByReason.Select(r => $"{r.Reason} (n = {r.Count})").ToList() : new();
 
     public bool IsConsistent =>
-        Identified == DuplicatesRemoved + OutsideDateRange + CappedBeyondMax + ExcludedPeerReview + Screened + ScreeningErrors
+        Identified == DuplicatesRemoved + OutsideDateRange + OtherLanguage + CappedBeyondMax + ExcludedPeerReview + Screened + ScreeningErrors
         && Screened == ExcludedAtScreening + Included;
 
     public static int ScreenedByModel(ReviewStats s) => Math.Max(0, s.Screened - s.FailedPeerReviewCheck);
@@ -82,12 +84,12 @@ public class PrismaFlowCounts
     public static PrismaFlowCounts FromStats(ReviewStats s) => new()
     {
         Identified = s.TotalIdentified, IdentifiedViaCitations = s.IdentifiedViaCitations, DuplicatesRemoved = s.DuplicatesRemoved,
-        OutsideDateRange = s.OutsideDateRange, CappedBeyondMax = s.CappedBeyondMaxResults, ScreeningErrors = s.ScreeningErrors,
+        OutsideDateRange = s.OutsideDateRange, OtherLanguage = s.OtherLanguage, CappedBeyondMax = s.CappedBeyondMaxResults, ScreeningErrors = s.ScreeningErrors,
         Screened = ScreenedByModel(s), ExcludedPeerReview = s.FailedPeerReviewCheck, ExcludedAtScreening = s.Excluded,
         Included = s.Included, FullTextRetrieved = s.FullTextRetrieved,
     };
 
-    public int RemovedBeforeScreening => DuplicatesRemoved + OutsideDateRange + CappedBeyondMax + ExcludedPeerReview + ScreeningErrors;
+    public int RemovedBeforeScreening => DuplicatesRemoved + OutsideDateRange + OtherLanguage + CappedBeyondMax + ExcludedPeerReview + ScreeningErrors;
 
     public static PrismaFlowCounts From(ReviewState state)
     {
@@ -104,6 +106,7 @@ public class PrismaFlowCounts
             IdentifiedViaSeedChaining = s.IdentifiedViaSeedChaining,
             DuplicatesRemoved = s.DuplicatesRemoved,
             OutsideDateRange = s.OutsideDateRange,
+            OtherLanguage = s.OtherLanguage,
             CappedBeyondMax = s.CappedBeyondMaxResults,
             Screened = PrismaFlowCounts.ScreenedByModel(s),
             ScreeningErrors = s.ScreeningErrors,
@@ -140,6 +143,7 @@ public static class PrismaFlowDiagram
 
         var removed = new List<string> { $"Duplicates (n = {c.DuplicatesRemoved})" };
         if (c.OutsideDateRange > 0) removed.Add($"Outside year range (n = {c.OutsideDateRange})");
+        if (c.OtherLanguage > 0) removed.Add($"Not in English (n = {c.OtherLanguage})");
         if (c.CappedBeyondMax > 0) removed.Add($"Over per-source cap (n = {c.CappedBeyondMax})");
         if (c.ExcludedPeerReview > 0) removed.Add($"Not peer reviewed (n = {c.ExcludedPeerReview})");
         if (c.ScreeningErrors > 0) removed.Add($"Screening failed (n = {c.ScreeningErrors})");
@@ -153,8 +157,8 @@ public static class PrismaFlowDiagram
 
         var sb = new StringBuilder();
         sb.AppendLine(@"\begin{tikzpicture}[node distance=0.55cm and 0.9cm, font=\scriptsize,");
-        sb.AppendLine(@"  flowbox/.style={draw, rounded corners=2pt, align=center, text width=5.2cm, inner sep=4pt, fill=white},");
-        sb.AppendLine(@"  sidebox/.style={draw, rounded corners=2pt, align=left, text width=4.6cm, inner sep=4pt, fill=black!3},");
+        sb.AppendLine(@"  flowbox/.style={draw, align=center, text width=5.2cm, inner sep=4pt, fill=white},");
+        sb.AppendLine(@"  sidebox/.style={draw, align=left, text width=4.6cm, inner sep=4pt, fill=black!3},");
         sb.AppendLine(@"  arrow/.style={-{Stealth[length=2mm]}}]");
         sb.AppendLine(Box("id", "", $"Records identified{(c.IdentifiedViaCitations > 0 ? "" : " from databases")} (n = {c.Identified}){sources}"));
         sb.AppendLine($"\\node[sidebox, right=of id] (removed) {{Records removed before screening:\\\\ {string.Join("\\\\ ", removed)}}};");

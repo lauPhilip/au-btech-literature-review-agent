@@ -35,7 +35,8 @@ public static partial class PaperLatex
         sb.AppendLine("% holds the same works under the same keys, so every \\cite keeps working if you replace the");
         sb.AppendLine("% thebibliography environment with \\bibliographystyle{...} and \\bibliography{references}.");
         sb.AppendLine("%");
-        sb.AppendLine("% Fonts: TeX Gyre Termes for text, TeX Gyre Heros for sans serif and TeX Gyre Cursor for code. Where");
+        sb.AppendLine("% Fonts: XCharter for text where installed (Overleaf has it), else Bitstream Charter, the face the report");
+        sb.AppendLine("% page uses (design/README.md); TeX Gyre Heros for sans serif and TeX Gyre Cursor for code. Where");
         sb.AppendLine("% Aarhus University's AU Passata package (AUPassata.sty) is installed, it sets the sans serif text");
         sb.AppendLine("% instead. AU Passata belongs to Aarhus University and is not shipped with this file; staff and");
         sb.AppendLine("% students can install it from " + AuFontsUrl);
@@ -50,7 +51,7 @@ public static partial class PaperLatex
         sb.AppendLine("%% Encoding and fonts");
         sb.AppendLine(@"\usepackage[T1]{fontenc}");
         sb.AppendLine(@"\usepackage[utf8]{inputenc}");
-        sb.AppendLine(@"\usepackage{tgtermes}");
+        sb.AppendLine(@"\IfFileExists{XCharter.sty}{\usepackage{XCharter}}{\usepackage{charter}} % the report page's serif");
         sb.AppendLine(@"\IfFileExists{AUPassata.sty}{\usepackage{AUPassata}}{\usepackage{tgheros}} % AU Passata only where installed");
         sb.AppendLine(@"\usepackage{tgcursor}");
         sb.AppendLine(@"\usepackage{microtype} % fewer badly spaced lines in the narrow columns");
@@ -85,9 +86,13 @@ public static partial class PaperLatex
         sb.AppendLine(@"\usepgfplotslibrary{statistics}");
         sb.AppendLine(@"\pgfplotsset{compat=1.18}");
         sb.AppendLine(@"\usetikzlibrary{matrix,arrows.meta,positioning}");
-        sb.AppendLine(@"\definecolor{auBlue}{HTML}{003B5C}");
+        sb.AppendLine(@"\definecolor{navy}{HTML}{13294B} % the site's navy, and its tints for count charts (design/tokens.json)");
+        sb.AppendLine(@"\definecolor{navyMid}{HTML}{2E4A7A}");
+        sb.AppendLine(@"\definecolor{navyLight}{HTML}{ADBDD6}");
+        sb.AppendLine(@"\definecolor{navyPale}{HTML}{D6DEEB}");
         sb.AppendLine(@"\definecolor{greyText}{HTML}{4B5563}");
-        sb.AppendLine(@"\definecolor{customIndigo}{HTML}{312E81}");
+        sb.AppendLine(@"\usepackage{sectsty} % section headings in navy, as on the report page");
+        sb.AppendLine(@"\allsectionsfont{\color{navy}}");
         sb.AppendLine();
         sb.AppendLine("%% Citations, links and the PDF's metadata (hyperref comes last)");
         sb.AppendLine(@"\usepackage{cite} % sorts and ranges the numbers: [1--4]");

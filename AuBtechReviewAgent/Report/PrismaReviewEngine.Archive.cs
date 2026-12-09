@@ -41,8 +41,10 @@ namespace AuBtechReviewAgent;
 // sensitivity sentences are repeated only when an answer names no certainty of its own, since the results already print
 // them (#811). A run that was interrupted, failed or was cancelled opens main.tex with a notice naming the step it
 // stopped at (#981). The reference list and its exports end with the earlier reviews the introduction cites (#1025).
-// A rapid run (decision 0021) is labelled a rapid review and ends with the gaps written in code (RapidBriefText) in place
-// of a conclusion.
+// A rapid run (decision 0021) is labelled a rapid review and set as a short brief (PaperLatex.Brief.cs): the five-sentence
+// summary in place of the abstract, the scope, the method box and the evidence table, all written in code, and the gaps
+// written in code (RapidBriefText) in place of a conclusion. Its appendix leaves out the PRISMA 2020 for Abstracts table,
+// since the summary takes the abstract's place, and adds the six PRISMA-RR items (PrismaRrChecklist, #1443, #1448).
 public partial class PrismaReviewEngine
 {
     private static string EscapeLatexText(string input) => PaperLatex.Escape(input);
@@ -72,20 +74,20 @@ public partial class PrismaReviewEngine
 
         var methods = new List<PaperSection>
         {
-            new("Eligibility Criteria", report.EligibilityItem ?? ""),
-            new("Information Sources", report.SourcesItem ?? ""),
-            new("Search Execution", report.SearchStrategyItem ?? ""),
-            new("Selection Automation", report.SelectionProcessItem ?? ""),
-            new("Data Collection and Quality Appraisal", report.BiasAssessmentItem ?? ""),
+            new(ReportHeadings.Eligibility, report.EligibilityItem ?? ""),
+            new(ReportHeadings.Sources, report.SourcesItem ?? ""),
+            new(ReportHeadings.Search, report.SearchStrategyItem ?? ""),
+            new(ReportHeadings.Selection, report.SelectionProcessItem ?? ""),
+            new(ReportHeadings.DataCollection, report.BiasAssessmentItem ?? ""),
         };
-        if (!string.IsNullOrWhiteSpace(report.SynthesisMethodsItem)) methods.Add(new("Synthesis Methods", report.SynthesisMethodsItem));
-        if (!string.IsNullOrWhiteSpace(report.CitationCheckSummary)) methods.Add(new("Automated Citation Check", report.CitationCheckSummary));
+        if (!string.IsNullOrWhiteSpace(report.SynthesisMethodsItem)) methods.Add(new(ReportHeadings.SynthesisMethods, report.SynthesisMethodsItem));
+        if (!string.IsNullOrWhiteSpace(report.CitationCheckSummary)) methods.Add(new(ReportHeadings.CitationCheck, report.CitationCheckSummary));
         var certainty = SystematicCertainty.Assess(report, state?.ThematicSynthesis, state?.Extractions);
-        if (certainty != null) methods.Add(new("Certainty of the Evidence", certainty.Method));
+        if (certainty != null) methods.Add(new(ReportHeadings.Certainty, certainty.Method));
         methods.Add(new(MethodsSectionWriter.NotAssessedHeading, MethodsSectionWriter.NotAssessed(certainty != null)));
         var questions = state?.ResearchQuestions ?? new List<string>();
         if (questions.Count > 0)
-            methods.Insert(0, new PaperSection("Research Questions", "", string.Join("", questions.Select((q, i) =>
+            methods.Insert(0, new PaperSection(ReportHeadings.ResearchQuestions, "", string.Join("", questions.Select((q, i) =>
                 $"\\noindent\\textbf{{RQ{i + 1}.}} {EscapeLatexText(q)}\\par{Environment.NewLine}"))));
 
         string dataLatex = DataFiguresLatex(records, state);
@@ -101,31 +103,31 @@ public partial class PrismaReviewEngine
             resultsLatex.Add(string.Join("", new[]
             {
                 @"\begin{figure}[H]", @"\centering", @"\resizebox{\linewidth}{!}{%", tikzDiagram.ToLatex().TrimEnd(), @"}",
-                @"\caption{Grounded Architectural Synthesis System Model Diagram}", @"\end{figure}",
+                $@"\caption{{{ReportHeadings.Diagram}}}", @"\end{figure}",
             }.Select(line => line + Environment.NewLine)));
         else if (tikzProblem != null)
             resultsLatex.Add("% A diagram the model wrote was left out: it did not pass the check in code (diagram-check.json)." + Environment.NewLine);
 
         var discussionNotes = new List<PaperSection>();
         void Note(string heading, string? text) { if (!string.IsNullOrWhiteSpace(text)) discussionNotes.Add(new(heading, text)); }
-        Note("Limitations of the Evidence", report.EvidenceLimitationsItem);
-        Note("Limitations of the Review Process", report.ReviewLimitationsItem);
-        Note("Implications for Practice and Policy", report.ImplicationsItem);
-        Note("Directions for Future Research", report.FutureResearchItem);
-        if (!string.IsNullOrWhiteSpace(state?.HumanScreeningReviewOutcome)) discussionNotes.Add(new("Human Screening Review", state!.HumanScreeningReviewOutcome!));
+        Note(ReportHeadings.EvidenceLimitations, report.EvidenceLimitationsItem);
+        Note(ReportHeadings.ReviewLimitations, report.ReviewLimitationsItem);
+        Note(ReportHeadings.Implications, report.ImplicationsItem);
+        Note(ReportHeadings.FutureResearch, report.FutureResearchItem);
+        if (!string.IsNullOrWhiteSpace(state?.HumanScreeningReviewOutcome)) discussionNotes.Add(new(ReportHeadings.HumanReview, state!.HumanScreeningReviewOutcome!));
 
         var declarations = new List<PaperSection>
         {
-            new("Registration and Protocol", string.IsNullOrWhiteSpace(report.ProtocolItem) ? NoProtocolText : report.ProtocolItem),
-            new("Support & Funding", PaperDeclarations.Funding(report.SupportItem)),
-            new("Availability of Data and Code", report.AvailabilityItem ?? ""),
+            new(ReportHeadings.Registration, string.IsNullOrWhiteSpace(report.ProtocolItem) ? NoProtocolText : report.ProtocolItem),
+            new(ReportHeadings.Funding, PaperDeclarations.Funding(report.SupportItem)),
+            new(ReportHeadings.Availability, report.AvailabilityItem ?? ""),
         };
         string aiMethods = "";
         var calls = AiUseSteps.Load(GetWorkspaceFolderPath(sessionId));
         if (state != null)
         {
             aiMethods = AiUseStatement.Methods(state, sessionId, LoadReportEdits(sessionId), report.Artifact, calls);
-            declarations.Add(new("Use of Artificial Intelligence", aiMethods));
+            declarations.Add(new(ReportHeadings.AiUse, aiMethods));
         }
         declarations.AddRange(PaperDeclarations.Placeholders());
         if (state != null)
@@ -134,7 +136,7 @@ public partial class PrismaReviewEngine
         string title = (report.TitleItem ?? "Systematic Review Manuscript").Replace("[Source Context Anchor 1]", "").Trim();
         int nextTable = int.Parse(appendixTables.Next[2..]);
         string? abstractTable = null;
-        if (state != null && AbstractChecklist.IsStructured(report.AbstractItem))
+        if (state != null && !RapidProfile.IsRapid(state.Method) && AbstractChecklist.IsStructured(report.AbstractItem))
         {
             abstractTable = $"Table A.{nextTable}";
             appendixLatex += AbstractChecklist.Latex(AbstractChecklist.Rows(new AbstractChecklistFacts
@@ -154,12 +156,14 @@ public partial class PrismaReviewEngine
             appendixLatex += PrismaSChecklist.Latex(PrismaSChecklist.Rows(PrismaSFacts.From(state, appendixTables.Search, appendixTables.Counts, appendixTables.Seed)),
                 $"tab:A.{nextTable++}", EscapeLatexText);
             var swim = SwimFacts.ForReport(state.ThematicSynthesis, report, records.Count, certainty != null, appendixTables.Extraction, appendixTables.Appraisal);
-            int at = methods.FindIndex(m => m.Heading == "Synthesis Methods");
+            int at = methods.FindIndex(m => m.Heading == ReportHeadings.SynthesisMethods);
             if (at >= 0) methods.Insert(at + 1, new(SwimChecklist.Heading, SwimChecklist.Methods(swim)));
             appendixLatex += SwimChecklist.Latex(SwimChecklist.Rows(swim), $"tab:A.{nextTable++}", EscapeLatexText);
             var amstarFacts = AmstarFacts.From(state, records.Count, !string.IsNullOrWhiteSpace(report.ProtocolItem), certainty != null,
                 PaperDeclarations.Funding(report.SupportItem) != PaperDeclarations.ToComplete, appendixTables.Search, appendixTables.Extraction, appendixTables.Appraisal);
             appendixLatex += Amstar2Checklist.Latex(Amstar2Checklist.Rows(amstarFacts), amstarFacts, $"tab:A.{nextTable++}", EscapeLatexText);
+            if (RapidProfile.IsRapid(state.Method))
+                appendixLatex += PrismaRrChecklist.Latex(PrismaRrChecklist.Rows(PrismaRrFacts.From(state)), $"tab:A.{nextTable++}", EscapeLatexText);
         }
         appendixLatex += PrismaChecklist.Latex(PrismaChecklist.Rows(new PrismaChecklistFacts
         {
@@ -183,6 +187,7 @@ public partial class PrismaReviewEngine
             EvidenceLimitationsUnwritten = ReviewWriter.IsUnwrittenPart(report.EvidenceLimitationsItem),
             ImplicationsUnwritten = ReviewWriter.IsUnwrittenPart(report.ImplicationsItem),
             FutureResearchUnwritten = ReviewWriter.IsUnwrittenPart(report.FutureResearchItem),
+            Brief = RapidProfile.IsRapid(state?.Method),
         }), $"tab:A.{nextTable}", EscapeLatexText);
         var listed = records.Concat(state?.BackgroundReferences ?? new()).ToList();
         string bibtex = BibliographyExporter.ToBibTeX(listed);
@@ -199,22 +204,22 @@ public partial class PrismaReviewEngine
                 state.ThematicSynthesis?.Themes.Select(t => t.Name)),
             GeneratedAt = report.GeneratedAt ?? DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss UTC"),
             Models = AiMarking.Clean(new[] { state?.RunSettings?.Model, state?.RunSettings?.FastModel, state?.RunSettings?.SecondScreenerModel }),
-            Abstract = report.AbstractItem ?? "",
+            Abstract = rapid && state != null ? RapidSummaryText.Summary(state, report.AbstractItem, state.ThematicSynthesis is { Themes.Count: > 0 } && (report.SynthesisSections?.Count ?? 0) > 0) : report.AbstractItem ?? "",
             Rationale = report.RationaleItem ?? "",
             Objectives = report.ObjectivesItem ?? "",
             Methods = methods,
-            DataHeading = "Characteristics of the Included Studies",
+            DataHeading = ReportHeadings.Studies,
             DataText = (MethodsSectionWriter.IncludedSet(records) + " " + MethodsSectionWriter.AppendixPointer(records.Count, state?.Extractions)).Trim(),
             DataLatex = dataLatex,
             ResultsText = textSynthesisOnly,
-            ResultsOverviewHeading = "Overview of the Synthesis",
+            ResultsOverviewHeading = ReportHeadings.Overview,
             Themes = (report.SynthesisSections ?? new List<SynthesisSection>()).Select(x => new PaperSection(x.Heading, x.Text)).ToList(),
             CoverageNote = report.CoverageSummary,
             Answers = AnswersSection(report, certainty),
             ResultsLatex = resultsLatex,
             DiscussionHeading = rapid ? "Limitations" : "Discussion",
             Discussion = report.DiscussionItem ?? "",
-            DiscussionOpeningHeading = "General Interpretation",
+            DiscussionOpeningHeading = ReportHeadings.Interpretation,
             DiscussionNotes = discussionNotes,
             Summary = rapid ? null : ConclusionSection(report, certainty),
             Conclusion = rapid ? new PaperSection(RapidBriefText.GapsHeading, RapidBriefText.Gaps(state?.ThematicSynthesis, records.Count)) : null,
@@ -223,6 +228,7 @@ public partial class PrismaReviewEngine
             AppendixLatex = appendixLatex,
             ReferenceKeys = PaperLatex.BibKeys(bibtex),
             Article = ArticleInfo.ForSystematic(sessionId, state, report, title, report.AbstractItem ?? "", hasProtocol),
+            Brief = rapid && state != null ? new RapidBrief(RapidSummaryText.Scope(state), RapidShortcutText.Latex(state, EscapeLatexText), RapidEvidenceTable.Latex(state.Extractions, EscapeLatexText)) : null,
         };
 
         var generated = new List<(string Path, byte[] Content)>();
@@ -238,7 +244,7 @@ public partial class PrismaReviewEngine
         return generated;
     }
 
-    public const string AnswersHeading = "Answers to the Research Questions";
+    public const string AnswersHeading = ReportHeadings.Answers;
 
     private static string AnswerLines(IEnumerable<ResearchAnswer> answers, CertaintyFile? certainty)
     {

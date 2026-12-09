@@ -29,6 +29,7 @@ The wiki describes the design as it is now. When you change how something works,
 | [18. The discussion, the answers and the closing sections](18-discussion-and-answers.md) | How each research question gets a checked answer, and how the discussion, conclusion, limitations and abstract are held to the evidence |
 | [19. The run folder of a multivocal review](19-multivocal-run-folder.md) | The files a multivocal review keeps, how tool names are cleaned, how grey sources are cited, and how page snapshots are taken |
 | [20. Screening in the multivocal review](20-multivocal-screening.md) | How grey and academic sources are screened once, and a second time where it matters, with a random audit sample |
+| [21. The report style](21-report-style.md) | The one look every review's report shares, where it is kept, and what each review decides for itself |
 
 ## The project in one paragraph
 

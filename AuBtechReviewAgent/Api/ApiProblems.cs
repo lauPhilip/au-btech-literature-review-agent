@@ -53,8 +53,16 @@ public static class ApiProblems
     public static ApiProblem MissingEditKey() => new(401, "The edit key is missing",
         "Send the review's edit key in the X-Edit-Key header. It came back with the review when it started.");
 
-    public static ApiProblem WrongEditKey() => new(403, "The edit key does not fit",
-        "Only the edit key that came back when this review started can cancel it.");
+    public static ApiProblem WrongEditKey(string action = "cancel it") => new(403, "The edit key does not fit",
+        $"Only the edit key that came back when this review started can {action}.");
+
+    public static ApiProblem BadReframeAnswer(string detail) => new(400, "The answer cannot be used", detail);
+
+    public static ApiProblem NotAwaitingReframe(string stage) => new(409, "The review is not waiting for an answer",
+        RunStages.IsFinishedStage(stage)
+            ? $"The review has already ended as \"{stage}\"."
+            : "The review is not paused for too few studies on this server, or the pause was answered already. Its status shows where it stands.",
+        new Dictionary<string, object?> { ["stage"] = stage });
 
     public static ApiProblem NotCancellable(string stage) => new(409, "The review is not running",
         RunStages.IsFinishedStage(stage)

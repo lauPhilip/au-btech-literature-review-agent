@@ -27,6 +27,7 @@ namespace AuBtechReviewAgent;
 // address to as many an hour as the form allows with an own key (Quota:OwnKeyRunsPerHour; 0 means no limit), shared
 // across instances when ConnectionStrings:Runs is set (issue #851). The run does not carry the request's context for
 // the minutes it takes. Why a run failed is in its ledger, logged by the engine; only the exception's type is logged here.
+// A start may name an earlier run in reframesRun only when that run stopped to search again (#1384), so the link is true.
 public sealed partial class ReviewApi
 {
     public const int DefaultMaxResults = 5;
@@ -35,11 +36,11 @@ public sealed partial class ReviewApi
     private readonly RunQuotaService _quota;
     private readonly ApiKeyFingerprint _fingerprint;
     private readonly StartLimits _starts;
-    private readonly IMistralKeyCheck _keyCheck;
+    private readonly IModelKeyCheck _keyCheck;
 
     private static ILogger Log => AppLog.For<ReviewApi>();
 
-    public ReviewApi(PrismaReviewEngine engine, RunQuotaService quota, ApiKeyFingerprint fingerprint, IMistralKeyCheck keyCheck, ILimitStore? limits = null)
+    public ReviewApi(PrismaReviewEngine engine, RunQuotaService quota, ApiKeyFingerprint fingerprint, IModelKeyCheck keyCheck, ILimitStore? limits = null)
     {
         _engine = engine;
         _quota = quota;
@@ -115,10 +116,19 @@ public sealed partial class ReviewApi
             HumanScreeningReview: false, DualScreening: body.DualScreening ?? true, CitationChaining: body.CitationChaining,
             ArtifactKind: kind, SearchStrings: body.SearchStrings, Method: ReviewMethod.SystematicKey,
             ResearchQuestions: body.ResearchQuestions, ArxivCategories: body.ArxivCategories, ExtractionFields: body.ExtractionFields,
-            Frame: body.Frame == null ? null : new QuestionFrame(body.Frame.Kind ?? "", body.Frame.Elements ?? new Dictionary<string, string>()));
+            Frame: body.Frame == null ? null : new QuestionFrame(body.Frame.Kind ?? "", body.Frame.Elements ?? new Dictionary<string, string>()),
+            ReframeWhenTooFew: body.ReframeWhenTooFew, ReframesRun: body.ReframesRun);
+        if (body.ReframesRun is { } earlier && ReframesProblem(earlier) is { } reframes) problems.Add(reframes);
         var check = ReviewInputGuard.Check(request);
         problems.AddRange(check.Errors);
         return (request, check, problems);
+    }
+
+    private string? ReframesProblem(Guid earlier)
+    {
+        if (_engine.LoadHeader(earlier)?.Module != ReviewMethod.SystematicKey) return $"reframesRun {earlier} is not a systematic review on this server.";
+        return _engine.LoadState(earlier)?.Reframe?.Choice == ReframeFile.Reframed ? null
+            : $"reframesRun {earlier} did not stop to search again, so this review cannot name it. Answer its pause with a query first.";
     }
 
     private List<string> PickSources(List<string>? asked, UserApiKeys keys, List<string> problems)

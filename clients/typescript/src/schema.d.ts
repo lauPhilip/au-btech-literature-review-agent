@@ -116,6 +116,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/reviews/{id}/reframe": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Answer a review paused for too few studies, with its edit key (X-Edit-Key): continue, or a new search phrase that stops it so a new review can search again. */
+        post: operations["AnswerReframe"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/mcp": {
         parameters: {
             query?: never;
@@ -256,6 +273,34 @@ export interface components {
             /** Format: int32 */
             count: number | string;
         };
+        ApiReframe: {
+            waiting: boolean;
+            query: string;
+            /** Format: int32 */
+            identified: number | string;
+            /** Format: int32 */
+            included: number | string;
+            /** Format: int32 */
+            threshold: number | string;
+            queryMatches: components["schemas"]["ApiReframeCount"][];
+            suggestions: components["schemas"]["ApiReframeSuggestion"][];
+            error: null | string;
+            choice: null | string;
+            chosenQuery: null | string;
+            outcome: null | string;
+        };
+        ApiReframeCount: {
+            database: string;
+            /** Format: int32 */
+            total: null | number | string;
+            error: null | string;
+        };
+        ApiReframeSuggestion: {
+            query: string;
+            kind: string;
+            why: string;
+            matches: components["schemas"]["ApiReframeCount"][];
+        };
         ApiReportCitation: {
             /** Format: int32 */
             reference: number | string;
@@ -381,6 +426,18 @@ export interface components {
                 [key: string]: string;
             };
         };
+        ReframeAnswerBody: {
+            continue?: boolean;
+            query?: null | string;
+        };
+        ReframeAnswered: {
+            /** Format: uuid */
+            id: string;
+            choice: string;
+            query: null | string;
+            next: string;
+            links: components["schemas"]["ReviewLinks"];
+        };
         ReviewCancelled: {
             /** Format: uuid */
             id: string;
@@ -438,6 +495,7 @@ export interface components {
             completedUtc: null | string;
             links: components["schemas"]["ReviewLinks"];
             downloads: null | components["schemas"]["ReviewDownloads"];
+            reframe?: null | components["schemas"]["ApiReframe"];
         };
         ReviewVerdicts: {
             /** Format: int32 */
@@ -480,6 +538,9 @@ export interface components {
             citationChaining?: boolean;
             acceptFlaggedInput?: boolean;
             countMatches?: boolean;
+            reframeWhenTooFew?: boolean;
+            /** Format: uuid */
+            reframesRun?: null | string;
         };
     };
     responses: never;
@@ -929,6 +990,104 @@ export interface operations {
             };
             /** @description Conflict */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    AnswerReframe: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReframeAnswerBody"];
+            };
+        };
+        responses: {
+            /** @description Accepted */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReframeAnswered"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unsupported Media Type */
+            415: {
                 headers: {
                     [name: string]: unknown;
                 };

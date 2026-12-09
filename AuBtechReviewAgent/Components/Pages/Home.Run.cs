@@ -30,7 +30,7 @@ namespace AuBtechReviewAgent.Components.Pages;
 // the click visibly did something.
 public partial class Home
 {
-    [Inject] private AuBtechReviewAgent.IMistralKeyCheck KeyCheck { get; set; } = default!;
+    [Inject] private AuBtechReviewAgent.IModelKeyCheck KeyCheck { get; set; } = default!;
 
     internal string TabTitle()
     {
@@ -110,6 +110,8 @@ public partial class Home
             Method: ReviewMethod.Key, ResearchQuestions: AuBtechReviewAgent.ReviewInputGuard.ResearchQuestionLines(researchQuestionsText),
             SelectedSources: SelectedAvailableSources(), YearFrom: yearFrom, YearTo: yearTo, CitationChaining: State.CitationChaining,
             ArxivCategories: ArxivCategoriesSent(), ExtractionFields: AuBtechReviewAgent.StudyExtractor.FieldLines(State.ExtractionFields), Frame: State.QuestionFrame());
+        if (IsRapid) draft = draft with { YearReason = yearReason };
+        if (IsLiving) draft = draft with { Living = livingPlan };
         inputCheck = AuBtechReviewAgent.ReviewInputGuard.Check(draft, ModuleOptions);
         if (!inputCheck.IsValid)
         {
@@ -214,6 +216,8 @@ public partial class Home
                 SearchStrings: draft.SearchStrings, Method: ReviewMethod.Key,
                 ResearchQuestions: draft.ResearchQuestions, ArxivCategories: draft.ArxivCategories, ExtractionFields: draft.ExtractionFields, Frame: draft.Frame);
             request = request with { BlindScreeningSample = State.BlindScreeningSample };
+            request = request with { YearReason = draft.YearReason };
+            request = request with { Living = draft.Living };
             request = request with { ReframeWhenTooFew = true, ReframesRun = reframesRun };
             reframesRun = null;
             reframe = null;

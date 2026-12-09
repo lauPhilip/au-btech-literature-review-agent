@@ -64,8 +64,8 @@ test("a start sends the keys and the body, and a read sends no key", async () =>
 test("every call of the client is a route of the committed API description", async () => {
   const { fetch, calls } = scripted(() => json(200, {}));
   const api = client(fetch);
-  await api.start({}); await api.plan({}); await api.status(ID); await api.report(ID); await api.evidence(ID); await api.citations(ID); await api.cancel(ID, "edit", "why");
-  assert.equal(calls.length, 7);
+  await api.start({}); await api.plan({}); await api.status(ID); await api.report(ID); await api.evidence(ID); await api.citations(ID); await api.cancel(ID, "edit", "why"); await api.answerReframe(ID, "edit");
+  assert.equal(calls.length, 8);
   for (const call of calls) {
     const template = call.url.pathname.replace(ID, "{id}");
     const operation = snapshot.paths[template]?.[call.method.toLowerCase()];

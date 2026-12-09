@@ -11,7 +11,7 @@ namespace AuBtechReviewAgent.Tests;
 /// fake model of <see cref="ReviewWriterTests"/>, and its main.tex is compared, line for line, with the main.tex the
 /// systematic review wrote before the shape was shared (Golden/systematic-main.tex). Dates, times and the protocol
 /// hash change from run to run, so they are blanked in both. Set UPDATE_GOLDEN=1 to write the file again after a
-/// deliberate change.
+/// deliberate change. A rapid run of the same review is set as a short brief and pinned the same way (Golden/rapid-main.tex).
 /// </summary>
 public class ReviewPaperTests : IDisposable
 {
@@ -19,10 +19,13 @@ public class ReviewPaperTests : IDisposable
 
     public void Dispose() => TestFolders.TryDelete(_root);
 
-    private static string GoldenPath([CallerFilePath] string here = "") => Path.Join(Path.GetDirectoryName(here)!, "Golden", "systematic-main.tex");
+    private static string GoldenPath(string name = "systematic-main.tex", [CallerFilePath] string here = "") => Path.Join(Path.GetDirectoryName(here)!, "Golden", name);
 
-    /// <summary>The main.tex of one offline systematic review, with what changes between runs blanked.</summary>
-    internal static async Task<string> SystematicMainTexAsync(string root)
+    internal static readonly ReviewRequest RapidRequest = new("agent loops", "Map agent loop safety", "Agent architecture", "Agronomy", 3,
+        SelectedSources: new[] { "arxiv", "openalex" }, YearFrom: 2020, YearTo: 2026, Method: RapidProfile.Key, YearReason: "Agent loops took off after 2020.");
+
+    /// <summary>The main.tex of one offline systematic review, or of the request given, with what changes between runs blanked.</summary>
+    internal static async Task<string> SystematicMainTexAsync(string root, ReviewRequest? request = null)
     {
         var model = new FakeChatService().RespondsWith(ReviewWriterTests.Respond);
         var engine = new PrismaReviewEngine("test-key", "", null, null, null, new RunsOptions { MaxConcurrentRuns = 1 })
@@ -31,9 +34,10 @@ public class ReviewPaperTests : IDisposable
             ChatFactory = _ => model,
             SourceFactory = _ => new PipelineTests.FakeSource(),
             FullTextFetcher = (_, _) => Task.FromResult(new FullTextResult(Array.Empty<DocumentChunk>(), "none (test)", null)),
+            Modules = new ReviewModulesOptions { Preview = { RapidProfile.Key } },
         };
         var runId = Guid.NewGuid();
-        await engine.RunReviewAsync(runId, new ReviewRequest("agent loops", "Map agent loop safety", "Agent architecture", "Agronomy", 3, SelectedSources: new[] { "arxiv" }));
+        await engine.RunReviewAsync(runId, request ?? new ReviewRequest("agent loops", "Map agent loop safety", "Agent architecture", "Agronomy", 3, SelectedSources: new[] { "arxiv" }));
         using var archive = new ZipArchive(new MemoryStream(engine.GenerateWorkspaceArchiveFromDisk(runId)));
         using var reader = new StreamReader(archive.GetEntry("main.tex")!.Open());
         string tex = reader.ReadToEnd().Replace("\r\n", "\n");
@@ -46,6 +50,7 @@ public class ReviewPaperTests : IDisposable
         // The statement on AI use names the day and the run (the publisher audit, batch A).
         tex = Regex.Replace(tex, @"\b\d{1,2} (?:January|February|March|April|May|June|July|August|September|October|November|December) \d{4}\b", "DAY");
         tex = Regex.Replace(tex, @"\(run [^)]*\)", "(run RUNID)");
+        tex = Regex.Replace(tex, @"\bseed [0-9a-f]{8}\b", "seed SEED");
         return tex;
     }
 
@@ -54,7 +59,7 @@ public class ReviewPaperTests : IDisposable
     {
         string tex = await SystematicMainTexAsync(_root);
 
-        Assert.Contains(@"\section{Results \& Synthesis}", tex);
+        Assert.Contains(@"\section{" + PaperLatex.Escape(ReportHeadings.Results) + "}", tex);
         Assert.Contains(@"\subsection{Recovery and oversight}", tex);
         Assert.Contains("PRISMA 2020 flow diagram", tex);
         // Issue #133: Table 3.1 names the database as the paper page does.
@@ -69,6 +74,32 @@ public class ReviewPaperTests : IDisposable
         Assert.Contains("The known limits are these.", tex);
 
         string path = GoldenPath();
+        if (Environment.GetEnvironmentVariable("UPDATE_GOLDEN") == "1" || !File.Exists(path))
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            File.WriteAllText(path, tex);
+        }
+        Assert.Equal(File.ReadAllText(path).Replace("\r\n", "\n"), tex);
+    }
+
+    [Fact]
+    public async Task ARapidRunIsSetAsAShortBriefInOneColumn()
+    {
+        string tex = await SystematicMainTexAsync(_root, RapidRequest);
+
+        Assert.DoesNotContain(@"\begin{multicols", tex);
+        Assert.Contains(@"\renewcommand{\abstractname}{Summary}", tex);
+        Assert.Contains("This rapid review gives a fast overview of research on", tex);
+        Assert.Contains("To be fast it cut breadth, not checks:", tex);
+        Assert.Contains(@"\captionof{table}{" + RapidShortcutText.TableCaption + "}", tex);
+        Assert.Contains(@"\caption{" + RapidEvidenceTable.Caption + "}", tex);
+        string[] order = { @"\section{Scope}", @"\section{How this overview was made}", @"\section{Findings}", @"\section{Evidence table}",
+            @"\section{Gaps in the evidence}", @"\section{Limitations}", @"\section{Declarations}", @"\begin{thebibliography}", @"\subsection*{Full method}" };
+        var at = order.Select(h => tex.IndexOf(h, StringComparison.Ordinal)).ToList();
+        Assert.All(at, i => Assert.True(i > 0));
+        Assert.Equal(at.OrderBy(i => i), at);
+
+        string path = GoldenPath("rapid-main.tex");
         if (Environment.GetEnvironmentVariable("UPDATE_GOLDEN") == "1" || !File.Exists(path))
         {
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
