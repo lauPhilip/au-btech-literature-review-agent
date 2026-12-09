@@ -162,6 +162,7 @@ public static partial class ReviewWriter
         ?? (ReadingBasisSentence(after) is { } basis ? ReadingBasisProblem(basis, profile) : null)
         ?? UncitedAttribution(after, evidence.BaseFacts)
         ?? AddedBareRestatement(before, after)
+        ?? AddedEmptyConnection(before, after)
         ?? (OneLimitationsParagraph(after, out _) != after ? "it describes the limitations in more than one paragraph" : null);
 
     private static IReadOnlyList<int>? ThemeSources(SynthesisSection section, ReviewEvidence evidence) =>

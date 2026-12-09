@@ -24,7 +24,9 @@ namespace AuBtechReviewAgent;
 // to one study or a theme that is not the review's (issue #807); a citation as a sentence's subject (issue #950, named
 // in code by the prose clean-up, "Study [7] shows"); one source's result stated as true of the field (issue #962); and
 // a figure without what it measures (issue #1009); a certainty level the answers do not all have (issue #1337, dropped
-// in code when uncited, as an exact repeat of an earlier sentence is). The citation load comes last, so the others get the budget first; a
+// in code when uncited, as an exact repeat of an earlier sentence is). A reading that names a connection without saying
+// what it is ("This complements the other themes.") is sent back once, and left out in code if still there (issue #1469,
+// ReviewWriter.EmptyReading.cs). The citation load comes last, so the others get the budget first; a
 // sentence still over the rule is split in code (issue #742). The answers keep that rule outside the budget: an answer
 // over it is sent back on every try but the last, and answers still over it after the split are not kept, so the closing
 // call writes them (issue #1127, ReviewWriter.AnswerLoad.cs). The answers' certainty, a cause from surveys, stock
@@ -83,6 +85,7 @@ public static partial class ReviewWriter
         var causeFromSurveys = SendBackOnce(t => DesignClaimProblem(t, evidence.CannotShowCause, "the discussion"));
         var uncitedFinding = SendBackOnce(t => UncitedAttribution(t ?? "", evidence.BaseFacts));
         var stockPhrase = SendBackOnce(t => StockPhraseProblem(t, "the discussion"));
+        var emptyReading = SendBackOnce(t => EmptyReadingProblem(t, "the discussion"));
         var reviewAsOwn = SendBackOnce(t => SecondaryFindingProblem(t, evidence.SecondaryStudies, "an answer"));
         string prompt = $$"""
             You are writing {{profile.DiscussionSection}} of {{profile.Review}} whose results are reported theme by theme below.
@@ -144,7 +147,8 @@ public static partial class ReviewWriter
                 (a => SaidEarlierProblem(OneLimitationsParagraph(a.Text ?? "", out _), "the discussion") ?? CopiedResultsProblem(a.Text, sections.Select(x => x.Text)) ?? SettledOpenQuestionProblem(a.Text, sections.Select(x => x.Text)),
                     "a sentence said before, copied from the results, or settling what the results leave open"),
                 (a => reviewAsOwn(string.Join("\n", a.Answers ?? new())), "a review's finding reported as its own"),
-                (a => stockPhrase(a.Text), "a stock phrase of model-written text")), Hard, a => asked.Count == 0 ? null : a.Answers, "discussion call", warn),
+                (a => stockPhrase(a.Text), "a stock phrase of model-written text"),
+                (a => emptyReading(a.Text), "a reading that names a connection without saying what it is")), Hard, a => asked.Count == 0 ? null : a.Answers, "discussion call", warn),
                 repairAttempts: FigureSendBacks + 1);
             var splits = new List<string>();
             string text = OneLimitationsParagraph(MethodsSectionWriter.StripMarkdownEmphasis(SplitOverCited(reply.Text!.Trim(), "the discussion", splits)), out string? merged);
@@ -164,7 +168,7 @@ public static partial class ReviewWriter
             text = DropUncitedAttribution(text, evidence.BaseFacts, "the discussion", uncited);
             text = DropThinOverclaims(text, evidence, "the discussion", uncited);
             text = DropExactRepeats(DropOneLevelForAll(text, evidence.AnswerCertainty, "the discussion", uncited), "the discussion", uncited);
-            text = DropBareRestatements(text, "the discussion", uncited);
+            text = DropEmptyConnections(DropBareRestatements(text, "the discussion", uncited), "the discussion", uncited);
             foreach (var note in uncited) warn?.Invoke(note);
             return new DiscussionWithAnswers(text, answer && all.Count > 0 && answersKept ? AllAnswers(all, asked, reply.Answers ?? new(), profile) : null);
         }

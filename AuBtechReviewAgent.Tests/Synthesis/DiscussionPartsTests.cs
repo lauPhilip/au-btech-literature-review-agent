@@ -8,7 +8,9 @@ namespace AuBtechReviewAgent.Tests;
 /// each part once, the grey literature review asks for its limitations in one paragraph, and code merges a
 /// discussion that still describes them twice, on file, for both kinds of review. Issue #1334: a sentence that only
 /// restates the count of the evidence base or a certainty level, as the Kozak run 233c16bb ended its interpretation, is
-/// left out on file, and a revision that adds one is rejected.
+/// left out on file, and a revision that adds one is rejected. Issue #1469: a reading that names a connection without
+/// saying what it is ("This complements the other themes.", Razaq run 3d91b732) is sent back once and then left out on
+/// file the same way.
 /// </summary>
 public class DiscussionPartsTests : IDisposable
 {
@@ -105,17 +107,37 @@ public class DiscussionPartsTests : IDisposable
         Assert.Equal(bare, ReviewWriter.BareRestatement(sentence));
 
     [Theory]
+    [InlineData("This complements the other themes.", true, true)]
+    [InlineData("The themes measure different outcomes.", true, true)]
+    [InlineData("Together, the three themes are closely related.", true, true)]
+    [InlineData("These findings complement each other.", true, true)]
+    [InlineData("Both address different aspects.", true, true)]
+    [InlineData("This review also has limitations.", false, false)]
+    [InlineData("Recovery and audits complement each other [1, 2].", false, false)]
+    [InlineData("The themes complement each other [1].", false, false)]
+    [InlineData("Sensor data complements text extraction by covering the numerical inputs that text cannot carry.", false, false)]
+    [InlineData("These themes complement each other because sensor data fills the gaps that maintenance logs leave open.", false, false)]
+    [InlineData("Diagnostic Enhancement and Usability and Model Accuracy and Performance both rely on such extraction.", false, false)]
+    public void AReadingThatNamesAConnectionWithoutSayingItIsFound(string sentence, bool empty, bool sentBack)
+    {
+        Assert.Equal(empty, ReviewWriter.EmptyConnection(sentence));
+        Assert.Equal(sentBack, ReviewWriter.EmptyReadingProblem(sentence, "the discussion") != null);
+    }
+
+    [Theory]
     [MemberData(nameof(Profiles))]
     public async Task TheDiscussionDropsItsClosingRestatementsOnFile(string kind)
     {
         var notes = new List<string>();
-        var model = new FakeChatService().Returns(Json(Findings + " The certainty of the evidence behind both answers is high. The evidence base comprises 3 studies."));
+        var model = new FakeChatService().RespondsWith(_ => Json(Findings + " This complements the other themes. The certainty of the evidence behind both answers is high. The evidence base comprises 3 studies."));
 
         string discussion = await ReviewWriter.WriteDiscussionAsync(model, ProfileOf(kind), "agent memory", "Map agent memory", Sections, Evidence(), 3, notes.Add);
 
         Assert.Equal(Findings, discussion);
         Assert.Equal(2, notes.Count(n => n.StartsWith("In the discussion, a sentence that only restated the size of the evidence base or a certainty level")));
         Assert.Contains(notes, n => n.EndsWith("\"The evidence base comprises 3 studies.\""));
+        Assert.Contains(notes, n => n.StartsWith("In the discussion, a sentence that named a connection between the results without saying what it is") && n.EndsWith("\"This complements the other themes.\""));
+        Assert.Contains(model.Prompts, p => p.Contains("names a connection between the results without saying what it is"));
     }
 
     [Theory]
