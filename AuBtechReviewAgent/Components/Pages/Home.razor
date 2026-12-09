@@ -243,6 +243,7 @@ else
                     <button type="button" @onclick="StartNewDraft" class="ui-btn-secondary min-h-[44px] w-full">New review</button>
                     @if (finished)
                     {
+                        @if (CanUpdate(runInfo)) { <a href="@($"/review?method={AuBtechReviewAgent.LivingProfile.Key}&update={currentSessionId}")" class="ui-btn-primary min-h-[44px] w-full" data-living-update>Update this review</a> }
                         <a href="@($"/review?from={currentSessionId}")" class="ui-btn-ghost min-h-[44px] w-full">New review with these settings</a>
                     }
                 </div>
