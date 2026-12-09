@@ -6,7 +6,8 @@ namespace AuBtechReviewAgent;
 
 // The blind sample in the run (#1029; the rules are in BlindScreeningSample). After screening the run draws the sample,
 // writes it to the ledger and pauses as the human check does, through the same gate: the first submission holds the
-// person's blind decisions (an exclusion's reason group in Note), the second how each disagreement is settled. With no
+// person's blind decisions (an exclusion's reason group in Note), the second how each disagreement is settled. The
+// ledger is saved before the gate opens and the progress is sent again after, so a page that looked too early looks again. With no
 // disagreement there is no second pause. If nobody answers within Runs:ScreeningReviewTimeoutHours, the model's
 // decisions are kept and the ledger says so. The pause comes before the human check when both are asked for.
 public partial class PrismaReviewEngine
@@ -50,6 +51,7 @@ public partial class PrismaReviewEngine
         ReportProgress(ctx.RunId, ctx.State, RunProgress.Review, 0, message);
         await PublishAsync(ctx);
         Coordinator.OpenScreeningReview(ctx.RunId);
+        ReportProgress(ctx.RunId, ctx.State, RunProgress.Review, 0, message);
         return await Coordinator.WaitForScreeningReviewAsync(ctx.RunId, TimeSpan.FromHours(hours), ctx.Stop);
     }
 }
