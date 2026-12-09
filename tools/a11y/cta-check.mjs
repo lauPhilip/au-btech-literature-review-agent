@@ -19,7 +19,7 @@ const pagesOf = {
 };
 const frontPages = /^\/(spec-matrix|mlr-paper)\//;
 // Buttons that change or cost something are left alone: they are checked by the unit tests.
-const leaveAlone = /delete|check again|save|undo|cancel|start|submit|stop|send|resume|edit/i;
+const leaveAlone = /delete|check again|save|undo|cancel|start|submit|stop|send|resume|edit|run again/i;
 const wait = { timeout: 10000 };
 const problems = [];
 const fetched = new Map();
