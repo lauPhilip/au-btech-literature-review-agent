@@ -25,7 +25,8 @@ namespace AuBtechReviewAgent;
 // could not be screened, not the count before it (#1124). The exclusion criterion that leaves out secondary studies, if
 // any, goes to the earlier-reviews check (#1138). "Studies" alone names the included studies, as in "Forty studies formed
 // five themes" (#1155). A rapid run (decision 0021) is checked as a brief: only its findings are an expected part, and
-// its six PRISMA-RR items are extra rows (PrismaRrChecklist, #1443).
+// its six PRISMA-RR items are extra rows (PrismaRrChecklist, #1443). A living run (decision 0029) adds the four PRISMA-LSR
+// items (PrismaLsrChecklist); an update that finished could read its previous version's ledger, or it would have stopped.
 public static class SystematicSelfCheck
 {
     private static readonly JsonSerializerOptions Read = new() { PropertyNameCaseInsensitive = true };
@@ -70,6 +71,7 @@ public static class SystematicSelfCheck
         {
             Brief = rapid,
             PrismaRr = rapid ? PrismaRrChecklist.Rows(PrismaRrFacts.From(state)) : null,
+            PrismaLsr = LivingProfile.IsLiving(state.Method) ? PrismaLsrChecklist.Rows(PrismaLsrFacts.From(state, state.LivingUpdate != null)) : null,
             ExpectedParts = rapid ? new() { [PaperPartKind.Overview] = "findings" } : new PaperCheckInput().ExpectedParts,
             Parts = parts,
             Facts = Facts(state),

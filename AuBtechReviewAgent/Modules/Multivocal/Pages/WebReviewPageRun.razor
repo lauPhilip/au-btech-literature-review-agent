@@ -1,0 +1,61 @@
+@* A planned web review on its page (WebReviewPage, docs/roadmap/grey-review.md step W-3): the step it is on and its
+   last progress line or why it stopped, a button to start it again from that step for the browser that planned it,
+   the counts of the search and screening, and one row per hit with its address, kind, the searches that found it, the
+   screening decision with its reason, and whether its page was read. Addresses are linked only when they are http(s)
+   (rule 7). Titles come from the run's own page snapshots, never from the search engine. The protocol is below. *@
+
+<div class="bg-page border border-line shadow-sm p-4 space-y-3">
+    <div class="flex flex-wrap items-center justify-between gap-2" role="status" aria-live="polite">
+        <p class="text-sm text-ink">
+            <span class="font-semibold">@(Status?.Running == true ? Status.Step : Stage)</span>
+            @if (Status?.Progress is { } line) { <span class="text-muted"> · @line</span> }
+        </p>
+        @if (CanStart)
+        {
+            <button type="button" class="ui-btn-primary ui-btn-sm" @onclick="OnStart">@(Search == null ? "Start the search" : "Continue the run")</button>
+        }
+    </div>
+    @if (Status?.Error is { } error)
+    {
+        <p class="text-xs text-not-supported" role="alert">@error</p>
+    }
+    @if (Search != null)
+    {
+        <p class="text-xs text-muted">@Search.Searches.Count searches sent (@Search.Credits Tavily credits), @Search.Hits.Count distinct pages found, @Search.Count(AuBtechReviewAgent.WebHit.Included) included and @Search.Count(AuBtechReviewAgent.WebHit.Excluded) excluded by one screening@(Search.Count(AuBtechReviewAgent.WebHit.NotScreened) > 0 ? $", {Search.Count(AuBtechReviewAgent.WebHit.NotScreened)} not screened" : "")@(Pages != null ? $"; {Pages.Pages.Count(p => p.NotKept == null)} of {Pages.Pages.Count} included pages read" : "").</p>
+        <div class="overflow-x-auto">
+            <table class="w-full text-xs">
+                <thead><tr class="text-left text-muted border-b border-line"><th class="py-1 pr-2">Page</th><th class="py-1 pr-2">Kind</th><th class="py-1 pr-2">Search</th><th class="py-1 pr-2">Decision and reason</th><th class="py-1">Read</th></tr></thead>
+                <tbody>
+                    @foreach (var hit in Search.Hits)
+                    {
+                        var page = Pages?.Pages.FirstOrDefault(p => p.Url == hit.Url);
+                        <tr class="border-b border-line align-top">
+                            <td class="py-1 pr-2 break-words">
+                                @if (AuBtechReviewAgent.WebAddress.IsHttp(hit.Url)) { <a href="@hit.Url" target="_blank" rel="noopener nofollow" class="text-heading underline underline-offset-2">@(page?.Title is { Length: > 0 } title ? title : hit.Url)</a> }
+                                else { @hit.Url }
+                            </td>
+                            <td class="py-1 pr-2">@hit.Kind</td>
+                            <td class="py-1 pr-2">@string.Join(", ", hit.FoundBy)</td>
+                            <td class="py-1 pr-2"><span class="@(hit.Decision == AuBtechReviewAgent.WebHit.Included ? "text-supported" : "text-muted")">@hit.Decision</span>: @hit.Reason</td>
+                            <td class="py-1">@(page == null ? "" : page.NotKept == null ? $"{page.AccessedUtc:yyyy-MM-dd}" : $"Not read: {page.NotKept}")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+    <details>
+        <summary class="text-xs text-heading cursor-pointer">Protocol</summary>
+        <pre class="text-xs text-ink whitespace-pre-wrap border border-line bg-active p-3 mt-2 max-h-[60vh] overflow-auto">@Protocol</pre>
+    </details>
+</div>
+
+@code {
+    [Parameter] public string Stage { get; set; } = "";
+    [Parameter] public AuBtechReviewAgent.WebRunStatus? Status { get; set; }
+    [Parameter] public AuBtechReviewAgent.WebSearchFile? Search { get; set; }
+    [Parameter] public AuBtechReviewAgent.WebPagesFile? Pages { get; set; }
+    [Parameter] public bool CanStart { get; set; }
+    [Parameter] public EventCallback OnStart { get; set; }
+    [Parameter] public string Protocol { get; set; } = "";
+}

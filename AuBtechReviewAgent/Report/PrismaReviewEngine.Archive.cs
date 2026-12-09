@@ -162,8 +162,7 @@ public partial class PrismaReviewEngine
             var amstarFacts = AmstarFacts.From(state, records.Count, !string.IsNullOrWhiteSpace(report.ProtocolItem), certainty != null,
                 PaperDeclarations.Funding(report.SupportItem) != PaperDeclarations.ToComplete, appendixTables.Search, appendixTables.Extraction, appendixTables.Appraisal);
             appendixLatex += Amstar2Checklist.Latex(Amstar2Checklist.Rows(amstarFacts), amstarFacts, $"tab:A.{nextTable++}", EscapeLatexText);
-            if (LivingPaperText.VersionOf(state) != null)
-                appendixLatex += LivingPaperText.HistoryLatex(state, LivingChain.Read(GetWorkspaceFolderPath(sessionId)), $"tab:A.{nextTable++}", EscapeLatexText);
+            appendixLatex += LivingAppendix(sessionId, state, methods, ref nextTable);
             if (RapidProfile.IsRapid(state.Method))
                 appendixLatex += PrismaRrChecklist.Latex(PrismaRrChecklist.Rows(PrismaRrFacts.From(state)), $"tab:A.{nextTable++}", EscapeLatexText);
         }

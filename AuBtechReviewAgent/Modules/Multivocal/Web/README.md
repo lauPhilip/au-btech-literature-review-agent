@@ -10,3 +10,9 @@ A lean run keeps its plan in `web-plan.json`, not in `multivocal-plan.json`, so 
 | `WebStringProposer.cs` | The model's three proposed search strings, checked in code |
 | `WebProtocolText.cs` | The protocol, written in code before anything is searched |
 | `WebReviewPlanner.cs` | Starts a run from a complete plan and keeps `web-plan.json` |
+| `WebSearchFile.cs` | `web-search.json`: each search and each hit with its screening decision, with nothing kept of Tavily's answers but addresses |
+| `WebScreener.cs` | The single screening of a hit against the question, checked in code |
+| `WebSearcher.cs` | Searches with Tavily and screens in the same step, since titles and snippets may only stay in memory |
+| `WebPageReader.cs` | Reads each included page into a snapshot with its SHA-256 (`web-pages.json`) |
+| `WebReviewRunner.cs` | Runs a planned web review from step to step on the server |
+| `WebReviewSetup.cs` | Registers the services and reads `Tavily:ApiKey` |
