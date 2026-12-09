@@ -5,7 +5,7 @@ namespace AuBtechReviewAgent;
 
 // The rapid brief's extra self-check rows (#1443): one row for each of the six PRISMA-RR items (PrismaRrChecklist), so a
 // missing item shows on the paper page like any other fault. A reported item passes. An item left to the authors, and
-// the knowledge users the tool never asks about (RR3), are notes: worth a look before the brief is shared, and the
+// the knowledge users (RR3, in part reported when the reviewer said who the overview is for, #1460), are notes: worth a look before the brief is shared, and the
 // brief says so. An item the brief should report from its own record but does not (no screening record, no shortcut
 // table) is a fault. The rows follow the thirteen checks every paper gets, and only a rapid run has them.
 public static partial class PaperSelfCheck
