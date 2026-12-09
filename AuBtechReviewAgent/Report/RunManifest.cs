@@ -110,7 +110,10 @@ public static class RunManifest
                     if (archiveHashes.TryGetValue(names[i], out var actual) && !string.Equals(actual, hashes[i], StringComparison.OrdinalIgnoreCase)) differing.Add(names[i]);
             }
         }
-        catch (JsonException) { }
+        catch (JsonException)
+        {
+            return differing;
+        }
         return differing.Distinct(StringComparer.Ordinal).ToList();
 
         static string[] Split(JsonElement log, string name) => log.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String

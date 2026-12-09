@@ -76,7 +76,8 @@ public class ReviewApiKeyCheckTests
         foreach (var (status, refused) in new[] { (HttpStatusCode.OK, false), (HttpStatusCode.Unauthorized, true), (HttpStatusCode.Forbidden, true),
                      (HttpStatusCode.TooManyRequests, false), (HttpStatusCode.InternalServerError, false), (HttpStatusCode.BadGateway, false) })
         {
-            var check = new MistralKeyCheck(new HandlerFactory(new StubHandler((_, _) => Task.FromResult(new HttpResponseMessage(status)))));
+            using var response = new HttpResponseMessage(status);
+            var check = new MistralKeyCheck(new HandlerFactory(new StubHandler((_, _) => Task.FromResult(response))));
             Assert.Equal(refused, await check.IsRefusedAsync("https://mistral.test/v1", GoodKey));
         }
         var broken = new MistralKeyCheck(new HandlerFactory(new StubHandler((_, _) => throw new HttpRequestException("no route"))));
@@ -87,10 +88,12 @@ public class ReviewApiKeyCheckTests
     public async Task The_check_lists_models_with_the_key_and_asks_again_every_time()
     {
         var seen = new List<HttpRequestMessage>();
+        using var first = new HttpResponseMessage(HttpStatusCode.OK);
+        using var second = new HttpResponseMessage(HttpStatusCode.OK);
         var check = new MistralKeyCheck(new HandlerFactory(new StubHandler((request, _) =>
         {
             seen.Add(request);
-            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK));
+            return Task.FromResult(seen.Count == 1 ? first : second);
         })));
 
         await check.IsRefusedAsync("https://mistral.test/v1/", GoodKey);
