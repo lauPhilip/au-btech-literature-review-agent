@@ -1,6 +1,7 @@
 @* The paper's data appendix after the references (issue #1445, decision 0028): Tables A.1 to A.3 from
    MultivocalAppendix, the same tables main.tex writes, each with its caption above, three rules and its note under it.
-   A reference number in a cell links to its reference in the list above. A wide table scrolls sideways on a phone. *@
+   A reference number in a cell links to its reference in the list above, and a short cell, such as a date, does not
+   wrap. A wide table scrolls sideways on a phone. *@
 
 <section id="@AuBtechReviewAgent.ReportOutline.AppendixId" data-report-section class="mt-10 scroll-mt-20 space-y-8 border-t border-line pt-8">
     <h2 class="font-display text-xl font-semibold tracking-tight text-heading">Appendix</h2>
@@ -22,7 +23,7 @@
                         <tr class="align-top">
                             @foreach (var cell in row)
                             {
-                                <td class="break-words py-1.5 pr-3">
+                                <td class="@(cell.Length <= 12 ? "whitespace-nowrap py-1.5 pr-3" : "break-words py-1.5 pr-3")">
                                     @if (ReferenceNumber(cell) is int reference)
                                     {
                                         <a href="@($"#ref-{reference}")" class="text-heading underline underline-offset-2">@cell</a>
