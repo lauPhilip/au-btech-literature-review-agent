@@ -105,8 +105,8 @@ public static partial class EvidenceCertainty
         string tail = "";
         if (thin.Count > 0)
             tail += $" {AnswersTo(thin, answers.Count)} already {(thin.Count == 1 ? "rests" : "rest")} on fewer than {Count(rule.FewestSources, words)}, before any {words.Source} is left out.";
-        foreach (var (by, ids) in fragileBy)
-            tail += $" {AnswersTo(ids, answers.Count)} would rest on fewer than {Count(rule.FewestSources, words)} without {LeftOutBy(by)}, so {(ids.Count == 1 ? "it does" : "they do")} not hold without them.";
+        tail += string.Concat(fragileBy.Select(g =>
+            $" {AnswersTo(g.Ids, answers.Count)} would rest on fewer than {Count(rule.FewestSources, words)} without {LeftOutBy(g.Key)}, so {(g.Ids.Count == 1 ? "it does" : "they do")} not hold without them."));
         if (held > 0)
             tail += thin.Count + fragile.Count == 0
                 ? $" No rated answer comes to rest on fewer than {Count(rule.FewestSources, words)} when {leftOut}, are left out."
