@@ -226,9 +226,12 @@ public partial class PrismaReviewEngine
                 await PublishAsync(ctx);
                 CarryEarlierStudies(ctx);
                 await CheckRetractionsAsync(ctx);
-                await RetrieveFullTextsAsync(ctx);
-                Checkpoint(ctx);
-                await SynthesizeAsync(ctx);
+                if (!QuietUpdate(ctx))
+                {
+                    await RetrieveFullTextsAsync(ctx);
+                    Checkpoint(ctx);
+                    await SynthesizeAsync(ctx);
+                }
                 CheckSomeModelCallWorked(ctx);
             }
             Coordinator.Close(sessionId);

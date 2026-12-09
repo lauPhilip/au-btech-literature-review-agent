@@ -29,8 +29,10 @@ public static class LivingModeText
     }
 
     public static string Update(LivingUpdateRecord? update) => update == null ? "" :
-        $"\n## Living review update\n\n- Version {update.Version}, an update of version {update.ParentVersion} (run {update.ParentRunId}), whose archive was checked " +
-        $"against its manifest and this site's list of living versions before anything was read from it. The sources are asked for records from {update.SearchedFromYear} on; " +
+        $"\n## Living review update\n\n- An update of version {update.ParentVersion} (run {update.ParentRunId}), whose archive was checked " +
+        $"against its manifest and this site's list of living versions before anything was read from it. It becomes version {LivingVersion.Next(update.ParentVersion, quiet: false)} " +
+        $"if it includes a new study, finds an included study retracted or changes the method, and otherwise version {LivingVersion.Next(update.ParentVersion, quiet: true)}, " +
+        $"a short update note in place of a paper. The sources are asked for records from {update.SearchedFromYear} on; " +
         "a record an earlier version screened is removed before screening, and the earlier versions' decisions and included studies are carried over unchanged.\n";
 
     private static string Or(System.Collections.Generic.IReadOnlyList<string> items) =>

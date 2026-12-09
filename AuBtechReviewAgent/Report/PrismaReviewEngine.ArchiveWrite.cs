@@ -21,7 +21,7 @@ namespace AuBtechReviewAgent;
 // cannot be read, the archive is still built from the ledger without the report section. The reviewer's checked edits
 // (report-edits.json) go into main.tex, and a run without edits is written as before; then each sentence whose citation
 // the check did not confirm gets a dagger and a footnote, from the final verdicts in citation-audit.json for the text
-// as it reads now.
+// as it reads now. A quiet living review update has no paper, so its main.tex is the short update note (decision 0029).
 public partial class PrismaReviewEngine
 {
     public byte[] GenerateWorkspaceArchiveFromDisk(Guid sessionId)
@@ -62,7 +62,7 @@ public partial class PrismaReviewEngine
     {
         var previousCulture = System.Globalization.CultureInfo.CurrentCulture;
         System.Globalization.CultureInfo.CurrentCulture = System.Globalization.CultureInfo.InvariantCulture;
-        try { return BuildGeneratedFiles(sessionId, report, records, state); }
+        try { return state?.LivingUpdate?.Quiet == true ? QuietNoteFiles(sessionId, state) : BuildGeneratedFiles(sessionId, report, records, state); }
         finally { System.Globalization.CultureInfo.CurrentCulture = previousCulture; }
     }
 

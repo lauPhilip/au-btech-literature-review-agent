@@ -15,7 +15,8 @@ namespace AuBtechReviewAgent;
 // changed item that decides eligibility is never applied to earlier decisions, which are kept as they were made, as
 // Cochrane's guidance for living reviews advises; a changed search item applies to this update's search only. A value
 // the previous version did not record reads "not recorded" and counts as unchanged, so an older parent does not report a
-// change it cannot show. The texts are empty for a run that is not a living review.
+// change it cannot show. Moving the last eligible year up to the update's year is how an update works
+// (LivingUpdate.RequestFor), so the table shows it but it is not a change of method. The texts are empty for a run that is not a living review.
 public sealed record LivingMethodRow(string Item, string Earlier, string Now, bool Changed, string AppliedToEarlier);
 
 public static class LivingMethodText
@@ -59,7 +60,7 @@ public static class LivingMethodText
         Row("Exclusion criteria", earlier.ExclusionCriteria, now.ExclusionCriteria, KeptAsMade),
         Row("Sources", Sorted(earlier.SelectedSources), Sorted(now.SelectedSources), NewSearchOnly),
         Row("Search strings", string.Join(" | ", earlier.SearchPerspectives), string.Join(" | ", now.SearchPerspectives), NewSearchOnly),
-        Row("Years eligible", Years(earlier), Years(now), KeptAsMade),
+        YearsRow(earlier, now),
         Row("Second screener", OnOff(earlier.DualScreeningRequested), OnOff(now.DualScreeningRequested), KeptAsMade),
         Row("Citation chaining", OnOff(earlier.CitationChainingRequested), OnOff(now.CitationChainingRequested), NewSearchOnly),
         Row("Screening prompt", earlier.ScreeningPrompt, now.ScreeningPrompt, KeptAsMade),
@@ -72,7 +73,7 @@ public static class LivingMethodText
         sb.AppendLine(@"\begin{tabularx}{\textwidth}{>{\hsize=0.6\hsize}Y >{\hsize=1.1\hsize}Y >{\hsize=1.1\hsize}Y >{\hsize=1.2\hsize}Y}");
         sb.Append(PaperLatex.TableHead(ChangesCaption, label, $@"\textbf{{Part of the method}} & \textbf{{Version {escape(parentVersion)}}} & \textbf{{This version}} & \textbf{{Applied to earlier studies}}"));
         foreach (var row in rows)
-            sb.AppendLine($"{escape(row.Item)} & {escape(row.Earlier)} & {escape(row.Changed ? row.Now : "unchanged")} & {escape(row.Changed ? row.AppliedToEarlier : "--")} \\\\ \\addlinespace");
+            sb.AppendLine($"{escape(row.Item)} & {escape(row.Earlier)} & {escape(row.Changed || row.Now != row.Earlier ? row.Now : "unchanged")} & {escape(row.Changed ? row.AppliedToEarlier : "--")} \\\\ \\addlinespace");
         sb.AppendLine(@"\bottomrule");
         sb.AppendLine(@"\end{tabularx}");
         sb.AppendLine(@"\vspace{2pt}\noindent{\scriptsize " + escape("Written in code by comparing this version's ledger with the previous version's. A long value is cut short here; both ledgers hold it in full.") + @"\par}");
@@ -98,6 +99,12 @@ public static class LivingMethodText
 
     private static string Years(ReviewState s) =>
         $"{(s.YearFrom > 0 ? s.YearFrom.ToString(CultureInfo.InvariantCulture) : "any")} to {(s.YearTo > 0 ? s.YearTo.ToString(CultureInfo.InvariantCulture) : "now")}";
+
+    private static LivingMethodRow YearsRow(ReviewState earlier, ReviewState now)
+    {
+        bool changed = earlier.YearFrom != now.YearFrom || (earlier.YearTo == 0) != (now.YearTo == 0) || now.YearTo != 0 && now.YearTo < earlier.YearTo;
+        return new LivingMethodRow("Years eligible", Years(earlier), Years(now), changed, changed ? KeptAsMade : "");
+    }
 
     private static string OnOff(bool on) => on ? "on" : "off";
 }

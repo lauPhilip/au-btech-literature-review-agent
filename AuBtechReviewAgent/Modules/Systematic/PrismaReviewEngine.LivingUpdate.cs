@@ -16,7 +16,10 @@ namespace AuBtechReviewAgent;
 // writing: an earlier study's PDF is taken from the parent's archive, where it came from is kept as the earlier version
 // recorded it, and its extraction, whose every value already has a verified quote, is reused with its new reference
 // number. The counts of this update (Stats) cover only its own records; the carried studies are counted in
-// LivingUpdate. A parent folder whose ledger cannot be read stops the run before any model call.
+// LivingUpdate. A parent folder whose ledger cannot be read stops the run before any model call. After the retraction
+// check, an update that included no new study, found no carried study retracted and kept the method (LivingMethodText,
+// and the same model) is a quiet update (step L5): it takes the next minor version, and no full text is fetched and no
+// paper is written, because the protocol plans a short note in its place.
 public partial class PrismaReviewEngine
 {
     public const string OriginEarlierVersion = "earlier version";
@@ -77,9 +80,23 @@ public partial class PrismaReviewEngine
         {
             ParentRunId = parent.RunId,
             ParentVersion = parent.Version,
-            Version = (earlier.Chain.Versions.Count + 1).ToString(System.Globalization.CultureInfo.InvariantCulture),
+            Version = LivingVersion.Next(parent.Version, quiet: false),
             SearchedFromYear = SearchYearsFor(earlier, ctx.State.YearFrom, ctx.State.YearTo).From,
         };
+    }
+
+    private bool QuietUpdate(RunContext ctx)
+    {
+        if (ctx.Earlier is not { } earlier || ctx.State.LivingUpdate is not { } update) return false;
+        var screening = ctx.State.Phases.Screening;
+        bool added = screening.Any(l => l.Origin != OriginEarlierVersion && l.Decision == "Included");
+        bool retracted = screening.Count(l => l.Origin == OriginEarlierVersion && l.Decision == "Included") < update.CarriedIncluded;
+        bool methodChanged = LivingMethodText.Rows(earlier.Ledger, ctx.State).Any(r => r.Changed)
+            || earlier.Ledger.RunSettings?.Model is { Length: > 0 } model && model != Llm.Model;
+        if (added || retracted || methodChanged) return false;
+        update.Quiet = true;
+        update.Version = LivingVersion.Next(update.ParentVersion, quiet: true);
+        return true;
     }
 
     private static SearchYears SearchYearsFor(EarlierVersion? earlier, int yearFrom, int yearTo) =>
