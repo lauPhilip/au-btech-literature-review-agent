@@ -27,11 +27,11 @@ The appendix's method text and checklists were written for the full paper, so in
 |---|---|
 | RR1 Decisions planned in advance | Reported: the kappa fallback is in the protocol, and the brief says whether it fired |
 | RR2 How it differs from a systematic review | Reported: the shortcut table |
-| RR3 Involvement of knowledge users | Not done: the tool does not ask who the overview is for |
+| RR3 Involvement of knowledge users | In part when the reviewer said who the overview is for (the scope names them); not done when they did not. Whether those people took part, and when, only the authors can add |
 | RR4 Authorship and a contact, RR5 Acknowledgements | Left to the authors |
 | RR6 Peer review | Reported: the front page says the brief has not been peer reviewed |
 
-The same six items are extra rows of a rapid run's self-check (`PaperSelfCheck.PrismaRr.cs`), after the thirteen checks every paper gets. A reported item passes, an item left to the authors and RR3 are notes, and an item the run should report from its own record but cannot (no record of the targeted second screening, no shortcut table) is a fault. A brief's self-check also expects only its findings, not a discussion or closing parts, and does not ask for a separate answer to each research question.
+The same six items are extra rows of a rapid run's self-check (`PaperSelfCheck.PrismaRr.cs`), after the thirteen checks every paper gets. A reported item passes, an item left to the authors and RR3 (in part or not done) are notes, and an item the run should report from its own record but cannot (no record of the targeted second screening, no shortcut table) is a fault. A brief's self-check also expects only its findings, not a discussion or closing parts, and does not ask for a separate answer to each research question.
 
 ## Even margins in main.tex
 
