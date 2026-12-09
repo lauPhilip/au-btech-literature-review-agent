@@ -57,7 +57,7 @@ The five citation verdicts each have a text colour, a fill, a border and a chart
 
 ## The review output page
 
-Every review's output page should be one shell (issue #1421): a toolbar with "Back to the run", "Edit the text" for the owner and a More menu; a sticky contents list on the left from 1024 px; the report as A4 sheets on the desk; and a citation panel with the verdict bar, the filters, "Next flagged citation" and the Download card on the right from 1500 px. Below 1500 px an attention bar steps through the flagged citations, and below 768 px the report is one continuous sheet. The page reads the finished run's files each time it loads. Each review gives the shell only its outline and its sections. Today the systematic report (`SpecMatrix.razor`) works this way; the multivocal paper page builds its own version from the same parts.
+Every review's output page should be one shell (issue #1421): a toolbar with "Back to the run", "Edit the text" for the owner and a More menu; a sticky contents list on the left from 1024 px; the report as A4 sheets on the desk; and a citation panel with the verdict bar, the filters, "Next flagged citation" and the Download card on the right from 1500 px. Below 1500 px an attention bar steps through the flagged citations, and below 768 px the report is one continuous sheet. The page reads the finished run's files each time it loads. Each review gives the shell only its outline and its sections. The shell is `Components/Paper/ReportShell.razor`, and the systematic report (`SpecMatrix.razor`) and the multivocal paper (`MultivocalPaperPage.razor`) both use it.
 
 ## How each review uses the style
 

@@ -24,7 +24,9 @@ The systematic paper writes each heading and caption once, in `Report/ReportHead
 
 ## The output page
 
-The systematic report's page (`SpecMatrix.razor`, [page 6](06-web-app-and-operations.md#the-review-output-page)) is the model for every review's output page: a toolbar, a contents list from `ReportOutline`, the report as A4 sheets, and a citation panel with the Download card. The multivocal paper page (`MultivocalPaperPage.razor`) uses the same parts but lays them out itself. Issue #1421 moves both onto one shared shell, so that each review gives only its outline and its sections, and the rapid brief starts on it.
+Every review's output page is one shell, `Components/Paper/ReportShell.razor` (issue #1421). It holds a toolbar with "Back to the run" and the page's own actions, a contents list from `ReportOutline`, the report as A4 sheets, and a citation panel with the verdict bar and the Download card. A review gives it only its outline, its sections and what goes under the sheets, such as the self-check. The systematic report (`SpecMatrix.razor`, [page 6](06-web-app-and-operations.md#the-review-output-page)) and the multivocal paper (`MultivocalPaperPage.razor`) both use it, and the rapid brief will start on it.
+
+Moving the systematic report onto the shell changed nothing for its readers: the markup is the same, only where it is written has moved. The multivocal paper changed more. Its front page now shows on screen, as the systematic one does, with the abstract and the Article info, which gives the citations checked. The paper is drawn as A4 sheets instead of one long card. Its sans header with the run line and the verdict bar is gone; the verdict bar is in the citation panel. Its downloads moved from the toolbar and the More menu into the Download card, which now also offers Print, the archive to share and the protocol. The self-check sits under the sheets, and the way back reads "Back to the run".
 
 ## Where the reports still differ
 
@@ -32,5 +34,4 @@ When the style was agreed on 9 December 2026, the code still differed from it in
 
 | Difference | Issue |
 |---|---|
-| The multivocal paper page has its own header, no A4 sheets and its downloads in a menu | #1421 |
 | The multivocal paper's own headings, declarations and G14 section | #1411 |
