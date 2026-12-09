@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using System.Text;
 
 namespace AuBtechReviewAgent;
@@ -12,7 +13,10 @@ namespace AuBtechReviewAgent;
 // gaps, the limitations and the declarations, then the references. Nothing on file is dropped: the full method, the
 // flow diagram and charts, and the appendix tables follow the references in the appendix, so the brief itself stays
 // two to four pages. The colours soft and line are the method box's, from design/tokens.json. Plain text is escaped and
-// citations resolved by the same code as the full paper (Build), so a brief keeps every rule of main.tex.
+// citations resolved by the same code as the full paper (Build), so a brief keeps every rule of main.tex. The appendix's
+// method text and checklists are written for the full paper, so their pointers to its parts are turned into the brief's
+// own (BriefPointers, #1448): the method is "Full method", the results are "Findings", the discussion's limitations are
+// "Limitations", the introduction is "Scope" and the abstract is "Summary".
 public static partial class PaperLatex
 {
     public const string BriefSummaryName = "Summary";
@@ -20,6 +24,18 @@ public static partial class PaperLatex
     public const string FindingsHeading = "Findings";
     public const string EvidenceHeading = "Evidence table";
     public const string FullMethodHeading = "Full method";
+
+    private static readonly (string Full, string Brief)[] Pointers =
+    {
+        ("(Methodology)", "(" + FullMethodHeading + ")"),
+        (ReportHeadings.Results.Replace("&", @"\&", StringComparison.Ordinal), FindingsHeading),
+        ("(Discussion)", "(Limitations)"),
+        ("(Introduction)", "(" + ScopeHeading + ")"),
+        ("(Abstract)", "(" + BriefSummaryName + ")"),
+    };
+
+    public static string BriefPointers(string appendixLatex) =>
+        Pointers.Aggregate(appendixLatex, (tex, p) => tex.Replace(p.Full, p.Brief, StringComparison.Ordinal));
 
     private static string BuildBrief(ReviewPaper paper, RapidBrief brief)
     {
@@ -88,6 +104,7 @@ public static partial class PaperLatex
         sb.AppendLine(@"\end{thebibliography}");
         sb.AppendLine();
         sb.AppendLine(@"\clearpage");
+        int appendix = sb.Length;
         sb.AppendLine(@"\section*{Appendix}\label{sec:appendix}");
         sb.AppendLine(@"\setcounter{table}{0}");
         sb.AppendLine(@"\renewcommand{\thetable}{A.\arabic{table}}");
@@ -101,6 +118,7 @@ public static partial class PaperLatex
         sb.Append(paper.AppendixLatex);
         sb.AppendLine();
         sb.AppendLine(@"\end{document}");
-        return Resolve(sb.ToString(), paper);
+        string tex = sb.ToString();
+        return Resolve(tex[..appendix] + BriefPointers(tex[appendix..]), paper);
     }
 }

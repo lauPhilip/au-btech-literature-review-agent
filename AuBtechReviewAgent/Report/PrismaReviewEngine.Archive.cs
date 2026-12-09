@@ -43,7 +43,8 @@ namespace AuBtechReviewAgent;
 // stopped at (#981). The reference list and its exports end with the earlier reviews the introduction cites (#1025).
 // A rapid run (decision 0021) is labelled a rapid review and set as a short brief (PaperLatex.Brief.cs): the five-sentence
 // summary in place of the abstract, the scope, the method box and the evidence table, all written in code, and the gaps
-// written in code (RapidBriefText) in place of a conclusion.
+// written in code (RapidBriefText) in place of a conclusion. Its appendix leaves out the PRISMA 2020 for Abstracts table,
+// since the summary takes the abstract's place, and adds the six PRISMA-RR items (PrismaRrChecklist, #1443, #1448).
 public partial class PrismaReviewEngine
 {
     private static string EscapeLatexText(string input) => PaperLatex.Escape(input);
@@ -135,7 +136,7 @@ public partial class PrismaReviewEngine
         string title = (report.TitleItem ?? "Systematic Review Manuscript").Replace("[Source Context Anchor 1]", "").Trim();
         int nextTable = int.Parse(appendixTables.Next[2..]);
         string? abstractTable = null;
-        if (state != null && AbstractChecklist.IsStructured(report.AbstractItem))
+        if (state != null && !RapidProfile.IsRapid(state.Method) && AbstractChecklist.IsStructured(report.AbstractItem))
         {
             abstractTable = $"Table A.{nextTable}";
             appendixLatex += AbstractChecklist.Latex(AbstractChecklist.Rows(new AbstractChecklistFacts
@@ -161,6 +162,8 @@ public partial class PrismaReviewEngine
             var amstarFacts = AmstarFacts.From(state, records.Count, !string.IsNullOrWhiteSpace(report.ProtocolItem), certainty != null,
                 PaperDeclarations.Funding(report.SupportItem) != PaperDeclarations.ToComplete, appendixTables.Search, appendixTables.Extraction, appendixTables.Appraisal);
             appendixLatex += Amstar2Checklist.Latex(Amstar2Checklist.Rows(amstarFacts), amstarFacts, $"tab:A.{nextTable++}", EscapeLatexText);
+            if (RapidProfile.IsRapid(state.Method))
+                appendixLatex += PrismaRrChecklist.Latex(PrismaRrChecklist.Rows(PrismaRrFacts.From(state)), $"tab:A.{nextTable++}", EscapeLatexText);
         }
         appendixLatex += PrismaChecklist.Latex(PrismaChecklist.Rows(new PrismaChecklistFacts
         {
@@ -184,6 +187,7 @@ public partial class PrismaReviewEngine
             EvidenceLimitationsUnwritten = ReviewWriter.IsUnwrittenPart(report.EvidenceLimitationsItem),
             ImplicationsUnwritten = ReviewWriter.IsUnwrittenPart(report.ImplicationsItem),
             FutureResearchUnwritten = ReviewWriter.IsUnwrittenPart(report.FutureResearchItem),
+            Brief = RapidProfile.IsRapid(state?.Method),
         }), $"tab:A.{nextTable}", EscapeLatexText);
         var listed = records.Concat(state?.BackgroundReferences ?? new()).ToList();
         string bibtex = BibliographyExporter.ToBibTeX(listed);

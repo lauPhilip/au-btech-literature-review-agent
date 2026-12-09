@@ -369,7 +369,7 @@ SWiM item 4, the criteria for prioritising results: no result was ranked by its 
 SWiM item 5, the investigation of heterogeneity: none was made, since there was no subgroup analysis, meta-regression or other exploration of why results differ.
 SWiM item 6, the certainty of the evidence: it was not rated, because the run has no answers to research questions to rate.
 SWiM item 7, the data presentation methods: an evidence map shows which studies contribute to which theme, and tables in the appendix list the studies; no plot of effects was drawn, since no effect was derived.
-SWiM item 8, where the results are reported: in the section Results \& synthesis, by theme, with a citation for each statement.
+SWiM item 8, where the results are reported: in the section Findings, by theme, with a citation for each statement.
 SWiM item 9, the limitations of the synthesis: they are named under What this review did not assess, and in the discussion of the limitations of the review process.
 
 \subsubsection*{Automated citation check}\label{sec:automated-citation-check}
@@ -559,32 +559,7 @@ Publishers ask for the use of AI to be disclosed in different places. Each state
 \paragraph{Methods}
 \textit{Springer Nature and Wiley ask for the disclosure in the methods section.} This review was conducted with TraceableAI (version VERSION), an open-source tool that runs PRISMA 2020 systematic reviews with the large language model mistral-large-latest, on DAY (run RUNID). The review protocol (question, eligibility criteria and sources) was written by the authors and fingerprinted before the search. The model was used for generating additional search phrasings, screening titles and abstracts against the eligibility criteria, extracting study data and appraising quality with the Mixed Methods Appraisal Tool, coding findings into themes and drafting the synthesis and checking each citation against the cited paper. The abstract and introduction were then given a language edit by the model into plain technical English (based on ASD-STE100). Code kept an edit only when it changed no number, citation, quotation or technical name and left no sentence of more than 30 words; the text before and after each edit is on file. Every record was screened once, and 3 of 3 a second time by an independent prompt; disagreements were settled by a third reading and flagged (Cohen's kappa on the audit sample = 1.00). Screening decisions were not checked by a human reviewer within the tool. Of 4 citations in the generated text, 4 were judged supported by the cited paper, 0 partly supported and 0 not supported; a supporting verdict counted only when its quote was found verbatim in the paper. The complete record of the run (protocol, search responses, every screening decision and model call, and the citation audit) is available as a fingerprinted archive. The person who ran this review is responsible for checking this output and for how it is used. The steps, models, checks and limits are set out in the statement on the use of artificial intelligence in the declarations.\par
 \begin{tabularx}{\textwidth}{l >{\hsize=0.9\hsize}Y >{\hsize=1.0\hsize}Y >{\hsize=1.1\hsize}Y}
-\caption{PRISMA 2020 for Abstracts checklist}\label{tab:A.6}\\
-\toprule
-\textbf{Item} & \textbf{Topic} & \textbf{Where reported} & \textbf{Status} \\
-\midrule
-\endfirsthead%
-\toprule
-\textbf{Item} & \textbf{Topic} & \textbf{Where reported} & \textbf{Status} \\
-\midrule
-\endhead%
-1 & Title & Title & In part: the title names the report a pilot systematic search, because the search was too small\\ \addlinespace
-2 & Objectives & Objectives (Abstract) & Reported\\ \addlinespace
-3 & Eligibility criteria & Methods (Abstract) & Reported\\ \addlinespace
-4 & Information sources & Methods (Abstract) & Reported\\ \addlinespace
-5 & Risk of bias & Methods (Abstract) & Reported\\ \addlinespace
-6 & Synthesis of results (methods) & Methods (Abstract) & Reported\\ \addlinespace
-7 & Included studies & Results (Abstract) & In part: the number of studies is given; the number of participants is not extracted\\ \addlinespace
-8 & Synthesis of results & Results (Abstract) & Reported\\ \addlinespace
-9 & Limitations of evidence & Limitations (Abstract) & Reported\\ \addlinespace
-10 & Interpretation & Interpretation (Abstract) & Reported\\ \addlinespace
-11 & Funding & Funding (Abstract) & For the authors: the run recorded no funding statement\\ \addlinespace
-12 & Registration & Registration (Abstract) & For the authors: the tool does not register a review; the abstract says it was not registered\\ \addlinespace
-\bottomrule
-\end{tabularx}
-\vspace{2pt}\noindent{\scriptsize The checklist is written in code from what the abstract holds. The objectives, methods, counts, funding and registration are written in code from the run's record; the background, findings, limitations and interpretation are written by the model and checked in code. Item numbers follow Page et~al.\ (2021), The PRISMA 2020 statement, BMJ 372:n71, Box 2.\par}
-\begin{tabularx}{\textwidth}{l >{\hsize=0.9\hsize}Y >{\hsize=1.0\hsize}Y >{\hsize=1.1\hsize}Y}
-\caption{RAISE points for evidence synthesists}\label{tab:A.7}\\
+\caption{RAISE points for evidence synthesists}\label{tab:A.6}\\
 \toprule
 \textbf{Point} & \textbf{What RAISE expects} & \textbf{Where reported} & \textbf{Status} \\
 \midrule
@@ -595,22 +570,22 @@ Publishers ask for the use of AI to be disclosed in different places. Each state
 \endhead%
 1 & Authors remain responsible for the synthesis & Use of artificial intelligence (Declarations) & For the authors: the paper says who is responsible; only the authors can accept it\\ \addlinespace
 2 & Assess the tool's own evaluations & -- & For the authors: the paper reports what this run measured; the authors judge whether the tool performs as claimed\\ \addlinespace
-3 & Justify the use of AI for this review & Use of artificial intelligence (Declarations); Automated citation check (Methodology) & In part: the checks of this run are reported; whether AI use suits this review is for the authors to argue\\ \addlinespace
+3 & Justify the use of AI for this review & Use of artificial intelligence (Declarations); Automated citation check (Full method) & In part: the checks of this run are reported; whether AI use suits this review is for the authors to argue\\ \addlinespace
 4 & Keep human oversight & Use of artificial intelligence (Declarations) & Not done by the tool: no person checked any step inside the tool; the human screening check is optional and an API run never has it\\ \addlinespace
-5 & Declare AI use that makes or suggests judgments & Use of artificial intelligence (Declarations); Selection automation (Methodology) & Reported\\ \addlinespace
+5 & Declare AI use that makes or suggests judgments & Use of artificial intelligence (Declarations); Selection automation (Full method) & Reported\\ \addlinespace
 6 & Name the tools, models, versions and dates & Use of artificial intelligence (Declarations) & Reported\\ \addlinespace
-7 & State the purpose, the steps affected and how AI was used & Use of artificial intelligence (Declarations); Data collection and quality appraisal (Methodology) & Reported\\ \addlinespace
-8 & Validate and verify the AI output & Use of artificial intelligence (Declarations); Automated citation check (Methodology) & Reported\\ \addlinespace
+7 & State the purpose, the steps affected and how AI was used & Use of artificial intelligence (Declarations); Data collection and quality appraisal (Full method) & Reported\\ \addlinespace
+8 & Validate and verify the AI output & Use of artificial intelligence (Declarations); Automated citation check (Full method) & Reported\\ \addlinespace
 9 & Share prompts, outputs, data and code & Availability of data and code (Declarations) & In part: the archive holds every model answer and a fingerprint of each prompt, and the code is open; the prompts themselves are in the code, not in the archive\\ \addlinespace
 10 & Declare interests in the tool and its funding & Competing interests (Declarations) & For the authors: only the authors can declare them\\ \addlinespace
-11 & Report the limits and biases of AI and their likely effect & Use of artificial intelligence (Declarations); Limitations of the review process (Discussion) & Reported\\ \addlinespace
+11 & Report the limits and biases of AI and their likely effect & Use of artificial intelligence (Declarations); Limitations of the review process (Limitations) & Reported\\ \addlinespace
 12 & Follow ethical, legal and regulatory standards & Use of artificial intelligence (Declarations) & In part: text from sources is treated as data, and a shared deposit keeps only papers with an open licence; copyright, privacy and journal rules are for the authors\\ \addlinespace
 13 & Decide on AI use at the protocol stage & Registration and protocol (Declarations) & Reported\\ \addlinespace
 \bottomrule
 \end{tabularx}
 \vspace{2pt}\noindent{\scriptsize The points are written in code from what this paper holds, in the order of the position statement (Flemyng, Noel-Storr, Macura, Gartlehner, Thomas, Meerpohl, Jordan, Minx, Eisele-Metzger, Hamel, Jemioło, Porritt \& Grainger (2025), Position statement on artificial intelligence (AI) use in evidence synthesis across Cochrane, the Campbell Collaboration, JBI, and the Collaboration for Environmental Evidence 2025, JBI Evidence Synthesis 23(11), 2162–2166, doi:\allowbreak{}10.\allowbreak{}11124/\allowbreak{}JBIES-25-00480) and of RAISE (RAISE working group, Responsible use of AI in evidence SynthEsis (RAISE) 1: recommendations for practice, Open Science Framework, 2025, doi:\allowbreak{}10.\allowbreak{}17605/\allowbreak{}OSF.\allowbreak{}IO/\allowbreak{}FWAUD). A point the tool does not meet is marked as not done with the reason; a point only the authors can meet is left to them. The reporting guideline PRISMA-trAIce (JMIR AI, 2025) asks for similar details of AI use, but the PRISMA Executive does not endorse it, so this table follows RAISE.\par}
 \begin{tabularx}{\textwidth}{l >{\hsize=0.9\hsize}Y >{\hsize=1.0\hsize}Y >{\hsize=1.1\hsize}Y}
-\caption{PRISMA-S checklist for the search}\label{tab:A.8}\\
+\caption{PRISMA-S checklist for the search}\label{tab:A.7}\\
 \toprule
 \textbf{Item} & \textbf{Topic} & \textbf{Where reported} & \textbf{Status} \\
 \midrule
@@ -619,27 +594,27 @@ Publishers ask for the use of AI to be disclosed in different places. Each state
 \textbf{Item} & \textbf{Topic} & \textbf{Where reported} & \textbf{Status} \\
 \midrule
 \endhead%
-1 & Database name & Information sources (Methodology); Table~\ref{tab:A.4} & Reported: each database is named with the interface the tool used, which is its API\\ \addlinespace
+1 & Database name & Information sources (Full method); Table~\ref{tab:A.4} & Reported: each database is named with the interface the tool used, which is its API\\ \addlinespace
 2 & Multi-database searching & -- & Not applicable: at most one database was searched\\ \addlinespace
 3 & Study registries & -- & Not done by the tool: a systematic run searches databases only, not study registries\\ \addlinespace
 4 & Online resources and browsing & -- & Not done by the tool: a systematic run does not browse websites or other online resources; the multivocal review does\\ \addlinespace
-5 & Citation searching & Search execution (Methodology) & Not done by the tool: citation chaining was off for this run\\ \addlinespace
+5 & Citation searching & Search execution (Full method) & Not done by the tool: citation chaining was off for this run\\ \addlinespace
 6 & Contacts & -- & Not done by the tool: the tool does not contact authors, experts or manufacturers\\ \addlinespace
 7 & Other methods & -- & Not done by the tool: the tool uses no search method besides databases and citation chaining\\ \addlinespace
-8 & Full search strategies & Search execution (Methodology); Table~\ref{tab:A.4} & Reported: every string as sent to every database, with the day, is in the search table\\ \addlinespace
-9 & Limits and restrictions & Search execution (Methodology); Table~\ref{tab:A.4} & Reported: the cap per source, the years, the peer-review filter and any arXiv categories are named, or the note says none was set\\ \addlinespace
-10 & Search filters & Search execution (Methodology); Table~\ref{tab:A.4} & Reported: no validated search filter was used; the limits of item 9 are the only restrictions\\ \addlinespace
+8 & Full search strategies & Search execution (Full method); Table~\ref{tab:A.4} & Reported: every string as sent to every database, with the day, is in the search table\\ \addlinespace
+9 & Limits and restrictions & Search execution (Full method); Table~\ref{tab:A.4} & Reported: the cap per source, the years, the peer-review filter and any arXiv categories are named, or the note says none was set\\ \addlinespace
+10 & Search filters & Search execution (Full method); Table~\ref{tab:A.4} & Reported: no validated search filter was used; the limits of item 9 are the only restrictions\\ \addlinespace
 11 & Prior search strategies & -- & Not applicable: the strings are written for each run from its question; none was taken from an earlier review\\ \addlinespace
 12 & Updates & -- & Not applicable: the search was run once and not updated\\ \addlinespace
-13 & Dates of searches & Search execution (Methodology); Table~\ref{tab:A.4} & Reported: the day of every search is in the search table\\ \addlinespace
-14 & Peer review of the search & Search execution (Methodology) & Not done by the tool: no librarian or information specialist checked the strings (PRESS); the model proposed the extra strings and no person saw them before the run\\ \addlinespace
+13 & Dates of searches & Search execution (Full method); Table~\ref{tab:A.4} & Reported: the day of every search is in the search table\\ \addlinespace
+14 & Peer review of the search & Search execution (Full method) & Not done by the tool: no librarian or information specialist checked the strings (PRESS); the model proposed the extra strings and no person saw them before the run\\ \addlinespace
 15 & Total records & PRISMA 2020 flow diagram (Figure~\ref{fig:flow}) in Characteristics of the included studies; Table~\ref{tab:A.5} & Reported: 12 records identified, shown for each source\\ \addlinespace
-16 & Deduplication & Search execution (Methodology); Table~\ref{tab:A.5} & Reported: in code, by identifier, DOI and normalised title, with the first record kept and the count for each source\\ \addlinespace
+16 & Deduplication & Search execution (Full method); Table~\ref{tab:A.5} & Reported: in code, by identifier, DOI and normalised title, with the first record kept and the count for each source\\ \addlinespace
 \bottomrule
 \end{tabularx}
 \vspace{2pt}\noindent{\scriptsize The search is written in code, so this table is too. An item the tool does not carry out is marked as not done with the reason. Item numbers and topics follow Rethlefsen, Kirtley, Waffenschmidt, Ayala, Moher, Page \& Koffel (2021), PRISMA-S: an extension to the PRISMA statement for reporting literature searches in systematic reviews, Systematic Reviews 10, 39, doi:\allowbreak{}10.\allowbreak{}1186/\allowbreak{}s13643-020-01542-z.\par}
 \begin{tabularx}{\textwidth}{l >{\hsize=0.9\hsize}Y >{\hsize=1.0\hsize}Y >{\hsize=1.1\hsize}Y}
-\caption{SWiM items for the synthesis}\label{tab:A.9}\\
+\caption{SWiM items for the synthesis}\label{tab:A.8}\\
 \toprule
 \textbf{Item} & \textbf{What SWiM asks} & \textbf{Where reported} & \textbf{Status} \\
 \midrule
@@ -648,20 +623,20 @@ Publishers ask for the use of AI to be disclosed in different places. Each state
 \textbf{Item} & \textbf{What SWiM asks} & \textbf{Where reported} & \textbf{Status} \\
 \midrule
 \endhead%
-1 & Grouping studies for synthesis & Synthesis reporting to SWiM (Methodology); Evidence map of the thematic synthesis (Table~\ref{tab:evidence-map}) & Reported: studies are grouped by descriptive themes that come from the codes of their findings; the groups were not planned in the protocol, so none changed after it\\ \addlinespace
-2 & Standardised metric and transformation methods & Synthesis reporting to SWiM (Methodology) & Not done by the tool: no common metric was derived, so each finding stays a statement with its quote, with no effect size, direction of effect or transformation\\ \addlinespace
-3 & Synthesis methods & Synthesis methods (Methodology); Synthesis reporting to SWiM (Methodology) & Reported: thematic synthesis after Thomas and Harden (2008), with no vote counting and no statistical test\\ \addlinespace
-4 & Criteria used to prioritise results & Synthesis reporting to SWiM (Methodology) & In part: no result is ranked by size, direction or risk of bias; in a theme of more than 5 studies the text rests on the studies that report its claims most directly, and the studies it does not cite are listed\\ \addlinespace
-5 & Investigation of heterogeneity & Synthesis reporting to SWiM (Methodology); What this review did not assess (Methodology) & Not done by the tool: heterogeneity was not investigated; there was no subgroup analysis, meta-regression or other exploration of why results differ\\ \addlinespace
+1 & Grouping studies for synthesis & Synthesis reporting to SWiM (Full method); Evidence map of the thematic synthesis (Table~\ref{tab:evidence-map}) & Reported: studies are grouped by descriptive themes that come from the codes of their findings; the groups were not planned in the protocol, so none changed after it\\ \addlinespace
+2 & Standardised metric and transformation methods & Synthesis reporting to SWiM (Full method) & Not done by the tool: no common metric was derived, so each finding stays a statement with its quote, with no effect size, direction of effect or transformation\\ \addlinespace
+3 & Synthesis methods & Synthesis methods (Full method); Synthesis reporting to SWiM (Full method) & Reported: thematic synthesis after Thomas and Harden (2008), with no vote counting and no statistical test\\ \addlinespace
+4 & Criteria used to prioritise results & Synthesis reporting to SWiM (Full method) & In part: no result is ranked by size, direction or risk of bias; in a theme of more than 5 studies the text rests on the studies that report its claims most directly, and the studies it does not cite are listed\\ \addlinespace
+5 & Investigation of heterogeneity & Synthesis reporting to SWiM (Full method); What this review did not assess (Full method) & Not done by the tool: heterogeneity was not investigated; there was no subgroup analysis, meta-regression or other exploration of why results differ\\ \addlinespace
 6 & Certainty of the evidence & -- & Not done by the tool: the run rated no answers\\ \addlinespace
 7 & Data presentation methods & Evidence map of the thematic synthesis (Table~\ref{tab:evidence-map}); Table~\ref{tab:A.2}; Table~\ref{tab:A.3} & In part: an evidence map and tables of the studies; no forest, harvest or effect direction plot, since no effect was derived\\ \addlinespace
-8 & Reporting results & Results \& synthesis; Table~\ref{tab:A.2} & In part: the results are reported by theme with a citation for each statement; the findings of single studies are quotes, without effect estimates\\ \addlinespace
-9 & Limitations of the synthesis & Limitations of the review process (Discussion); What this review did not assess (Methodology) & Reported\\ \addlinespace
+8 & Reporting results & Findings; Table~\ref{tab:A.2} & In part: the results are reported by theme with a citation for each statement; the findings of single studies are quotes, without effect estimates\\ \addlinespace
+9 & Limitations of the synthesis & Limitations of the review process (Limitations); What this review did not assess (Full method) & Reported\\ \addlinespace
 \bottomrule
 \end{tabularx}
 \vspace{2pt}\noindent{\scriptsize The findings were synthesised in words, so SWiM applies in place of the statistical items of PRISMA 2020. The table is written in code from the run. An item the tool does not carry out is marked as not done with the reason. Items follow Campbell, McKenzie, Sowden, Katikireddi, Brennan, Ellis, Hartmann-Boyce, Ryan, Shepperd, Thomas, Welch \& Thomson (2020), Synthesis without meta-analysis (SWiM) in systematic reviews: reporting guideline, BMJ 368, l6890, doi:\allowbreak{}10.\allowbreak{}1136/\allowbreak{}bmj.\allowbreak{}l6890.\par}
 \begin{tabularx}{\textwidth}{l >{\hsize=0.9\hsize}Y >{\hsize=1.0\hsize}Y >{\hsize=1.1\hsize}Y}
-\caption{Self-appraisal against AMSTAR 2}\label{tab:A.10}\\
+\caption{Self-appraisal against AMSTAR 2}\label{tab:A.9}\\
 \toprule
 \textbf{Item} & \textbf{What AMSTAR 2 asks} & \textbf{Where reported} & \textbf{Status} \\
 \midrule
@@ -670,21 +645,21 @@ Publishers ask for the use of AI to be disclosed in different places. Each state
 \textbf{Item} & \textbf{What AMSTAR 2 asks} & \textbf{Where reported} & \textbf{Status} \\
 \midrule
 \endhead%
-1 & Research questions and inclusion criteria include the PICO components & Objectives (Introduction); Eligibility criteria (Methodology) & Partial yes: the questions and the inclusion and exclusion criteria are stated; population, intervention, comparison and outcome are not asked for as separate parts\\ \addlinespace
+1 & Research questions and inclusion criteria include the PICO components & Objectives (Scope); Eligibility criteria (Full method) & Partial yes: the questions and the inclusion and exclusion criteria are stated; population, intervention, comparison and outcome are not asked for as separate parts\\ \addlinespace
 2* & Protocol established before the review, deviations justified & Registration and protocol (Declarations); protocol.md in the run archive & Partial yes: protocol.md was written before the search and fingerprinted (SHA-256 on file); it was not registered or published\\ \addlinespace
-3 & The choice of study designs is explained & Eligibility criteria (Methodology) & No: the criteria say which studies count, but the paper gives no reason for the designs it chose\\ \addlinespace
-4* & Comprehensive literature search strategy & Search execution (Methodology); Table~\ref{tab:A.4} & No: only 1 database was searched\\ \addlinespace
-5 & Study selection in duplicate & Selection automation (Methodology); Limitations of the review process (Discussion) & No: the model screened every record and no person checked a decision within the tool; a second prompt of the same model screened 3 records (kappa = 1.00), which is not a second reviewer\\ \addlinespace
-6 & Data extraction in duplicate & Data collection and quality appraisal (Methodology) & No: one model extracted each study once and no person checked the values; the quote rule is a check in code, not a second extractor\\ \addlinespace
+3 & The choice of study designs is explained & Eligibility criteria (Full method) & No: the criteria say which studies count, but the paper gives no reason for the designs it chose\\ \addlinespace
+4* & Comprehensive literature search strategy & Search execution (Full method); Table~\ref{tab:A.4} & No: only 1 database was searched\\ \addlinespace
+5 & Study selection in duplicate & Selection automation (Full method); Limitations of the review process (Limitations) & No: the model screened every record and no person checked a decision within the tool; a second prompt of the same model screened 3 records (kappa = 1.00), which is not a second reviewer\\ \addlinespace
+6 & Data extraction in duplicate & Data collection and quality appraisal (Full method) & No: one model extracted each study once and no person checked the values; the quote rule is a check in code, not a second extractor\\ \addlinespace
 7* & List of excluded studies with the reason for each exclusion & screened.ris in the run archive & Partial yes: screened.ris lists all 3 screened records with the decision, and 3 carry a reason; the studies excluded after the full text are not listed apart from the rest\\ \addlinespace
 8 & Included studies described in adequate detail & Characteristics of the included studies; Table~\ref{tab:A.1}; Table~\ref{tab:A.2} & Partial yes: method, sample, study type, key findings and limits of each study are listed with quotes; intervention, comparator and outcome are not extracted as separate items\\ \addlinespace
-9* & Satisfactory technique for the risk of bias of each study & Data collection and quality appraisal (Methodology); Table~\ref{tab:A.3} & Partial yes: 2 of 2 studies were appraised with MMAT 2018, a general appraisal tool and not a risk of bias tool for each design, applied once by one model with no second appraiser\\ \addlinespace
+9* & Satisfactory technique for the risk of bias of each study & Data collection and quality appraisal (Full method); Table~\ref{tab:A.3} & Partial yes: 2 of 2 studies were appraised with MMAT 2018, a general appraisal tool and not a risk of bias tool for each design, applied once by one model with no second appraiser\\ \addlinespace
 10 & Funding of the included studies reported & Table~\ref{tab:A.1}; Table~\ref{tab:A.2} & No: the extraction does not record who funded each study\\ \addlinespace
-11* & Appropriate methods for the statistical combination of results & What this review did not assess (Methodology) & Not applicable: no meta-analysis was done; the findings were synthesised in words, as themes\\ \addlinespace
-12 & Effect of risk of bias on the meta-analysis assessed & What this review did not assess (Methodology) & Not applicable: no meta-analysis was done; the findings were synthesised in words, as themes\\ \addlinespace
+11* & Appropriate methods for the statistical combination of results & What this review did not assess (Full method) & Not applicable: no meta-analysis was done; the findings were synthesised in words, as themes\\ \addlinespace
+12 & Effect of risk of bias on the meta-analysis assessed & What this review did not assess (Full method) & Not applicable: no meta-analysis was done; the findings were synthesised in words, as themes\\ \addlinespace
 13* & Risk of bias accounted for when interpreting the results & -- & No: the run rated no answers, so nothing on file shows the appraisal entering the interpretation\\ \addlinespace
-14 & Heterogeneity explained and discussed & What this review did not assess (Methodology); Evidence map of the thematic synthesis (Table~\ref{tab:evidence-map}) & No: heterogeneity was not explored; the evidence map and the extraction table show which studies bear on each theme and their designs, but the paper does not analyse why findings differ\\ \addlinespace
-15* & Publication bias investigated in a quantitative synthesis & What this review did not assess (Methodology) & Not applicable: no quantitative synthesis was done, and the risk of bias due to missing results was not assessed at all\\ \addlinespace
+14 & Heterogeneity explained and discussed & What this review did not assess (Full method); Evidence map of the thematic synthesis (Table~\ref{tab:evidence-map}) & No: heterogeneity was not explored; the evidence map and the extraction table show which studies bear on each theme and their designs, but the paper does not analyse why findings differ\\ \addlinespace
+15* & Publication bias investigated in a quantitative synthesis & What this review did not assess (Full method) & Not applicable: no quantitative synthesis was done, and the risk of bias due to missing results was not assessed at all\\ \addlinespace
 16 & Conflicts of interest and funding of the review reported & Support \& funding (Declarations); Competing interests (Declarations) & No: the run recorded no funding statement, and competing interests are left for the authors to declare\\ \addlinespace
 \bottomrule
 \end{tabularx}
@@ -696,6 +671,25 @@ Publishers ask for the use of AI to be disclosed in different places. Each state
 \par
 \vspace{4pt}\noindent{\scriptsize An asterisk marks a critical domain of AMSTAR 2. The table is written in code from the run's ledger, and a status is Yes only when the ledger shows the thing was done as AMSTAR 2 asks. The tool gives no overall confidence rating: AMSTAR 2's authors advise against a score, and the tool does not judge its own review. Items follow Shea, Reeves, Wells, Thuku, Hamel, Moran, Moher, Tugwell, Welch, Kristjansson \& Henry (2017), AMSTAR 2: a critical appraisal tool for systematic reviews that include randomised or non-randomised studies of healthcare interventions, or both, BMJ 358, j4008, doi:\allowbreak{}10.\allowbreak{}1136/\allowbreak{}bmj.\allowbreak{}j4008, and the domains follow Whiting, Savović, Higgins, Caldwell, Reeves, Shea, Davies, Kleijnen \& Churchill (2016), ROBIS: a new tool to assess risk of bias in systematic reviews was developed, Journal of Clinical Epidemiology 69, 225–234, doi:\allowbreak{}10.\allowbreak{}1016/\allowbreak{}j.\allowbreak{}jclinepi.\allowbreak{}2015.\allowbreak{}06.\allowbreak{}005.\par}
 \begin{tabularx}{\textwidth}{l >{\hsize=0.9\hsize}Y >{\hsize=1.0\hsize}Y >{\hsize=1.1\hsize}Y}
+\caption{PRISMA-RR items for a rapid review}\label{tab:A.10}\\
+\toprule
+\textbf{Item} & \textbf{Topic} & \textbf{Where reported} & \textbf{Status} \\
+\midrule
+\endfirsthead%
+\toprule
+\textbf{Item} & \textbf{Topic} & \textbf{Where reported} & \textbf{Status} \\
+\midrule
+\endhead%
+RR1 & Decisions planned in advance & How this overview was made; Selection automation (Full method) & Reported: the one adaptive rule, full dual screening when the audit's kappa is below 0.8, is in the protocol before the search; it did not fire: the audit's kappa was 1.00\\ \addlinespace
+RR2 & How the review differs from a systematic review & How this overview was made & Reported: the shortcut table names 6 shortcuts, what this run did and the bias each may bring\\ \addlinespace
+RR3 & Involvement of knowledge users & -- & Not done by the tool: the tool does not ask who the overview is for or whether they took part; the authors can add it\\ \addlinespace
+RR4 & Authorship and a corresponding author & Author contributions (Declarations) & For the authors: the authors name themselves and give a contact\\ \addlinespace
+RR5 & Acknowledgements & -- & For the authors: only the authors know who helped without being an author\\ \addlinespace
+RR6 & Peer review & Article info (front page) & Reported: the brief says it has not been peer reviewed\\ \addlinespace
+\bottomrule
+\end{tabularx}
+\vspace{2pt}\noindent{\scriptsize PRISMA-RR adds these six items to PRISMA 2020 for a rapid review. The table is written in code from the run's record; an item only the authors can give is left to them. The items follow Stevens, Hersi, Garritty, Hartling, Shea, Stewart, Welch \& Tricco (2024), Rapid review method series: interim guidance for the reporting of rapid reviews, BMJ Evidence-Based Medicine, doi:\allowbreak{}10.\allowbreak{}1136/\allowbreak{}bmjebm-2024-112899.\par}
+\begin{tabularx}{\textwidth}{l >{\hsize=0.9\hsize}Y >{\hsize=1.0\hsize}Y >{\hsize=1.1\hsize}Y}
 \caption{PRISMA 2020 checklist}\label{tab:A.11}\\
 \toprule
 \textbf{Item} & \textbf{Topic} & \textbf{Where reported} & \textbf{Status} \\
@@ -705,41 +699,41 @@ Publishers ask for the use of AI to be disclosed in different places. Each state
 \textbf{Item} & \textbf{Topic} & \textbf{Where reported} & \textbf{Status} \\
 \midrule
 \endhead%
-1 & Title & Line above the title & In part: the line above the title names the report a pilot systematic search, not a systematic review, because the search was too small; the title names it so too\\ \addlinespace
-2 & Abstract & Abstract, Table~\ref{tab:A.6} & Reported\\ \addlinespace
-3 & Rationale & Rationale (Introduction) & Reported\\ \addlinespace
-4 & Objectives & Objectives (Introduction) & Reported\\ \addlinespace
-5 & Eligibility criteria & Eligibility criteria (Methodology) & Reported\\ \addlinespace
-6 & Information sources & Information sources (Methodology) & Reported\\ \addlinespace
-7 & Search strategy & Search execution (Methodology), Table~\ref{tab:A.4} & Reported\\ \addlinespace
-8 & Selection process & Selection automation (Methodology) & Reported\\ \addlinespace
-9 & Data collection process & Data collection and quality appraisal (Methodology) & Reported\\ \addlinespace
-10a & Data items: outcomes & Data collection and quality appraisal (Methodology) & In part: up to three key findings per study are extracted with quotes; no outcomes were defined in advance\\ \addlinespace
-10b & Data items: other variables & Data collection and quality appraisal (Methodology) & Reported\\ \addlinespace
-11 & Study risk of bias assessment & Data collection and quality appraisal (Methodology) & Reported\\ \addlinespace
-12 & Effect measures & What this review did not assess (Methodology) & Not done by the tool: the findings were synthesised in words, without a meta-analysis\\ \addlinespace
-13a & Synthesis: which studies in each synthesis & Synthesis methods (Methodology) & Reported\\ \addlinespace
-13b & Synthesis: preparing the data & What this review did not assess (Methodology) & Not applicable: no statistics were prepared, so no data were converted or imputed\\ \addlinespace
+1 & Title & Line above the title & In part: the line above the title names the report a rapid review, which shortens a systematic review's method (the PRISMA-RR table lists how)\\ \addlinespace
+2 & Abstract & Summary & In part: a rapid brief opens with a five-sentence summary, not a structured abstract\\ \addlinespace
+3 & Rationale & Rationale (Scope) & Reported\\ \addlinespace
+4 & Objectives & Objectives (Scope) & Reported\\ \addlinespace
+5 & Eligibility criteria & Eligibility criteria (Full method) & Reported\\ \addlinespace
+6 & Information sources & Information sources (Full method) & Reported\\ \addlinespace
+7 & Search strategy & Search execution (Full method), Table~\ref{tab:A.4} & Reported\\ \addlinespace
+8 & Selection process & Selection automation (Full method) & Reported\\ \addlinespace
+9 & Data collection process & Data collection and quality appraisal (Full method) & Reported\\ \addlinespace
+10a & Data items: outcomes & Data collection and quality appraisal (Full method) & In part: up to three key findings per study are extracted with quotes; no outcomes were defined in advance\\ \addlinespace
+10b & Data items: other variables & Data collection and quality appraisal (Full method) & Reported\\ \addlinespace
+11 & Study risk of bias assessment & Data collection and quality appraisal (Full method) & Reported\\ \addlinespace
+12 & Effect measures & What this review did not assess (Full method) & Not done by the tool: the findings were synthesised in words, without a meta-analysis\\ \addlinespace
+13a & Synthesis: which studies in each synthesis & Synthesis methods (Full method) & Reported\\ \addlinespace
+13b & Synthesis: preparing the data & What this review did not assess (Full method) & Not applicable: no statistics were prepared, so no data were converted or imputed\\ \addlinespace
 13c & Synthesis: tabulating the results & Evidence map of the thematic synthesis (Table~\ref{tab:evidence-map}) & Reported\\ \addlinespace
-13d & Synthesis: methods & Synthesis methods (Methodology), Synthesis reporting to SWiM (Methodology), What this review did not assess (Methodology) & Reported\\ \addlinespace
-13e & Synthesis: heterogeneity & What this review did not assess (Methodology) & Not done by the tool: the findings were synthesised in words, without a meta-analysis\\ \addlinespace
-13f & Synthesis: sensitivity analyses & What this review did not assess (Methodology) & Not done by the tool: no certainty rating, so no sensitivity check\\ \addlinespace
-14 & Reporting bias assessment & What this review did not assess (Methodology) & Not done by the tool: the risk of bias due to missing results is not assessed\\ \addlinespace
+13d & Synthesis: methods & Synthesis methods (Full method), Synthesis reporting to SWiM (Full method), What this review did not assess (Full method) & Reported\\ \addlinespace
+13e & Synthesis: heterogeneity & What this review did not assess (Full method) & Not done by the tool: the findings were synthesised in words, without a meta-analysis\\ \addlinespace
+13f & Synthesis: sensitivity analyses & What this review did not assess (Full method) & Not done by the tool: no certainty rating, so no sensitivity check\\ \addlinespace
+14 & Reporting bias assessment & What this review did not assess (Full method) & Not done by the tool: the risk of bias due to missing results is not assessed\\ \addlinespace
 15 & Certainty assessment & -- & Not done by the tool: the run rated no answers\\ \addlinespace
 16a & Study selection & PRISMA 2020 flow diagram (Figure~\ref{fig:flow}) in Characteristics of the included studies & Reported\\ \addlinespace
 16b & Excluded studies that seemed eligible & screened.ris in the run archive & In part: these studies are not singled out; screened.ris lists every screened record with its decision and reason\\ \addlinespace
 17 & Study characteristics & Characteristics of the included studies, Table~\ref{tab:A.1}, Table~\ref{tab:A.2} & Reported\\ \addlinespace
 18 & Risk of bias in studies & Table~\ref{tab:A.3} & Reported\\ \addlinespace
 19 & Results of individual studies & Table~\ref{tab:A.2} & In part: key findings with quotes; no summary statistics or effect estimates\\ \addlinespace
-20a & Results of syntheses: contributing studies & Results \& synthesis; Evidence map of the thematic synthesis (Table~\ref{tab:evidence-map}) & Reported\\ \addlinespace
-20b & Results of statistical syntheses & What this review did not assess (Methodology) & Not done by the tool: the findings were synthesised in words, without a meta-analysis\\ \addlinespace
-20c & Results: heterogeneity & What this review did not assess (Methodology) & Not done by the tool: the findings were synthesised in words, without a meta-analysis\\ \addlinespace
-20d & Results: sensitivity analyses & What this review did not assess (Methodology) & Not done by the tool: no certainty rating, so no sensitivity check\\ \addlinespace
-21 & Reporting biases & What this review did not assess (Methodology) & Not done by the tool: the risk of bias due to missing results is not assessed\\ \addlinespace
+20a & Results of syntheses: contributing studies & Findings; Evidence map of the thematic synthesis (Table~\ref{tab:evidence-map}) & Reported\\ \addlinespace
+20b & Results of statistical syntheses & What this review did not assess (Full method) & Not done by the tool: the findings were synthesised in words, without a meta-analysis\\ \addlinespace
+20c & Results: heterogeneity & What this review did not assess (Full method) & Not done by the tool: the findings were synthesised in words, without a meta-analysis\\ \addlinespace
+20d & Results: sensitivity analyses & What this review did not assess (Full method) & Not done by the tool: no certainty rating, so no sensitivity check\\ \addlinespace
+21 & Reporting biases & What this review did not assess (Full method) & Not done by the tool: the risk of bias due to missing results is not assessed\\ \addlinespace
 22 & Certainty of evidence & -- & Not done by the tool: the run rated no answers\\ \addlinespace
-23a & Discussion: interpretation & General interpretation (Discussion) & Reported\\ \addlinespace
+23a & Discussion: interpretation & Gaps in the evidence & In part: a rapid brief has no discussion; the gaps in the evidence are written in code from the themes\\ \addlinespace
 23b & Discussion: limitations of the evidence & -- & Not done by the tool: the run wrote no such section\\ \addlinespace
-23c & Discussion: limitations of the review & Limitations of the review process (Discussion) & Reported\\ \addlinespace
+23c & Discussion: limitations of the review & Limitations of the review process (Limitations) & Reported\\ \addlinespace
 23d & Discussion: implications & -- & Not done by the tool: the run wrote no such section\\ \addlinespace
 24a & Registration & Registration and protocol (Declarations) & For the authors: the tool does not register a review\\ \addlinespace
 24b & Protocol & Registration and protocol (Declarations), protocol.md in the run archive & Reported\\ \addlinespace
