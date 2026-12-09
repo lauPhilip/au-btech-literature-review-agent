@@ -9,7 +9,7 @@ namespace AuBtechReviewAgent;
 // asked), which keys they use, and the text of protocol.md. The protocol holds the request as ReviewInputGuard cleaned
 // it, the databases searched and the phrases the guard flagged, and never the caller's keys. A database's key is named
 // and never shown: "your key", "server key", "no key needed", or "no key" for one that needs a key and has none; the
-// choice is the one ResolveKeys makes.
+// choice is the one ResolveKeys makes. The protocol names the model of the provider the caller's key is for (ModelChoice).
 public partial class PrismaReviewEngine
 {
     internal static List<string> SelectedSourceKeys(ReviewRequest request) =>
@@ -20,11 +20,14 @@ public partial class PrismaReviewEngine
             .Distinct()
             .ToList();
 
-    internal string ProtocolFor(Guid runId, ReviewRequest request, IReadOnlyList<string> searchedSourceKeys, DateTime createdUtc, IReadOnlyList<string>? inputFlags) =>
-        ProtocolWriter.Write(runId, request with { UserKeys = null }, searchedSourceKeys.Select(SourceCatalog.DisplayNameFor).ToList(),
-            Llm.DisplayNameFor("screening"), _runsOptions, createdUtc, inputFlags,
+    internal string ProtocolFor(Guid runId, ReviewRequest request, IReadOnlyList<string> searchedSourceKeys, DateTime createdUtc, IReadOnlyList<string>? inputFlags)
+    {
+        var llm = ChooseModel(request.UserKeys) is { Refused: false } model ? model.Options : _serverLlm;
+        return ProtocolWriter.Write(runId, request with { UserKeys = null }, searchedSourceKeys.Select(SourceCatalog.DisplayNameFor).ToList(),
+            llm.DisplayNameFor("screening"), _runsOptions, createdUtc, inputFlags,
             Math.Clamp(OpenSources.SeedStudies, 0, 50), Math.Clamp(OpenSources.SeedChainingPerDirection, 1, CitationSeeds.PoolPerDirection),
-            Llm.DisplayNameFor(LlmOptions.SecondScreeningStage), Llm.PlannedTemperature);
+            llm.DisplayNameFor(LlmOptions.SecondScreeningStage), llm.PlannedTemperature);
+    }
 
     public string KeyUsedFor(SourceOption source, UserApiKeys? userKeys)
     {
