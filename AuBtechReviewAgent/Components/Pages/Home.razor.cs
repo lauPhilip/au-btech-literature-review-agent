@@ -106,6 +106,7 @@ public partial class Home
     [SupplyParameterFromQuery(Name = "method")] public string? MethodKey { get; set; }
     internal AuBtechReviewAgent.ReviewMethod ReviewMethod => AuBtechReviewAgent.ReviewMethods.AvailableOrDefault(MethodKey, ModuleOptions);
     internal bool IsRapid => ReviewMethod.Key == AuBtechReviewAgent.RapidProfile.Key;
+    internal bool IsLiving => ReviewMethod.Key == AuBtechReviewAgent.LivingProfile.Key;
     internal Guid? prefilledFrom;
     internal string? prefillNotice;
 
@@ -115,6 +116,7 @@ public partial class Home
     internal AuBtechReviewAgent.ReviewState? runInfo;
 
     internal string yearReason { get; set; } = "";
+    internal AuBtechReviewAgent.LivingPlan livingPlan { get; set; } = new();
 
     internal const string LabelClass = "ui-label";
     internal const string InputClass = "ui-input";
@@ -132,7 +134,7 @@ public partial class Home
 
     internal string? pendingFocus;
 
-    internal static readonly HashSet<string> CriteriaFields = new() { "f-inclusion", "f-exclusion", "f-sources", "f-arxiv-categories", "f-directive", "f-year-reason" };
+    internal static readonly HashSet<string> CriteriaFields = new() { "f-inclusion", "f-exclusion", "f-sources", "f-arxiv-categories", "f-directive", "f-year-reason", "f-living-cadence", "f-living-end", "f-living-quiet" };
 
     internal bool finishedWhileOpen;
     internal string notifyPermission = "unsupported";
