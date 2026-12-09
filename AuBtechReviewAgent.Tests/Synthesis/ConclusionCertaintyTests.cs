@@ -1,3 +1,4 @@
+using System.Linq;
 using AuBtechReviewAgent;
 using Xunit;
 
@@ -95,7 +96,7 @@ public class ConclusionCertaintyTests
         // Run eba2ba51 (issue #1336): "some of its four studies are not empirical" for an answer with one such study.
         var a = Rate(2, new[] { 1, 2, 3, 4 }, new(1, false, true, false, null), new(2, true, true, false, null), new(3, true, true, false, null), new(4, true, true, false, null));
         Assert.Equal(new[] { 1 }, a.NotEmpirical);
-        Assert.Equal("The evidence for this answer is of low certainty, because one of its four studies is not empirical and all of its four studies were read from the abstract only.",
+        Assert.Equal("The evidence for this answer is of low certainty, because one of its four studies is not empirical and all four were read from the abstract only.",
             EvidenceCertainty.ConclusionSentence(new[] { a }));
     }
 
@@ -116,5 +117,31 @@ public class ConclusionCertaintyTests
         var old = new CertaintyAssessment { Number = 1, Sources = new() { 1, 2, 3 }, Start = "moderate", Overall = "moderate" };
         Assert.Equal("The evidence for this answer is of moderate certainty, because some of its three studies are not empirical.",
             EvidenceCertainty.ConclusionSentence(new[] { old }));
+    }
+
+    [Fact]
+    public void AnswersThatShareALevelShareASentence()
+    {
+        // Run 8ae1e09d (issue #1439) printed "is of high certainty" three times in a row.
+        CertaintySource Read(int n) => new(n, true, false, false, null);
+        var moderate = Rate(1, new[] { 1, 2, 3 }, new(1, false, false, false, null), Read(2), Read(3));
+        var high = new[] { 2, 3, 4 }.Select(q => Rate(q, new[] { 2, 3 }, Read(2), Read(3))).ToList();
+        Assert.Equal("The evidence for the answer to the first question is of moderate certainty, because one of its three studies is not empirical. " +
+                     "The evidence for the answers to the second, third and fourth questions is of high certainty.",
+            EvidenceCertainty.ConclusionSentence(new[] { moderate }.Concat(high).ToList()));
+    }
+
+    [Fact]
+    public void AnswersThatShareALevelButNotTheirReasonsNameTheirOwnReasonsAfterIt()
+    {
+        // Run dd375a23 (issue #1439): three very low answers, each reason repeating "of its 30 studies".
+        CertaintySource Weak(int n, bool empirical, bool abstractOnly) => new(n, empirical, abstractOnly, true, null);
+        var first = Rate(1, new[] { 1, 2, 3, 4 }, Weak(1, false, true), Weak(2, true, true), Weak(3, true, true), Weak(4, true, true));
+        var second = Rate(2, new[] { 1, 2, 3 }, Weak(1, false, true), Weak(2, true, true), Weak(3, true, true));
+        Assert.Equal(first.Overall, second.Overall);
+        Assert.Equal($"The evidence for both answers is of {first.Overall} certainty. " +
+                     "For the first, one of its four studies is not empirical and all four fail more than half of their MMAT criteria and were read from the abstract only. " +
+                     "For the second, one of its three studies is not empirical and all three fail more than half of their MMAT criteria and were read from the abstract only.",
+            EvidenceCertainty.ConclusionSentence(new[] { first, second }));
     }
 }
