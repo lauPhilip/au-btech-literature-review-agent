@@ -43,7 +43,7 @@ public static partial class MultivocalPaperParts
         sb.AppendLine(@"\begin{tikzpicture}[scale=0.8]");
         sb.AppendLine($"\\begin{{axis}}[xbar stacked, ytick={{{ticks}}}, yticklabels={{{labels}}}, y dir=reverse, xmin=0, xmax={max}, ymin=0.5, ymax={kinds.Count + 0.5}, xlabel={{Sources}}, width=0.8\\textwidth, height={Math.Max(4, 1 + kinds.Count * 0.8).ToString("0.#", CultureInfo.InvariantCulture)}cm, bar width=8pt, yticklabel style={{font=\\footnotesize}}, legend style={{font=\\footnotesize, at={{(0.5,-0.45)}}, anchor=north, legend columns=3, draw=none}}]");
         bool academic = kinds.Any(k => k.Tier == 0);
-        foreach (var (tier, colour) in new[] { (1, "blue!60"), (2, "teal!50"), (3, "orange!50"), (0, "gray!50") }.Where(t => academic || t.Item1 != 0))
+        foreach (var (tier, colour) in new[] { (1, "navy!55"), (2, "navyLight"), (3, "navyPale"), (0, "gray!40") }.Where(t => academic || t.Item1 != 0))
         {
             string points = string.Join(" ", kinds.Select((k, i) => $"({(k.Tier == tier ? k.Sources : 0)},{i + 1})"));
             sb.AppendLine($"\\addplot[fill={colour}] coordinates {{{points}}};");
@@ -73,8 +73,8 @@ public static partial class MultivocalPaperParts
         int threshold = input.Quality.Threshold;
         sb.AppendLine(@"\begin{tikzpicture}[scale=0.8]");
         sb.AppendLine($"\\begin{{axis}}[ybar, xtick={{{ticks}}}, xmin=-1, xmax={input.Quality.MaxPoints + 1}, ymin=0, ymax={max}, xlabel={{Points (bands of 2)}}, ylabel={{Sources}}, width=\\textwidth, height=5.5cm, bar width=7pt, nodes near coords, every node near coord/.append style={{font=\\scriptsize}}]");
-        sb.AppendLine($"\\addplot[fill=blue!50] coordinates {{{points}}};");
-        sb.AppendLine($"\\draw[red, dashed] (axis cs:{threshold - 1},0) -- (axis cs:{threshold - 1},{max}) node[pos=0.95, right, font=\\scriptsize] {{threshold {threshold}}};");
+        sb.AppendLine($"\\addplot[fill=navyLight] coordinates {{{points}}};");
+        sb.AppendLine($"\\draw[navy, dashed] (axis cs:{threshold - 1},0) -- (axis cs:{threshold - 1},{max}) node[pos=0.95, right, font=\\scriptsize] {{threshold {threshold}}};");
         sb.AppendLine(@"\end{axis}");
         sb.AppendLine(@"\end{tikzpicture}");
         return sb.ToString();
