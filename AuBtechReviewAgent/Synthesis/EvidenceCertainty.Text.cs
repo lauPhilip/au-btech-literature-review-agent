@@ -14,7 +14,9 @@ namespace AuBtechReviewAgent;
 // three answers ..." (issue #727; run 34d1af9a wrote "Of the two answers to the research questions, two are of moderate
 // certainty."). An answer that is short of studies from the start is named as such (issue #963; in run b0ead76c both
 // answers rested on one study, yet the summary said no answer comes to rest on fewer than two when weak studies are
-// left out). Answers are named "The answer to RQ1", "Both answers" when they are all the answers there are, or "The
+// left out). A fragile answer is named with the kind of source whose leaving out brings it below the fewest, not
+// both kinds when only one does (issue #1490; Kozak run 4cbfe991 said RQ1 failed without the weak studies, though the
+// table showed it kept two). Answers are named "The answer to RQ1", "Both answers" when they are all the answers there are, or "The
 // answers to RQ1 and RQ3". The method is written from the rule's thresholds (PRISMA 2020 item 15); it names
 // GRADE-CERQual and GRADE as the inspiration and says plainly that it is an automated approximation.
 public static partial class EvidenceCertainty
@@ -91,16 +93,20 @@ public static partial class EvidenceCertainty
                 : $"Of the {Number(answers.Count)} answers to the research questions, {Join(levels)}.";
         var rated = answers.Where(a => a.Overall != null).ToList();
         var thin = rated.Where(a => a.Sources.Count < rule.FewestSources).Select(a => $"RQ{a.Number}").ToList();
-        var fragile = rated.Where(a => a.Sources.Count >= rule.FewestSources
-                && a.Sensitivity.Any(c => c.Removed.Count > 0 && c.Remaining.Count < rule.FewestSources))
-            .Select(a => $"RQ{a.Number}").ToList();
+        bool Drops(CertaintyAssessment a, int check) => a.Sensitivity.Count > check && a.Sensitivity[check] is { Removed.Count: > 0 } c && c.Remaining.Count < rule.FewestSources;
+        var fragileBy = rated.Where(a => a.Sources.Count >= rule.FewestSources && (Drops(a, 0) || Drops(a, 1)))
+            .GroupBy(a => (Drops(a, 0), Drops(a, 1))).OrderByDescending(g => g.Key.Item1)
+            .Select(g => (g.Key, Ids: g.Select(a => $"RQ{a.Number}").ToList())).ToList();
+        var fragile = fragileBy.SelectMany(g => g.Ids).ToList();
         int held = rated.Count - thin.Count - fragile.Count;
         string leftOut = $"the {words.Sources} read from the abstract only, or those that fail more than half of their {words.Appraisal} criteria";
+        string LeftOutBy((bool AbstractOnly, bool Failing) by) => by.AbstractOnly && by.Failing ? leftOut
+            : by.AbstractOnly ? $"the {words.Sources} read from the abstract only" : $"the {words.Sources} that fail more than half of their {words.Appraisal} criteria";
         string tail = "";
         if (thin.Count > 0)
             tail += $" {AnswersTo(thin, answers.Count)} already {(thin.Count == 1 ? "rests" : "rest")} on fewer than {Count(rule.FewestSources, words)}, before any {words.Source} is left out.";
-        if (fragile.Count > 0)
-            tail += $" {AnswersTo(fragile, answers.Count)} would rest on fewer than {Count(rule.FewestSources, words)} without {leftOut}, so {(fragile.Count == 1 ? "it does" : "they do")} not hold without them.";
+        foreach (var (by, ids) in fragileBy)
+            tail += $" {AnswersTo(ids, answers.Count)} would rest on fewer than {Count(rule.FewestSources, words)} without {LeftOutBy(by)}, so {(ids.Count == 1 ? "it does" : "they do")} not hold without them.";
         if (held > 0)
             tail += thin.Count + fragile.Count == 0
                 ? $" No rated answer comes to rest on fewer than {Count(rule.FewestSources, words)} when {leftOut}, are left out."
