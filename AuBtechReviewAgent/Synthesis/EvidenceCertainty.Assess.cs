@@ -7,9 +7,10 @@ namespace AuBtechReviewAgent;
 // The certainty of the evidence behind each answer to a research question, rated in code with no model call. The rule
 // is inspired by GRADE-CERQual and GRADE but is an automated approximation, not a formal assessment made by people: it
 // starts at a level set by how many of the sources whose design was read are empirical (a source with no text is named
-// and left out of that count, issue #1198), then lowers it one level for each serious concern
-// (methodological limitations, reading from the abstract only, coherence, adequacy of data, relevance), to very low at
-// most. A domain is a serious concern when more than the rule's share of the sources is affected, and reading from the
+// and left out of that count, issue #1198): high when at least 90 % are, so one position paper among 42 studies no
+// longer lowers the start (Lau's decision of 9 December 2026, #1440, docs/decisions/0030), moderate when at least half
+// are. It then lowers it one level for each serious concern (methodological limitations, reading from the abstract
+// only, coherence, adequacy of data, relevance), to very low at most. A domain is a serious concern when more than the rule's share of the sources is affected, and reading from the
 // abstract only already when the share is reached: Lau decided on 8 December 2026 that two of four sources read from the
 // abstract only lower the rating (#1303, docs/decisions/). Every concern names
 // its reason and its sources, and each count gets its own words (run b0ead76c wrote "All one study are empirical.",
@@ -65,7 +66,7 @@ public static partial class EvidenceCertainty
         string readWord = unread.Count > 0 ? " read" : "";
         var notEmpirical = read.Where(s => !s.Empirical).Select(s => s.Reference).ToList();
         int empirical = m - notEmpirical.Count;
-        var start = m == 0 ? CertaintyLevel.Low : notEmpirical.Count == 0 ? CertaintyLevel.High
+        var start = m == 0 ? CertaintyLevel.Low : notEmpirical.Count == 0 || empirical >= rule.HighStartShare * m - 1e-9 ? CertaintyLevel.High
             : empirical >= rule.ModerateStartShare * m ? CertaintyLevel.Moderate : CertaintyLevel.Low;
         string kinds = notEmpirical.Count == 1 ? "a position paper, system description or review" : "position papers, system descriptions or reviews";
         string startReason = m == 0
@@ -75,7 +76,8 @@ public static partial class EvidenceCertainty
             : empirical == 0
                 ? m == 1 ? $"The one {words.Source}{readWord}, {Refs(notEmpirical)}, is not empirical ({kinds})."
                 : $"{(m == 2 ? $"Neither {words.Source} is" : $"None of the {Count(m, words)} is")} empirical; {Refs(notEmpirical)} are {kinds}."
-            : $"{Cap(Number(empirical))} of the {Count(m, words)}{readWord} {(empirical == 1 ? "is" : "are")} empirical; {Refs(notEmpirical)} {(notEmpirical.Count == 1 ? "is" : "are")} not (position papers, system descriptions or reviews).";
+            : $"{Cap(Number(empirical))} of the {Count(m, words)}{readWord} {(empirical == 1 ? "is" : "are")} empirical; {Refs(notEmpirical)} {(notEmpirical.Count == 1 ? "is" : "are")} not (position papers, system descriptions or reviews)" +
+              (start == CertaintyLevel.High ? $", {Percent(1 - rule.HighStartShare)} of them or fewer, so the rating still starts at high." : ".");
         if (unread.Count > 0 && m > 0)
             startReason += $" {Cap(Count(unread.Count, words))} had no text to read a design from ({Refs(unread)}) and {(unread.Count == 1 ? "is" : "are")} left out of this count.";
 
