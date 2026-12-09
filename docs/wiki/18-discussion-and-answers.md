@@ -95,7 +95,7 @@ A sentence that reports what a study found ends with its citation. The review's 
 |---|---|---|
 | A number in digits that is not in the facts | "40 to 90 percent" | nowhere; the review's own counts are allowed |
 | An attribution word | report, found, show, demonstrate, observe, "studies", "the literature", "according to" | nowhere; "four studies" is a count, not an attribution |
-| A study-design word | trial, randomised, case study, survey, interview, qualitative | the limitations, the future research and the conclusion, which name kinds of study |
+| A study-design word | trial, randomised, case study, survey, interview; "qualitative" and "quantitative" only before studies, design, research, method, evidence, data, findings or results, so "quantitative performance metrics" passes (#1469) | the limitations, the future research and the conclusion, which name kinds of study |
 
 The check runs in the discussion's validator, its peer-review revision and the closing validator (each part and each answer). The discussion and the closing call get two retries. In the discussion the check is soft. In the closing call, on the last try, code drops every uncited sentence that still reads as a finding from each part and answer before the checks, so a part is not lost to one sentence. The implications prompt says a recommendation takes no citation. To see the effect on a real run, compare the share of flagged citations by field in `citation-audit.json`, and the `citation-check` and `citation-repair` tokens in `llm-calls.json`.
 
