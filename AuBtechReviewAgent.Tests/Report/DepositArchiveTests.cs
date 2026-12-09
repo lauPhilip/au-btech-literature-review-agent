@@ -24,6 +24,7 @@ public class DepositArchiveTests : IDisposable
         File.WriteAllText(Path.Join(_folder, "extraction.json"), JsonSerializer.Serialize(new[] { new StudyExtraction { ReferenceNumber = 1, Method = new() { Quote = Words(90) } } }));
         File.WriteAllText(Path.Join(_folder, "prisma-report.json"), JsonSerializer.Serialize(new PrismaReport { TitleItem = "A review" }));
         File.WriteAllText(Path.Join(_folder, "llm-calls.json"), "[{\"Prompt\":\"full text of a paper\"}]");
+        File.WriteAllText(Path.Join(_folder, LlmAnswerLog.FileName), "answers that quote a paper");
         File.WriteAllText(Path.Join(_folder, "protocol.md"), "# Review protocol");
         foreach (var title in new[] { "Closed paper", "Open paper as Scopus titles it", "Paper Unpaywall knows" })
             File.WriteAllText(Path.Join(_folder, FullTextDownloader.PdfFileName(title)), "%PDF-1.4 " + title);
@@ -76,9 +77,10 @@ public class DepositArchiveTests : IDisposable
         Assert.Contains("SourceResponses/unpaywall-0123456789abcdef.json", files.Keys);
         Assert.DoesNotContain(files.Keys, k => k.Contains("sciencedirect") || k.Contains("ieee") || k.Contains("semantic"));
         Assert.DoesNotContain("llm-calls.json", files.Keys);
+        Assert.DoesNotContain(LlmAnswerLog.FileName, files.Keys);
         Assert.Contains("main.tex", files.Keys);
         Assert.Contains("protocol.md", files.Keys);
-        Assert.Equal(7, record.LeftOut.Count); // with the closed keyed PDF and its record
+        Assert.Equal(8, record.LeftOut.Count); // with the closed keyed PDF and its record, and the kept answers
         Assert.All(record.LeftOut, l => Assert.Matches("^[0-9a-f]{64}$", l.Sha256!));
         Assert.Equal(4, record.PapersKept.Count);
     }
