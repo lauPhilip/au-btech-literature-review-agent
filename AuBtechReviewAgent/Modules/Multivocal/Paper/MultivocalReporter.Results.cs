@@ -129,7 +129,7 @@ public sealed partial class MultivocalReporter
             new[] { "G11", "Quality of the sources", $"Table 7 checklist, threshold {input.Quality.Threshold} of {input.Quality.MaxPoints} points; every point backed by a quote.{(input.Ledger.HasFormalPool ? " Academic sources appraised with MMAT, as in the systematic review, on their full text or abstract; the threshold is for grey sources only." : "")}" },
             new[] { "G12", "Data extraction and systematic map", $"Map version {fixedMap.Number} with {Count(fixedMap.Attributes.Count, "attribute")}, fixed before extraction; every value backed by a quote." },
             new[] { "G13", "Synthesis", $"Qualitative coding into {Count(MultivocalPaperParts.ShownThemes(input).Count, "theme")}; evidence counted in code; opinion pieces with the critical questions." },
-            new[] { "G14", "Reporting for the audience", "This report, written in code from the run's files, with its source repository; the paper and its summary for practitioners are written from the same files." },
+            new[] { "G14", "Reporting for the audience", "This report, written in code from the run's files, with its source repository; the paper is written from the same files, and its discussion gives the implications for practitioners and researchers and the benefits of the review." },
         };
         section.Blocks.Add(ReportBlock.Table(new[] { "Guideline", "What it asks", "In this review" }, rows));
         return section;

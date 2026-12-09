@@ -24,7 +24,7 @@ public class MultivocalSelfCheckTests
         Assert.Equal(CheckOutcome.Pass, file.Checks.Single(c => c.Id == "numbers").Outcome);
         Assert.Equal(CheckOutcome.Pass, file.Checks.Single(c => c.Id == "citation-check").Outcome);
         var parts = file.Checks.Single(c => c.Id == "parts");
-        Assert.Contains(parts.Evidence, e => e.Part == "Threats to validity");
+        Assert.Contains(parts.Evidence, e => e.Part == MultivocalPaper.LimitationsHeading);
         Assert.Equal("All 1 question has a cited answer.", file.Checks.Single(c => c.Id == "answers").Summary);
         var references = file.Checks.Single(c => c.Id == "references");
         Assert.DoesNotContain(references.Evidence, e => e.Detail is "No DOI." or "No venue." && e.Text == "[1]");
