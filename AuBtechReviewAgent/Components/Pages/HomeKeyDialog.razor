@@ -3,7 +3,8 @@
 @* A modal dialog: Escape closes it, Tab stays inside it, and focus returns to the "API keys" button. The model provider
    list shows when the server offers more than Mistral (ModelChoice.Offered, #1387; Llm:OfferOtherProviders), and the
    key field is named after the chosen provider. A provider TraceableAI's own benchmarks did not run on carries a note
-   that it is not tested (ModelProvider.Tested, decision 0024). *@
+   that it is not tested (ModelProvider.Tested, decision 0024). A local model (#1403) asks for its server's address and
+   model name, and is listed only where Llm:AllowLocalModels is on; elsewhere a line points to running TraceableAI there. *@
 <div class="fixed inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center z-[100] p-4 font-sans animate-fadeIn" @onkeydown="EventCallback.Factory.Create<KeyboardEventArgs>(Page, Page.KeyDialogKeyDown)">
     <div id="key-dialog" role="dialog" aria-modal="true" aria-labelledby="key-dialog-title" aria-describedby="key-dialog-note"
          class="bg-page border border-line w-full max-w-md shadow-lift overflow-hidden flex flex-col text-left">
@@ -28,18 +29,33 @@
                         @foreach (var provider in Page.offeredProviders)
                         {
                             var name = provider.Name;
-                            <option value="@name">@provider.Label</option>
+                            <option value="@name">@(provider.IsHosted ? provider.Label : "Local model (Ollama, LM Studio)")</option>
                         }
                     </select>
                     @if (!Page.modalProviderProfile.Tested)
                     {
                         <p id="k-provider-note" class="text-xs text-partly mt-1">Not tested by TraceableAI. Our benchmark reviews ran on Mistral, so results on this model may differ. The report will say so.</p>
                     }
+                    @if (!ReviewEngine.ServerLlm.AllowLocalModels)
+                    {
+                        <p class="text-xs text-muted mt-1">To use a model on your own computer, <a href="@LocalSetupUrl" class="underline underline-offset-2">run TraceableAI there or in Docker</a>.</p>
+                    }
+                </div>
+            }
+            @if (Page.modalProviderProfile == AuBtechReviewAgent.ModelProvider.OpenAICompatible)
+            {
+                <div>
+                    <label for="k-local-url" class="ui-label text-xs">Address of your model server</label>
+                    <input id="k-local-url" type="url" autocomplete="off" placeholder="http://localhost:11434/v1" value="@Page.modalLocalUrl" @onchange="@(EventCallback.Factory.Create<ChangeEventArgs>(Page, e => Page.modalLocalUrl = e.Value?.ToString() ?? string.Empty))" class="ui-input font-mono text-xs" />
+                </div>
+                <div>
+                    <label for="k-local-model" class="ui-label text-xs">Model name</label>
+                    <input id="k-local-model" type="text" autocomplete="off" placeholder="llama3.1" value="@Page.modalLocalModel" @onchange="@(EventCallback.Factory.Create<ChangeEventArgs>(Page, e => Page.modalLocalModel = e.Value?.ToString() ?? string.Empty))" class="ui-input font-mono text-xs" />
                 </div>
             }
             <div>
-                <label for="k-mistral" class="ui-label text-xs">@Page.modalProviderProfile.Label key</label>
-                <input id="k-mistral" type="password" autocomplete="off" placeholder="@(Page.modalProviderProfile == ReviewEngine.ServerLlm.ProviderProfile ? "Uses the server key when empty" : "Needed for this provider")" value="@Page.modalMistral" @onchange="@(EventCallback.Factory.Create<ChangeEventArgs>(Page, e => Page.modalMistral = e.Value?.ToString() ?? string.Empty))" class="ui-input font-mono text-xs" />
+                <label for="k-mistral" class="ui-label text-xs">@(Page.modalProviderProfile.IsHosted ? Page.modalProviderProfile.Label + " key" : "Key for your model server")</label>
+                <input id="k-mistral" type="password" autocomplete="off" placeholder="@(Page.modalProviderProfile == ReviewEngine.ServerLlm.ProviderProfile ? "Uses the server key when empty" : Page.modalProviderProfile.IsHosted ? "Needed for this provider" : "Optional")" value="@Page.modalMistral" @onchange="@(EventCallback.Factory.Create<ChangeEventArgs>(Page, e => Page.modalMistral = e.Value?.ToString() ?? string.Empty))" class="ui-input font-mono text-xs" />
             </div>
             <div>
                 <label for="k-elsevier" class="ui-label text-xs">Elsevier (Scopus / ScienceDirect) API key</label>
@@ -68,4 +84,6 @@
 
 @code {
     [Parameter, EditorRequired] public Home Page { get; set; } = default!;
+
+    private const string LocalSetupUrl = AuBtechReviewAgent.SiteSeo.RepositoryUrl + "/blob/master/docs/wiki/08-setup-and-configuration.md";
 }
