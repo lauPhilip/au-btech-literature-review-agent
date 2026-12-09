@@ -39,7 +39,7 @@ public class PaperPageTests
         int a3 = At("Table A.3: " + ReportHeadings.AppraisalOnPage);
         int a3Note = At("MethodsSectionWriter.NotAppraisedNote(extractions)");
         Assert.True(appendix < a1 && a1 < a2 && a2 < a2Note && a2Note < a3 && a3 < a3Note, "the tables keep their order, each with its note");
-        Assert.DoesNotMatch(@"Table 3\.[123]", page);
+        Assert.DoesNotMatch(@"Table 3\.[123]", page.Replace("Table 3.1: @AuBtechReviewAgent.ReportHeadings.EvidenceMap", "")); // the brief's evidence map is its Table 3.1 (#1459)
     }
 
     [Fact]
