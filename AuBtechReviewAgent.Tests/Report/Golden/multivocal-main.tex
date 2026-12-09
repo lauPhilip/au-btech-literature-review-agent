@@ -444,6 +444,72 @@ Give each author's roles in the CRediT taxonomy, for example Conceptualization, 
 \renewcommand{\thetable}{A.\arabic{table}}
 \renewcommand{\theHtable}{A.\arabic{table}} % hyperref's own name, so A.1 is not the same link as 0.1
 
+\small
+\begin{tabularx}{\textwidth}{>{\hsize=0.4\hsize}Y>{\hsize=2.133\hsize}Y>{\hsize=1.2\hsize}Y>{\hsize=0.533\hsize}Y>{\hsize=1.067\hsize}Y>{\hsize=0.667\hsize}Y}
+\caption{Sources the results rest on}\label{tab:appendix-sources-the-results-rest-on}\\
+\toprule
+\textbf{Ref.} & \textbf{Title} & \textbf{Kind} & \textbf{Outlet tier} & \textbf{Quality} & \textbf{Accessed} \\
+\midrule
+\endfirsthead%
+\toprule
+\textbf{Ref.} & \textbf{Title} & \textbf{Kind} & \textbf{Outlet tier} & \textbf{Quality} & \textbf{Accessed} \\
+\midrule
+\endhead%
+{\cite{ana2025managing}} & Managing agent context & Blog posts and practitioner articles & 3rd & 18 of 20 & DATE \\
+\bottomrule
+\end{tabularx}
+\vspace{4pt}\noindent\textit{The number is the source's reference number, and its findings' ids carry it (finding F3.2 comes from source 3). Quality is the source's score on the guidelines' checklist (G11). Accessed is the day the page's text was kept; the address and the archived copy are in the reference.}\par
+\normalsize
+\bigskip
+
+\small
+\begin{tabularx}{\textwidth}{>{\hsize=0.776\hsize}Y>{\hsize=1.966\hsize}Y>{\hsize=0.259\hsize}Y}
+\caption{Quotations behind each theme}\label{tab:appendix-quotations-behind-each-theme}\\
+\toprule
+\textbf{Theme} & \textbf{Quotation (attribute: value)} & \textbf{Ref.} \\
+\midrule
+\endfirsthead%
+\toprule
+\textbf{Theme} & \textbf{Quotation (attribute: value)} & \textbf{Ref.} \\
+\midrule
+\endhead%
+RQ1: Summaries keep the context short & ``We keep a running summary of the conversation.'' (Practice: Summarisation) & {\cite{ana2025managing}} \\
+\bottomrule
+\end{tabularx}
+\vspace{4pt}\noindent\textit{Up to 3 quotations a theme, each from another source, from the highest outlet tier and quality first. Each is a finding whose quote was found word for word in the kept text of its source. The themes' names were written by the language model; everything else was chosen in code.}\par
+\normalsize
+\bigskip
+
+\small
+\begin{tabularx}{\textwidth}{>{\hsize=0.31\hsize}Y>{\hsize=0.828\hsize}Y>{\hsize=1.862\hsize}Y}
+\caption{How the guidelines were followed (G1–G14)}\label{tab:appendix-how-the-guidelines-were-followed-g1-g14}\\
+\toprule
+\textbf{Guideline} & \textbf{What it asks} & \textbf{In this review} \\
+\midrule
+\endfirsthead%
+\toprule
+\textbf{Guideline} & \textbf{What it asks} & \textbf{In this review} \\
+\midrule
+\endhead%
+G1 & Protocol & Written before any search on DATE, with its SHA-256 fingerprint recorded. \\
+G2 & Need, goal and audience & Goal stated; written for researchers and practitioners. \\
+G3 & Whether to include grey literature & Decided with Table 4: 6 of 7 answers ``yes''. \\
+G4 & Research questions & 5 questions, tied to the goal. \\
+G5 & Types of research question & A type set for 5 of 5. \\
+G6 & Kinds of grey literature & 5 kinds named in the protocol. \\
+G7 & Where to search & 1 free search source; no general web search engine; no one contacted. \\
+G8 & When to stop & Effort bounded: the top 20 hits of each search string. \\
+G9 & Inclusion and exclusion criteria & Set in the protocol and applied to every source. \\
+G10 & Selection with the same care for every source & Every source screened once, 2 twice (2 included, unsure or flagged, 2 of them agreeing; 2 in a random audit sample); $\kappa$ = 1.00 on the audit sample; 1 decision flagged as uncertain; 0 looked at by the reviewer. \\
+G11 & Quality of the sources & Table 7 checklist, threshold 10 of 20 points; every point backed by a quote. \\
+G12 & Data extraction and systematic map & Map version 1 with 1 attribute, fixed before extraction; every value backed by a quote. \\
+G13 & Synthesis & Qualitative coding into 1 theme; evidence counted in code; opinion pieces with the critical questions. \\
+G14 & Reporting for the audience & This paper and its data appendix, written from the run's files: the method, the counts, the tables and the references in code; the discussion gives the implications for practitioners and researchers and the benefits of the review. \\
+\bottomrule
+\end{tabularx}
+\normalsize
+\bigskip
+
 \subsection*{Statements on the use of AI for submission}
 Publishers ask for the use of AI to be disclosed in different places. Each statement below is written in code from the run's record; copy the one your venue asks for, check it and edit it to fit.
 \paragraph{Declaration of generative AI and AI-assisted technologies in the manuscript preparation process}
