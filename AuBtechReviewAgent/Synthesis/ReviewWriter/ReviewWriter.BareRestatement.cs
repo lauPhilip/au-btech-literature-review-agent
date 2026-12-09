@@ -14,7 +14,11 @@ namespace AuBtechReviewAgent;
 // studies", optionally ", of which M are ..." with no further clause, "N studies were included" or "the certainty (of
 // the evidence) (behind ...) is <level>" adds nothing to the discussion and is left out in code, with a note; it cites
 // nothing, so no reference is lost. A peer-review revision of the discussion that adds one is refused. A sentence that
-// says more, such as why the certainty is what it is, does not match and is kept. BareRestatement is public for tests.
+// says more, such as why the certainty is what it is, does not match and is kept. So is a sentence made only of such
+// certainty clauses joined by commas, "and" or semicolons, with "the answer to RQ1 rests on (is of) low certainty" and
+// the elliptic "the answer to RQ3 on moderate certainty" as clauses, and "The certainty of the evidence varies across
+// the research questions." (issue #1499; Kozak run 4cbfe991 and Razaq run 3d91b732 ended their interpretation on the
+// levels the answers, the table and the conclusion give). BareRestatement is public for tests.
 public static partial class ReviewWriter
 {
     private const string CountWord = @"(?:\d+|" + NumberWordPattern + @")";
@@ -29,10 +33,30 @@ public static partial class ReviewWriter
         @")\s*\.?$",
         RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
+    private const string CertaintyLevelWord = @"(?:high|moderate|low|very\s+low)";
+
+    private static readonly Regex CertaintyClause = new(
+        @"^(?:the\s+(?:overall\s+)?certainty(?:\s+of\s+(?:the\s+)?evidence)?(?:\s+(?:behind|for|supporting|underlying|on)\s+[^,;:()\[\]]{1,80}?)?\s+(?:is|was|remains)\s+(?:rated\s+(?:as\s+)?)?" + CertaintyLevelWord +
+        @"|(?:the\s+)?answer\s+to\s+(?:RQ\s*\d+|the\s+\w+\s+(?:research\s+)?question)\s+(?:(?:rests|rested)\s+on\s+|is\s+of\s+|has\s+|on\s+)" + CertaintyLevelWord + @"\s+certainty(?:\s+evidence)?)$",
+        RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+    private static readonly Regex CertaintyVaries = new(
+        @"^the\s+certainty(?:\s+of\s+(?:the\s+)?evidence)?\s+(?:varies|differs|ranges)\s+(?:across|between|among|by)\s+(?:the\s+)?(?:research\s+)?(?:questions|answers)\s*\.?$",
+        RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+    private static readonly Regex CertaintyClauseBreak = new(@"\s*(?:;|,?\s+and\s+|,)\s*", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+    private static bool CertaintyLevelsOnly(string s)
+    {
+        if (CertaintyVaries.IsMatch(s)) return true;
+        var clauses = CertaintyClauseBreak.Split(s.TrimEnd('.', ' ')).Where(c => c.Length > 0).ToList();
+        return clauses.Count > 1 && clauses.All(c => CertaintyClause.IsMatch(c.Trim()));
+    }
+
     public static bool BareRestatement(string sentence)
     {
         string s = (sentence ?? "").Trim();
-        return s.Length > 0 && ThematicSynthesis.CitedIn(s).Count == 0 && BareRestatementPattern.IsMatch(s);
+        return s.Length > 0 && ThematicSynthesis.CitedIn(s).Count == 0 && (BareRestatementPattern.IsMatch(s) || CertaintyLevelsOnly(s));
     }
 
     public static string DropBareRestatements(string? text, string part, List<string> notes) =>
