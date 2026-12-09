@@ -10,7 +10,7 @@ namespace AuBtechReviewAgent.Modules.Multivocal.Pages;
 // go past WebReviewPlan.MaxStrings, and they are remembered so the protocol can say which ones the person kept. The
 // summary line says how many searches the run will use before it starts, because each one costs a Tavily credit. The
 // edit key lives only in the browser that planned the run; planning starts the run there and then (WebReviewRunner),
-// and the page follows it as the runner reports, reading the run's files again on each change.
+// and the page follows it as the runner reports, reading the run's files again on each change, findings and themes too.
 public partial class WebReviewPage
 {
     [Parameter] public Guid? RunId { get; set; }
@@ -27,6 +27,8 @@ public partial class WebReviewPage
     private AuBtechReviewAgent.WebRunStatus? status;
     private AuBtechReviewAgent.WebSearchFile? search;
     private AuBtechReviewAgent.WebPagesFile? pages;
+    private AuBtechReviewAgent.WebFindingsFile? findings;
+    private AuBtechReviewAgent.WebThemesFile? themes;
     private string protocolText = "", stage = "";
     private string? editKey;
     private string? error, proposalError, honeypot;
@@ -55,6 +57,8 @@ public partial class WebReviewPage
         status = Runner.StatusOf(planned.RunId);
         search = Searcher.Load(planned.RunId);
         pages = Reader.Load(planned.RunId);
+        findings = Finder.Load(planned.RunId);
+        themes = Themer.Load(planned.RunId);
     }
 
     private void OnRunChanged(Guid id)
@@ -74,11 +78,11 @@ public partial class WebReviewPage
         StateHasChanged();
     }
 
-    private bool CanStart => planned != null && editKey != null && status?.Running != true && stage != AuBtechReviewAgent.WebPageReader.StageRead;
+    private bool CanStart => planned != null && editKey != null && status?.Running != true && stage != AuBtechReviewAgent.WebThemer.StageThemed;
 
     private string StageLine() => stage switch
     {
-        AuBtechReviewAgent.WebPageReader.StageRead => "Pages read. Findings and the report are the next steps being built.",
+        AuBtechReviewAgent.WebThemer.StageThemed => "Findings grouped into themes. The report is the next step being built.",
         AuBtechReviewAgent.MultivocalPlanner.StagePlanned => "Planned, not searched yet",
         _ => AuBtechReviewAgent.WebReviewRunner.StepFor(stage),
     };

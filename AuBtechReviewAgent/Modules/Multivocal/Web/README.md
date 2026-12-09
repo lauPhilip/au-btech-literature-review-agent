@@ -14,5 +14,9 @@ A lean run keeps its plan in `web-plan.json`, not in `multivocal-plan.json`, so 
 | `WebScreener.cs` | The single screening of a hit against the question, checked in code |
 | `WebSearcher.cs` | Searches with Tavily and screens in the same step, since titles and snippets may only stay in memory |
 | `WebPageReader.cs` | Reads each included page into a snapshot with its SHA-256 (`web-pages.json`) |
+| `WebFinder.cs` | Lists what each read page says about the question, each finding with a quote checked against the snapshot (`web-findings.json`) |
+| `WebFindingsFile.cs` | The shape of `web-findings.json`: kept findings numbered F1, F2 and so on, and the rejected ones with the reason |
+| `WebThemer.cs` | Groups the kept findings into at most five themes, checked in code (`web-themes.json`) |
+| `WebThemesFile.cs` | The shape of `web-themes.json`, with the findings left out of every theme |
 | `WebReviewRunner.cs` | Runs a planned web review from step to step on the server |
 | `WebReviewSetup.cs` | Registers the services and reads `Tavily:ApiKey` |
