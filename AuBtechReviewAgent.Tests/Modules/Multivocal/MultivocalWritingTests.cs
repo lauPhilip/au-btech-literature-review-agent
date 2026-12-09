@@ -211,15 +211,16 @@ public class MultivocalWritingTests
         Assert.Null(built.Summary);
         Assert.Equal(new[] { "Use of artificial intelligence", "Registration and protocol", "Availability", "Support and funding", "Competing Interests", "Ethics Approval", "Author Contributions" },
             built.Declarations.Select(d => d.Heading));
-        Assert.Contains("This run used version ", built.Declarations[2].Text);
-        Assert.DoesNotContain("+", built.Declarations[2].Text);
+        string availability = built.Declarations.Single(d => d.Heading.StartsWith("Availability", StringComparison.Ordinal)).Text;
+        Assert.Contains("This run used version ", availability);
+        Assert.DoesNotContain("+", availability);
         Assert.Equal(3, built.References.Count);
 
         string tex = PaperLatex.Build(built);
         Assert.DoesNotContain("Summary for practitioners", tex);
         Assert.True(tex.IndexOf(@"\section{Conclusion}") > tex.IndexOf(@"\section{Discussion}"));
         Assert.True(tex.IndexOf(@"\subsection{Answers to the research questions}") < tex.IndexOf(@"\subsection{Interpretation}"));
-        Assert.Contains("the answers to the research questions and the discussion", built.Declarations[0].Text);
+        Assert.Contains("the answers to the research questions and the discussion", built.Declarations.Single(d => d.Heading == "Use of artificial intelligence").Text);
         Assert.Equal(3, CountOf(tex, @"\bibitem{")); // each with the key of the same source in references.bib
         Assert.Equal(CountOf(tex, @"\begin{"), CountOf(tex, @"\end{"));
     }
