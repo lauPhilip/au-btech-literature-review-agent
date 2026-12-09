@@ -40,11 +40,11 @@ public sealed class ReviewPaper
 
     public List<PaperSection> Methods { get; init; } = new();
 
-    public string DataHeading { get; init; } = "Data & Collection Metrics";
+    public string DataHeading { get; init; } = ReportHeadings.DataDefault;
     public string DataText { get; init; } = "";
     public string DataLatex { get; init; } = "";
 
-    public string ResultsHeading { get; init; } = "Results & Synthesis";
+    public string ResultsHeading { get; init; } = ReportHeadings.Results;
     public string ResultsText { get; init; } = "";
 
     public string? ResultsOverviewHeading { get; init; }

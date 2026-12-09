@@ -6,13 +6,13 @@ namespace AuBtechReviewAgent;
 // when the run rated the certainty of its answers.
 public static partial class MethodsSectionWriter
 {
-    public const string NotAssessedHeading = "What This Review Did Not Assess";
+    public const string NotAssessedHeading = ReportHeadings.NotAssessed;
 
     public static string NotAssessed(bool sensitivityCheck) =>
         "This review did not compute effect measures (PRISMA 2020 item 12). " +
         "The findings were synthesised in words, as themes, without a meta-analysis, so no effect sizes were pooled, no statistical heterogeneity was explored and no subgroup analysis or meta-regression was run (items 13d and 13e). " +
         (sensitivityCheck
-            ? "The only sensitivity analysis counts the studies each answer still rests on without the weakest evidence; it is described under Certainty of the Evidence (item 13f). "
+            ? "The only sensitivity analysis counts the studies each answer still rests on without the weakest evidence; it is described under " + ReportHeadings.Certainty + " (item 13f). "
             : "No sensitivity analysis was run (item 13f). ") +
         "The risk of bias due to missing results, such as unpublished studies or selectively reported outcomes, was not assessed (item 14), so reporting bias cannot be ruled out. " +
         "The authors should add these assessments if their question needs them.";

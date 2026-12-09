@@ -44,9 +44,9 @@ public static class PaperDeclarations
 
     public static List<PaperSection> Placeholders() => new()
     {
-        new("Competing Interests", ToComplete + " Declare any financial or personal relationship that could be seen to influence the work, or state that there is none."),
-        new("Ethics Approval", "Not required; the review involved no human participants and used only published or publicly available sources."),
-        new("Author Contributions", ToComplete + " Give each author's roles in the CRediT taxonomy, for example Conceptualization, Methodology, Investigation, Writing – original draft and Writing – review & editing."),
+        new(ReportHeadings.CompetingInterests, ToComplete + " Declare any financial or personal relationship that could be seen to influence the work, or state that there is none."),
+        new(ReportHeadings.Ethics, "Not required; the review involved no human participants and used only published or publicly available sources."),
+        new(ReportHeadings.Contributions, ToComplete + " Give each author's roles in the CRediT taxonomy, for example Conceptualization, Methodology, Investigation, Writing – original draft and Writing – review & editing."),
     };
 
     public static string PublisherVariantsLatex(string used, string purpose, string acknowledgement, string methods)
@@ -60,7 +60,7 @@ public static class PaperDeclarations
             ("Methods", "Springer Nature and Wiley ask for the disclosure in the methods section.", methods),
         };
         var latex = new StringBuilder();
-        latex.AppendLine(@"\subsection*{Statements on the Use of AI for Submission}");
+        latex.AppendLine($@"\subsection*{{{ReportHeadings.AiStatements}}}");
         latex.AppendLine(PaperLatex.Escape("Publishers ask for the use of AI to be disclosed in different places. Each statement below is written in code from the run's record; copy the one your venue asks for, check it and edit it to fit."));
         foreach (var (heading, where, text) in variants)
         {
