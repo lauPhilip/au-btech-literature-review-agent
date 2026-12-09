@@ -16,7 +16,9 @@ namespace AuBtechReviewAgent;
 // are absolute, so a printed or saved copy still leads back to the site. The running header is printed as CSS
 // paged-media margin boxes (Chrome 131 and later); the title comes from the model, so every character but a letter,
 // digit or space is written as a CSS escape and nothing in it can end the string, rule or style element. The search
-// log's times read "yyyy-MM-dd HH:mm:ss UTC".
+// log's times read "yyyy-MM-dd HH:mm:ss UTC". A living review (decision 0029) gives its title with the version, its
+// series and guideline as a living review's, VersionStrip, the same line main.tex sets under the title, and as its
+// included count the studies over all versions, the flow diagram's total.
 public sealed record ArticleInfo
 {
     public const string Author = "TraceableAI – artificial researcher";
@@ -31,6 +33,7 @@ public sealed record ArticleInfo
     public string Kind { get; init; } = "";
     public string? Series { get; init; }
     public string Guideline { get; init; } = "";
+    public string? VersionStrip { get; init; }
     public DateTime? ProtocolWrittenUtc { get; init; }
     public DateTime? SearchedUtc { get; init; }
     public DateTime? CompletedUtc { get; init; }
@@ -162,20 +165,25 @@ public sealed record ArticleInfo
 
     public static string Absolute(string baseUri, string path) => baseUri.TrimEnd('/') + "/" + path.TrimStart('/');
 
+    private static int IncludedOf(ReviewState? state) =>
+        state?.LivingUpdate != null ? PrismaFlowCounts.From(state).TotalIncluded : state?.Stats.Included ?? 0;
+
     public static ArticleInfo ForSystematic(Guid runId, ReviewState? state, PrismaReport report, string title, string @abstract, bool hasProtocol,
         VerdictTally? citations = null, string? galleryPath = null, GallerySelfCheck? selfCheck = null, int? reviewsAmongIncluded = null, RetractionTally? retractions = null)
     {
         var models = new[] { state?.RunSettings?.Model, state?.RunSettings?.FastModel, state?.RunSettings?.SecondScreenerModel }
             .Where(m => !string.IsNullOrWhiteSpace(m)).Select(m => m!.Trim()).Distinct(StringComparer.Ordinal).ToList();
         string fingerprint = state?.ProtocolSha256 is { Length: > 0 } sha ? sha : (report.ProtocolHash ?? "").Trim();
+        string? version = LivingPaperText.VersionOf(state);
         return new ArticleInfo
         {
             RunId = runId,
-            Title = title,
+            Title = version != null ? LivingPaperText.Title(title, version) : title,
             Abstract = @abstract,
             Kind = SearchAdequacy.Kind(state),
-            Series = "Systematic literature review",
-            Guideline = "PRISMA 2020",
+            Series = version != null ? "Living systematic review" : "Systematic literature review",
+            Guideline = version != null ? "PRISMA 2020 and PRISMA-LSR" : "PRISMA 2020",
+            VersionStrip = version != null ? LivingPaperText.Strip(state!, version) : null,
             ProtocolWrittenUtc = state?.Timestamp,
             SearchedUtc = FirstSearch(state),
             CompletedUtc = state?.CompletedUtc,
@@ -183,8 +191,8 @@ public sealed record ArticleInfo
             Models = models,
             Found = state?.Stats.TotalIdentified ?? 0,
             FoundLabel = "records found",
-            Included = state?.Stats.Included ?? 0,
-            IncludedLabel = state?.Stats.Included == 1 ? "study included" : "studies included",
+            Included = IncludedOf(state),
+            IncludedLabel = IncludedOf(state) == 1 ? "study included" : "studies included",
             Screened = state == null ? null : PrismaFlowCounts.ScreenedByModel(state.Stats),
             ReadInFull = state?.Stats.FullTextRetrieved,
             Citations = citations,
