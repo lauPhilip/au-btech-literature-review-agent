@@ -5,6 +5,7 @@
 @inject Microsoft.Extensions.Configuration.IConfiguration Configuration
 @inject AuBtechReviewAgent.QuotaOptions QuotaOptions
 @inject AuBtechReviewAgent.RunsOptions RunsOptions
+@inject AuBtechReviewAgent.PrismaReviewEngine Engine
 
 @* The documentation of the REST API and the MCP server (issue #314), in the trust pages' frame. It exists only
    while the API is on (ApiSwitch); otherwise it answers "not found" and nothing links to it. It is ordered by what
@@ -12,7 +13,8 @@
    and cancelling, the AI assistant, what goes wrong, and the key's promise with the limits. Every paragraph scores
    60 or more on the Flesch Reading Ease (ReadingEase, checked in ApiDocsPageTests), and every example is
    ApiDocExamples, checked against the real API and written with this server's address (Site:PublicUrl, or the
-   address the page was asked on). *@
+   address the page was asked on). A provider offered besides Mistral (ModelChoice.Offered, #1387) is named under
+   "What you need" with the X-Model-Key and X-Model-Provider headers; with none offered the page is as before. *@
 
 @if (Api.Enabled)
 {
@@ -31,6 +33,12 @@
                     <p class="mt-2">
                         Your own Mistral API key. Send it in the <code class="@ApiDocsStart.Code">X-Mistral-Key</code> header
                         when you start a review. It is used for that run only, and it is never stored.
+                        @if (OtherProviders.Count > 0)
+                        {
+                            <text>You can also use a key for @string.Join(" or ", OtherProviders). Send it in the
+                            <code class="@ApiDocsStart.Code">X-Model-Key</code> header, with the name in
+                            <code class="@ApiDocsStart.Code">X-Model-Provider</code>.</text>
+                        }
                     </p>
                 </div>
                 <div>
@@ -119,6 +127,9 @@
 
     private string BaseUrl => AuBtechReviewAgent.SiteSeo.BaseUrl(Configuration, HttpContext?.Request) is { Length: > 0 } url
         ? url : Navigation.BaseUri.TrimEnd('/');
+
+    private IReadOnlyList<string> OtherProviders => AuBtechReviewAgent.ModelChoice.Offered(Engine.ServerLlm)
+        .Where(p => p.IsHosted && p != AuBtechReviewAgent.ModelProvider.Mistral).Select(p => p.Name).ToList();
 
     protected override void OnInitialized()
     {
