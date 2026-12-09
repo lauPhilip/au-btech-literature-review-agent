@@ -4,16 +4,7 @@ All notable changes to TraceableAI are listed here, newest first. The format fol
 
 Each version's section becomes the notes of its GitHub release, so write it like a game's patch notes, for someone deciding which version to use or cite. Versions after 0.6.0, and [Unreleased], follow the shape below; the release check stops the release when they break it. Versions up to 0.6.0 stay in the older Keep a Changelog form (**Added**, **Changed** and **Fixed**, with exactly one emoji) and are never rewritten. Changes that are merged but not yet released go under [Unreleased]. How to publish a version is in [CONTRIBUTING.md](CONTRIBUTING.md#publishing-a-version).
 
-A section starts with a signed dev note: a blockquote that begins `> **Dev note:**`, two to four casual sentences on what the patch is about and why, and the signature `> — The TraceableAI team`. Then comes `### 🌟 Patch highlights`, one short paragraph with the headline changes for someone running a review and whether a new run can differ from the last version. After it come the areas that have changes, one `###` section each, in the order of the table. Inside an area, a `####` heading names a stage or a feature, such as Screening or Themes. Under it a short "why" quote (`>`) says why it changed, and one bullet follows for each change. A change with a before and after is written as `- **Label**: old ⇒ new`, with one arrow and exact values; a change without a clean before and after is a plain bullet. The last section, `### ✅ Self-check
-
-#### References
-
-> A sentence can name "Smith et al. (2023)" in plain words, with no [n], and no check looked at it.
-
-- Check 8 marks a reference whose title or first author differs from its record as a fault, and a year that differs or a missing record as a note.
-- Check 8 marks an author named with a year in the text as a fault when no reference starts with that author and year.
-
-### 🐛 Bug fixes`, is a list in which every item starts with "Fixed a bug where".
+A section starts with a signed dev note: a blockquote that begins `> **Dev note:**`, two to four casual sentences on what the patch is about and why, and the signature `> — The TraceableAI team`. Then comes `### 🌟 Patch highlights`, one short paragraph with the headline changes for someone running a review and whether a new run can differ from the last version. After it come the areas that have changes, one `###` section each, in the order of the table. Inside an area, a `####` heading names a stage or a feature, such as Screening or Themes. Under it a short "why" quote (`>`) says why it changed, and one bullet follows for each change. A change with a before and after is written as `- **Label**: old ⇒ new`, with one arrow and exact values; a change without a clean before and after is a plain bullet. The last section, `### 🐛 Bug fixes`, is a list in which every item starts with "Fixed a bug where".
 
 | Area | Emoji |
 |---|---|
@@ -32,14 +23,43 @@ Versions 0.9.2, 0.9.1 and 0.9.0 are in [docs/changelog/changelog-0.9.md](docs/ch
 
 ## [Unreleased]
 
-> **Dev note:** Five fixes, all found in live runs. A sentence can join two papers under one claim, and only the first paper was held to that claim. Now each one is. And one bad sentence no longer costs a paper its whole ending.
+## [0.10.0] - 2026-12-09
+
+> **Dev note:** A big patch, so it gets a new minor number. You can now frame the question, add your own fields to the extraction and check the model's screening against your own. Every reference is checked against its record. And the server can run on OpenAI, Gemini or Claude as well as Mistral.
 > — The TraceableAI team
 
 ### 🌟 Patch highlights
 
-When a sentence opens with a claim and a colon, and then cites two or more papers, the citation check now asks each paper whether it backs its part as a case of that claim. Before, only the first paper was asked. A new run can mark more of such citations as not supported, and then repair them as before. When the parts after the discussion fail their checks on the last try, a sentence without a citation that reads as a finding is now dropped, and a part that still fails is left out on its own. The paper keeps its conclusion and the parts that passed. The systematic abstract now follows PRISMA 2020 for Abstracts: code writes its method, counts, funding and registration, and the model only its findings and what they mean, so a new run's abstract has headings. The abstract and the answers now keep what a figure measures, and one source is no longer called several. A study the coding calls off topic is now coded once more with the research questions in view. If it is still left out, the paper says it was included at screening but bears on no question. Every reference is now checked against Crossref, OpenAlex or arXiv. A reference that does not match its record is marked for the reader and never changed.
+The New review form can frame the question with PICOC or SPIDER, and take up to six extraction fields of your own, each filled with a quote. You can screen a blind sample yourself, and the paper reports how often you and the model agreed. When the two screenings disagree, a third reading now decides, where before the record always got in. A run that keeps fewer than 3 studies now pauses and suggests new search phrases. The introduction can cite earlier reviews on the subject. Every reference is checked against Crossref, OpenAlex or arXiv. A sentence that cites two papers under one claim now holds each paper to that claim. The abstract follows PRISMA 2020 for Abstracts, with headed parts written mostly in code. A multivocal paper now checks itself, as a systematic one does. A new run can screen, cite and word its paper differently from 0.9.3.
 
 ### 🔬 Systematic review
+
+#### The question
+
+> A review question framed with PICOC or SPIDER says what the review looks for. The form had no place for it, or for the data a reviewer wanted from each study.
+
+- The New review form has a "+ Frame the question" button for PICOC or SPIDER, one line per element (#1026). The protocol and the methods list the frame, written in code.
+- A run can carry up to six extraction fields of your own, such as the setting or the country (#1028). Each value needs a quote from the paper and shows in Table A.2.
+
+#### Who decides
+
+> When the two screenings disagreed, the record always got in. In one benchmark run that let 9 of 42 included studies in by mistake.
+
+- **Screening disagreements**: always included ⇒ settled by a third reading on the main model (#1138)
+- A new option lets you screen a blind sample of 10 to 40 records yourself, without seeing the model's answers (#1029). Code then gives raw agreement, Cohen's kappa and PABAK, and you settle each disagreement.
+
+#### Too few studies
+
+> A colleague's topic found plenty of records, but screening kept almost none, because the field uses other words. The run went on and wrote an empty review.
+
+- A run from the web form now pauses after screening when fewer than 3 studies are included (#1384). The model suggests 3 to 5 new search phrases, and code counts the matches of each in every database.
+- You pick a phrase, write your own or go on. A new phrase starts a new run, and the two runs are linked on file.
+
+#### Earlier reviews
+
+> The introduction could cite only the review's own studies, so it could not say what earlier reviews found (PRISMA 2020 item 3).
+
+- The run looks for up to 15 earlier reviews in OpenAlex and screens them for the subject (#1025). The rationale may cite them, through the same citation check. They are never counted as evidence.
 
 #### Screening
 
@@ -109,6 +129,7 @@ When a sentence opens with a claim and a colon, and then cites two or more paper
 > A rejected answer was written again from nothing. Each time took a minute or more and thousands of tokens.
 
 - A new setting, `Llm:RetryAsEdit`, sends a rejected answer back for the model to fix in place (#1037). It is off for now, so runs do not change.
+- Every run keeps the answers code rejected, with the reason, in `llm-answers.json.gz` (#627). It is in your archive only, since answers quote the papers.
 
 #### Reasoning effort
 
@@ -123,6 +144,24 @@ When a sentence opens with a claim and a colon, and then cites two or more paper
 
 - Property tests now run the flow diagram, the screening methods, the codebook and the citation checks on many random ledgers (#1016). They check that the flow balances, that each study sits in a theme or is listed with a reason, and that every citation points at a reference.
 
+### 🧭 Multivocal review (preview)
+
+#### Self-check
+
+> The thirteen checks in code that look for faults a reader would notice ran only on systematic papers.
+
+- A multivocal paper now runs the self-check too, saves `self-check.json` and shows it on its paper page (#1097).
+- Its formal references are checked against their registry records, as a systematic paper's are.
+
+### ✅ Self-check
+
+#### References
+
+> A sentence can name "Smith et al. (2023)" in plain words, with no [n], and no check looked at it.
+
+- Check 8 marks a reference whose title or first author differs from its record as a fault, and a year that differs or a missing record as a note.
+- Check 8 marks an author named with a year in the text as a fault when no reference starts with that author and year.
+
 ### 🔍 Search and sources
 
 #### Publication years
@@ -133,6 +172,13 @@ When a sentence opens with a claim and a colon, and then cites two or more paper
 - arXiv, OpenAlex, Semantic Scholar, Crossref, IEEE Xplore and Scopus each get the years in their own filter. Scopus is asked for one year more, as it filters on the issue date.
 - The note under the search strategy table now names the databases that got the years.
 
+#### Records and abstracts
+
+> A reader could not tell whether 20 records were 20 of 25 or 20 of 12,000. And Scopus records reached screening with no abstract.
+
+- The search table shows "7 of 1,250", the records taken out of what the database matched (#1027).
+- A Scopus record with a DOI and no abstract gets one from OpenAlex before screening. A record with no citation count gets one too, so it can be a seed.
+
 ### 🌐 Site
 
 #### Run timeline
@@ -142,6 +188,19 @@ When a sentence opens with a claim and a colon, and then cites two or more paper
 - The call log now records when each model call ended, as well as when it started (#1035).
 - Each run writes `run-timeline.json`: per stage, when it ran, how long, and how many calls ran at once. It also names the chain of calls that set the run's length.
 - The Metrics page shows where the newest run's time went, as a table with a bar per stage. Runs made before this show no timeline.
+
+#### Model providers
+
+> Mistral was the only choice. Some readers want to run a review on the model their own group uses.
+
+- **Providers**: Mistral ⇒ Mistral, OpenAI, Gemini or Claude (#1120)
+- The server sets the provider. The live site stays on Mistral, and a visitor's own Mistral key is never sent to another provider.
+- The API and the MCP server take a key for any of the four. A provider other than Mistral is offered to visitors only after its benchmark run.
+
+#### Landing page
+
+- **Headline**: the old line ⇒ "Literature reviews you can trace to the source" (#1373)
+- The hero keeps only the headline and two buttons. The pause button of the example shows on hover or focus.
 
 ### 🐛 Bug fixes
 
