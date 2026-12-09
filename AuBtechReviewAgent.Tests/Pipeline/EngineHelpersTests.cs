@@ -64,7 +64,23 @@ public class EngineHelpersTests : IDisposable
         Assert.True(withUserKeys["scopus"]);
         Assert.False(withUserKeys["ieee"]);
 
-        Assert.True(new PrismaReviewEngine("m", "server-elsevier", "server-ieee").GetSourceAvailability(null)["ieee"]);
+        var licensed = new PrismaReviewEngine("m", "server-elsevier", "server-ieee");
+        Assert.False(licensed.GetSourceAvailability(null)["scopus"]);
+        Assert.False(licensed.GetSourceAvailability(null)["ieee"]);
+        Assert.False(licensed.GetSourceAvailability(new UserApiKeys("own-mistral"))["ieee"]);
+        var developer = licensed.GetSourceAvailability(new UserApiKeys { ServerSourceKeys = true });
+        Assert.True(developer["scopus"] && developer["ieee"]);
+        Assert.Equal("server key", licensed.KeyUsedFor(SourceCatalog.Find("scopus")!, new UserApiKeys { ServerSourceKeys = true }));
+        Assert.Equal("no key", licensed.KeyUsedFor(SourceCatalog.Find("scopus")!, null));
+        Assert.Equal("your key", licensed.KeyUsedFor(SourceCatalog.Find("scopus")!, new UserApiKeys(ElsevierApiKey: "own-elsevier")));
+    }
+
+    [Fact]
+    public void TheDeveloperFlagIsNeverStoredOrReadBackWithTheKeys()
+    {
+        string json = JsonSerializer.Serialize(new UserApiKeys("m") { ServerSourceKeys = true });
+        Assert.DoesNotContain("ServerSourceKeys", json);
+        Assert.False(JsonSerializer.Deserialize<UserApiKeys>("{\"MistralApiKey\":\"m\",\"ServerSourceKeys\":true}")!.ServerSourceKeys);
     }
 
     [Fact]
@@ -73,14 +89,15 @@ public class EngineHelpersTests : IDisposable
             LogText.Sanitize("GET ?apiKey=abcdefghijklmnopqrstuvwxyz0123 failed\r\n403"));
 
     [Fact]
-    public void AnotherModuleGetsADatabaseOnlyWithTheServersOwnKey()
+    public void AnotherModuleGetsAnOpenDatabaseButNeverTheServersLicensedKeys()
     {
         var engine = new PrismaReviewEngine("m", "", null);
         Assert.IsType<OpenAlexSource>(engine.CreateServerSource("openalex"));
         Assert.IsType<ArxivSource>(engine.CreateServerSource("ArXiv"));
         Assert.Null(engine.CreateServerSource("scopus"));
         Assert.Null(engine.CreateServerSource("googlescholar"));
-        Assert.IsType<IeeeXploreSource>(new PrismaReviewEngine("m", "", "server-ieee").CreateServerSource("ieee"));
+        Assert.Null(new PrismaReviewEngine("m", "server-elsevier", "server-ieee").CreateServerSource("ieee"));
+        Assert.Null(new PrismaReviewEngine("m", "server-elsevier", "server-ieee").CreateServerSource("scopus"));
     }
 
     [Fact]
