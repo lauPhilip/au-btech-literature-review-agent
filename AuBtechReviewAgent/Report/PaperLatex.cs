@@ -21,7 +21,8 @@ namespace AuBtechReviewAgent;
 // The last pass gives each \cite of "refN" the N-th reference's key (a number with no reference is printed as it is),
 // numbers a \label used twice so every one is unique, and prints the name of a \ref to a missing table or figure
 // instead of "??". A structured abstract (AbstractChecklist.IsStructured, issue #1030) prints each part as a paragraph
-// with its heading in bold; any other abstract is one paragraph as before.
+// with its heading in bold; any other abstract is one paragraph as before. A paper with a Brief is set as a rapid review's
+// short brief instead (PaperLatex.Brief.cs).
 public static partial class PaperLatex
 {
     private static readonly Regex CiteCommand = new(@"\\cite\{([^}]*)\}", RegexOptions.CultureInvariant);
@@ -33,6 +34,7 @@ public static partial class PaperLatex
 
     public static string Build(ReviewPaper paper)
     {
+        if (paper.Brief is { } brief) return BuildBrief(paper, brief);
         var sb = new StringBuilder();
         var labels = new HashSet<string>(StringComparer.Ordinal);
         Header(sb, paper);
