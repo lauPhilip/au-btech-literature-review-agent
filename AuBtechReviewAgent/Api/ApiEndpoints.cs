@@ -157,12 +157,12 @@ public static class ApiEndpoints
         {
             var (body, problem) = await ReadBodyAsync(context.Request);
             if (problem != null) return Problem(problem);
-            var result = reviews.Plan(body, KeysFrom(context.Request), RunQuotaService.NormalizeClientAddress(context.Connection.RemoteIpAddress));
+            var result = await reviews.PlanAsync(body, KeysFrom(context.Request), RunQuotaService.NormalizeClientAddress(context.Connection.RemoteIpAddress), context.RequestAborted);
             if (result.Problem?.Extensions?.TryGetValue("retryAfterSeconds", out var seconds) == true)
                 context.Response.Headers.RetryAfter = seconds?.ToString();
             return ToResult(result);
         })
-            .WithName("PlanReview").WithSummary("Check a review's fields before starting it: the protocol, the search strings, the input check and the databases and keys, with nothing started. Needs X-Mistral-Key, which is not used.")
+            .WithName("PlanReview").WithSummary("Check a review's fields before starting it: the protocol, the search strings, the input check and the databases and keys, with nothing started. With countMatches, each search string's matches per database. Needs X-Mistral-Key, which is not used.")
             .Accepts<StartReviewBody>("application/json")
             .Produces<ApiReviewPlan>()
             .ProducesProblem(StatusCodes.Status400BadRequest).ProducesProblem(StatusCodes.Status401Unauthorized)
