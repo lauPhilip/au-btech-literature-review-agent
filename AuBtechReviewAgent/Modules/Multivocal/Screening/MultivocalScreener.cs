@@ -188,6 +188,8 @@ public sealed partial class MultivocalScreener
         file.Kappa = MultivocalSecondScreening.Kappa(sample);
         string secondModel = _modelFor(SecondStage).Trim();
         if (file.Sources.Any(s => s.Second != null) && MethodsSectionWriter.TwoScreeningModels(file.Model, secondModel)) file.SecondModel = secondModel;
+        string temperature = RecordingChatCompletionService.TemperatureText(chat, FirstStage, SecondStage);
+        if (temperature != MethodsSectionWriter.ZeroTemperature) file.Temperature = temperature;
         if (plan.UsesFormalPool)
         {
             file.KappaGrey = MultivocalSecondScreening.Kappa(sample.Where(s => !s.Formal));

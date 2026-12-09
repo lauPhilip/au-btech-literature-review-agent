@@ -21,7 +21,8 @@ namespace AuBtechReviewAgent;
 // cannot differ (the preview used to leave out the seed step). Those settings are the seed step
 // (OpenSources:SeedStudies and SeedChainingPerDirection, 0 when off) and the models of the first and the second
 // screening (Llm:SecondScreenerModel, #792; empty when one model makes both, and then the protocol says what it always
-// said).
+// said), and the temperature the screenings are planned at (LlmOptions.PlannedTemperature: the model's default for a
+// provider that takes none, #1376).
 public sealed record PlannedRun(Guid RunId, MultivocalPlan Plan, string ProtocolSha256, DateTime CreatedUtc);
 
 public sealed class MultivocalPlanner
@@ -40,13 +41,14 @@ public sealed class MultivocalPlanner
     public MultivocalPlanner(RunStore runs) => _runs = runs;
 
     public string Protocol(MultivocalPlan plan, Guid runId, DateTime createdUtc) =>
-        MultivocalProtocol.Write(plan, runId, createdUtc, SeedStudies, SeedChainingPerDirection, ScreeningModel, SecondScreenerModel);
+        MultivocalProtocol.Write(plan, runId, createdUtc, SeedStudies, SeedChainingPerDirection, ScreeningModel, SecondScreenerModel, ScreeningTemperature);
 
     public int SeedStudies { get; init; }
     public int SeedChainingPerDirection { get; init; }
 
     public string ScreeningModel { get; init; } = "";
     public string SecondScreenerModel { get; init; } = "";
+    public string ScreeningTemperature { get; init; } = MethodsSectionWriter.ZeroTemperature;
 
     public async Task<(Guid RunId, string EditKey)> CreateAsync(MultivocalPlan plan, IReadOnlyList<string>? confirmedFlags = null)
     {
