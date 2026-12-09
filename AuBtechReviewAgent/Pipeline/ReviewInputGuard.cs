@@ -30,7 +30,8 @@ namespace AuBtechReviewAgent;
 // to the model. Every form that sends a reviewer's text to the model flags the same things. Research questions are one
 // per line, with numbering such as "RQ1:" or "1." left out; published reviews state a median of three, and at most four
 // are allowed, as are four extra search strings. Only available methods whose card belongs to this engine are run; a
-// grey literature review starts from its own page. An arXiv category goes into the arXiv query, so a code of another
+// grey literature review starts from its own page; a card in preview runs only when the caller passes the preview
+// options (Development). A rapid review adds its fixed rules (RapidProfile.Problems). An arXiv category goes into the arXiv query, so a code of another
 // shape is refused, not dropped without a word. The elements of a question frame (QuestionFrame) are fields of their own,
 // one line each.
 public record InputFlag(string Field, string Pattern, string Excerpt)
@@ -119,7 +120,7 @@ public static class ReviewInputGuard
         return sb.ToString();
     }
 
-    public static InputCheck Check(ReviewRequest request)
+    public static InputCheck Check(ReviewRequest request, ReviewModulesOptions? modules = null)
     {
         var errors = new List<string>();
         var flags = new List<InputFlag>();
@@ -141,10 +142,12 @@ public static class ReviewInputGuard
             Exclusion = Field("Exclusion criteria", request.Exclusion, MaxCriteria, singleLine: false, required: false),
             SynthesisDirective = Field("Artifact target", request.SynthesisDirective, MaxDirective, singleLine: false, required: false),
         };
-        if (ReviewMethods.Find(request.Method) is not { } method || !method.Available)
+        if (ReviewMethods.Find(request.Method) is not { } method || !(method.Available || modules?.IsPreview(method) == true))
             errors.Add($"The review type \"{request.Method}\" is not available yet.");
-        else if (!ReviewMethods.RunsHere(method))
+        else if (!ReviewMethods.RunsHere(method, modules))
             errors.Add($"The review type \"{method.Name}\" is started from its own page, not from this form.");
+        else if (RapidProfile.Applies(request))
+            errors.AddRange(RapidProfile.Problems(request));
 
         if (request.SearchStrings != null)
         {
