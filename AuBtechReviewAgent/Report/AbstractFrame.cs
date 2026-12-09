@@ -13,8 +13,10 @@ namespace AuBtechReviewAgent;
 // the studies placed in no theme, as the flow diagram counts them), funding and registration. The model writes the
 // background, the findings that follow the counts, the limitations of the evidence and the interpretation.
 //
-// The parts carry the headings AbstractParts recognises, in PRISMA order, one paragraph each. Criteria longer than
-// MaxCriterionWords are pointed to in the methods instead of quoted, and so are questions longer than
+// The parts carry the headings AbstractParts recognises, in PRISMA order, one paragraph each. A criterion longer than
+// MaxCriterionWords, or two longer than MaxCriteriaWords together, are pointed to in the methods instead of quoted
+// (#1496: the Razaq run 3d91b732 quoted 45 words of criteria, left the model its minimum of words, and its sentences
+// lost their nouns and verbs), and so are questions longer than
 // MaxQuestionWords together, so the whole abstract stays near WordLimit words. A search day that was not recorded is
 // said to be missing, never guessed. Zero is written in words, and no sentence opens on a numeral.
 //
@@ -33,6 +35,7 @@ public sealed record AbstractFrame(string Objectives, string Methods, string Cou
     public const int WordLimit = 300;
     public const int MinModelWords = 100;
     public const int MaxCriterionWords = 30;
+    public const int MaxCriteriaWords = 40;
     public const int MaxQuestionWords = 45;
 
     public static readonly IReadOnlyList<string> ModelHeadings = new[] { "Background", "Results", "Limitations", "Interpretation" };
@@ -164,7 +167,7 @@ public sealed record AbstractFrame(string Objectives, string Methods, string Cou
         if (peerReviewOnly) limits.Add("peer reviewed");
         string limitText = limits.Count == 0 ? "" : $" Eligible records were {string.Join(" and ", limits)}.";
         if (inc.Length == 0 && exc.Length == 0) sentences.Add("Records were screened against the eligibility criteria set out in the methods." + limitText);
-        else if (WordCount(inc) > MaxCriterionWords || WordCount(exc) > MaxCriterionWords)
+        else if (WordCount(inc) > MaxCriterionWords || WordCount(exc) > MaxCriterionWords || WordCount(inc) + WordCount(exc) > MaxCriteriaWords)
             sentences.Add("Records were screened against the inclusion and exclusion criteria set out in the methods." + limitText);
         else
         {

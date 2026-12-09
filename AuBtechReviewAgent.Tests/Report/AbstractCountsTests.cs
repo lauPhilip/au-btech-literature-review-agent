@@ -123,6 +123,9 @@ public class AbstractCountsTests : IDisposable
         Assert.Contains(rest, methods);
         Assert.Contains("No database was searched.", AbstractFrame.MethodsText(Array.Empty<string>(), null, false, "", "", 0, 0, false, 0, false, false));
         Assert.Contains("set out in the methods", AbstractFrame.MethodsText(new[] { "arXiv" }, null, false, string.Join(" ", Enumerable.Repeat("word", 40)), "", 0, 0, false, 1, false, false));
+        Assert.Contains("set out in the methods", AbstractFrame.MethodsText(new[] { "arXiv" }, null, false,
+            "apply a knowledge graph, an ontology or a large language model to fault diagnosis, with a case study on industrial machinery, and measure or evaluate the outcome",
+            "are not about fault diagnosis of industrial equipment, or do not measure or evaluate their outcome", 2015, 2025, false, 8, true, true));
     }
 
     [Fact]
