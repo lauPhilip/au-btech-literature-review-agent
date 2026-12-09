@@ -209,7 +209,7 @@ public class MultivocalWritingTests
         Assert.Contains("could not be verified", built.DiscussionNotes[^1].Text);
         Assert.Equal("Conclusion", built.Conclusion!.Heading);
         Assert.Null(built.Summary);
-        Assert.Equal(new[] { "Use of artificial intelligence", "Registration and protocol", "Availability", "Support and funding", "Competing Interests", "Ethics Approval", "Author Contributions" },
+        Assert.Equal(new[] { "Registration and protocol", "Support and funding", "Availability of data and code", "Use of artificial intelligence", "Competing Interests", "Ethics Approval", "Author Contributions" },
             built.Declarations.Select(d => d.Heading));
         string availability = built.Declarations.Single(d => d.Heading.StartsWith("Availability", StringComparison.Ordinal)).Text;
         Assert.Contains("This run used version ", availability);
