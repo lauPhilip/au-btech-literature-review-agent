@@ -81,14 +81,15 @@ public static partial class MethodsSectionWriter
         if (s.Included > 0)
         {
             int noText = PrismaFlowCounts.NoTextOf(state);
+            string included = state.LivingUpdate == null ? "included" : "newly included";
             int abstractOnly = Math.Clamp(s.Included - s.FullTextRetrieved - noText, 0, s.Included);
             sb.Append(abstractOnly == 0 && noText == 0
-                ? (s.Included == 1 ? "The included study was read in full text. " : $"All {s.Included} included studies were read in full text. ")
+                ? (s.Included == 1 ? $"The {included} study was read in full text. " : $"All {s.Included} {included} studies were read in full text. ")
                 : abstractOnly == 0 ? ""
                 : abstractOnly == s.Included
-                    ? (s.Included == 1 ? "No open-access full text was found for the included study, so it was read from its abstract only. "
-                                       : $"No open-access full text was found for any of the {s.Included} included studies, so all were read from their abstracts only. ")
-                    : $"Of the {s.Included} included studies, {abstractOnly} {(abstractOnly == 1 ? "was" : "were")} read from {(abstractOnly == 1 ? "its abstract" : "their abstracts")} only, because no open-access full text was found. ");
+                    ? (s.Included == 1 ? $"No open-access full text was found for the {included} study, so it was read from its abstract only. "
+                                       : $"No open-access full text was found for any of the {s.Included} {included} studies, so all were read from their abstracts only. ")
+                    : $"Of the {s.Included} {included} studies, {abstractOnly} {(abstractOnly == 1 ? "was" : "were")} read from {(abstractOnly == 1 ? "its abstract" : "their abstracts")} only, because no open-access full text was found. ");
             sb.Append(ReadingBasisText.NoTextSentence(noText));
         }
         if (state.MaxResultsPerSource > 0)

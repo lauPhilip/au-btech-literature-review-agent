@@ -52,7 +52,7 @@ public partial class PrismaReviewEngine
             sb.AppendLine(@"\begin{figure}[H]");
             sb.AppendLine(@"\centering");
             sb.AppendLine(PrismaFlowDiagram.ToTikz(flow));
-            sb.AppendLine(@"\caption{PRISMA 2020 flow diagram of this run" + (flow.IsConsistent ? "" : " (note: the run's counters do not fully add up; see transparent-process.json)") + @"}\label{fig:flow}");
+            sb.AppendLine(@"\caption{PRISMA 2020 flow diagram of this " + (state.LivingUpdate == null ? "run" : "update") + (flow.IsConsistent ? "" : " (note: the run's counters do not fully add up; see transparent-process.json)") + @"}\label{fig:flow}");
             sb.AppendLine(@"\end{figure}");
             sb.AppendLine(@"\vspace{6pt}");
         }
