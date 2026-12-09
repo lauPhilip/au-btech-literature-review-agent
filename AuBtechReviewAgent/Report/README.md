@@ -28,6 +28,7 @@ Everything a run hands over: the report and its paper, the methods text and the 
 | `SearchYieldText.cs` | The methods' sentence on the new records each search string added |
 | `PrismaFlowDiagram.cs` | The PRISMA 2020 flow diagram, from the ledger |
 | `LivingModeText.cs` | A living review's plan in its protocol (PRISMA-LSR item L1): how often it is searched again, what makes a new version and when it retires (decision 0029) |
+| `LivingPaperText.cs` | A living review's version in its paper: the title ending "a living systematic review (version N)", the version strip, "Changes in this version" (PRISMA-LSR item L3) and the version history table (item L4) (#1466) |
 | `RapidLimitsText.cs` | A rapid review's search limits in its protocol, method and limitations: the years and their reason, English only, the records per database and no chaining (#1430) |
 | `RapidSummaryText.cs` | A rapid brief's five-sentence summary and its scope paragraph, written in code with one checked sentence from the abstract (#1442) |
 | `RapidShortcutText.cs` | A rapid brief's method box: the counts and the table of its six shortcuts, what the run did and the likely bias (#1442) |
