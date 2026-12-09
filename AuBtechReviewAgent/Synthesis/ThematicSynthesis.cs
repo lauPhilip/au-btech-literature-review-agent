@@ -242,8 +242,7 @@ public static partial class ThematicSynthesis
 
     public const string UnwrittenTheme = "subsection could not be written";
 
-    private static string Listed(IReadOnlyList<string> items) =>
-        items.Count == 1 ? items[0] : $"{string.Join(", ", items.Take(items.Count - 1))} and {items[^1]}";
+    private static string Listed(IReadOnlyList<string> items) => items.Count == 1 ? items[0] : $"{string.Join(", ", items.Take(items.Count - 1))} and {items[^1]}";
 
     public static string CoverageSentence(int cited, int included, IReadOnlyList<UncodedStudy> notCited, ThematicCodebook? book = null)
     {
