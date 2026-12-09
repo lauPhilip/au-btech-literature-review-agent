@@ -15,7 +15,7 @@ namespace AuBtechReviewAgent.Components.Pages;
 // Questions and requests go to the repository's issues until the site has its own address (issue #543). The grey
 // literature review, and the services it adds, are described while its card is on or its module is in preview.
 // DocSections are the sections listed under this page in the trust pages' side list. A model provider a visitor may
-// bring a key for besides Mistral (ModelChoice.Offered, #1387) is listed as a recipient while the server offers it.
+// bring a key for besides Mistral (ModelChoice.Offered, #1387) is listed as a recipient while the server offers it. The list of living review archives (LivingVersionStore) is named while the living card runs here.
 public partial class Privacy
 {
     [Inject] private RunsOptions RunsOptions { get; set; } = default!;
@@ -75,7 +75,12 @@ public partial class Privacy
         ("The quality figures of a finished run (Metrics)", "This server", "No time limit; they hold no personal data"),
         ("Edit keys, the unfinished draft and your theme", "Your browser", "Edit keys and the draft 30 days; the theme until you clear it"),
         ("Your API keys", "Your browser tab", "Until you close the tab or press Clear session"),
-    };
+    }.Concat(LivingRows).ToArray();
+
+    private IEnumerable<(string What, string Where, string HowLong)> LivingRows =>
+        ReviewMethods.Find(LivingProfile.Key) is { } living && ReviewMethods.RunsHere(living, ModuleOptions)
+            ? new[] { ("A list of the living review archives this site made: each run's id and a fingerprint of its archive, no review content", "This server", "While the review is living, so its next update can trust the archive") }
+            : Array.Empty<(string, string, string)>();
 
     private (string Id, string Heading, string[] Paragraphs)[] Sections => new[]
     {
