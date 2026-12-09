@@ -10,7 +10,7 @@ A change to a colour, a font or a part is made in the design folder and in these
 
 ## What is shared, and what each review decides
 
-A report is built from shared parts. The front page (`ArticleFront`) is the same for every review: only its kind line and its guideline change. Citation markers and cards, tables with their caption above, figures with their caption below, the declarations, the APA 7 reference list and the appendix with the statements on AI use are drawn by the same code in every report. The rapid brief adds one more shared part, a method box that says how the overview was made and lists its shortcuts.
+A report is built from shared parts. The front page (`ArticleFront`) is the same for every review: only its kind line and its guideline change. Citation markers and cards, tables with their caption above, figures with their caption below, the declarations, the APA 7 reference list and the appendix with the statements on AI use are drawn by the same code in every report. The rapid brief adds one more shared part, a method box that says how the overview was made and lists its shortcuts. Its main.tex is built by `Report/PaperLatex.Brief.cs` ([page 15](15-paper-and-latex.md#the-rapid-reviews-brief)); the box's fill and hairline are the Soft and Line tokens.
 
 | | Systematic | Multivocal | Rapid brief |
 |---|---|---|---|
