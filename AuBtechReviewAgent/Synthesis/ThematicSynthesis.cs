@@ -235,12 +235,15 @@ public static partial class ThematicSynthesis
             sb.Append($"{UncodedSubject(book.Uncoded.Count, coded, included)} not placed in a theme{SecondLookClause(book.Uncoded, included)}; the reasons are listed in the evidence map. ");
         var unwritten = book.Themes.Where(t => book.Coverage.Any(c => c.ThemeId == t.Id && c.FillPass == UnwrittenTheme)).ToList();
         if (unwritten.Count > 0)
-            sb.Append($"The {(unwritten.Count == 1 ? "subsection" : "subsections")} on {string.Join(" and ", unwritten.Select(t => t.Name))} could not be written, because the language model's answer failed the checks in code on every try; {(unwritten.Count == 1 ? "its studies are" : "their studies are")} shown in the evidence map only. ");
+            sb.Append($"The {(unwritten.Count == 1 ? "subsection" : "subsections")} on {Listed(unwritten.Select(t => $"\"{t.Name}\"").ToList())} could not be written, because the language model's answer failed the checks in code on every try; {(unwritten.Count == 1 ? "its studies are" : "their studies are")} shown in the evidence map only. ");
         sb.Append($"Each {(unwritten.Count == 0 ? "" : "other ")}theme is reported in its own subsection below, and the evidence map shows which studies contribute to which theme.");
         return sb.ToString();
     }
 
     public const string UnwrittenTheme = "subsection could not be written";
+
+    private static string Listed(IReadOnlyList<string> items) =>
+        items.Count == 1 ? items[0] : $"{string.Join(", ", items.Take(items.Count - 1))} and {items[^1]}";
 
     public static string CoverageSentence(int cited, int included, IReadOnlyList<UncodedStudy> notCited, ThematicCodebook? book = null)
     {

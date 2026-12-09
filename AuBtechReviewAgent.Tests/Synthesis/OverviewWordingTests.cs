@@ -41,8 +41,14 @@ public class OverviewWordingTests
 
         string text = ThematicSynthesis.Overview(book, 12);
 
-        Assert.Contains("The subsection on Evaluation Benchmarks and Performance Metrics could not be written, because the language model's answer failed the checks in code on every try; its studies are shown in the evidence map only.", text);
+        Assert.Contains("The subsection on \"Evaluation Benchmarks and Performance Metrics\" could not be written, because the language model's answer failed the checks in code on every try; its studies are shown in the evidence map only.", text);
         Assert.EndsWith("Each other theme is reported in its own subsection below, and the evidence map shows which studies contribute to which theme.", text);
+
+        book.Themes.Add(new Theme { Id = "T3", Name = "Operational Barriers and Adoption Challenges", Studies = new() { 1 } });
+        book.Coverage.Add(new ThemeCoverage { ThemeId = "T3", FillPass = ThematicSynthesis.UnwrittenTheme });
+        Assert.Contains("The subsections on \"Evaluation Benchmarks and Performance Metrics\" and \"Operational Barriers and Adoption Challenges\" could not be written", ThematicSynthesis.Overview(book, 12));
+        book.Coverage[0].FillPass = ThematicSynthesis.UnwrittenTheme;
+        Assert.Contains("The subsections on \"Recovery\", \"Evaluation Benchmarks and Performance Metrics\" and \"Operational Barriers and Adoption Challenges\" could not be written", ThematicSynthesis.Overview(book, 12));
     }
 
     [Theory]
