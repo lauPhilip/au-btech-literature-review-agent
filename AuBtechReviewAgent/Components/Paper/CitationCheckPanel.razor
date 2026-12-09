@@ -1,6 +1,6 @@
 @* The citation-check panel beside a report (redesign step 8), shown from 1500 px and sticky while the report
    scrolls. It shows the verdict bar for every verdict of the run's citation check, three filters (All, Flagged,
-   Abstract only, from ReportOutline) and one button that opens the next citation of the chosen kind in reading
+   Abstract only, from ReportOutline; a web review, whose pages have no abstract, shows the first two) and one button that opens the next citation of the chosen kind in reading
    order; the page owns which citation is open (0-based, -1 before the first). Under it is the Download card
    (DownloadCard): its downloads are the run's own files, so the gallery, whose copy outlives the run, turns them off
    (ShowDownloads); a grey literature review's paper offers its manuscript, references, screened sources and data
@@ -21,11 +21,11 @@
         }
         else
         {
-            <p class="mt-1 text-sm text-muted">@Checks.Count @(Checks.Count == 1 ? "citation" : "citations") checked against the @(Multivocal ? "sources" : "papers").</p>
+            <p class="mt-1 text-sm text-muted">@Checks.Count @(Checks.Count == 1 ? "citation" : "citations") checked against the @(Web ? "pages" : Multivocal ? "sources" : "papers").</p>
             <div class="mt-3"><VerdictBar Counts="AuBtechReviewAgent.VerdictTally.From(Checks)" Thin="true" /></div>
 
-            <div class="mt-4 grid grid-cols-3 gap-1" role="group" aria-label="Which citations to step through">
-                @foreach (var filter in AuBtechReviewAgent.ReportOutline.Filters)
+            <div class="@(Web ? "mt-4 grid grid-cols-2 gap-1" : "mt-4 grid grid-cols-3 gap-1")" role="group" aria-label="Which citations to step through">
+                @foreach (var filter in AuBtechReviewAgent.ReportOutline.Filters.Where(f => !(Web && f.Key == AuBtechReviewAgent.ReportOutline.AbstractOnly)))
                 {
                     var f = filter;
                     bool on = f.Key == Filter;
@@ -49,7 +49,7 @@
 
     @if (ShowDownloads)
     {
-        <DownloadCard RunId="RunId" HasProtocol="HasProtocol" Multivocal="Multivocal" OnPrint="OnPrint" />
+        <DownloadCard RunId="RunId" HasProtocol="HasProtocol" Multivocal="Multivocal" Web="Web" OnPrint="OnPrint" />
     }
 </aside>
 
@@ -68,6 +68,7 @@
     [Parameter] public bool ShowDownloads { get; set; } = true;
 
     [Parameter] public bool Multivocal { get; set; }
+    [Parameter] public bool Web { get; set; }
 
     [Parameter] public EventCallback OnPrint { get; set; }
 }
