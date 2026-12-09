@@ -39,7 +39,8 @@ namespace AuBtechReviewAgent;
 // answered one by one in the conclusion (at most ReviewInputGuard.MaxResearchQuestions), and ArxivCategories limits the
 // arXiv search (null or empty: every field of arXiv). Frame is the optional PICOC or SPIDER frame of the question
 // (QuestionFrame, #1026); null keeps a run exactly as before. YearReason is the reviewer's one-line reason for the year
-// range, which a rapid review requires and keeps in its protocol (RapidProfile, #1430); other runs leave it null. Living
+// range, which a rapid review requires and keeps in its protocol (RapidProfile, #1430); other runs leave it null. Audience
+// is who a rapid overview is for, in the reviewer's words (optional, PRISMA-RR item 3, #1460); other runs leave it null. Living
 // is a living review's plan, its cadence and when it retires (LivingProfile, decision 0029); other runs leave it null.
 public record AcademicPaper(
     string Id, 
@@ -170,7 +171,8 @@ public record ReviewRequest(
     bool ReframeWhenTooFew = false,
     Guid? ReframesRun = null,
     string? YearReason = null,
-    LivingPlan? Living = null
+    LivingPlan? Living = null,
+    string? Audience = null
 );
 
 public record RemovedRecord(

@@ -31,8 +31,8 @@ namespace AuBtechReviewAgent;
 // per line, with numbering such as "RQ1:" or "1." left out; published reviews state a median of three, and at most four
 // are allowed, as are four extra search strings. Only available methods whose card belongs to this engine are run; a
 // grey literature review starts from its own page; a card in preview runs only when the caller passes the preview
-// options (Development). A rapid review adds its fixed rules (RapidProfile.Problems), and its reason for the years is a
-// field like the others. A living review adds its plan's rules (LivingProfile.Problems). An arXiv category goes into the arXiv query, so a code of another
+// options (Development). A rapid review adds its fixed rules (RapidProfile.Problems), and its reason for the years and who
+// it is for (#1460) are fields like the others. A living review adds its plan's rules (LivingProfile.Problems). An arXiv category goes into the arXiv query, so a code of another
 // shape is refused, not dropped without a word. The elements of a question frame (QuestionFrame) are fields of their own,
 // one line each.
 public record InputFlag(string Field, string Pattern, string Excerpt)
@@ -187,6 +187,9 @@ public static class ReviewInputGuard
 
         if (request.YearReason != null)
             cleaned = cleaned with { YearReason = Field("Why these years", request.YearReason, RapidProfile.MaxYearReason, singleLine: true, required: false) };
+
+        if (request.Audience != null)
+            cleaned = cleaned with { Audience = Field(RapidProfile.AudienceLabel, request.Audience, RapidProfile.MaxAudience, singleLine: true, required: false) };
 
         if (request.Living != null)
             cleaned = cleaned with { Living = LivingProfile.Clean(request.Living) };
