@@ -175,7 +175,7 @@ var multivocalScreener = new AuBtechReviewAgent.MultivocalScreener(reviewEngine.
     SeedChainingPerDirection = multivocalPlanner.SeedChainingPerDirection,
 };
 builder.Services.AddSingleton(multivocalScreener);
-builder.Services.AddSingleton(new AuBtechReviewAgent.WebReviewPlanner(reviewEngine.Store, multivocalChat) { ScreeningModel = llmOptions.ModelFor("screening") });
+AuBtechReviewAgent.WebReviewSetup.Add(builder.Services, builder.Configuration, reviewEngine.Store, multivocalChat, llmOptions);
 var multivocalPages = new AuBtechReviewAgent.MultivocalPages(reviewEngine.Store, multivocalSearcher, new AuBtechReviewAgent.PageFetcher(),
     (paper, folder) => AuBtechReviewAgent.FullTextDownloader.IngestAndChunkPaperAsync(paper, folder, openSources.ContactEmail));
 builder.Services.AddSingleton(multivocalPages);
