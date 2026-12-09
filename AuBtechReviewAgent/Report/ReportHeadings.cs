@@ -6,7 +6,8 @@ namespace AuBtechReviewAgent;
 // (Methodology)". The page numbers some parts differently, and names the selection part "Selection process"
 // (Amstar2Checklist.Page.cs maps one to the other). The LaTeX labels are made from the heading's words in lower case
 // (sec:eligibility-criteria), so a change of case keeps every label and anchor. The multivocal paper keeps its own
-// headings after Garousi et al. (2019); it shares only the placeholder declarations.
+// headings after Garousi et al. (2019); it shares only the placeholder declarations. IncludedColumns are the six column
+// heads of Table A.1, the included studies, on the page and in main.tex (#1449).
 public static class ReportHeadings
 {
     public const string ResearchQuestions = "Research questions";
@@ -62,4 +63,7 @@ public static class ReportHeadings
     public const string SourcesOnPage = "Included papers by source";
     public const string VenuesOnPage = "Distribution by publishing venue type";
     public const string TiersOnPage = "Journal quartile and venue tier";
+
+    public static readonly IReadOnlyList<string> IncludedColumns =
+        ["Ref.", "Paper name", "Executive summary", "Inclusion rationale", "Source", "Citation (APA 7th)"];
 }

@@ -34,7 +34,7 @@ public partial class PrismaReviewEngine
         var ab = new StringBuilder();
         ab.AppendLine(@"\small");
         ab.AppendLine(@"\begin{tabularx}{\textwidth}{>{\hsize=0.3\hsize}Y >{\hsize=0.7\hsize}Y >{\hsize=1.5\hsize}Y >{\hsize=1.2\hsize}Y >{\hsize=0.6\hsize}Y >{\hsize=1.7\hsize}Y}");
-        ab.Append(PaperLatex.TableHead("Included studies", "tab:A.1", @"\textbf{Ref.} & \textbf{Paper Name} & \textbf{Executive Summary} & \textbf{Inclusion Rationale} & \textbf{Source} & \textbf{Citation (APA 7th)}"));
+        ab.Append(PaperLatex.TableHead("Included studies", "tab:A.1", string.Join(" & ", ReportHeadings.IncludedColumns.Select(c => $"\\textbf{{{EscapeLatexText(c)}}}"))));
         foreach (var row in records)
         {
             string title = EscapeLatexText(ApaCitationBuilder.TitleAsGiven(row.Title))
