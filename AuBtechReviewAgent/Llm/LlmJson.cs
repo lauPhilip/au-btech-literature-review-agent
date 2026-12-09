@@ -17,7 +17,8 @@ namespace AuBtechReviewAgent;
 // it returns then fails the call, so a check that only asks for a better answer keeps this one. How the problem is sent
 // back, as the whole prompt again or as an edit of the rejected answer, is in LlmJson.Retry.cs (#1037).
 // Each rejected answer is kept with its problem in the run's answer log (LlmAnswerLog.cs, #627), found through the
-// recorder passed in or the run's current one.
+// recorder passed in or the run's current one. An answer with no JSON object at all is asked for again without using a
+// try (LlmJson.Blank.cs, #1357 and #1358).
 //
 // Before parsing, the first complete {...} object is taken out of the reply, without code fences or surrounding prose,
 // and made parseable without guessing. Real line breaks and tabs inside strings, which JSON does not allow, are written as
@@ -55,6 +56,7 @@ public static partial class LlmJson
         string? form = null;
         string lastProblem = "";
         bool asEdit = RetryAsEdit;
+        int blanks = 0;
         for (int attempt = 0; attempt <= repairAttempts; attempt++)
         {
             ChatMessageContent response;
@@ -63,6 +65,14 @@ public static partial class LlmJson
                     ? await chat.GetChatMessageContentAsync(editHistory, settings)
                     : await chat.GetChatMessageContentAsync(currentPrompt, settings);
             string raw = response.ToString();
+            if (IsBlank(raw) && blanks < BlankRetries)
+            {
+                ((chat as RecordingChatCompletionService) ?? LlmRecording.Current)?.Answers.Rejected(LlmStage.Name, raw, BlankProblem);
+                if (++blanks == BlankRetries) { editHistory = null; currentPrompt = prompt; }
+                form = BlankForm;
+                attempt--;
+                continue;
+            }
             string extracted = ExtractObject(raw);
             T? value = null;
             try
