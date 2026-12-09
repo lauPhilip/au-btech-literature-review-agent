@@ -168,6 +168,7 @@ public partial class Home
 
     protected override void OnParametersSet()
     {
+        if (CheckUpdateParameter()) return;
         if (From is Guid from && from != Guid.Empty && from != prefilledFrom && !isSearching)
         {
             prefilledFrom = from;
