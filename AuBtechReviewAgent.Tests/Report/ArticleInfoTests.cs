@@ -57,12 +57,13 @@ public class ArticleInfoTests
     public void TheSubjectIsAlwaysAKeywordAndThemeNamesOfAnyReviewAreNot()
     {
         // Issue #1301, Kozak rerun 233c16bb: the keywords were three, two of them theme names, and none named the tractors.
+        // Issue #1491, Kozak run 4cbfe991: "willingness to pay electric tractors" gave the keyword "pay electric tractors".
         const string topic = "economic feasibility and farmers' adoption of battery electric tractors";
-        var kozak = ArticleKeywords.From(topic, new[] { topic },
+        var kozak = ArticleKeywords.From(topic, new[] { topic, "battery-powered tractor cost competitiveness", "willingness to pay electric tractors" },
             new[] { "Economic Feasibility", "Economic Competitiveness Conditions", "Adoption Barriers and Motivations" });
         Assert.Contains("battery electric tractors", kozak);
         Assert.DoesNotContain("economic competitiveness conditions", kozak);
-        Assert.DoesNotContain(kozak, k => k.Contains("barriers"));
+        Assert.DoesNotContain(kozak, k => k.Contains("barriers") || k.StartsWith("pay"));
 
         // El-Attar: the search string's parts are concepts a reader can search on; a generic theme title is not.
         var elAttar = ArticleKeywords.From("AI in SIEM and SOAR", new[] { "artificial intelligence in SIEM and SOAR for security operations centers" },
