@@ -130,5 +130,14 @@ public class SystematicSelfCheckTests
 
         state.Method = "systematic";
         Assert.Equal(13, PaperSelfCheck.Run(SystematicSelfCheck.Input(report, state, audit)).Checks.Count);
+
+        state.Method = LivingProfile.Key;
+        state.Living = new LivingPlan();
+        var living = PaperSelfCheck.Run(SystematicSelfCheck.Input(report, state, audit)).Checks.Skip(13).ToList();
+        Assert.Equal(new[] { "prisma-lsr-l1", "prisma-lsr-l2", "prisma-lsr-l3", "prisma-lsr-l4" }, living.Select(c => c.Id));
+        Assert.Equal(new[] { CheckOutcome.Pass, CheckOutcome.Pass, CheckOutcome.Pass, CheckOutcome.Note }, living.Select(c => c.Outcome));
+        Assert.Equal("Not applicable: this is the first version.", living[1].Summary);
+        state.Living = null;
+        Assert.Equal(CheckOutcome.Fault, PaperSelfCheck.Run(SystematicSelfCheck.Input(report, state, audit)).Checks[13].Outcome);
     }
 }

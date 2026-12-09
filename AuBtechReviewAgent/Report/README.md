@@ -18,6 +18,7 @@ Everything a run hands over: the report and its paper, the methods text and the 
 | `PrismaReviewEngine.ArtifactLinks.cs` | Puts the checked texts back into the artifact and checks its links |
 | `PrismaReviewEngine.Archive.cs` | Fills the shared paper shape for a systematic review and adds the bibliographies |
 | `PrismaReviewEngine.ArchiveFigures.cs`, `.ArchiveTables.cs` | The figures and tables of the systematic `main.tex` |
+| `PrismaReviewEngine.ArchiveLiving.cs` | A living review's living mode in the methods and its three appendix tables (version history, method compared, PRISMA-LSR) |
 | `PrismaReviewEngine.ArchiveWrite.cs` | Writes a systematic run's archive, or its `main.tex` alone |
 
 ## Written in code, never by the model
@@ -28,6 +29,7 @@ Everything a run hands over: the report and its paper, the methods text and the 
 | `SearchYieldText.cs` | The methods' sentence on the new records each search string added |
 | `PrismaFlowDiagram.cs` | The PRISMA 2020 flow diagram, from the ledger |
 | `LivingModeText.cs` | A living review's plan in its protocol (PRISMA-LSR item L1): how often it is searched again, what makes a new version and when it retires (decision 0029) |
+| `LivingMethodText.cs` | A living review's methods: the living mode (PRISMA-LSR item L1) and the parts of the method compared with the previous version (item L2), with its appendix table |
 | `LivingPaperText.cs` | A living review's version in its paper: the title ending "a living systematic review (version N)", the version strip, "Changes in this version" (PRISMA-LSR item L3) and the version history table (item L4) (#1466) |
 | `RapidLimitsText.cs` | A rapid review's search limits in its protocol, method and limitations: the years and their reason, English only, the records per database and no chaining (#1430) |
 | `RapidSummaryText.cs` | A rapid brief's five-sentence summary and its scope paragraph, written in code with one checked sentence from the abstract (#1442) |
@@ -53,6 +55,7 @@ Everything a run hands over: the report and its paper, the methods text and the 
 |---|---|
 | `PrismaChecklist.cs` | PRISMA 2020, which ends the appendix |
 | `PrismaSChecklist.cs` | PRISMA-S, for the search |
+| `PrismaLsrChecklist.cs` | PRISMA-LSR, the four items a living review adds; also its extra self-check rows |
 | `PrismaRrChecklist.cs` | PRISMA-RR, the six items a rapid brief adds; also its extra self-check rows |
 | `SwimChecklist.cs` | SWiM, with `SwimChecklist.Methods.cs` for the methods text |
 | `Amstar2Checklist.cs` | AMSTAR 2 and ROBIS, the review's appraisal of itself, with `.Latex.cs` and `.Page.cs` |
@@ -87,7 +90,7 @@ Everything a run hands over: the report and its paper, the methods text and the 
 
 ## The self-check
 
-`PaperSelfCheck.cs` checks a finished paper in code, without a model call, over one shape (`PaperCheckInput`) that any kind of review can fill. Its checks are split over `PaperSelfCheck.Numbers.cs`, `.Paper.cs`, `.Citations.cs`, `.References.cs`, `.Text.cs`, `.Synthesis.cs`, `.Claims.cs`, `.EarlierReviews.cs` and `.PrismaRr.cs` (a rapid brief's six extra rows). The systematic review fills it in `Modules/Systematic/SystematicSelfCheck.cs`.
+`PaperSelfCheck.cs` checks a finished paper in code, without a model call, over one shape (`PaperCheckInput`) that any kind of review can fill. Its checks are split over `PaperSelfCheck.Numbers.cs`, `.Paper.cs`, `.Citations.cs`, `.References.cs`, `.Text.cs`, `.Synthesis.cs`, `.Claims.cs`, `.EarlierReviews.cs`, `.PrismaRr.cs` (a rapid brief's six extra rows) and `.PrismaLsr.cs` (a living review's four). The systematic review fills it in `Modules/Systematic/SystematicSelfCheck.cs`.
 
 ## The archive
 
