@@ -20,6 +20,9 @@ public class MarkerSubjectTests
     [InlineData("[2], [5] and [6] also report fewer faults.", "[2], [5] and [6] report")]
     [InlineData("In short, [2] and [3] show more.", "[2] and [3] show")]
     [InlineData("Costs rose [1]; [2] and [3] agree.", "[2] and [3] agree")]
+    [InlineData("An earlier systematic review [1] reports persistent challenges in interpretability, and [12] reports significant gaps in explainability.", "[12] reports")]
+    [InlineData("Costs rose in one plant [1], while [2] reported a fall.", "[2] reported")]
+    [InlineData("Costs rose in one plant whereas [2] finds a fall.", "[2] finds")]
     public void ABareMarkerAsTheSubjectIsSentBack(string text, string quoted)
     {
         string? problem = ReviewWriter.MarkerSubjectProblem(text, "answer 2");
@@ -40,6 +43,8 @@ public class MarkerSubjectTests
     [InlineData("Costs rose. [9] Prices fell.")]
     [InlineData("Faults fell in two plants [2] and [3] respectively.")]
     [InlineData("Smith et al. [2] and [3] report fewer faults.")]
+    [InlineData("Costs rose [1], and prices fell [2].")]
+    [InlineData("Costs rose, and [3] in particular as a case study.")]
     [InlineData("")]
     public void AMarkerAfterItsClaimOrItsNamePasses(string text) =>
         Assert.Null(ReviewWriter.MarkerSubjectProblem(text, "the discussion"));
