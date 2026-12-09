@@ -18,5 +18,9 @@ A lean run keeps its plan in `web-plan.json`, not in `multivocal-plan.json`, so 
 | `WebFindingsFile.cs` | The shape of `web-findings.json`: kept findings numbered F1, F2 and so on, and the rejected ones with the reason |
 | `WebThemer.cs` | Groups the kept findings into at most five themes, checked in code (`web-themes.json`) |
 | `WebThemesFile.cs` | The shape of `web-themes.json`, with the findings left out of every theme |
+| `WebReportWriter.cs` | Writes the short report: the summary and one paragraph per theme, checked in code; sources numbered in code |
+| `WebReportWriter.Check.cs` | Checks every citation of the report against its page's snapshot and repairs it (`web-report.json`, `web-citation-audit.json`), and writes `references.bib` and `references.ris` |
+| `WebReportFile.cs` | The shape of `web-report.json`: the checked text, the numbered sources and the counts of the check |
+| `WebReportText.cs` | The method and the other words of the report written in code from the run's files |
 | `WebReviewRunner.cs` | Runs a planned web review from step to step on the server |
 | `WebReviewSetup.cs` | Registers the services and reads `Tavily:ApiKey` |
