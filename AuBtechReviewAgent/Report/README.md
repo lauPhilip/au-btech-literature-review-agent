@@ -30,6 +30,7 @@ Everything a run hands over: the report and its paper, the methods text and the 
 | `PrismaFlowDiagram.cs` | The PRISMA 2020 flow diagram, from the ledger |
 | `LivingModeText.cs` | A living review's plan in its protocol (PRISMA-LSR item L1): how often it is searched again, what makes a new version and when it retires (decision 0029) |
 | `LivingMethodText.cs` | A living review's methods: the living mode (PRISMA-LSR item L1) and the parts of the method compared with the previous version (item L2), with its appendix table |
+| `LivingNoteText.cs` | The short update note of a living review update that found nothing new: what it searched, why there is no new version, and what comes next, including retirement |
 | `LivingPaperText.cs` | A living review's version in its paper: the title ending "a living systematic review (version N)", the version strip, "Changes in this version" (PRISMA-LSR item L3) and the version history table (item L4) (#1466) |
 | `RapidLimitsText.cs` | A rapid review's search limits in its protocol, method and limitations: the years and their reason, English only, the records per database and no chaining (#1430) |
 | `RapidSummaryText.cs` | A rapid brief's five-sentence summary and its scope paragraph, written in code with one checked sentence from the abstract (#1442) |
@@ -82,7 +83,7 @@ Everything a run hands over: the report and its paper, the methods text and the 
 |---|---|
 | `ReviewPaper.cs` | The paper of every kind of review in one shape |
 | `ReportHeadings.cs` | The systematic paper's headings and captions, shared by main.tex, the report page and the checklists |
-| `PaperLatex.cs` | Writes that shape as `main.tex`, with `.Preamble.cs` and `.Escape.cs`; `.Brief.cs` sets a rapid review's one-column brief |
+| `PaperLatex.cs` | Writes that shape as `main.tex`, with `.Preamble.cs` and `.Escape.cs`; `.Brief.cs` sets a rapid review's one-column brief and `.Note.cs` a quiet living update's short note |
 | `LatexText.cs`, `LatexBreaks.cs` | Makes text safe for pdflatex, and lets long words break |
 | `TikzDiagram.cs` | Checks a diagram the model wrote before it reaches `main.tex` |
 | `ArticleInfo.cs`, `ArticleKeywords.cs`, `AbstractParts.cs` | The front page: facts, keywords and the abstract's parts |
