@@ -24,7 +24,8 @@ namespace AuBtechReviewAgent;
 // are code text, so the number check reads only the model's parts of it. "1 unscreenable record" names the records that
 // could not be screened, not the count before it (#1124). The exclusion criterion that leaves out secondary studies, if
 // any, goes to the earlier-reviews check (#1138). "Studies" alone names the included studies, as in "Forty studies formed
-// five themes" (#1155).
+// five themes" (#1155). A rapid run (decision 0021) is checked as a brief: only its findings are an expected part, and
+// its six PRISMA-RR items are extra rows (PrismaRrChecklist, #1443).
 public static class SystematicSelfCheck
 {
     private static readonly JsonSerializerOptions Read = new() { PropertyNameCaseInsensitive = true };
@@ -64,8 +65,12 @@ public static class SystematicSelfCheck
         var themesById = book?.Themes.ToDictionary(t => t.Id) ?? new();
         var questions = state.ResearchQuestions ?? new List<string>();
         var certainty = SystematicCertainty.Assess(report, book, state.Extractions);
+        bool rapid = RapidProfile.IsRapid(state.Method);
         return new PaperCheckInput
         {
+            Brief = rapid,
+            PrismaRr = rapid ? PrismaRrChecklist.Rows(PrismaRrFacts.From(state)) : null,
+            ExpectedParts = rapid ? new() { [PaperPartKind.Overview] = "findings" } : new PaperCheckInput().ExpectedParts,
             Parts = parts,
             Facts = Facts(state),
             MapLinks = audit.MapLinks,

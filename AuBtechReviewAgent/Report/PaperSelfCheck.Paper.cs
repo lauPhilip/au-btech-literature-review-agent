@@ -16,7 +16,8 @@ namespace AuBtechReviewAgent;
 // lists the included sources the results and discussion never cite, and the themes that rest on one source, each with
 // its reason. When the answers are not printed and the conclusion stands in for them (AnswersInConclusion), a question
 // the conclusion does not answer is a fault, read as the writer reads it (ReviewWriter.UnansweredQuestions, for two or
-// more questions; issue #1201).
+// more questions; issue #1201). A rapid brief (decision 0021) expects only its findings, and its questions are covered
+// by the findings and gaps, not by separate answers, so check 2 passes and says so.
 public static partial class PaperSelfCheck
 {
     private static readonly Regex SaysWhyUnanswered = new(
@@ -39,6 +40,12 @@ public static partial class PaperSelfCheck
             Explanation = $"Each research question should have its own answer that cites at least one {input.Source}. " +
                 "When the evidence cannot answer a question, the answer should say so plainly rather than be left out.",
         };
+        if (input.Brief && input.Questions.Count > 0)
+        {
+            check.Explanation = "A rapid brief answers its questions through its findings and the gaps in the evidence; it has no separate answers (decision 0021).";
+            check.Summary = $"A rapid brief has no separate answers; its findings and gaps cover the {Plural(input.Questions.Count, "question", "questions")}.";
+            return check;
+        }
         if (input.Questions.Count == 0)
         {
             check.Summary = "The review set no research questions, so there is nothing to answer.";
@@ -93,6 +100,11 @@ public static partial class PaperSelfCheck
             Explanation = "A review needs its discussion, the limitations of the evidence, the implications, the directions for future research and a conclusion. " +
                 "If one of them could not be written, the paper should say so, so the reader does not take the gap for the review's view.",
         };
+        if (input.Brief)
+        {
+            check.Title = "Findings present";
+            check.Explanation = "A rapid brief has no discussion and no closing parts (decision 0021): its findings should be there, and its gaps and limitations are written in code.";
+        }
         bool owned = input.Parts.Any(p => SaysPartFailed.IsMatch(p.Text ?? ""));
         var outcomes = new List<string>();
         foreach (var (kind, name) in input.ExpectedParts)
@@ -116,7 +128,8 @@ public static partial class PaperSelfCheck
         check.Outcome = Worst(outcomes.ToArray());
         int missing = check.Evidence.Count(e => e.Detail.Contains("is missing"));
         check.Summary = missing > 0 ? $"{Plural(missing, "part is", "parts are")} missing."
-            : check.Evidence.Count > 0 ? "All parts are there, but some are very short." : $"All {input.ExpectedParts.Count} parts are there.";
+            : check.Evidence.Count > 0 ? "All parts are there, but some are very short."
+            : input.ExpectedParts.Count == 1 ? "The part is there." : $"All {input.ExpectedParts.Count} parts are there.";
         return check;
     }
 
