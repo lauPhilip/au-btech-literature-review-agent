@@ -5,7 +5,8 @@
    lists everything the run produced, each with Open or Download. The page adds its own parts through Main (under the
    card) and Side (under the file list). On a phone the buttons take the full width, and the file list and the page's
    own card fold behind one line, so a finished run fits 390 × 844 (issue #244); the inner card then drops its border
-   and padding, so it does not read as a card in a card. *@
+   and padding, so it does not read as a card in a card. A living review update counts its studies over all versions
+   (StudiesIncluded, the flow diagram's total, #1481), so the cited count is out of the studies its paper has. *@
 
 @{
     var s = Stats;
@@ -26,7 +27,7 @@
                 Review ready
             </p>
             <h1 id="run-title" class="mt-1 font-display text-[clamp(22px,2vw,32px)] font-semibold leading-tight tracking-[-0.025em] text-heading line-clamp-3 sm:mt-2">@Title</h1>
-            <p class="mt-2 text-sm text-muted sm:text-base">@StudiesLine(s)</p>
+            <p class="mt-2 text-sm text-muted sm:text-base">@StudiesLine(s, StudiesIncluded)</p>
 
             <div class="ui-card mt-4 p-4 sm:mt-5 sm:p-6">
                 @if (cited > 0)
@@ -88,6 +89,8 @@
 
     [Parameter] public string? Objective { get; set; }
 
+    [Parameter] public int? StudiesIncluded { get; set; }
+
     [Parameter] public RenderFragment? Main { get; set; }
 
     [Parameter] public RenderFragment? Side { get; set; }
@@ -98,14 +101,15 @@
 
     private string Title => string.IsNullOrWhiteSpace(Objective) ? "Your review" : Objective!;
 
-    public static string StudiesLine(AuBtechReviewAgent.ReviewStats s)
+    public static string StudiesLine(AuBtechReviewAgent.ReviewStats s, int? studiesIncluded = null)
     {
+        int included = studiesIncluded ?? s.Included;
         var parts = new List<string>
         {
-            $"{s.Included} {(s.Included == 1 ? "study" : "studies")} included from {s.TotalIdentified} {(s.TotalIdentified == 1 ? "record" : "records")}",
+            $"{included} {(included == 1 ? "study" : "studies")} included from {s.TotalIdentified} {(s.TotalIdentified == 1 ? "record" : "records")}",
         };
         if (s.ThemesIdentified > 0) parts.Add($"{s.ThemesIdentified} {(s.ThemesIdentified == 1 ? "theme" : "themes")}");
-        if (s.Included > 0) parts.Add($"{s.StudiesCitedInSynthesis} of {s.Included} cited");
+        if (included > 0) parts.Add($"{s.StudiesCitedInSynthesis} of {included} cited");
         return string.Join(" · ", parts);
     }
 

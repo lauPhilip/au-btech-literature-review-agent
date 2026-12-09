@@ -12,7 +12,8 @@
 }
 @if (Page.stage == AuBtechReviewAgent.RunStages.StageComplete)
 {
-    <RunSummaryCard Stats="Page.State.Stats" RunId="Page.currentSessionId" Tally="Page.citationTally" Objective="@Page.ObjectiveShown()">
+    <RunSummaryCard Stats="Page.State.Stats" RunId="Page.currentSessionId" Tally="Page.citationTally" Objective="@Page.ObjectiveShown()"
+                    StudiesIncluded="@(Page.runInfo?.LivingUpdate != null ? AuBtechReviewAgent.PrismaFlowCounts.From(Page.runInfo).TotalIncluded : null)">
         <Main><FullTextFlagsNote Flags="Page.runInfo?.FullTextFlags" />@Page.LogPanel()</Main>
         <Side>@Page.RunCard()</Side>
     </RunSummaryCard>
