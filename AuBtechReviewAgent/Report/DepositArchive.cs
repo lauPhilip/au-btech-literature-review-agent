@@ -41,7 +41,7 @@ public static class DepositArchive
     public const string RuleText =
         "A copy of the run archive for a public repository. Downloaded papers are kept only when OpenAlex or Unpaywall " +
         "recorded a Creative Commons or public-domain licence for them; raw answers are kept only from open services " +
-        "(OpenAlex, arXiv, Crossref, Unpaywall); llm-calls.json is left out because its prompts hold the papers' text; " +
+        "(OpenAlex, arXiv, Crossref, Unpaywall); llm-calls.json and llm-answers.json.gz are left out because they hold the papers' text; " +
         "the JSON files follow the public-copy rules in PublicCopy.Rule. The owner's run archive holds everything.";
 
     private static readonly JsonSerializerOptions Indented = new() { WriteIndented = true };
@@ -100,6 +100,7 @@ public static class DepositArchive
     private static string? LeaveOutReason(ZipArchiveEntry e, DepositLicences licences)
     {
         if (e.FullName == "llm-calls.json") return "the model call log: its prompts hold the papers' text and the databases' abstracts";
+        if (e.FullName == LlmAnswerLog.FileName) return "the kept model answers: they quote the papers' text";
         if (IsIn(e, RunArchive.SourceTextsFolder))
             return licences.OpenPapers.ContainsKey(e.Name) ? null : "a downloaded paper with no open licence on file from OpenAlex or Unpaywall";
         if (IsIn(e, RunArchive.RawResponsesFolder))
