@@ -13,6 +13,7 @@ namespace AuBtechReviewAgent;
 // Providers "OpenAI", "Gemini" and "Anthropic" (Claude) use the profiles in ModelProvider.cs (#1120): their address, the server key's name and
 // their default models. A Model or FastModel left at Mistral's default names is replaced by the provider's own
 // (WithProviderDefaults), so switching the provider alone is enough; CheckProvider refuses a provider name not in the list.
+// Claude takes no temperature, so the protocol plans its decisions at the model's default (PlannedTemperature, #1371).
 //
 // QualityParallelism is how many items one run sends to the main model at once (extraction, coding, writing, and every
 // stage when there is no fast model); reasoning models take 30 to 110 seconds a call, so the calls are bound by waiting,
@@ -131,6 +132,10 @@ public class LlmOptions
     public ModelProvider ProviderProfile => ModelProvider.Find(Provider) ?? ModelProvider.Mistral;
 
     public bool IsMistral => ProviderProfile == ModelProvider.Mistral;
+
+    public bool TakesTemperature => ProviderProfile != ModelProvider.Anthropic;
+
+    public string PlannedTemperature => TakesTemperature ? MethodsSectionWriter.ZeroTemperature : MethodsSectionWriter.DefaultTemperature;
 
     public void CheckProvider()
     {

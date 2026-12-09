@@ -233,7 +233,7 @@ public static partial class MethodsSectionWriter
     }
 
     public static string SelectionProcess(bool peerReviewOnly, ReviewStats stats, bool humanReviewRequested = false, string? humanReviewOutcome = null, string? modelName = null, string? secondModelName = null,
-        string? thirdModelName = null)
+        string? thirdModelName = null, string temperature = ZeroTemperature)
     {
         string model = string.IsNullOrWhiteSpace(modelName) ? ScreeningModelName : modelName;
         var sb = new StringBuilder();
@@ -244,17 +244,17 @@ public static partial class MethodsSectionWriter
         if (stats.DualScreened > 0)
         {
             int agreed = stats.DualScreened - stats.ScreeningDisagreements;
-            sb.Append(DualScreeningSentence(model, secondModelName));
+            sb.Append(DualScreeningSentence(model, secondModelName, temperature));
             sb.Append($"The two screenings agreed on {agreed} of {stats.DualScreened} record{(stats.DualScreened == 1 ? "" : "s")}");
             sb.Append(stats.ScreeningKappa is double k ? $" (Cohen's kappa = {k.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)}); " : "; ");
-            sb.Append(DisagreementSentence(stats, string.IsNullOrWhiteSpace(thirdModelName) ? model : thirdModelName));
+            sb.Append(DisagreementSentence(stats, string.IsNullOrWhiteSpace(thirdModelName) ? model : thirdModelName, temperature));
             sb.Append(KappaNote(agreed, stats.DualScreened, stats.ScreeningKappa));
             sb.Append(Agreement.Sentence(agreed, stats.DualScreened));
             sb.Append(ScreenersSentence(model, secondModelName));
         }
         else
         {
-            sb.Append($"Each remaining record was screened once by a language model {ModelInBrackets(model, "temperature 0")} against the eligibility criteria, using its title, authors, date, venue and abstract as returned by the source. ");
+            sb.Append($"Each remaining record was screened once by a language model {ModelInBrackets(model, temperature)} against the eligibility criteria, using its title, authors, date, venue and abstract as returned by the source. ");
         }
         sb.Append("Text taken from the records was passed to the model inside marked data blocks with the instruction to treat it as data, never as instructions");
         sb.Append(stats.InjectionSuspected > 0

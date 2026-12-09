@@ -54,7 +54,8 @@ public partial class PrismaReviewEngine
 
     private sealed record SystematicMethods(string Eligibility, string Sources, string Search, string Selection, string Inclusion = "", string Exclusion = "");
 
-    private SystematicMethods MethodsFromLedger(ReviewState finalState, string query, string inc, string exc, List<string> effectivePerspectives)
+    private SystematicMethods MethodsFromLedger(ReviewState finalState, string query, string inc, string exc, List<string> effectivePerspectives,
+        string temperature = MethodsSectionWriter.ZeroTemperature)
     {
         var selectedNames = finalState.SelectedSources.Select(SourceCatalog.DisplayNameFor).ToList();
         var unavailableNames = finalState.UnavailableSources.Select(SourceCatalog.DisplayNameFor).ToList();
@@ -66,7 +67,7 @@ public partial class PrismaReviewEngine
             finalState.Stats.DuplicatesRemoved, finalState.Stats.CappedBeyondMaxResults, finalState.YearFrom, finalState.YearTo, finalState.Stats.OutsideDateRange,
             finalState.SearchStringsReviewed, finalState.SearchStringYields);
         string methodsSelection = MethodsSectionWriter.SelectionProcess(finalState.PeerReviewOnlyToggle, finalState.Stats, finalState.HumanScreeningReviewRequested, finalState.HumanScreeningReviewOutcome, Llm.DisplayNameFor("screening"),
-            Llm.DisplayNameFor(LlmOptions.SecondScreeningStage));
+            Llm.DisplayNameFor(LlmOptions.SecondScreeningStage), temperature: temperature);
         if (ExclusionReasons.Sentence(finalState.Phases.Screening) is { } exclusionSentence)
             methodsSelection += " " + exclusionSentence;
         if (RetractionCheckText.Sentence(finalState.RetractionCheck) is { Length: > 0 } retractionSentence)

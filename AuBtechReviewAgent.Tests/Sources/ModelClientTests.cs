@@ -177,6 +177,8 @@ public class ModelClientTests
             new OpenAICompatibleChatService("https://api.openai.com/v1", "gpt-6.2-astra", "key", new HttpClient(new RejectsEffortHandler("temperature")), "low"), "gpt-6.2-astra");
         await unset.GetChatMessageContentAsync("hello", LlmJson.JsonMode(0.0));
         Assert.Null(unset.Calls.Single().Temperature);
+        Assert.Equal(MethodsSectionWriter.DefaultTemperature, RecordingChatCompletionService.TemperatureText(unset, unset.Calls.Single().Stage));
+        Assert.Equal(MethodsSectionWriter.ZeroTemperature, RecordingChatCompletionService.TemperatureText(unset, "screening"));
     }
 
     [Fact]

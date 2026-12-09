@@ -154,5 +154,8 @@ public class SafetyAndRecordsTests : IDisposable
         Assert.Contains("Of the included studies, 1 was appraised (1 of 5 answers were can't tell)", text);
         Assert.Contains("1 was classified as non-empirical", text);
         Assert.Contains("MMAT", text);
+        Assert.Contains("temperature 0)", text);
+        Assert.Contains("(claude-opus-5-5, the model's default temperature) extracted",
+            MethodsSectionWriter.DataAndAppraisal(new[] { e1, e2 }, "claude-opus-5-5", MethodsSectionWriter.DefaultTemperature));
     }
 }
