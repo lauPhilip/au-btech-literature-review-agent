@@ -10,7 +10,7 @@ namespace AuBtechReviewAgent;
 // implements the OpenAI chat completions API through BaseUrl (ending before /chat/completions): a local Ollama
 // (http://localhost:11434/v1), LM Studio, vLLM, llama.cpp server, or a hosted service. With a local model the whole review
 // can run without sending anything to a commercial provider. ApiKey is for that server only; keep it in user-secrets.
-// Providers "OpenAI" and "Gemini" use the profiles in ModelProvider.cs (#1120): their address, the server key's name and
+// Providers "OpenAI", "Gemini" and "Anthropic" (Claude) use the profiles in ModelProvider.cs (#1120): their address, the server key's name and
 // their default models. A Model or FastModel left at Mistral's default names is replaced by the provider's own
 // (WithProviderDefaults), so switching the provider alone is enough; CheckProvider refuses a provider name not in the list.
 //
@@ -94,7 +94,7 @@ public class LlmOptions
         if (elsewhere.Count > 0)
             warnings.Add($"Llm:StageReasoningEffort names stages that go to another model, so their entry is not used: {string.Join(", ", elsewhere)}.");
         if (StageReasoningEffort.Count > 0 && IsOpenAICompatible)
-            warnings.Add("Llm:StageReasoningEffort is only sent to the hosted providers (Mistral, OpenAI, Gemini); it is not used with Provider OpenAICompatible.");
+            warnings.Add("Llm:StageReasoningEffort is only sent to the hosted providers (Mistral, OpenAI, Gemini, Anthropic); it is not used with Provider OpenAICompatible.");
         return warnings;
     }
 

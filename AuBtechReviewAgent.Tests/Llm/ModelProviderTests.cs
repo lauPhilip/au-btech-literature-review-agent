@@ -12,6 +12,7 @@ public class ModelProviderTests
     [InlineData("Mistral", "https://api.mistral.ai/v1", "MISTRAL_API_KEY", "mistral-large-latest", "mistral-small-latest", "mistral-large-latest (Mistral API)")]
     [InlineData("openai", "https://api.openai.com/v1", "OPENAI_API_KEY", "gpt-6.2-astra", "gpt-6-luna", "gpt-6.2-astra (OpenAI API)")]
     [InlineData("Gemini", "https://generativelanguage.googleapis.com/v1beta/openai", "GEMINI_API_KEY", "gemini-pro-latest", "gemini-flash-latest", "gemini-pro-latest (Gemini API)")]
+    [InlineData("Anthropic", "https://api.anthropic.com", "ANTHROPIC_API_KEY", "claude-opus-5-5", "claude-haiku-5-5", "claude-opus-5-5 (Anthropic API)")]
     public void AProviderBringsItsAddressKeyAndModels(string provider, string endpoint, string keySetting, string model, string fast, string display)
     {
         var options = new LlmOptions { Provider = provider, FastModel = "mistral-small-latest" }.WithProviderDefaults();
@@ -22,7 +23,8 @@ public class ModelProviderTests
         Assert.Equal(fast, options.FastModel);
         Assert.Equal(display, options.DisplayName);
         Assert.Equal(endpoint, LlmFactory.Endpoint(options.ForFastModel()));
-        Assert.IsType<OpenAICompatibleChatService>(LlmFactory.Create(options, "key"));
+        var client = LlmFactory.Create(options, "key");
+        Assert.Equal(provider == "Anthropic" ? typeof(AnthropicChatService) : typeof(OpenAICompatibleChatService), client.GetType());
     }
 
     [Fact]
@@ -62,6 +64,7 @@ public class ModelProviderTests
     [Theory]
     [InlineData("OpenAI")]
     [InlineData("Gemini")]
+    [InlineData("Anthropic")]
     [InlineData("OpenAICompatible")]
     public async Task ACallersMistralKeyIsNotCheckedAgainstAnotherProvider(string provider)
     {
