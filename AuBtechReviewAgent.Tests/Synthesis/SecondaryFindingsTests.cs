@@ -32,6 +32,21 @@ public class SecondaryFindingsTests
     public void ASentenceThatNamesTheReviewPasses(string sentence) =>
         Assert.Null(ReviewWriter.SecondaryFindingProblem(sentence, Reviews, "the subsection"));
 
+    [Theory]
+    [InlineData("An earlier systematic review [3] reports persistent challenges in interpretability, and [7] reports gaps in explainability.", "[7]")]
+    [InlineData("Alerts overwhelm analysts [7]; a systematic review [3] reports the same.", "[7]")]
+    [InlineData("A systematic review [3] reports X, and another review [7] reports Y.", null)]
+    [InlineData("A systematic review [3] reports X, and it finds Y [3].", null)]
+    [InlineData("A systematic review reports persistent challenges, while gaps remain in explainability [3].", null)]
+    public void EachClauseOfASentenceNamesItsReview(string sentence, string? unnamed)
+    {
+        // El-Attar run 3363621a (#1361): the answer to RQ3 named the first review and reported the second as its own.
+        var reviews = new Dictionary<int, string> { [3] = "systematic review", [7] = "systematic literature review" };
+        string? problem = ReviewWriter.SecondaryFindingProblem(sentence, reviews, "an answer");
+        if (unnamed == null) Assert.Null(problem);
+        else Assert.Contains($"cites only a systematic literature review {unnamed}", problem);
+    }
+
     [Fact]
     public void ASentenceThatAlsoCitesAPrimaryStudyOrNoReviewIsNotJudged()
     {
