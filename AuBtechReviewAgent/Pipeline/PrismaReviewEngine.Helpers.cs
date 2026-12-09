@@ -13,10 +13,37 @@ namespace AuBtechReviewAgent;
 // (decision 2026-12-09), so Scopus and IEEE Xplore are never searched on the server's licence for an ordinary user. A run's sources are given its publication years,
 // so each database is asked for those years only (issue #1114); another module's search gets none. SourceLabel names
 // an included record found by citation chaining as such, not by the database whose id it carries (#1163). Titles and
-// the source of a paper id are in PaperTitle and PaperSource. A caller's Mistral key is used only while the server runs on
-// Mistral (#1120), so it is never sent to another provider.
+// the source of a paper id are in PaperTitle and PaperSource.
+//
+// The model a call uses (#1366): Llm is the server's settings (Llm section) unless the code runs inside a run, an edit or
+// a re-check on a caller's key for another provider (ModelChoice); UseModel then sets that provider's settings for the
+// rest of the calling async method and everything it awaits, through an AsyncLocal, so every stage reads the run's own
+// model names without passing them along. It is restored when that method returns, so it never leaks to another run.
+// ServerModelKeys are the server's keys for providers other than its default, by provider name, used only on
+// developer-token runs. A caller's model key is only sent to the provider it was given for.
 public partial class PrismaReviewEngine
 {
+    private readonly LlmOptions _serverLlm = new();
+    private readonly System.Threading.AsyncLocal<LlmOptions?> _runLlm = new();
+
+    public LlmOptions Llm { get => _runLlm.Value ?? _serverLlm; init => _serverLlm = value; }
+
+    public LlmOptions ServerLlm => _serverLlm;
+
+    public IReadOnlyDictionary<string, string> ServerModelKeys { get; init; } = new Dictionary<string, string>();
+
+    public ModelChoice ChooseModel(UserApiKeys? userKeys) => ModelChoice.For(_serverLlm, _globalMistralKey, ServerModelKeys, userKeys);
+
+    private void UseModel(ModelChoice model) => _runLlm.Value = ReferenceEquals(model.Options, _serverLlm) ? null : model.Options;
+
+    private string UseModelOrServer(UserApiKeys? userKeys)
+    {
+        var model = ChooseModel(userKeys);
+        if (model.Refused) model = new ModelChoice(_serverLlm, _globalMistralKey);
+        UseModel(model);
+        return model.Key;
+    }
+
     public IReadOnlyDictionary<string, bool> GetSourceAvailability(UserApiKeys? userKeys)
     {
         var keys = ResolveKeys(userKeys);
@@ -54,8 +81,8 @@ public partial class PrismaReviewEngine
         return CreateSource(option.Key, keys.Elsevier, keys.Ieee, keys.Scholar);
     }
 
-    private (string Mistral, string Elsevier, string? Ieee, string? Scholar) ResolveKeys(UserApiKeys? userKeys) => (
-        Llm.IsMistral && !string.IsNullOrWhiteSpace(userKeys?.MistralApiKey) ? userKeys.MistralApiKey : _globalMistralKey,
+    private (string Model, string Elsevier, string? Ieee, string? Scholar) ResolveKeys(UserApiKeys? userKeys) => (
+        ChooseModel(userKeys).Key,
         !string.IsNullOrWhiteSpace(userKeys?.ElsevierApiKey) ? userKeys.ElsevierApiKey : userKeys?.ServerSourceKeys == true ? _globalElsevierKey : "",
         !string.IsNullOrWhiteSpace(userKeys?.IeeeApiKey) ? userKeys.IeeeApiKey : userKeys?.ServerSourceKeys == true ? _globalIeeeKey : null,
         !string.IsNullOrWhiteSpace(userKeys?.ScholarApiKey) ? userKeys.ScholarApiKey : _globalScholarKey);

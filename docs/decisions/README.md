@@ -30,3 +30,4 @@ To add a decision, take the next number, write the file, and add a row below in 
 | [0020](0020-model-providers.md) | 2026-12-09 | models | accepted | Support OpenAI, Gemini and Claude besides Mistral |
 | [0021](0021-rapid-review-design.md) | 2026-12-09 | product | accepted | The rapid review is a fast topic overview in a short brief |
 | [0022](0022-slim-answer-store.md) | 2026-12-09 | ledger | accepted | Runs keep a slice of the model's answers, never the prompts |
+| [0023](0023-reframe-too-few-studies.md) | 2026-12-09 | screening | accepted | A run with fewer than 3 included studies pauses and offers reframed searches |

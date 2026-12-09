@@ -9,7 +9,8 @@ namespace AuBtechReviewAgent;
 // and the engine's ProtocolFor with a start, so what it shows is what a start would write. The key (or the developer
 // token, issue #1135) must be there, as for a start, but it is not used: no run slot is taken, no start is counted and
 // nothing is written. Errors in the body are part of the answer, not a failure. Without errors the protocol is written as a start would write it; a flagged body
-// shows it with the flags it would record. A plan costs nothing, so PlansPerMinute per key and per address only keeps the
+// shows it with the flags it would record. A provider the caller may not use is the first error, and the keys name the
+// provider the run would use (#1366). A plan costs nothing, so PlansPerMinute per key and per address only keeps the
 // answer from being a way to hammer the server.
 public sealed partial class ReviewApi
 {
@@ -25,8 +26,10 @@ public sealed partial class ReviewApi
         if (!TryTakePlan(caller, clientAddress, out var wait)) return TooManyPlans(wait);
         if (body == null) return ApiProblems.Invalid("The request has no body. Send the review's fields as JSON.", Array.Empty<string>());
 
-        var userKeys = keys!.ToUserKeys(developer: keys.Mistral.Length == 0);
+        var userKeys = keys!.ToUserKeys(developer: keys.Model.Length == 0);
+        var model = _engine.ChooseModel(userKeys);
         var (request, check, problems) = Prepare(body, userKeys);
+        if (model.Refused) problems.Insert(0, model.Refusal!);
         var cleaned = check.Request;
         var asked = PrismaReviewEngine.SelectedSourceKeys(request);
         var availability = _engine.GetSourceAvailability(userKeys);
@@ -48,7 +51,8 @@ public sealed partial class ReviewApi
 
         string? protocol = problems.Count > 0 ? null
             : _engine.ProtocolFor(Guid.Empty, cleaned, searched, DateTime.UtcNow, check.Flags.Select(f => f.ToString()).ToList());
-        var keyLines = new List<string> { keys.Mistral.Length > 0 ? "Mistral: your key" : "Mistral: the server's key (developer access)" };
+        string provider = model.Refused && keys.Provider.Length > 0 ? Clip(keys.Provider) : model.Provider.Name;
+        var keyLines = new List<string> { $"{provider}: {(model.Refused ? "cannot be used" : keys.Model.Length > 0 ? "your key" : "the server's key (developer access)")}" };
         keyLines.AddRange(databases.Select(d => d.KeyUsed));
         string note = (given ? "" : "No extra search strings were given, so the model would propose up to three during the run; the plan never asks it. ")
             + "In the protocol, the run id and the time on its third line stand in for the real ones; a start writes its own. "

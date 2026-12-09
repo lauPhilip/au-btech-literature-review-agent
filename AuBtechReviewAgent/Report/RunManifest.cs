@@ -220,6 +220,8 @@ public static class ProtocolWriter
         sb.AppendLine($"- Human check of screening decisions before the write-up: {(request.HumanScreeningReview ? $"yes (waits up to {runs.ScreeningReviewTimeoutHours} hours)" : "no")}");
         if (request.BlindScreeningSample)
             sb.AppendLine($"- Blind sample: a person screens {BlindScreeningSample.DrawRule}, without seeing the model's decisions; seed {MultivocalSecondScreening.SeedOf(runId)}.");
+        if (request.ReframeWhenTooFew)
+            sb.AppendLine($"- If screening includes fewer than {TopicReframe.MinIncluded} studies, the run pauses before the write-up and offers reframed search phrases; the person may go on or stop to search again (waits up to {runs.ScreeningReviewTimeoutHours} hours).");
         sb.AppendLine("- Data extraction (study type, method, sample, findings, limitations) and quality appraisal with MMAT 2018 for each included study, every item backed by a verified quote.");
         foreach (var f in request.ExtractionFields ?? Array.Empty<ExtractionField>())
             sb.AppendLine($"- Extraction field set by the reviewer: {f.Name}{(f.Description.Length > 0 ? $" ({f.Description})" : "")}{(f.Allowed is { Count: > 0 } a ? $"; values: {string.Join(", ", a)}" : "")}{(f.Question is { Length: > 0 } q ? $"; serves {q}" : "")}.");

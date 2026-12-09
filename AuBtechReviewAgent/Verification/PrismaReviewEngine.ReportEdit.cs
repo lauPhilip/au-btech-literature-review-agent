@@ -19,7 +19,7 @@ namespace AuBtechReviewAgent;
 // study on the server's key, and a run gets MaxReportEditsPerRun edits. Every citation in an edit gets exactly one verdict
 // on file, whatever the model answered; a citation that is not fully supported is kept and marked, as in the generated
 // text. The parts written in code from the run's record cannot be edited, and a refused edit throws ReportEditException
-// with a plain reason.
+// with a plain reason. The check runs on the provider of the reviewer's own key when they gave one (ModelChoice, #1366).
 //
 // The cited study is read as the run read it: the abstract from the ledger and, only when the run had the full text, that
 // text read again from the copy kept in the run folder and cleaned as the run cleaned it. An abstract-only study stays
@@ -63,8 +63,8 @@ public partial class PrismaReviewEngine
                     var extraction = state.Extractions?.FirstOrDefault(e => e.ReferenceNumber == reference);
                     if (extraction != null) findings[reference] = ThematicSynthesis.VerifiedFindings(extraction).Select(f => f.Finding.Quote).ToList();
                 }
-                var (activeMistral, _, _, _) = ResolveKeys(userKeys);
-                IChatCompletionService chat = ChatFactory != null ? ChatFactory(activeMistral) : LlmFactory.CreateForReview(Llm, activeMistral);
+                string modelKey = UseModelOrServer(userKeys);
+                IChatCompletionService chat = ChatFactory != null ? ChatFactory(modelKey) : LlmFactory.CreateForReview(Llm, modelKey);
                 checks = await Grounding.CheckEditAsync(chat, new CitedSentence(field, sentenceIndex, sentence, references), sources, findings);
                 checks = references.Select(r => checks.FirstOrDefault(c => c.Reference == r) ?? new CitationSupportResult
                 {
