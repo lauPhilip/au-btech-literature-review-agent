@@ -84,8 +84,9 @@ public class MultivocalPaperCountsTests : IDisposable
         // The real run: 1283 checked after the repair, 136 removed; the card said 1419 checked.
         var counts = new VerdictTally(Supported: 1175, Partly: 105, NotSupported: 0, AbstractOnly: 0, Unverifiable: 3, Removed: 136);
 
-        Assert.Equal("1283 citations checked against the sources, and 136 removed", MultivocalPaperPage.CheckedHeading(counts));
-        Assert.Equal("1 citation checked against the sources", MultivocalPaperPage.CheckedHeading(new VerdictTally(1, 0, 0, 0, 0)));
+        // The front page's Article info gives it, as the systematic report's does (issue #1421).
+        var info = new ArticleInfo { Citations = counts };
+        Assert.Contains("Citations 1,175 of 1,283 supported", info.InfoGroups().Single(g => g.Label == "Checks").Lines);
     }
 
     [Fact]

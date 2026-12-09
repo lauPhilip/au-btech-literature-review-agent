@@ -44,7 +44,6 @@ public class MultivocalPaperPageSourceTests
         Assert.Contains("CitationView.Attention(checks, FieldRank)", page);
         Assert.Contains("ReportOutline.InOrder(checks, checkFilter, FieldRank)", page);
         Assert.Contains("ReportOutline.Multivocal(paper!)", page);
-        Assert.Contains("$\"{flow.Extracted} sources · {flow.Found} found · {flow.Themes} themes · {checks.Count} citations checked\"", page);
     }
 
     [Fact]
