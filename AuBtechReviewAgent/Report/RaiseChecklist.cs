@@ -47,12 +47,12 @@ public static class RaiseChecklist
     public const string Raise = "RAISE working group, Responsible use of AI in evidence SynthEsis (RAISE) 1: recommendations for practice, Open Science Framework, 2025, doi:10.17605/OSF.IO/FWAUD";
     public const string PositionStatement = "Flemyng, Noel-Storr, Macura, Gartlehner, Thomas, Meerpohl, Jordan, Minx, Eisele-Metzger, Hamel, Jemioło, Porritt & Grainger (2025), Position statement on artificial intelligence (AI) use in evidence synthesis across Cochrane, the Campbell Collaboration, JBI, and the Collaboration for Environmental Evidence 2025, JBI Evidence Synthesis 23(11), 2162–2166, doi:10.11124/JBIES-25-00480";
 
-    private const string Statement = "Use of Artificial Intelligence (Declarations)";
+    private const string Statement = ReportHeadings.AiUse + " (Declarations)";
 
     public static IReadOnlyList<ChecklistRow> Rows(RaiseFacts f)
     {
         var R = ChecklistStatus.Reported;
-        string withLimits = f.HasReviewLimitations ? Statement + "; Limitations of the Review Process (Discussion)" : Statement;
+        string withLimits = f.HasReviewLimitations ? Statement + "; " + ReportHeadings.ReviewLimitations + " (Discussion)" : Statement;
         var named = new List<string>();
         if (!f.ToolVersionKnown) named.Add("the tool's version");
         if (!f.ModelKnown) named.Add("the model's name");
@@ -65,30 +65,30 @@ public static class RaiseChecklist
         {
             new("1", "Authors remain responsible for the synthesis", Statement, ChecklistStatus.Authors, "the paper says who is responsible; only the authors can accept it"),
             new("2", "Assess the tool's own evaluations", "", ChecklistStatus.Authors, "the paper reports what this run measured; the authors judge whether the tool performs as claimed"),
-            new("3", "Justify the use of AI for this review", Statement + "; Automated Citation Check (Methodology)", ChecklistStatus.InPart,
+            new("3", "Justify the use of AI for this review", Statement + "; " + ReportHeadings.CitationCheck + " (Methodology)", ChecklistStatus.InPart,
                 "the checks of this run are reported; whether AI use suits this review is for the authors to argue"),
             f.BlindSample != null
-                ? new("4", "Keep human oversight", Statement + "; Selection Automation (Methodology)", ChecklistStatus.InPart,
+                ? new("4", "Keep human oversight", Statement + "; " + ReportHeadings.Selection + " (Methodology)", ChecklistStatus.InPart,
                     f.BlindSample + (f.HumanScreeningChecked ? $"; a person checked {f.HumanReviewed} screening decisions and changed {f.HumanOverrides}" : "") + "; no person checked the other steps inside the tool")
             : f.HumanScreeningChecked
-                ? new("4", "Keep human oversight", Statement + "; Human Screening Review (Discussion)", ChecklistStatus.InPart,
+                ? new("4", "Keep human oversight", Statement + "; " + ReportHeadings.HumanReview + " (Discussion)", ChecklistStatus.InPart,
                     $"a person checked {f.HumanReviewed} screening decisions and changed {f.HumanOverrides}; no person checked the other steps inside the tool")
                 : new("4", "Keep human oversight", Statement, ChecklistStatus.NotDone,
                     "no person checked any step inside the tool; the human screening check is optional and an API run never has it"),
-            new("5", "Declare AI use that makes or suggests judgments", Statement + "; Selection Automation (Methodology)", R),
+            new("5", "Declare AI use that makes or suggests judgments", Statement + "; " + ReportHeadings.Selection + " (Methodology)", R),
             named.Count == 0 ? new("6", "Name the tools, models, versions and dates", Statement, R)
                 : new("6", "Name the tools, models, versions and dates", Statement, ChecklistStatus.InPart, "the run did not record " + string.Join(" or ", named)),
-            new("7", "State the purpose, the steps affected and how AI was used", Statement + "; Data Collection and Quality Appraisal (Methodology)", R),
-            gaps.Count == 0 ? new("8", "Validate and verify the AI output", Statement + "; Automated Citation Check (Methodology)", R)
-                : new("8", "Validate and verify the AI output", Statement + "; Automated Citation Check (Methodology)", ChecklistStatus.InPart, string.Join("; ", gaps)),
-            new("9", "Share prompts, outputs, data and code", "Availability of Data and Code (Declarations)", ChecklistStatus.InPart,
+            new("7", "State the purpose, the steps affected and how AI was used", Statement + "; " + ReportHeadings.DataCollection + " (Methodology)", R),
+            gaps.Count == 0 ? new("8", "Validate and verify the AI output", Statement + "; " + ReportHeadings.CitationCheck + " (Methodology)", R)
+                : new("8", "Validate and verify the AI output", Statement + "; " + ReportHeadings.CitationCheck + " (Methodology)", ChecklistStatus.InPart, string.Join("; ", gaps)),
+            new("9", "Share prompts, outputs, data and code", ReportHeadings.Availability + " (Declarations)", ChecklistStatus.InPart,
                 "the archive holds every model answer and a fingerprint of each prompt, and the code is open; the prompts themselves are in the code, not in the archive"),
-            new("10", "Declare interests in the tool and its funding", "Competing Interests (Declarations)", ChecklistStatus.Authors, "only the authors can declare them"),
+            new("10", "Declare interests in the tool and its funding", ReportHeadings.CompetingInterests + " (Declarations)", ChecklistStatus.Authors, "only the authors can declare them"),
             new("11", "Report the limits and biases of AI and their likely effect", withLimits, R),
             new("12", "Follow ethical, legal and regulatory standards", Statement, ChecklistStatus.InPart,
                 "text from sources is treated as data, and a shared deposit keeps only papers with an open licence; copyright, privacy and journal rules are for the authors"),
-            f.HasProtocol ? new("13", "Decide on AI use at the protocol stage", "Registration and Protocol (Declarations)", R)
-                          : new("13", "Decide on AI use at the protocol stage", "Registration and Protocol (Declarations)", ChecklistStatus.NotDone, "no protocol was recorded for this run"),
+            f.HasProtocol ? new("13", "Decide on AI use at the protocol stage", ReportHeadings.Registration + " (Declarations)", R)
+                          : new("13", "Decide on AI use at the protocol stage", ReportHeadings.Registration + " (Declarations)", ChecklistStatus.NotDone, "no protocol was recorded for this run"),
         };
     }
 

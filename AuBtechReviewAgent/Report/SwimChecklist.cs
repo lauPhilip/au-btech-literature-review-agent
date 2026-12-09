@@ -67,10 +67,10 @@ public static partial class SwimChecklist
 {
     public const string Reference = "Campbell, McKenzie, Sowden, Katikireddi, Brennan, Ellis, Hartmann-Boyce, Ryan, Shepperd, Thomas, Welch & Thomson (2020), Synthesis without meta-analysis (SWiM) in systematic reviews: reporting guideline, BMJ 368, l6890, doi:10.1136/bmj.l6890";
 
-    public const string Heading = "Synthesis Reporting to SWiM";
+    public const string Heading = ReportHeadings.Swim;
 
-    private const string Synthesis = "Results & Synthesis";
-    private const string EvidenceMap = "Evidence Map of the Thematic Synthesis";
+    private const string Synthesis = ReportHeadings.Results;
+    private const string EvidenceMap = ReportHeadings.EvidenceMap;
 
     public static IReadOnlyList<ChecklistRow> Rows(SwimFacts f)
     {
@@ -78,8 +78,8 @@ public static partial class SwimChecklist
         string method = $"{Heading} (Methodology)";
         string Tables(params string?[] names) => string.Join("; ", names.Where(n => !string.IsNullOrEmpty(n)));
         bool themes = f.Themes > 0;
-        string limits = Tables(f.HasEvidenceLimitations ? "Limitations of the Evidence (Discussion)" : null,
-            f.HasReviewLimitations ? "Limitations of the Review Process (Discussion)" : null, "What This Review Did Not Assess (Methodology)");
+        string limits = Tables(f.HasEvidenceLimitations ? ReportHeadings.EvidenceLimitations + " (Discussion)" : null,
+            f.HasReviewLimitations ? ReportHeadings.ReviewLimitations + " (Discussion)" : null, ReportHeadings.NotAssessed + " (Methodology)");
 
         return new List<ChecklistRow>
         {
@@ -89,14 +89,14 @@ public static partial class SwimChecklist
                     "the run has no coded themes; the studies are grouped by the themes of an outline step written by the model"),
             new("2", "Standardised metric and transformation methods", method, ChecklistStatus.NotDone,
                 "no common metric was derived, so each finding stays a statement with its quote, with no effect size, direction of effect or transformation"),
-            f.HasSynthesisMethods ? new("3", "Synthesis methods", Tables("Synthesis Methods (Methodology)", method), R,
+            f.HasSynthesisMethods ? new("3", "Synthesis methods", Tables(ReportHeadings.SynthesisMethods + " (Methodology)", method), R,
                     themes ? "thematic synthesis after Thomas and Harden (2008), with no vote counting and no statistical test" : "a narrative synthesis, with no vote counting and no statistical test")
                 : new("3", "Synthesis methods", "", ChecklistStatus.NotDone, "the run wrote no synthesis"),
             new("4", "Criteria used to prioritise results", method, ChecklistStatus.InPart,
                 $"no result is ranked by size, direction or risk of bias; in a theme of more than {ReviewWriter.CiteEveryUpTo} studies the text rests on the studies that report its claims most directly, and the studies it does not cite are listed"),
-            new("5", "Investigation of heterogeneity", Tables(method, "What This Review Did Not Assess (Methodology)"), ChecklistStatus.NotDone,
+            new("5", "Investigation of heterogeneity", Tables(method, ReportHeadings.NotAssessed + " (Methodology)"), ChecklistStatus.NotDone,
                 "heterogeneity was not investigated; there was no subgroup analysis, meta-regression or other exploration of why results differ"),
-            f.HasCertainty ? new("6", "Certainty of the evidence", Tables("Certainty of the Evidence (Methodology)", "Certainty of the Evidence for Each Answer (Results & Synthesis)"), R,
+            f.HasCertainty ? new("6", "Certainty of the evidence", Tables(ReportHeadings.Certainty + " (Methodology)", ReportHeadings.CertaintyTable + " (" + ReportHeadings.Results + ")"), R,
                     "rated in code for the answer to each research question, in the manner of GRADE")
                 : new("6", "Certainty of the evidence", "", ChecklistStatus.NotDone, "the run rated no answers"),
             f.HasEvidenceMap ? new("7", "Data presentation methods", Tables(EvidenceMap, f.ExtractionTable, f.AppraisalTable), ChecklistStatus.InPart,

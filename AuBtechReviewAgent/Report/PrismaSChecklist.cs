@@ -59,8 +59,8 @@ public static class PrismaSChecklist
 {
     public const string Reference = "Rethlefsen, Kirtley, Waffenschmidt, Ayala, Moher, Page & Koffel (2021), PRISMA-S: an extension to the PRISMA statement for reporting literature searches in systematic reviews, Systematic Reviews 10, 39, doi:10.1186/s13643-020-01542-z";
 
-    private const string Sources = "Information Sources (Methodology)";
-    private const string Execution = "Search Execution (Methodology)";
+    private const string Sources = ReportHeadings.Sources + " (Methodology)";
+    private const string Execution = ReportHeadings.Search + " (Methodology)";
 
     public static IReadOnlyList<ChecklistRow> Rows(PrismaSFacts f)
     {
@@ -117,7 +117,7 @@ public static class PrismaSChecklist
         };
     }
 
-    private const string FlowDiagram = "PRISMA 2020 flow diagram in Characteristics of the Included Studies";
+    private const string FlowDiagram = "PRISMA 2020 flow diagram in " + ReportHeadings.Studies;
 
     public static string Latex(IReadOnlyList<ChecklistRow> rows, string label, Func<string, string> escape)
     {

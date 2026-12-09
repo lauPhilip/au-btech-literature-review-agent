@@ -71,6 +71,7 @@ Everything a run hands over: the report and its paper, the methods text and the 
 | File | What it does |
 |---|---|
 | `ReviewPaper.cs` | The paper of every kind of review in one shape |
+| `ReportHeadings.cs` | The systematic paper's headings and captions, shared by main.tex, the report page and the checklists |
 | `PaperLatex.cs` | Writes that shape as `main.tex`, with `.Preamble.cs` and `.Escape.cs` |
 | `LatexText.cs`, `LatexBreaks.cs` | Makes text safe for pdflatex, and lets long words break |
 | `TikzDiagram.cs` | Checks a diagram the model wrote before it reaches `main.tex` |
