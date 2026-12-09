@@ -11,6 +11,8 @@
 @inject AuBtechReviewAgent.WebReviewRunner Runner
 @inject AuBtechReviewAgent.WebSearcher Searcher
 @inject AuBtechReviewAgent.WebPageReader Reader
+@inject AuBtechReviewAgent.WebFinder Finder
+@inject AuBtechReviewAgent.WebThemer Themer
 @implements IDisposable
 
 @* The one-screen planning form of the lean grey literature review (docs/roadmap/grey-review.md, step W-2): the
@@ -18,7 +20,7 @@
    string, with the searches the run will use shown before it starts. It opens only where the multivocal module is in
    preview (Development); in production the page says the review is not available, and the grey card keeps its
    current review until the lean one is finished. /web-review/{id} shows a planned run as it searches, screens and reads
-   its pages (WebReviewPageRun), with its protocol. *@
+   its pages (WebReviewPageRun), with its protocol, and then its findings and themes (WebReviewPageFindings). *@
 
 <SeoHead Title="Web review" Path="/web-review" NoIndex="true"
          Description="Plan a lean grey literature review of what the web says about one question, with every citation checked against its page." />
@@ -36,6 +38,10 @@
     else if (planned != null)
     {
         <WebReviewPageRun Stage="@StageLine()" Status="@status" Search="@search" Pages="@pages" CanStart="@CanStart" OnStart="StartAsync" Protocol="@protocolText" />
+        @if (findings != null)
+        {
+            <WebReviewPageFindings Findings="@findings" Themes="@themes" Pages="@pages" />
+        }
     }
     else if (RunId != null)
     {
