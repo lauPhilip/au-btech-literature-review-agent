@@ -21,7 +21,8 @@ namespace AuBtechReviewAgent;
 // questions when the conclusion answers them as prose, so the certainty table's brief answers have their whole text (#1147).
 // DiscussionHeading names the section that holds the discussion and its notes; a rapid brief has no discussion and calls it
 // Limitations (decision 0021). Brief holds the parts only a rapid review's brief has (RapidBrief); a paper with one is set
-// as a one-column brief (PaperLatex.Brief.cs), and every other paper leaves it null.
+// as a one-column brief (PaperLatex.Brief.cs), and every other paper leaves it null. Living holds a living review's
+// version strip and its "Changes in this version" section (LivingPaperText); every other paper leaves it null.
 public sealed record PaperSection(string Heading, string Text, string? Latex = null);
 
 public sealed record RapidBrief(string Scope, string MethodBoxLatex, string EvidenceLatex);
@@ -79,4 +80,6 @@ public sealed class ReviewPaper
     public ArticleInfo? Article { get; init; }
 
     public RapidBrief? Brief { get; init; }
+
+    public LivingVersionPart? Living { get; init; }
 }
