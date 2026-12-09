@@ -5,7 +5,7 @@
    its note, the Article info box beside the abstract, and the buttons for the PDF, the citation, the source archive
    and the decision log. No publisher, journal, volume, page range, DOI, university or funder is named. Every value
    comes from ArticleInfo, which reads the run's files in code; every character of the title in the running header
-   (CSS margin boxes) is escaped in ArticleInfo.RunningHeaderCss.
+   (CSS margin boxes) is escaped in ArticleInfo.RunningHeaderCss. A living review's version strip sits under its title.
 
    It renders on paper only unless OnScreen is set; the buttons need no live connection (wwwroot/js/review-output.js
    handles them). On paper the buttons are links with full addresses, so a printed or saved copy still leads back to
@@ -38,6 +38,10 @@
     else
     {
         <h1 class="af-title">@Info.Title</h1>
+    }
+    @if (Info.VersionStrip is { Length: > 0 } strip)
+    {
+        <p class="af-version" data-living-version>@strip</p>
     }
     <p class="af-author">@ArticleInfo.Author<sup>*</sup></p>
     <p class="af-note"><sup>*</sup> @Info.BylineNote</p>

@@ -20,12 +20,13 @@ namespace AuBtechReviewAgent;
 // verdict "not enough text to check", or any check that saw only the abstract), each listed in reading order
 // (CitationView.FieldRank). A rapid run's brief (decision 0021, #1443) has its own list (Brief): the summary, scope, method
 // box, findings with a line per theme, evidence table, gaps, limitations and declarations, then the full method and the
-// included studies, which a paper keeps in its appendix, before the references.
+// included studies, which a paper keeps in its appendix, before the references. A living review's list adds "Changes in this version" after the abstract.
 public sealed record OutlineEntry(string Id, string Label, int Level);
 
 public static class ReportOutline
 {
     public const string AbstractId = "abstract";
+    public const string LivingChangesId = "living-changes";
     public const string IntroductionId = "s1";
     public const string MethodologyId = "s2";
     public const string StudiesId = "s3";
@@ -63,17 +64,19 @@ public static class ReportOutline
 
     public static bool HasConclusion(PrismaReport report) => !string.IsNullOrWhiteSpace(report.ConclusionItem);
 
-    public static List<OutlineEntry> Systematic(PrismaReport report)
+    public static List<OutlineEntry> Systematic(PrismaReport report, bool living = false)
     {
         var list = new List<OutlineEntry>
         {
             new(AbstractId, "Abstract", 1),
+            new(LivingChangesId, LivingPaperText.ChangesHeading, 1),
             new(IntroductionId, "1 Introduction", 1),
             new(MethodologyId, "2 Methodology", 1),
             new(StudiesId, "3 Included studies", 1),
             new(ResultsId, "4 Results and synthesis", 1),
             new(OverviewId, "4.1 Overview of the synthesis", 2),
         };
+        if (!living) list.RemoveAt(1);
         for (int k = 0; k < report.SynthesisSections.Count; k++)
         {
             string heading = report.SynthesisSections[k].Heading?.Trim() ?? "";

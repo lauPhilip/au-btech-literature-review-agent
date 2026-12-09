@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text;
-using System.Text.Json;
 
 namespace AuBtechReviewAgent;
 
@@ -37,19 +36,18 @@ public partial class PrismaReviewEngine
     private List<(string Path, byte[] Content)> QuietNoteFiles(Guid sessionId, ReviewState state)
     {
         string folder = GetWorkspaceFolderPath(sessionId);
-        string parent = Path.Join(folder, LivingParent.Folder);
-        var earlier = ReadEarlierLedger(parent);
+        var earlier = LivingParent.ReadLedger(folder);
         var update = state.LivingUpdate!;
         int table = 1;
         string appendix = LivingPaperText.HistoryLatex(state, LivingChain.Read(folder), $"tab:A.{table++}", EscapeLatexText);
-        if (earlier != null) appendix += LivingMethodText.Latex(LivingMethodText.Rows(earlier, state), update.ParentVersion, $"tab:A.{table++}", EscapeLatexText);
+        if (earlier != null) appendix += LivingMethodText.Latex(LivingMethodText.Rows(earlier, state), update.ParentVersion, $"tab:A.{table}", EscapeLatexText);
         var flow = PrismaFlowCounts.From(state);
         string flowLatex = "\\begin{figure}[H]\n\\centering\n" + PrismaFlowDiagram.ToTikz(flow)
             + "\\caption{PRISMA 2020 flow diagram of this update}\\label{fig:flow}\n\\end{figure}";
         var paper = new ReviewPaper
         {
             KindLabel = LivingNoteText.KindLabel,
-            Title = LivingPaperText.Title(EarlierTitle(parent) ?? state.SearchQuery, update.Version),
+            Title = LivingPaperText.Title(LivingParent.ReadTitle(folder) ?? state.SearchQuery, update.Version),
             ProtocolHash = string.IsNullOrWhiteSpace(state.ProtocolHash) ? "not recorded" : state.ProtocolHash,
             GeneratedAt = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss 'UTC'", System.Globalization.CultureInfo.InvariantCulture),
             Models = AiMarking.Clean(new[] { state.RunSettings?.Model, state.RunSettings?.FastModel, state.RunSettings?.SecondScreenerModel }),
@@ -63,18 +61,5 @@ public partial class PrismaReviewEngine
             ("main.tex", utf8.GetBytes(PaperLatex.BuildNote(paper, LivingNoteText.Sections(state, flowLatex)))),
             ("screened.ris", utf8.GetBytes(BibliographyExporter.ToScreenedRis(state.Phases.Screening, new Dictionary<string, int>()))),
         };
-    }
-
-    private static string? EarlierTitle(string parentFolder)
-    {
-        try
-        {
-            string path = Path.Join(parentFolder, "prisma-report.json");
-            return File.Exists(path) ? JsonSerializer.Deserialize<PrismaReport>(File.ReadAllText(path))?.TitleItem is { Length: > 0 } title ? title : null : null;
-        }
-        catch (Exception ex) when (ex is IOException or JsonException)
-        {
-            return null;
-        }
     }
 }

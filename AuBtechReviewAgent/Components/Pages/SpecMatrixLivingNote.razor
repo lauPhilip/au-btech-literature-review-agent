@@ -1,0 +1,52 @@
+@* The page of a quiet living review update (decision 0029, step L5): it has no paper, so instead of "No report yet"
+   the page shows its short update note, written by the same code as its main.tex (LivingNoteText): the kind, the
+   title with the version, the version strip, the summary, and the note's sections, with the run archive to download.
+   Any other run without a report shows the page's own message (ChildContent). The page passes itself as Page. *@
+
+@if (state != null)
+{
+    <div class="mx-auto my-12 max-w-3xl px-4">
+        <article class="ui-card space-y-6 p-6" data-living-note>
+            <header class="space-y-2 border-b border-line pb-4">
+                <p class="font-display text-xs font-semibold uppercase tracking-wide text-muted">Living systematic review · update note</p>
+                <h1 class="font-display text-2xl font-semibold text-heading">@title</h1>
+                <p class="text-sm font-semibold text-heading">@AuBtechReviewAgent.LivingPaperText.Strip(state, state.LivingUpdate!.Version)</p>
+            </header>
+            <p class="text-ink">@AuBtechReviewAgent.LivingNoteText.Abstract(state)</p>
+            @foreach (var part in AuBtechReviewAgent.LivingNoteText.Sections(state, "", AuBtechReviewAgent.LivingNoteText.TableInArchive))
+            {
+                <section class="space-y-2">
+                    <h2 class="font-display text-base font-semibold text-heading">@part.Heading</h2>
+                    <p class="text-ink">@part.Text</p>
+                </section>
+            }
+            <div class="flex flex-col gap-2 border-t border-line pt-4 sm:flex-row">
+                <a href="@($"/api/workspace/{Page.ReportRunId}/archive")" class="ui-btn-primary min-h-[44px]" download>Download the run archive</a>
+                @if (!Page.InGallery)
+                {
+                    <a href="@($"/review/{Page.ReportRunId}")" class="ui-btn-secondary min-h-[44px]">Back to the run</a>
+                }
+            </div>
+        </article>
+    </div>
+}
+else
+{
+    @ChildContent
+}
+
+@code {
+    [Parameter, EditorRequired] public SpecMatrix Page { get; set; } = default!;
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    private AuBtechReviewAgent.ReviewState? state;
+    private string title = "";
+
+    protected override void OnParametersSet()
+    {
+        var ledger = Page.livingVersion != null ? Page.LoadLedger() : null;
+        state = ledger?.LivingUpdate is { Quiet: true } ? ledger : null;
+        if (state != null)
+            title = AuBtechReviewAgent.LivingPaperText.Title(AuBtechReviewAgent.LivingParent.ReadTitle(Page.ReportFolder()) ?? state.SearchQuery, state.LivingUpdate!.Version);
+    }
+}

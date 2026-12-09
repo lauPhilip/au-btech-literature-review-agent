@@ -2,7 +2,7 @@
 
 The routable pages of the site, and the parts that only one page uses. Two names here do not say what the page is, so read this first. `Home.razor` is the New review page at `/review`, not the home page; the home page is `Landing.razor` at `/`. `SpecMatrix.razor` is the report page of a systematic review at `/spec-matrix/{RunId}`, and of a rapid review, whose page is its brief (`SpecMatrixBrief.razor`). Both names are old and stay until the pages move to `Modules/Systematic/`, so that their links, tests and history stay the same.
 
-A page's parts carry its name. `Home.*.cs` and `Home.razor.cs` hold the New review page's state and behaviour, and `HomeKeyDialog.razor` and `HomeRunView.razor` are pieces of it. `SpecMatrix.*.cs` and the `SpecMatrix*.razor` files are the report page's state and sections. The same goes for `ApiDocs*`, `Metrics*` and `EmbedReview*`. A Razor component takes its namespace from this folder (`AuBtechReviewAgent.Components.Pages`), so a code-behind here declares it too.
+A page's parts carry its name. `Home.*.cs` and `Home.razor.cs` hold the New review page's state and behaviour, and `HomeKeyDialog.razor` and `HomeRunView.razor` are pieces of it. `SpecMatrix.*.cs` and the `SpecMatrix*.razor` files are the report page's state and sections. A living review's parts are `SpecMatrix.Living.cs` and `SpecMatrixLiving.razor`, and a quiet living update's page is its note, `SpecMatrixLivingNote.razor`. The same goes for `ApiDocs*`, `Metrics*` and `EmbedReview*`. A Razor component takes its namespace from this folder (`AuBtechReviewAgent.Components.Pages`), so a code-behind here declares it too.
 
 ## Which page is which
 

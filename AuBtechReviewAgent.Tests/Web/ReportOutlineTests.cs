@@ -29,6 +29,9 @@ public class ReportOutlineTests
         }, outline.Select(e => e.Label));
         Assert.Equal(new[] { "s4-1", "s4-2", "s4-3" }, outline.Where(e => e.Level == 2).Select(e => e.Id));
         Assert.Equal(outline.Count, outline.Select(e => e.Id).Distinct().Count());
+        var living = ReportOutline.Systematic(Report(true, "Guardrails", "Recovery"), living: true);
+        Assert.Equal(("Abstract", "Changes in this version", ReportOutline.LivingChangesId), (living[0].Label, living[1].Label, living[1].Id));
+        Assert.Equal(outline.Count + 1, living.Count);
 
         var brief = ReportOutline.Brief(Report(false, "Guardrails", "Recovery")); // #1443: a rapid run's brief
         Assert.Equal(new[]

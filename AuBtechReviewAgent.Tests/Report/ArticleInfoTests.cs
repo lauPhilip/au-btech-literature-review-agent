@@ -173,6 +173,16 @@ public class ArticleInfoTests
         Assert.Equal($"https://example.org/api/workspace/{runId}/archive", ArticleInfo.Absolute("https://example.org/", info.ArchivePath));
         Assert.Equal($"TraceableAI. (2026). A title [Pilot systematic search, run {runId.ToString("N")[..8]}; not peer reviewed]. Version 1.0.0. https://example.org/spec-matrix/{runId}",
             info.HowToCite("https://example.org/"));
+        Assert.Null(info.VersionStrip);
+
+        state.Method = LivingProfile.Key;
+        state.Living = new LivingPlan();
+        state.LivingUpdate = new LivingUpdateRecord { ParentVersion = "1", Version = "2", CarriedIncluded = 2 };
+        state.Phases.Screening.AddRange(new[] { "a", "b" }.Select(id => new ScreeningLog(id, id, "Included", "", "", "", Origin: PrismaReviewEngine.OriginEarlierVersion)));
+        var living = ArticleInfo.ForSystematic(runId, state, new PrismaReport(), "A title", "An abstract.", hasProtocol: true);
+        Assert.Equal(("A title: a living systematic review (version 2)", "Living systematic review", "PRISMA 2020 and PRISMA-LSR"), (living.Title, living.Series, living.Guideline));
+        Assert.StartsWith("Version 2 | searched", living.VersionStrip);
+        Assert.Equal((6, "studies included"), (living.Included, living.IncludedLabel));
     }
 
     [Fact]
