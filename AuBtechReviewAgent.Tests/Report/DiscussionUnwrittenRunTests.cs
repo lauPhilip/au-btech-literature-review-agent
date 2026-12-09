@@ -59,7 +59,7 @@ public class DiscussionUnwrittenRunTests : IDisposable
         };
         var runId = Guid.NewGuid();
         await engine.RunReviewAsync(runId, new ReviewRequest("agent loops", "Map agent loop safety", "Agent architecture", "Agronomy", 3,
-            SelectedSources: new[] { "arxiv", "openalex" }, YearFrom: 2020, YearTo: 2026, Method: RapidProfile.Key));
+            SelectedSources: new[] { "arxiv", "openalex" }, YearFrom: 2020, YearTo: 2026, Method: RapidProfile.Key, YearReason: "Agent loops took off after 2020."));
 
         var state = engine.LoadState(runId)!;
         var report = System.Text.Json.JsonSerializer.Deserialize<PrismaReport>(File.ReadAllText(Path.Join(_root, runId.ToString("N"), "prisma-report.json")))!;
