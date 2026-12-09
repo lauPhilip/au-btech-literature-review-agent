@@ -48,7 +48,8 @@ public sealed record PrismaSFacts
             SeedStep = state.SeedChaining is { Seeds.Count: > 0 },
             IdentifiedRecords = s.TotalIdentified,
             CountsAddUp = rows.Sum(r => r.Returned) == s.TotalIdentified && rows.Sum(r => r.Duplicates) == s.DuplicatesRemoved
-                && rows.Sum(r => r.OutsideYears) == s.OutsideDateRange && rows.Sum(r => r.OverCap) == s.CappedBeyondMaxResults,
+                && rows.Sum(r => r.OutsideYears) == s.OutsideDateRange && rows.Sum(r => r.OverCap) == s.CappedBeyondMaxResults
+                && rows.Sum(r => r.OtherLanguage) == s.OtherLanguage,
             SearchTable = searchTable, CountsTable = countsTable, SeedTable = seedTable,
         };
     }

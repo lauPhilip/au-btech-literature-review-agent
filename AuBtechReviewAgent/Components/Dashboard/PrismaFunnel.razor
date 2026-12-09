@@ -24,6 +24,10 @@
         <div class="pl-4 space-y-0.5 text-[11px] text-muted">
             @RemovalRow("Duplicates", "The same paper returned by more than one search string or source", s.DuplicatesRemoved, AuBtechReviewAgent.RemovedRecord.Duplicate)
             @RemovalRow("Outside year range", "Publication year outside the Date From / Date To range", s.OutsideDateRange, AuBtechReviewAgent.RemovedRecord.OutsideYearRange)
+            @if (s.OtherLanguage > 0)
+            {
+                @RemovalRow("Not in English", "A rapid review keeps English records only; the source named another language", s.OtherLanguage, AuBtechReviewAgent.RemovedRecord.OtherLanguage)
+            }
             @RemovalRow("Over per-source cap", "Beyond the 'max results of each source' limit", s.CappedBeyondMaxResults, AuBtechReviewAgent.RemovedRecord.OverCap)
             @if (s.FailedPeerReviewCheck > 0)
             {
