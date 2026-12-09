@@ -85,22 +85,6 @@ public partial class MultivocalPaperPage
 
     private List<OutlineEntry> Outline => ReportOutline.Multivocal(paper!);
 
-    private string RunLine
-    {
-        get
-        {
-            var flow = MultivocalPaperParts.Flow(input!);
-            return $"{flow.Extracted} sources · {flow.Found} found · {flow.Themes} themes · {checks.Count} citations checked";
-        }
-    }
-
-    public static string CheckedHeading(VerdictTally counts)
-    {
-        int checkedCount = counts.Total - counts.Removed;
-        string text = $"{checkedCount} {(checkedCount == 1 ? "citation" : "citations")} checked against the sources";
-        return counts.Removed == 0 ? text : $"{text}, and {counts.Removed} removed";
-    }
-
     private string checkFilter = ReportOutline.Flagged;
     private int checkIndex = -1;
 
