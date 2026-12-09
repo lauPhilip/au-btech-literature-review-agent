@@ -60,8 +60,8 @@ public class ArchiveLatexTests : IDisposable
 
         // Undated papers are plotted last as "n.d.", and decimals are written with a point whatever the culture.
         Assert.Contains("xtick={1,2}, xticklabels={2025,n.d.}, xmin=0.5, xmax=2.5, ymin=0, ymax=4,", tex);
-        Assert.Contains(@"\addplot[fill=blue!50] coordinates {(1,1) (2,1)};", tex);
-        Assert.Contains(@"\draw[fill=blue!50] (0,0) circle (1.2cm); \node at (0,0) {\scriptsize 2};", tex);
+        Assert.Contains(@"\addplot[fill=navyLight] coordinates {(1,1) (2,1)};", tex);
+        Assert.Contains(@"\draw[fill=navy!55] (0,0) circle (1.2cm); \node at (0,0) {\scriptsize 2};", tex);
         // The model's diagram is checked and drawn again in code (issue #538): its labels escaped, the mangled "-¿" an arrow.
         Assert.Contains("\\node[box, right=of a] (b) {Check \\& stop};\n\\draw[link, ->] (a) -- (b);\n\\end{tikzpicture}\n}\n\\caption{Grounded Architectural Synthesis System Model Diagram}", tex);
         Assert.Contains("\\begin{tabularx}{\\textwidth}{Y Y}\n\\caption{Design \\& Rules}\\label{tab:artifact}\\\\\n\\toprule\n\\textbf{Rule} & \\textbf{Source} \\\\", tex);

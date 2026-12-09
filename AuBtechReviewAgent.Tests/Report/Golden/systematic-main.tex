@@ -20,7 +20,8 @@
 % holds the same works under the same keys, so every \cite keeps working if you replace the
 % thebibliography environment with \bibliographystyle{...} and \bibliography{references}.
 %
-% Fonts: TeX Gyre Termes for text, TeX Gyre Heros for sans serif and TeX Gyre Cursor for code. Where
+% Fonts: XCharter for text where installed (Overleaf has it), else Bitstream Charter, the face the report
+% page uses (design/README.md); TeX Gyre Heros for sans serif and TeX Gyre Cursor for code. Where
 % Aarhus University's AU Passata package (AUPassata.sty) is installed, it sets the sans serif text
 % instead. AU Passata belongs to Aarhus University and is not shipped with this file; staff and
 % students can install it from https://math.medarbejdere.au.dk/latex/au-fonts-for-latex
@@ -31,7 +32,7 @@
 %% Encoding and fonts
 \usepackage[T1]{fontenc}
 \usepackage[utf8]{inputenc}
-\usepackage{tgtermes}
+\IfFileExists{XCharter.sty}{\usepackage{XCharter}}{\usepackage{charter}} % the report page's serif
 \IfFileExists{AUPassata.sty}{\usepackage{AUPassata}}{\usepackage{tgheros}} % AU Passata only where installed
 \usepackage{tgcursor}
 \usepackage{microtype} % fewer badly spaced lines in the narrow columns
@@ -66,9 +67,13 @@
 \usepgfplotslibrary{statistics}
 \pgfplotsset{compat=1.18}
 \usetikzlibrary{matrix,arrows.meta,positioning}
-\definecolor{auBlue}{HTML}{003B5C}
+\definecolor{navy}{HTML}{13294B} % the site's navy, and its tints for count charts (design/tokens.json)
+\definecolor{navyMid}{HTML}{2E4A7A}
+\definecolor{navyLight}{HTML}{ADBDD6}
+\definecolor{navyPale}{HTML}{D6DEEB}
 \definecolor{greyText}{HTML}{4B5563}
-\definecolor{customIndigo}{HTML}{312E81}
+\usepackage{sectsty} % section headings in navy, as on the report page
+\allsectionsfont{\color{navy}}
 
 %% Citations, links and the PDF's metadata (hyperref comes last)
 \usepackage{cite} % sorts and ranges the numbers: [1--4]
@@ -89,7 +94,7 @@
 \begin{center}
   {\sffamily\bfseries\scriptsize\color{gray} AI-GENERATED PILOT SYSTEMATIC SEARCH\par}
   \vspace{4pt}
-  {\rmfamily\LARGE\bfseries Recovery and oversight in agent loops: a pilot systematic search\par}
+  {\rmfamily\LARGE\bfseries\color{navy} Recovery and oversight in agent loops: a pilot systematic search\par}
   \vspace{8pt}
   {\large TraceableAI – artificial researcher\textsuperscript{*}\par}
   \vspace{4pt}
@@ -245,8 +250,8 @@ Figure~\ref{fig:flow} shows the flow of records through the review, and Figure~\
 \begin{figure}[H]
 \centering
 \begin{tikzpicture}[node distance=0.55cm and 0.9cm, font=\scriptsize,
-  flowbox/.style={draw, rounded corners=2pt, align=center, text width=5.2cm, inner sep=4pt, fill=white},
-  sidebox/.style={draw, rounded corners=2pt, align=left, text width=4.6cm, inner sep=4pt, fill=black!3},
+  flowbox/.style={draw, align=center, text width=5.2cm, inner sep=4pt, fill=white},
+  sidebox/.style={draw, align=left, text width=4.6cm, inner sep=4pt, fill=black!3},
   arrow/.style={-{Stealth[length=2mm]}}]
 \node[flowbox] (id) {Records identified from databases (n = 3)\\ Google Scholar Gateway (n = 3)};
 \node[sidebox, right=of id] (removed) {Records removed before screening:\\ Duplicates (n = 0)};
@@ -276,7 +281,7 @@ Figure~\ref{fig:flow} shows the flow of records through the review, and Figure~\
 \centering
 \begin{tikzpicture}[scale=0.65]
 \begin{axis}[ybar, xtick={1,2}, xticklabels={2025,2026}, xmin=0.5, xmax=2.5, ymin=0, ymax=4, ylabel={Papers}, xlabel={Year}, nodes near coords, width=\textwidth, height=5.5cm, bar width=10pt]
-\addplot[fill=blue!50] coordinates {(1,1) (2,1)};
+\addplot[fill=navyLight] coordinates {(1,1) (2,1)};
 \end{axis}
 \end{tikzpicture}
 \caption{Papers per Year}\label{fig:years}
@@ -284,9 +289,9 @@ Figure~\ref{fig:flow} shows the flow of records through the review, and Figure~\
 \begin{minipage}{0.32\textwidth}
 \centering
 \begin{tikzpicture}[scale=0.55]
-\draw[fill=teal!40] (0,0) circle (1.2cm); \node at (0,0) {\scriptsize 2};
+\draw[fill=navy!55] (0,0) circle (1.2cm); \node at (0,0) {\scriptsize 2};
 \matrix [draw,below,matrix of nodes,font=\tiny,at={(current bounding box.south)},yshift=-0.4cm] {
-\node[fill=teal!40,label=right:(2) Google Scholar] {}; & \\
+\node[fill=navy!55,label=right:(2) Google Scholar] {}; & \\
 };
 \end{tikzpicture}
 \caption{Platform Distribution}\label{fig:platforms}
@@ -294,10 +299,10 @@ Figure~\ref{fig:flow} shows the flow of records through the review, and Figure~\
 \begin{minipage}{0.32\textwidth}
 \centering
 \begin{tikzpicture}[scale=0.55]
-\draw[fill=blue!50] (0,0) -- (0:1.2cm) arc (0:180:1.2cm) -- cycle; \node at (90:0.8cm) {\scriptsize 1};
-\draw[fill=customIndigo!50] (0,0) -- (180:1.2cm) arc (180:360:1.2cm) -- cycle; \node at (270:0.8cm) {\scriptsize 1};
+\draw[fill=navy!55] (0,0) -- (0:1.2cm) arc (0:180:1.2cm) -- cycle; \node at (90:0.8cm) {\scriptsize 1};
+\draw[fill=navyLight] (0,0) -- (180:1.2cm) arc (180:360:1.2cm) -- cycle; \node at (270:0.8cm) {\scriptsize 1};
 \matrix [draw,below,matrix of nodes,font=\tiny,at={(current bounding box.south)},yshift=-0.4cm] {
-\node[fill=blue!50,label=right:(1) Journals] {}; & \node[fill=customIndigo!50,label=right:(1) Conferences] {}; \\
+\node[fill=navy!55,label=right:(1) Journals] {}; & \node[fill=navyLight,label=right:(1) Conferences] {}; \\
 };
 \end{tikzpicture}
 \caption{Venue Share}\label{fig:venues}

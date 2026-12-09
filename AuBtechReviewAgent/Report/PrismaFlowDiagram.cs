@@ -153,8 +153,8 @@ public static class PrismaFlowDiagram
 
         var sb = new StringBuilder();
         sb.AppendLine(@"\begin{tikzpicture}[node distance=0.55cm and 0.9cm, font=\scriptsize,");
-        sb.AppendLine(@"  flowbox/.style={draw, rounded corners=2pt, align=center, text width=5.2cm, inner sep=4pt, fill=white},");
-        sb.AppendLine(@"  sidebox/.style={draw, rounded corners=2pt, align=left, text width=4.6cm, inner sep=4pt, fill=black!3},");
+        sb.AppendLine(@"  flowbox/.style={draw, align=center, text width=5.2cm, inner sep=4pt, fill=white},");
+        sb.AppendLine(@"  sidebox/.style={draw, align=left, text width=4.6cm, inner sep=4pt, fill=black!3},");
         sb.AppendLine(@"  arrow/.style={-{Stealth[length=2mm]}}]");
         sb.AppendLine(Box("id", "", $"Records identified{(c.IdentifiedViaCitations > 0 ? "" : " from databases")} (n = {c.Identified}){sources}"));
         sb.AppendLine($"\\node[sidebox, right=of id] (removed) {{Records removed before screening:\\\\ {string.Join("\\\\ ", removed)}}};");

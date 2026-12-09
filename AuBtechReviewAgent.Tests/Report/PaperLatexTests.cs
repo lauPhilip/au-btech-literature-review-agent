@@ -114,7 +114,7 @@ public class PaperLatexTests
         // Issue #482: in the default OT1 encoding "<", ">" and "|" printed as "¡", "¿" and "—" in the PDF.
         string tex = PaperLatex.Build(new ReviewPaper { Title = "Agents <and> tools | a review" });
         Assert.Contains(@"\usepackage[T1]{fontenc}", tex);
-        Assert.True(tex.IndexOf(@"\usepackage[T1]{fontenc}", StringComparison.Ordinal) < tex.IndexOf(@"\usepackage{tgtermes}", StringComparison.Ordinal));
+        Assert.True(tex.IndexOf(@"\usepackage[T1]{fontenc}", StringComparison.Ordinal) < tex.IndexOf(@"\usepackage{tgcursor}", StringComparison.Ordinal));
         Assert.Contains("Agents <and> tools | a review", tex);
     }
 

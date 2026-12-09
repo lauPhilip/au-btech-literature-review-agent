@@ -20,7 +20,8 @@
 % holds the same works under the same keys, so every \cite keeps working if you replace the
 % thebibliography environment with \bibliographystyle{...} and \bibliography{references}.
 %
-% Fonts: TeX Gyre Termes for text, TeX Gyre Heros for sans serif and TeX Gyre Cursor for code. Where
+% Fonts: XCharter for text where installed (Overleaf has it), else Bitstream Charter, the face the report
+% page uses (design/README.md); TeX Gyre Heros for sans serif and TeX Gyre Cursor for code. Where
 % Aarhus University's AU Passata package (AUPassata.sty) is installed, it sets the sans serif text
 % instead. AU Passata belongs to Aarhus University and is not shipped with this file; staff and
 % students can install it from https://math.medarbejdere.au.dk/latex/au-fonts-for-latex
@@ -31,7 +32,7 @@
 %% Encoding and fonts
 \usepackage[T1]{fontenc}
 \usepackage[utf8]{inputenc}
-\usepackage{tgtermes}
+\IfFileExists{XCharter.sty}{\usepackage{XCharter}}{\usepackage{charter}} % the report page's serif
 \IfFileExists{AUPassata.sty}{\usepackage{AUPassata}}{\usepackage{tgheros}} % AU Passata only where installed
 \usepackage{tgcursor}
 \usepackage{microtype} % fewer badly spaced lines in the narrow columns
@@ -66,9 +67,13 @@
 \usepgfplotslibrary{statistics}
 \pgfplotsset{compat=1.18}
 \usetikzlibrary{matrix,arrows.meta,positioning}
-\definecolor{auBlue}{HTML}{003B5C}
+\definecolor{navy}{HTML}{13294B} % the site's navy, and its tints for count charts (design/tokens.json)
+\definecolor{navyMid}{HTML}{2E4A7A}
+\definecolor{navyLight}{HTML}{ADBDD6}
+\definecolor{navyPale}{HTML}{D6DEEB}
 \definecolor{greyText}{HTML}{4B5563}
-\definecolor{customIndigo}{HTML}{312E81}
+\usepackage{sectsty} % section headings in navy, as on the report page
+\allsectionsfont{\color{navy}}
 
 %% Citations, links and the PDF's metadata (hyperref comes last)
 \usepackage{cite} % sorts and ranges the numbers: [1--4]
@@ -89,7 +94,7 @@
 \begin{center}
   {\sffamily\bfseries\scriptsize\color{gray} AI-GENERATED GREY LITERATURE REVIEW\par}
   \vspace{4pt}
-  {\rmfamily\LARGE\bfseries Context engineering: a grey literature review\par}
+  {\rmfamily\LARGE\bfseries\color{navy} Context engineering: a grey literature review\par}
   \vspace{8pt}
   {\large TraceableAI – artificial researcher\textsuperscript{*}\par}
   \vspace{4pt}
@@ -262,9 +267,9 @@ Figure~\ref{fig:flow} shows the flow of sources, Figures~\ref{fig:kinds} and~\re
 \centering
 \begin{tikzpicture}[scale=0.8]
 \begin{axis}[xbar stacked, ytick={1}, yticklabels={{Blog posts and practitione…}}, y dir=reverse, xmin=0, xmax=2, ymin=0.5, ymax=1.5, xlabel={Sources}, width=0.8\textwidth, height=4cm, bar width=8pt, yticklabel style={font=\footnotesize}, legend style={font=\footnotesize, at={(0.5,-0.45)}, anchor=north, legend columns=3, draw=none}]
-\addplot[fill=blue!60] coordinates {(0,1)};
-\addplot[fill=teal!50] coordinates {(0,1)};
-\addplot[fill=orange!50] coordinates {(1,1)};
+\addplot[fill=navy!55] coordinates {(0,1)};
+\addplot[fill=navyLight] coordinates {(0,1)};
+\addplot[fill=navyPale] coordinates {(1,1)};
 \legend{1st tier, 2nd tier, 3rd tier}
 \end{axis}
 \end{tikzpicture}
@@ -274,8 +279,8 @@ Figure~\ref{fig:flow} shows the flow of sources, Figures~\ref{fig:kinds} and~\re
 \centering
 \begin{tikzpicture}[scale=0.8]
 \begin{axis}[ybar, xtick={0,2,4,6,8,10,12,14,16,18,20}, xmin=-1, xmax=21, ymin=0, ymax=2, xlabel={Points (bands of 2)}, ylabel={Sources}, width=\textwidth, height=5.5cm, bar width=7pt, nodes near coords, every node near coord/.append style={font=\scriptsize}]
-\addplot[fill=blue!50] coordinates {(0,0) (2,0) (4,0) (6,0) (8,0) (10,0) (12,0) (14,0) (16,0) (18,1) (20,0)};
-\draw[red, dashed] (axis cs:9,0) -- (axis cs:9,2) node[pos=0.95, right, font=\scriptsize] {threshold 10};
+\addplot[fill=navyLight] coordinates {(0,0) (2,0) (4,0) (6,0) (8,0) (10,0) (12,0) (14,0) (16,0) (18,1) (20,0)};
+\draw[navy, dashed] (axis cs:9,0) -- (axis cs:9,2) node[pos=0.95, right, font=\scriptsize] {threshold 10};
 \end{axis}
 \end{tikzpicture}
 \caption{Quality scores of the assessed sources (Table 7 checklist)}\label{fig:quality}
