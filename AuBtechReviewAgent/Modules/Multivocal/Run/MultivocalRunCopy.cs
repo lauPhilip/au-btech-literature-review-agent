@@ -18,6 +18,8 @@ namespace AuBtechReviewAgent;
 // The copy's call log, timeline, metrics and kept answers start empty, so they show only what the rerun cost. The plan
 // file gets the new run id; the protocol and the earlier steps' files keep the source run's id, since they were made
 // there, and run-copy.json says where the copy came from. A step can be chosen only once the source run has reached it.
+// When the source run kept every answer, they come along as replay-answers.json.gz (MultivocalRunner.Replay.cs), so the
+// copy asks the model only for prompts that changed (#1396).
 public sealed record MultivocalRestartPoint(string Key, string Label, string StageBefore, IReadOnlyList<string> Files);
 
 public sealed record MultivocalRunCopyRecord(Guid From, string FromStage, string Step, DateTime CopiedUtc);
@@ -50,7 +52,7 @@ public static class MultivocalRunCopy
     private static readonly string[] NeverCopied =
     {
         RunStore.OwnerFile, RunHeader.FileName, MultivocalPlanner.PlanFile, FileName, MultivocalRunLog.CallsFile, MultivocalRunLog.MetricsFile,
-        RunTimeline.FileName, RunStepFile.FileName, LlmAnswerLog.FileName,
+        RunTimeline.FileName, RunStepFile.FileName, LlmAnswerLog.FileName, MultivocalRunner.ReplayFile,
     };
 
     public static IReadOnlyList<MultivocalRestartPoint> PointsFor(string? stage)
@@ -81,6 +83,8 @@ public static class MultivocalRunCopy
         string newKey = runs.ClaimRun(runId);
         string folder = runs.FolderOf(runId);
         CopyFolder(source, folder, dropped);
+        if (KeptEveryAnswer(source))
+            File.Copy(Path.Join(source, LlmAnswerLog.FileName), Path.Join(folder, MultivocalRunner.ReplayFile));
 
         var plan = JsonNode.Parse(await File.ReadAllTextAsync(Path.Join(source, MultivocalPlanner.PlanFile)))!;
         plan["RunId"] = runId.ToString();
@@ -89,6 +93,12 @@ public static class MultivocalRunCopy
         await SafeFile.WriteAllTextAsync(Path.Join(folder, FileName), JsonSerializer.Serialize(copied, new JsonSerializerOptions { WriteIndented = true }));
         await RunHeader.WriteAsync(folder, new RunHeader(runId, header.Module, header.Card, DateTime.UtcNow, point.StageBefore));
         return (runId, newKey);
+    }
+
+    private static bool KeptEveryAnswer(string folder)
+    {
+        try { return LlmAnswerLog.Read(folder) is { Kept: LlmAnswerLog.KeptAll }; }
+        catch (Exception ex) when (ex is InvalidDataException or JsonException or IOException) { return false; }
     }
 
     private static void CopyFolder(string source, string target, IReadOnlySet<string> dropped)

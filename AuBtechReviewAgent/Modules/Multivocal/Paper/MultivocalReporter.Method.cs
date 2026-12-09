@@ -95,7 +95,8 @@ public sealed partial class MultivocalReporter
         section.Blocks.Add(ReportBlock.Paragraph(
             $"Every included {(input.Ledger.HasFormalPool ? "grey " : "")}source was scored on the {q.MaxPoints} items of the quality checklist in the guidelines' Table 7, each 1, 0.5 or 0 points, with a threshold of {q.Threshold} points. " +
             $"The language model answered the items that need reading the source, and every point it gave rests on a quote found in the kept text of the source's page; the date, the impact and the outlet type were decided in code (impact: {Lower(q.ImpactRule.TrimEnd('.'))}). " +
-            $"Of the included {(input.Ledger.HasFormalPool ? "grey " : "")}sources, {Num(passed.Count)} passed, {Num(below)} scored below the threshold and {Num(notAssessed)} could not be assessed{(notAssessed > 0 ? ", most often because their page could not be read" : "")}." +
+            $"Of the included {(input.Ledger.HasFormalPool ? "grey " : "")}sources, {Num(passed.Count)} passed, {Num(below)} scored below the threshold and {Num(notAssessed)} could not be assessed{(notAssessed > 0 && !input.Planned.Plan.QuickRun ? ", most often because their page could not be read" : "")}." +
+            (input.Planned.Plan.QuickRun ? " " + MultivocalQuickRun.MethodSentence : "") +
             GreyPageText.QualityMethod(grey) +
             (opinions > 0 ? $" The quality check recorded {Count(opinions, "source")} as {(opinions == 1 ? "an opinion piece" : "opinion pieces")}, with the critical questions for an expert opinion (G13)." : "")));
         if (passed.Count > 0)
