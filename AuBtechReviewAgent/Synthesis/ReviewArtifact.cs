@@ -29,7 +29,8 @@ namespace AuBtechReviewAgent;
 // After the repair pass an element whose sentence was deleted is removed (a node with its edges, a bullet) and an
 // emptied table cell shows a dash, so the table keeps its shape. A box the repair turned into something that is not a
 // short concept is left out with the reason rather than drawn (issue #985: run 63e454a5's repair wrote a 14-word
-// sentence into a box). Runs from before each of these checks have the field empty or 0.
+// sentence into a box). Boxes that then name the same concept are merged, and a box left with no link because the box
+// it linked to went is left out (ConceptBoxes, issue #1503). Runs from before each of these checks have the field empty or 0.
 public class ArtifactNode
 {
     public string Id { get; set; } = "";
@@ -92,8 +93,11 @@ public class ReviewArtifact
     public void Compact()
     {
         var gone = Nodes.Where(n => string.IsNullOrWhiteSpace(n.Label)).Select(n => n.Id).ToHashSet();
+        var linkedBefore = ConceptBoxes.Linked(this);
         Nodes.RemoveAll(n => gone.Contains(n.Id));
         Edges.RemoveAll(e => gone.Contains(e.From) || gone.Contains(e.To));
+        ConceptBoxes.Merge(this, "after the citation repair, ");
+        ConceptBoxes.DropUnlinked(this, linkedBefore, "after the citation repair, its links went with a box the repair removed");
         Bullets.RemoveAll(string.IsNullOrWhiteSpace);
         foreach (var row in Rows)
             for (int c = 0; c < row.Count; c++)

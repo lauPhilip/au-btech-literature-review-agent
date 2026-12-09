@@ -11,9 +11,9 @@ namespace AuBtechReviewAgent.Tests;
 /// </summary>
 public class ArtifactBoxRulesTests
 {
-    private static string Map(string firstCites = "1", bool linkThird = true) => $$"""
+    private static string Map(string firstCites = "1", bool linkThird = true, string third = "Hardware verification") => $$"""
         {"format":"concept-map","title":"Discovery","caption":"Concepts from the themes.",
-         "nodes":[{"id":"A","label":"Evolutionary program search [{{firstCites}}]"},{"id":"B","label":"Language-model mutation [2]"},{"id":"C","label":"Hardware verification [3]"}],
+         "nodes":[{"id":"A","label":"Evolutionary program search [{{firstCites}}]"},{"id":"B","label":"Language-model mutation [2]"},{"id":"C","label":"{{third}} [3]"}],
          "edges":[{"from":"A","to":"B","label":"uses"}{{(linkThird ? ",{\"from\":\"B\",\"to\":\"C\",\"label\":\"is evaluated by\"}" : "")}}]}
         """;
 
@@ -50,5 +50,16 @@ public class ArtifactBoxRulesTests
 
         Assert.Single(chat.Prompts);
         Assert.Equal(2, art.Edges.Count);
+    }
+    [Fact]
+    public async Task TwoBoxesForTheSameConceptAreSentBackAndMergedOnTheLastTry()
+    {
+        var chat = new FakeChatService().RespondsWith(_ => Map(third: "Language model mutations"));
+        var art = await BuildAsync(chat);
+
+        Assert.Contains("the boxes \"Language-model mutation [2]\" and \"Language model mutations [3]\" name the same concept", chat.Prompts[1]);
+        Assert.Equal(new[] { "Evolutionary program search [1]", "Language-model mutation [2]" }, art.Nodes.Select(n => n.Label));
+        Assert.Equal(("n1", "n2"), Assert.Single(art.Edges.Select(e => (e.From, e.To))));
+        Assert.StartsWith("Language model mutations [3] (the same concept as", Assert.Single(art.DroppedBoxes));
     }
 }

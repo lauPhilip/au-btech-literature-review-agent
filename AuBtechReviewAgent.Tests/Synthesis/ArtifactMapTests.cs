@@ -105,4 +105,35 @@ public class ArtifactMapTests
         ArtifactMap.Finish(flowchart);
         Assert.Equal(ArtifactKinds.Flowchart, flowchart.Kind);
     }
+    [Fact]
+    public void AfterTheRepairASameConceptBoxIsMergedAndBoxesThatLostTheirLinksAreLeftOut()
+    {
+        // Kozak run 4cbfe991 (#1503): one hub became a copy of a box pointing at it, the other hub was left out.
+        var map = Map(7, (1, 6, ""), (2, 6, ""), (3, 6, ""), (4, 7, ""), (5, 7, ""), (6, 7, ""));
+        map.Nodes[0].Label = "Lower operating costs [2]";
+        map.PinFields();
+        map.SetText("artifact-n6", "Lower operational costs [2, 3]");
+        map.SetText("artifact-n7", "Farmers' habits [3], and purchase intentions [4]");
+        map.Compact();
+
+        Assert.Equal(new[] { "n1", "n2", "n3" }, map.Nodes.Select(n => n.Id));
+        Assert.Equal(new[] { ("n2", "n1"), ("n3", "n1") }, map.Edges.Select(e => (e.From, e.To)));
+        Assert.Equal(4, map.DroppedBoxes.Count);
+        Assert.Contains(map.DroppedBoxes, d => d.StartsWith("Lower operational costs [2, 3] (after the citation repair, the same concept as \"Lower operating costs [2]\""));
+        Assert.Contains(map.DroppedBoxes, d => d.StartsWith("Concept 4 [1] (after the citation repair, its links went with a box the repair removed)"));
+        Assert.True(ConceptBoxes.SameConcept("Lower operating costs [2]", "lower operational cost [5]"));
+        Assert.False(ConceptBoxes.SameConcept("Farm size [4]", "Farmers' preferences [3]"));
+    }
+
+    [Fact]
+    public void BoxesThatLostTheirLinksStayWhenTooFewBoxesKeepALink()
+    {
+        var map = Map(6, (1, 6, ""), (2, 6, ""), (3, 6, ""), (4, 6, ""), (5, 4, ""));
+        map.PinFields();
+        map.SetText("artifact-n6", "");
+        map.Compact();
+
+        Assert.Equal(5, map.Nodes.Count);
+        Assert.Empty(map.DroppedBoxes);
+    }
 }
