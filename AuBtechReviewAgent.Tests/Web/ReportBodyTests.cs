@@ -12,6 +12,24 @@ namespace AuBtechReviewAgent.Tests;
 public class ReportBodyTests
 {
     [Fact]
+    public void ARapidRunsPageIsItsBriefInTheOrderOfItsMainTex()
+    {
+        string? page = ReportPageSource.Read();
+        if (page == null) return; // not run from the repository (packaged tests)
+
+        string[] order =
+        {
+            "AbstractLabel=\"@(IsBrief ? AuBtechReviewAgent.PaperLatex.BriefSummaryName", "RapidSummaryText.Scope(state)", "RapidShortcutText.TableCaption",
+            "PaperLatex.FindingsHeading", "RapidEvidenceTable.Caption", "RapidBriefText.Gaps(codebook", "6. Limitations</h2>",
+            "<SpecMatrixDiscussion Page=\"Page\" DeclarationsOnly=\"true\"", "<SpecMatrixIntroduction Page=\"Page\" MethodOnly=\"true\"", "<SpecMatrixStudies Page=\"Page\" Number=",
+        };
+        var at = order.Select(s => page.IndexOf(s, StringComparison.Ordinal)).ToList();
+        Assert.All(at, i => Assert.True(i > 0));
+        Assert.Equal(at.OrderBy(i => i), at);
+        Assert.Contains("IsBrief ? AuBtechReviewAgent.ReportOutline.Brief(report)", page);
+    }
+
+    [Fact]
     public void TheSelfCheckIsUnderTheReportNotInItsBody()
     {
         string? page = ReportPageSource.Read();

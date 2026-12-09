@@ -20,7 +20,8 @@
    venue's name would read as the paper's journal. The paper's check of itself (issue #532) is about the tool, not
    part of the paper: it sits under the report, on screen only, and Article info gives its one line (issue #735).
    Citations are drawn by the shared paper component (Components/Paper/CitedProse.razor); this page adds the
-   reviewer's note (Add/Edit with the edit key), a past re-check and "Check again" to an open citation's panel. *@
+   reviewer's note (Add/Edit with the edit key), a past re-check and "Check again" to an open citation's panel. A rapid
+   run's page is its brief (SpecMatrixBrief.razor, SpecMatrix.Brief.cs, #1443), with the summary on the front page. *@
 
 @if (!InGallery)
 {
@@ -95,10 +96,17 @@ else
         <ChildContent>
             @if (articleInfo != null)
             {
-                <ArticleFront Info="articleInfo" OnScreen="true" AbstractId="@AuBtechReviewAgent.ReportOutline.AbstractId" UnderPageHeading="InGallery" />
+                <ArticleFront Info="articleInfo" OnScreen="true" AbstractId="@AuBtechReviewAgent.ReportOutline.AbstractId" UnderPageHeading="InGallery"
+                              AbstractLabel="@(IsBrief ? AuBtechReviewAgent.PaperLatex.BriefSummaryName : "Abstract")" />
             }
             <SpecMatrixHeader Page="this" />
 
+            @if (IsBrief)
+            {
+                <div class="space-y-10 pt-8"><SpecMatrixBrief Page="this" /></div>
+            }
+            else
+            {
             <div class="space-y-10 pt-8">
                 <SpecMatrixIntroduction Page="this" />
 
@@ -108,6 +116,7 @@ else
 
                 <SpecMatrixDiscussion Page="this" />
             </div>
+            }
 
             <section id="@AuBtechReviewAgent.ReportOutline.ReferencesId" data-report-section class="mt-10 scroll-mt-20 border-t border-line pt-8">
                 <h2 class="mb-4 font-display text-xl font-semibold tracking-tight text-heading">References</h2>

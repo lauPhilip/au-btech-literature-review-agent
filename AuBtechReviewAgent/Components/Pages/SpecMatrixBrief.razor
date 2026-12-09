@@ -1,0 +1,139 @@
+@* The report page of a rapid review: its brief, in the order of the brief's main.tex (PaperLatex.Brief.cs; decision
+   0021, #1443). The page passes itself as Page; its state stays there. The scope, the method box, the evidence table
+   and the gaps are written in code by the same classes as main.tex; the findings are the run's checked text, with
+   each citation clickable as on the systematic page. The tables follow the shared report style: caption above, square
+   cells. A value whose quote was not found in its study carries a dagger, explained under the table. The declarations,
+   the full method and the included studies reuse the systematic page's sections, numbered as the contents list says
+   (ReportOutline.Brief). *@
+
+@{
+    var state = Page.briefState!;
+    var shortcuts = AuBtechReviewAgent.RapidShortcutText.Rows(state);
+    var evidence = AuBtechReviewAgent.RapidEvidenceTable.Rows(Page.extractions);
+    bool dagger = evidence.Any(r => !r.Failed && (r.Sample is { QuoteVerified: false } || r.Finding is { QuoteVerified: false }));
+}
+
+<section id="@AuBtechReviewAgent.ReportOutline.ScopeId" data-report-section class="scroll-mt-20 space-y-3">
+    <h2 class="font-display text-xl font-semibold tracking-tight text-heading">1. @AuBtechReviewAgent.PaperLatex.ScopeHeading</h2>
+    <p class="text-ink">@AuBtechReviewAgent.RapidSummaryText.Scope(state)</p>
+    @Page.CitedText("rationaleItem", SpecMatrix.ScrubAnchors(Page.report.RationaleItem))
+</section>
+
+<section id="@AuBtechReviewAgent.ReportOutline.MethodBoxId" data-report-section class="scroll-mt-20 space-y-3">
+    <h2 class="font-display text-xl font-semibold tracking-tight text-heading">2. @AuBtechReviewAgent.RapidShortcutText.Heading</h2>
+    <div class="space-y-3 border border-line bg-soft p-4" data-method-box>
+        <p class="text-ink">@AuBtechReviewAgent.RapidShortcutText.Overview(state)</p>
+        <div class="overflow-x-auto print:overflow-visible" tabindex="0" role="region" aria-label="Scrolls sideways">
+            <table class="w-full border border-line bg-page text-sm">
+                <caption class="ui-caption pb-2 text-left">Table 2.1: @AuBtechReviewAgent.RapidShortcutText.TableCaption</caption>
+                <thead class="bg-soft text-muted">
+                    <tr>
+                        <th class="border-b border-line p-2 text-left">Shortcut</th>
+                        <th class="border-b border-line p-2 text-left">This run</th>
+                        <th class="border-b border-line p-2 text-left">Likely bias</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var row in shortcuts)
+                    {
+                        <tr class="border-b border-line align-top">
+                            <td class="p-2 font-semibold">@row.Shortcut</td>
+                            <td class="p-2">@row.ThisRun</td>
+                            <td class="p-2 text-muted">@row.Bias</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</section>
+
+<section id="@AuBtechReviewAgent.ReportOutline.ResultsId" data-report-section class="scroll-mt-20 space-y-3">
+    <h2 class="font-display text-xl font-semibold tracking-tight text-heading">3. @AuBtechReviewAgent.PaperLatex.FindingsHeading</h2>
+    @if (Page.auditChecks.Count > 0)
+    {
+        <p class="text-sm text-muted print:hidden">Open a citation number to see what the automated check found in the cited paper.</p>
+    }
+    @Page.CitedText("synthesisResultsItem", SpecMatrix.ScrubAnchors(Page.report.SynthesisResultsItem))
+    @for (int k = 0; k < Page.report.SynthesisSections.Count; k++)
+    {
+        var part = Page.report.SynthesisSections[k];
+        <h3 id="@AuBtechReviewAgent.ReportOutline.ThemeId(k)" data-report-section class="scroll-mt-20 pt-4 font-display text-base font-semibold text-heading">3.@(k + 1) @part.Heading</h3>
+        @Page.CitedText(part.Field, part.Text)
+    }
+    @if (!string.IsNullOrWhiteSpace(Page.report.CoverageSummary))
+    {
+        <p class="border-l-2 border-heading pl-3 text-[15px] italic text-muted">@Page.report.CoverageSummary</p>
+    }
+</section>
+
+<section id="@AuBtechReviewAgent.ReportOutline.EvidenceId" data-report-section class="scroll-mt-20 space-y-3">
+    <h2 class="font-display text-xl font-semibold tracking-tight text-heading">4. @AuBtechReviewAgent.PaperLatex.EvidenceHeading</h2>
+    @if (evidence.Count == 0)
+    {
+        <p class="italic text-muted">No study data was extracted in this run.</p>
+    }
+    else
+    {
+        <div class="overflow-x-auto print:overflow-visible" tabindex="0" role="region" aria-label="Scrolls sideways">
+            <table class="w-full border border-line text-sm">
+                <caption class="ui-caption pb-2 text-left">Table 4.1: @AuBtechReviewAgent.RapidEvidenceTable.Caption</caption>
+                <thead class="bg-soft text-muted">
+                    <tr>
+                        <th class="border-b border-line p-2 text-left">Ref.</th>
+                        <th class="border-b border-line p-2 text-left">Study type</th>
+                        <th class="border-b border-line p-2 text-left">Sample or setting</th>
+                        <th class="border-b border-line p-2 text-left">Main finding</th>
+                        <th class="border-b border-line p-2 text-left">MMAT met</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var row in evidence)
+                    {
+                        <tr class="border-b border-line align-top">
+                            <td class="p-2 font-mono"><a href="#ref-@row.Reference" class="text-heading underline underline-offset-2">[@row.Reference]</a></td>
+                            @if (row.Failed)
+                            {
+                                <td class="p-2 italic text-muted" colspan="4">Extraction failed.</td>
+                            }
+                            else
+                            {
+                                <td class="p-2">@row.Type</td>
+                                <td class="p-2">@Value(row.Sample)</td>
+                                <td class="p-2">@Value(row.Finding)</td>
+                                <td class="p-2">@row.Met</td>
+                            }
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        @if (dagger)
+        {
+            <p class="text-xs text-muted">† @AuBtechReviewAgent.RapidEvidenceTable.DaggerNote</p>
+        }
+    }
+</section>
+
+<section id="@AuBtechReviewAgent.ReportOutline.GapsId" data-report-section class="scroll-mt-20 space-y-3">
+    <h2 class="font-display text-xl font-semibold tracking-tight text-heading">5. @AuBtechReviewAgent.RapidBriefText.GapsHeading</h2>
+    <p class="text-ink">@AuBtechReviewAgent.RapidBriefText.Gaps(Page.codebook, Page.tableRecords.Count)</p>
+</section>
+
+<section id="@AuBtechReviewAgent.ReportOutline.DiscussionId" data-report-section class="scroll-mt-20 space-y-3">
+    <h2 class="font-display text-xl font-semibold tracking-tight text-heading">6. Limitations</h2>
+    <p class="text-ink">@Page.report.ReviewLimitationsItem</p>
+</section>
+
+<SpecMatrixDiscussion Page="Page" DeclarationsOnly="true" DeclarationsNumber="AuBtechReviewAgent.ReportOutline.BriefDeclarations" />
+
+<SpecMatrixIntroduction Page="Page" MethodOnly="true" Number="@((AuBtechReviewAgent.ReportOutline.BriefDeclarations + 1).ToString(System.Globalization.CultureInfo.InvariantCulture))" />
+
+<SpecMatrixStudies Page="Page" Number="@((AuBtechReviewAgent.ReportOutline.BriefDeclarations + 2).ToString(System.Globalization.CultureInfo.InvariantCulture))" />
+
+@code {
+    [Parameter, EditorRequired] public SpecMatrix Page { get; set; } = default!;
+
+    private static string Value(AuBtechReviewAgent.EvidencedValue? value) =>
+        value == null ? AuBtechReviewAgent.StudyExtractor.NotReported : value.Value.Trim() + (value.QuoteVerified ? "" : " †");
+}

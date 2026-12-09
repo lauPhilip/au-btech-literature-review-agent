@@ -5,8 +5,11 @@
    and the screening kappa sits under it. The methods end as main.tex does: the synthesis methods, the SWiM items named
    after them from the same facts (SwimFacts.ForReport), the citation check, which is a method and so is written here
    and not in the interpretation (issue #679), and last what was not assessed (MethodsSectionWriter.NotAssessed), which
-   the SWiM items point to (issue #966). Section numbers follow the sections that are written. *@
+   the SWiM items point to (issue #966). Section numbers follow the sections that are written. A rapid brief shows the
+   methods alone, as its full method under the number its contents list gives (MethodOnly, Number; #1443). *@
 
+@if (!MethodOnly)
+{
 <section id="@AuBtechReviewAgent.ReportOutline.IntroductionId" data-report-section class="scroll-mt-20 space-y-5">
     <h2 class="font-display text-xl font-semibold tracking-tight text-heading">1. Introduction</h2>
 
@@ -30,27 +33,35 @@
 </div>
 
 </section>
+}
 
 <section id="@AuBtechReviewAgent.ReportOutline.MethodologyId" data-report-section class="scroll-mt-20 space-y-5">
-    <h2 class="font-display text-xl font-semibold tracking-tight text-heading">2. Methodology</h2>
+    @if (MethodOnly)
+    {
+        <h2 class="font-display text-xl font-semibold tracking-tight text-heading">@(Number). @AuBtechReviewAgent.PaperLatex.FullMethodHeading</h2>
+    }
+    else
+    {
+        <h2 class="font-display text-xl font-semibold tracking-tight text-heading">2. Methodology</h2>
+    }
 
 <div class="space-y-2">
-    <h3 class="font-display text-base font-semibold text-heading">2.1 @ReportHeadings.Eligibility (Item 5)</h3>
+    <h3 class="font-display text-base font-semibold text-heading">@(Number).1 @ReportHeadings.Eligibility (Item 5)</h3>
     <p class="text-ink">@SpecMatrix.ScrubAnchors(Page.report.EligibilityItem)</p>
 </div>
 
 <div class="space-y-2">
-    <h3 class="font-display text-base font-semibold text-heading">2.2 @ReportHeadings.Sources (Item 6)</h3>
+    <h3 class="font-display text-base font-semibold text-heading">@(Number).2 @ReportHeadings.Sources (Item 6)</h3>
     <p class="text-ink">@SpecMatrix.ScrubAnchors(Page.report.SourcesItem)</p>
 </div>
 
 <div class="space-y-2">
-    <h3 class="font-display text-base font-semibold text-heading">2.3 @ReportHeadings.Search (Item 7)</h3>
+    <h3 class="font-display text-base font-semibold text-heading">@(Number).3 @ReportHeadings.Search (Item 7)</h3>
     <p class="text-ink">@SpecMatrix.ScrubAnchors(Page.report.SearchStrategyItem)</p>
 </div>
 
 <div class="space-y-2">
-    <h3 class="font-display text-base font-semibold text-heading">2.4 @ReportHeadings.SelectionOnPage (Item 8)</h3>
+    <h3 class="font-display text-base font-semibold text-heading">@(Number).4 @ReportHeadings.SelectionOnPage (Item 8)</h3>
     <p class="text-ink">@SpecMatrix.ScrubAnchors(Page.report.SelectionProcessItem)</p>
 </div>
 
@@ -60,14 +71,14 @@
 }
 
 <div class="space-y-2">
-    <h3 class="font-display text-base font-semibold text-heading">2.5 @ReportHeadings.DataCollection (Items 9-11)</h3>
+    <h3 class="font-display text-base font-semibold text-heading">@(Number).5 @ReportHeadings.DataCollection (Items 9-11)</h3>
     <p class="text-ink">@SpecMatrix.ScrubAnchors(Page.report.BiasAssessmentItem)</p>
 </div>
 
 @if (!string.IsNullOrWhiteSpace(Page.report.SynthesisMethodsItem))
 {
     <div class="space-y-2">
-        <h3 class="font-display text-base font-semibold text-heading">2.6 @ReportHeadings.SynthesisMethods (Item 13d)</h3>
+        <h3 class="font-display text-base font-semibold text-heading">@(Number).6 @ReportHeadings.SynthesisMethods (Item 13d)</h3>
         <p class="text-ink">@Page.report.SynthesisMethodsItem</p>
     </div>
 }
@@ -75,7 +86,7 @@
 @if (SwimText is { } swim)
 {
     <div class="space-y-2">
-        <h3 class="font-display text-base font-semibold text-heading">2.7 @AuBtechReviewAgent.SwimChecklist.Heading</h3>
+        <h3 class="font-display text-base font-semibold text-heading">@(Number).7 @AuBtechReviewAgent.SwimChecklist.Heading</h3>
         <p class="text-ink">@swim</p>
     </div>
 }
@@ -83,13 +94,13 @@
 @if (!string.IsNullOrWhiteSpace(Page.report.CitationCheckSummary))
 {
     <div class="space-y-2">
-        <h3 class="font-display text-base font-semibold text-heading">2.@(string.IsNullOrWhiteSpace(Page.report.SynthesisMethodsItem) ? 6 : SwimText == null ? 7 : 8) @ReportHeadings.CitationCheck</h3>
+        <h3 class="font-display text-base font-semibold text-heading">@(Number).@(string.IsNullOrWhiteSpace(Page.report.SynthesisMethodsItem) ? 6 : SwimText == null ? 7 : 8) @ReportHeadings.CitationCheck</h3>
         <p class="text-ink">@Page.report.CitationCheckSummary</p>
     </div>
 }
 
 <div class="space-y-2" id="not-assessed" data-not-assessed>
-    <h3 class="font-display text-base font-semibold text-heading">2.@NotAssessedNumber @AuBtechReviewAgent.MethodsSectionWriter.NotAssessedHeading</h3>
+    <h3 class="font-display text-base font-semibold text-heading">@(Number).@NotAssessedNumber @AuBtechReviewAgent.MethodsSectionWriter.NotAssessedHeading</h3>
     <p class="text-ink">@AuBtechReviewAgent.MethodsSectionWriter.NotAssessed(Page.certainty != null)</p>
 </div>
 
@@ -102,6 +113,10 @@
     private string? SwimText => AuBtechReviewAgent.SwimFacts.MethodsText(Page.codebook, Page.report, Page.tableRecords.Count, Page.certainty != null);
 
     [Parameter, EditorRequired] public SpecMatrix Page { get; set; } = default!;
+
+    [Parameter] public bool MethodOnly { get; set; }
+
+    [Parameter] public string Number { get; set; } = "2";
 
     private RenderFragment FlowFigure(AuBtechReviewAgent.PrismaFlowCounts c) => __builder =>
     {
@@ -140,7 +155,7 @@
             {
                 <p class="mt-2 text-sm text-partly">These counts do not add up for this run (it may predate the current counting); see transparent-process.json.</p>
             }
-            <figcaption id="flow-caption" class="ui-caption">Figure 2.1: Flow of records through the review (PRISMA 2020)</figcaption>
+            <figcaption id="flow-caption" class="ui-caption">Figure @(Number).1: Flow of records through the review (PRISMA 2020)</figcaption>
         </figure>
     };
 

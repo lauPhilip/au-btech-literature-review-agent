@@ -12,7 +12,7 @@
    the run. Where the page around the report has its own h1 (UnderPageHeading), as a gallery version's page has the
    research question (issue #633), the report's title is a second-level heading with the same text and look.
    AbstractId is the id the contents list jumps to for the abstract; it is null when the page has its own abstract
-   section. *@
+   section. AbstractLabel names the abstract; a rapid brief calls it Summary (#1443). *@
 
 <style>@((MarkupString)Info.RunningHeaderCss())</style>
 <header class="article-front @(OnScreen ? "" : "hidden print:block")" aria-label="Front page" data-front-page>
@@ -60,7 +60,7 @@
             </dl>
         </aside>
         <section class="af-abstract" id="@AbstractId" data-report-section="@(AbstractId == null ? null : "")" aria-labelledby="af-abstract-label">
-            <h2 class="af-label" id="af-abstract-label">Abstract</h2>
+            <h2 class="af-label" id="af-abstract-label">@AbstractLabel</h2>
             @foreach (var part in Info.AbstractParagraphs)
             {
                 var p = part;
@@ -126,6 +126,8 @@
     [Parameter] public bool UnderPageHeading { get; set; }
 
     [Parameter] public string? AbstractId { get; set; }
+
+    [Parameter] public string AbstractLabel { get; set; } = "Abstract";
 
     private string CiteId => $"cite-text-{Info.ShortRunId}";
 

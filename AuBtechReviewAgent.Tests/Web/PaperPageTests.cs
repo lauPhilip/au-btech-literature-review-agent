@@ -20,15 +20,15 @@ public class PaperPageTests
         if (page == null) return; // not run from the repository (packaged tests)
         int At(string text) { int i = page.IndexOf(text, StringComparison.Ordinal); Assert.True(i >= 0, $"the page has \"{text}\""); return i; }
 
-        int section3 = At(">3. " + ReportHeadings.Studies + "</h2>");
+        int section3 = At(">@(Number). " + ReportHeadings.Studies + "</h2>"); // section 3, or 9 in a rapid brief (#1443)
         int results = At(">4. " + ReportHeadings.Results + "</h2>");
         int references = At(">References</h2>");
         int appendix = At(">Appendix</h2>");
 
         // Section 3 keeps its text and charts; its text names the appendix tables.
         Assert.InRange(At("@DataParagraph()"), section3, results);
-        Assert.InRange(At("Figure 3.1: " + ReportHeadings.YearsOnPage), section3, results);
-        Assert.InRange(At("Figure 3.4: " + ReportHeadings.TiersOnPage), section3, results);
+        Assert.InRange(At("Figure @(Number).1: " + ReportHeadings.YearsOnPage), section3, results);
+        Assert.InRange(At("Figure @(Number).4: " + ReportHeadings.TiersOnPage), section3, results);
         Assert.Contains("MethodsSectionWriter.AppendixPointer(tableRecords.Count, extractions)", page);
 
         // The appendix comes after the references, with the three tables in order and each note under its table.

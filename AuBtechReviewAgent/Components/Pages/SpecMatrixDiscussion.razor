@@ -6,8 +6,11 @@
    that answers the questions in turn as prose has no list of the answers before it (issue #968). The certainty of
    the answers is its own sentence, written in code from the rating (issue #987). The AI-use statement is ready to
    copy into a paper or thesis and built only from what the run recorded (AiUseStatement). The declarations only the
-   authors can make are listed as in main.tex (PaperDeclarations). *@
+   authors can make are listed as in main.tex (PaperDeclarations). A rapid brief has no discussion or conclusion, so it
+   shows only the declarations (DeclarationsOnly), numbered as its contents list says (#1443). *@
 
+@if (!DeclarationsOnly)
+{
 <section id="@AuBtechReviewAgent.ReportOutline.DiscussionId" data-report-section class="scroll-mt-20 space-y-5">
     <h2 class="font-display text-xl font-semibold tracking-tight text-heading">5. Discussion</h2>
 
@@ -47,9 +50,10 @@
 }
 
 </section>
+}
 
-@{ int declarationsNumber = AuBtechReviewAgent.ReportOutline.DeclarationsNumber(Page.report); }
-@if (AuBtechReviewAgent.ReportOutline.HasConclusion(Page.report))
+@{ int declarationsNumber = DeclarationsNumber ?? AuBtechReviewAgent.ReportOutline.DeclarationsNumber(Page.report); }
+@if (!DeclarationsOnly && AuBtechReviewAgent.ReportOutline.HasConclusion(Page.report))
 {
     <section id="@AuBtechReviewAgent.ReportOutline.ConclusionId" data-report-section class="scroll-mt-20 space-y-5">
         <h2 class="font-display text-xl font-semibold tracking-tight text-heading">6. Conclusion</h2>
@@ -135,4 +139,8 @@
 
 @code {
     [Parameter, EditorRequired] public SpecMatrix Page { get; set; } = default!;
+
+    [Parameter] public bool DeclarationsOnly { get; set; }
+
+    [Parameter] public int? DeclarationsNumber { get; set; }
 }

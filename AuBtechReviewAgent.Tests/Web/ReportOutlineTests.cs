@@ -29,6 +29,14 @@ public class ReportOutlineTests
         }, outline.Select(e => e.Label));
         Assert.Equal(new[] { "s4-1", "s4-2", "s4-3" }, outline.Where(e => e.Level == 2).Select(e => e.Id));
         Assert.Equal(outline.Count, outline.Select(e => e.Id).Distinct().Count());
+
+        var brief = ReportOutline.Brief(Report(false, "Guardrails", "Recovery")); // #1443: a rapid run's brief
+        Assert.Equal(new[]
+        {
+            "Summary", "1 Scope", "2 How this overview was made", "3 Findings", "3.1 Guardrails", "3.2 Recovery", "4 Evidence table",
+            "5 Gaps in the evidence", "6 Limitations", "7 Declarations", "8 Full method", "9 Included studies", "References", "Appendix",
+        }, brief.Select(e => e.Label));
+        Assert.Equal(brief.Count, brief.Select(e => e.Id).Distinct().Count());
     }
 
     [Theory]
