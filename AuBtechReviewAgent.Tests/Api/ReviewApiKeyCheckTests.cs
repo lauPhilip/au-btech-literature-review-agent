@@ -107,6 +107,8 @@ public class ReviewApiKeyCheckTests
         Assert.Contains("gpt-6.2-astra (OpenAI API)", protocol);
         Assert.DoesNotContain("mistral-large-latest", protocol);
         Assert.Equal("mistral-large-latest", host.Engine.Llm.Model);
+        string calls = await File.ReadAllTextAsync(Path.Join(host.Engine.Store.FolderOf(id), "llm-calls.json"));
+        Assert.Contains("\"UntestedProvider\": \"OpenAI API\"", calls);
         Assert.DoesNotContain(GoodKey, host.Logs.All);
     }
 
