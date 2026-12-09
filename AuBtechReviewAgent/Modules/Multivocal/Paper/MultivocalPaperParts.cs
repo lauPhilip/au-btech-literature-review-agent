@@ -21,11 +21,12 @@ namespace AuBtechReviewAgent;
 //
 // The data section's figures and its table are full width, between the two-column parts; a figure is shrunk to the text
 // width when wider (two arms with their side boxes are), never enlarged, and the full-width table can run over pages
-// (ltablex). A table in a column has equal ragged-right columns (the preamble's L type), each an equal share of the
-// line less 3pt padding a side so it never runs into the next column, in small type with a caption and a label. Each
-// row is its own tabular of the same widths, stacked without a gap, so the table can break between rows: a table of one
-// block cannot, and a long one ran off the foot of the page (a "Cited" column of 100 sources). Prose goes through
-// PaperLatex.Prose, one sentence per line, which keeps the closing full stop.
+// (ltablex), with equal columns or the shares of the width it is given (an appendix table). A table in a column has
+// equal ragged-right columns (the preamble's L type), each an equal share of the line less 3pt padding a side so it
+// never runs into the next column, in small type with a caption and a label. Each row is its own tabular of the same
+// widths, stacked without a gap, so the table can break between rows: a table of one block cannot, and a long one ran
+// off the foot of the page (a "Cited" column of 100 sources). Prose goes through PaperLatex.Prose, one sentence per
+// line, which keeps the closing full stop.
 public sealed record PaperTable(string Caption, IReadOnlyList<string> Headers, IReadOnlyList<IReadOnlyList<string>> Rows, string? Note = null);
 
 public static partial class MultivocalPaperParts
@@ -187,12 +188,12 @@ public static partial class MultivocalPaperParts
         return sb.ToString();
     }
 
-    public static string WideTable(PaperTable table, string? label = null)
+    public static string WideTable(PaperTable table, string? label = null, IReadOnlyList<double>? widths = null)
     {
         if (table.Headers.Count == 0) return "";
         var sb = new StringBuilder();
         sb.AppendLine(@"\small");
-        sb.AppendLine(@"\begin{tabularx}{\textwidth}{" + string.Concat(table.Headers.Select(_ => "Y")) + "}");
+        sb.AppendLine(@"\begin{tabularx}{\textwidth}{" + WideColumns(table.Headers.Count, widths) + "}");
         sb.Append(PaperLatex.TableHead(PaperLatex.Escape(table.Caption), label ?? "tab:" + PaperLatex.Slug(table.Caption),
             string.Join(" & ", table.Headers.Select(h => @"\textbf{" + PaperLatex.Escape(h) + "}"))));
         foreach (var row in table.Rows) sb.AppendLine(string.Join(" & ", row.Select(c => PaperLatex.Escape(c))) + @" \\");
@@ -201,6 +202,13 @@ public static partial class MultivocalPaperParts
         if (!string.IsNullOrWhiteSpace(table.Note)) sb.AppendLine(@"\vspace{4pt}\noindent\textit{" + PaperLatex.Escape(table.Note!) + @"}\par");
         sb.AppendLine(@"\normalsize");
         return sb.ToString();
+    }
+
+    private static string WideColumns(int count, IReadOnlyList<double>? widths)
+    {
+        if (widths == null || widths.Count != count) return string.Concat(Enumerable.Repeat("Y", count));
+        double total = widths.Sum();
+        return string.Concat(widths.Select(w => @">{\hsize=" + (w * count / total).ToString("0.###", CultureInfo.InvariantCulture) + @"\hsize}Y"));
     }
 
     public static string Prose(string text) => PaperLatex.Prose(text);
