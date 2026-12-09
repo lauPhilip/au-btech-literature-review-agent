@@ -12,7 +12,8 @@ namespace AuBtechReviewAgent;
 // making a zip). The archive goes to a stream, a file for a download, one file at a time (RunArchive.Write), so the
 // source PDFs are never all in memory at once; it is served from a plain HTTP endpoint instead of the Blazor
 // connection, whose small message size fails once real source PDFs are included. A run with no systematic review state
-// gets no archive. The in-memory build is kept for tests and the MCP server; it was once named GenerateManuscriptPdf,
+// gets no archive. A living run's archive is listed by its manifest's own SHA-256 (LivingVersions), so an update can
+// later trust it as its parent (decision 0029). The in-memory build is kept for tests and the MCP server; it was once named GenerateManuscriptPdf,
 // but it never compiled a PDF.
 //
 // The LaTeX interpolates decimals (pie-slice angles, axis limits), which a comma-decimal culture such as Danish wrote
@@ -35,8 +36,9 @@ public partial class PrismaReviewEngine
         if (state == null) return false;
         var generated = GeneratedFiles(sessionId, LoadArchiveReport(sessionId), state.SynthesizedRecords, state);
         var module = ReviewModules.Find(ReviewMethod.SystematicKey)!;
-        RunArchive.Write(output, sessionId, GetWorkspaceFolderPath(sessionId), generated, module.ArchiveFiles,
+        string manifestSha = RunArchive.Write(output, sessionId, GetWorkspaceFolderPath(sessionId), generated, module.ArchiveFiles,
             state.ProtocolHash, state.RunSettings?.Model);
+        if (LivingProfile.IsLiving(state.Method)) LivingVersions.Register(sessionId, manifestSha);
         return true;
     }
 
