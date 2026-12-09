@@ -19,7 +19,9 @@ namespace AuBtechReviewAgent;
 // "systematic literature review", "systematic scoping review" or "systematic mapping" (#1143); AbstractChecklist uses
 // the same test. Item 20d points to the certainty table, which prints the sensitivity check of each answer (#1165).
 // A closing part that could not be written, and whose place holds the sentence saying so, is not reported: item 23b is
-// then not done, and 23d is in part or not done, with the part named (#1192).
+// then not done, and 23d is in part or not done, with the part named (#1192). A rapid brief (Brief, #1448) names itself a
+// rapid review, opens with a summary in place of an abstract and has gaps in place of a discussion, so items 1, 2 and
+// 23a say so; the PRISMA-RR table before this one lists how it differs from a systematic review.
 public enum ChecklistStatus { Reported, InPart, NotDone, NotApplicable, Authors }
 
 public sealed record ChecklistRow(string Item, string Topic, string Where, ChecklistStatus Status, string Reason = "");
@@ -46,6 +48,7 @@ public sealed record PrismaChecklistFacts
     public bool ImplicationsUnwritten { get; init; }
     public bool FutureResearchUnwritten { get; init; }
     public string? AbstractTable { get; init; }
+    public bool Brief { get; init; }
 }
 
 public static class PrismaChecklist
@@ -82,7 +85,7 @@ public static class PrismaChecklist
             ? (ChecklistStatus.InPart, "a check of whether each answer holds without the weakest evidence, not a statistical sensitivity analysis")
             : (ChecklistStatus.NotDone, "no certainty rating, so no sensitivity check");
 
-        return new List<ChecklistRow>
+        var rows = new List<ChecklistRow>
         {
             NamesSystematicReview(f.Title)
                 ? new("1", "Title", "Title", R)
@@ -149,7 +152,16 @@ public static class PrismaChecklist
             new("26", "Competing interests", Declaration(ReportHeadings.CompetingInterests), ChecklistStatus.Authors, "only the authors can declare them"),
             new("27", "Availability of data, code and other materials", Declaration(ReportHeadings.Availability), R),
         };
+        return f.Brief ? rows.Select(BriefRow).ToList() : rows;
     }
+
+    private static ChecklistRow BriefRow(ChecklistRow row) => row.Item switch
+    {
+        "1" => new("1", "Title", "Line above the title", ChecklistStatus.InPart, "the line above the title names the report a rapid review, which shortens a systematic review's method (the PRISMA-RR table lists how)"),
+        "2" => new("2", "Abstract", PaperLatex.BriefSummaryName, ChecklistStatus.InPart, "a rapid brief opens with a five-sentence summary, not a structured abstract"),
+        "23a" => new("23a", "Discussion: interpretation", RapidBriefText.GapsHeading, ChecklistStatus.InPart, "a rapid brief has no discussion; the gaps in the evidence are written in code from the themes"),
+        _ => row,
+    };
 
     private static ChecklistRow Optional(string item, string topic, string where, bool present, string? missing = null) =>
         present ? new(item, topic, where, ChecklistStatus.Reported) : new(item, topic, "", ChecklistStatus.NotDone, missing ?? "the run wrote no such section");
