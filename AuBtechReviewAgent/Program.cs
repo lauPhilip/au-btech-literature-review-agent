@@ -17,7 +17,8 @@
 // registered for the privacy page.
 //
 // The language model is Mistral (default), OpenAI, Gemini (#1120: the server key is the provider profile's KeySetting,
-// e.g. OPENAI_API_KEY) or any OpenAI-compatible server, such as a local Ollama. The shipped
+// e.g. OPENAI_API_KEY) or any OpenAI-compatible server, such as a local Ollama. The keys of the other hosted providers,
+// when set, go to the engine as ServerModelKeys, for developer-token runs only (#1366). The shipped
 // placeholder key, and a value with nothing usable left after cleaning, count as missing; for an optional source key a
 // placeholder means the source is skipped. OpenAlex, Semantic Scholar and Crossref need no key. Metrics and the gallery
 // are kept in App_Data so they outlive the run folders, the gallery by the owners' consent.
@@ -106,6 +107,9 @@ string serverKeyName = llmOptions.ProviderProfile.KeySetting;
 string modelApiKey = serverKeyName.Length == 0 ? "" : AuBtechReviewAgent.KeyCleaner.ConfiguredServerKey(builder.Configuration[serverKeyName]);
 if (!llmOptions.IsOpenAICompatible && string.IsNullOrWhiteSpace(modelApiKey))
     throw new InvalidOperationException($"{serverKeyName} is missing. Set it with dotnet user-secrets, or set Llm:Provider to OpenAICompatible.");
+var serverModelKeys = AuBtechReviewAgent.ModelProvider.All.Where(p => p.IsHosted && p != llmOptions.ProviderProfile)
+    .Select(p => (p.Name, Key: AuBtechReviewAgent.KeyCleaner.ConfiguredServerKey(builder.Configuration[p.KeySetting])))
+    .Where(p => p.Key.Length > 0).ToDictionary(p => p.Name, p => p.Key);
 string elsevierApiKey = AuBtechReviewAgent.KeyCleaner.ConfiguredServerKey(builder.Configuration["ELSEVIER_API_KEY"]);
 string ieeeApiKey = AuBtechReviewAgent.KeyCleaner.ConfiguredServerKey(builder.Configuration["IEEE_API_KEY"]);
 var openSources = builder.Configuration.GetSection("OpenSources").Get<AuBtechReviewAgent.OpenSourcesOptions>() ?? new AuBtechReviewAgent.OpenSourcesOptions();
@@ -135,6 +139,7 @@ var reviewEngine = new AuBtechReviewAgent.PrismaReviewEngine(modelApiKey, elsevi
 {
     OpenSources = openSources,
     Llm = llmOptions,
+    ServerModelKeys = serverModelKeys,
     Cache = reviewCache,
     Synthesis = synthesisOptions,
     MetricsStore = metricsStore,
