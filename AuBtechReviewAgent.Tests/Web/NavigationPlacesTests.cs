@@ -65,7 +65,7 @@ public class NavigationPlacesTests
     {
         string? page = PageSource.Read("SpecMatrix");
         if (page == null) return; // not run from the repository
-        string empty = page[page.IndexOf("@if (!HasReport)", StringComparison.Ordinal)..page.IndexOf("string runHref", StringComparison.Ordinal)];
+        string empty = page[page.IndexOf("@if (!HasReport)", StringComparison.Ordinal)..page.IndexOf("\nelse", page.IndexOf("@if (!HasReport)", StringComparison.Ordinal), StringComparison.Ordinal)];
 
         Assert.Contains("No report yet", empty);
         Assert.Contains("This page shows the finished report of your review", empty);

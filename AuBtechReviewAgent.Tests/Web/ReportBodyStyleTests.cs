@@ -20,7 +20,7 @@ public class ReportBodyStyleTests
     [Fact]
     public void TheBodyHasTheAbstractsTypeAndSerifHeadings()
     {
-        string page = Read("Components", "Pages", "SpecMatrix.razor");
+        string page = Read("Components", "Pages", "SpecMatrix.razor") + Read("Components", "Paper", "ReportShell.razor");
         if (page.Length == 0) return; // packaged tests
         Assert.Contains("ui-read text-ink", page);
         Assert.DoesNotContain("max-w-[70ch]", page);
