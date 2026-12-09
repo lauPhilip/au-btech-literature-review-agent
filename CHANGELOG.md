@@ -30,7 +30,7 @@ Versions 0.9.2, 0.9.1 and 0.9.0 are in [docs/changelog/changelog-0.9.md](docs/ch
 
 ### 🌟 Patch highlights
 
-The New review form can frame the question with PICOC or SPIDER, and take up to six extraction fields of your own, each filled with a quote. You can screen a blind sample yourself, and the paper reports how often you and the model agreed. When the two screenings disagree, a third reading now decides, where before the record always got in. The introduction can cite earlier reviews on the subject. Every reference is checked against Crossref, OpenAlex or arXiv. A sentence that cites two papers under one claim now holds each paper to that claim. The abstract follows PRISMA 2020 for Abstracts, with headed parts written mostly in code. A multivocal paper now checks itself, as a systematic one does. A new run can screen, cite and word its paper differently from 0.9.3.
+The New review form can frame the question with PICOC or SPIDER, and take up to six extraction fields of your own, each filled with a quote. You can screen a blind sample yourself, and the paper reports how often you and the model agreed. When the two screenings disagree, a third reading now decides, where before the record always got in. A run that keeps fewer than 3 studies now pauses and suggests new search phrases. The introduction can cite earlier reviews on the subject. Every reference is checked against Crossref, OpenAlex or arXiv. A sentence that cites two papers under one claim now holds each paper to that claim. The abstract follows PRISMA 2020 for Abstracts, with headed parts written mostly in code. A multivocal paper now checks itself, as a systematic one does. A new run can screen, cite and word its paper differently from 0.9.3.
 
 ### 🔬 Systematic review
 
@@ -47,6 +47,13 @@ The New review form can frame the question with PICOC or SPIDER, and take up to 
 
 - **Screening disagreements**: always included ⇒ settled by a third reading on the main model (#1138)
 - A new option lets you screen a blind sample of 10 to 40 records yourself, without seeing the model's answers (#1029). Code then gives raw agreement, Cohen's kappa and PABAK, and you settle each disagreement.
+
+#### Too few studies
+
+> A colleague's topic found plenty of records, but screening kept almost none, because the field uses other words. The run went on and wrote an empty review.
+
+- A run from the web form now pauses after screening when fewer than 3 studies are included (#1384). The model suggests 3 to 5 new search phrases, and code counts the matches of each in every database.
+- You pick a phrase, write your own or go on. A new phrase starts a new run, and the two runs are linked on file.
 
 #### Earlier reviews
 
@@ -122,6 +129,7 @@ The New review form can frame the question with PICOC or SPIDER, and take up to 
 > A rejected answer was written again from nothing. Each time took a minute or more and thousands of tokens.
 
 - A new setting, `Llm:RetryAsEdit`, sends a rejected answer back for the model to fix in place (#1037). It is off for now, so runs do not change.
+- Every run keeps the answers code rejected, with the reason, in `llm-answers.json.gz` (#627). It is in your archive only, since answers quote the papers.
 
 #### Reasoning effort
 
@@ -187,6 +195,7 @@ The New review form can frame the question with PICOC or SPIDER, and take up to 
 
 - **Providers**: Mistral ⇒ Mistral, OpenAI, Gemini or Claude (#1120)
 - The server sets the provider. The live site stays on Mistral, and a visitor's own Mistral key is never sent to another provider.
+- The API and the MCP server take a key for any of the four. A provider other than Mistral is offered to visitors only after its benchmark run.
 
 #### Landing page
 
