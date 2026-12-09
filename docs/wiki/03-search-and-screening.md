@@ -182,6 +182,12 @@ For a record with no abstract, the prompt shows "(none: this record has no abstr
 
 `ApplyOutcome` turns the one, two or three answers into a `ScreeningLog`. When all records are screened, `FinishDualScreeningStats` computes Cohen's kappa between the screenings with `ScreeningConfusion` (`ScreeningEvaluation.cs`).
 
+### The rapid review's targeted second screening
+
+A rapid review screens most records once and checks that shortcut with a measured sample, as the Cochrane rapid review guidance recommends (R8 and R9; [decision 0021](../decisions/0021-rapid-review-design.md)). Every record is screened once. A second, independent screening then runs for every record the first screening included, every unsure decision (low or medium confidence, or no abstract), every record with a strong instruction-like phrase, and a random audit sample of 20% of the screened records, at least 10. If Cohen's kappa on the audit sample is below 0.8, every remaining record is screened a second time too. The protocol states this rule before the search, and the method, the limitations and the statement on AI use say what happened.
+
+`PrismaReviewEngine.TargetedScreening.cs` runs it when `RapidProfile.Applies` to the request; the systematic review keeps its own path. The rule itself is `TargetedSecondScreening` in `Screening/`, shared with the multivocal review: the same reasons, the same seed (the first eight characters of the run id) and the same draw (records ranked by the SHA-256 of "seed|paper id", lowest first). The outcomes go through `ApplyOutcome` like any other, so a disagreement still goes to the third reading. Each ledger line gets `SecondReason` and `AuditSample`, and `TargetedScreening` in the ledger keeps the counts, the four cells of the audit's agreement table, its kappa and whether the fallback ran (`EveryRecordTwice`). `ScreeningKappa` is the audit's kappa unless every record was screened twice. `TargetedScreeningText` writes the protocol line and the sentences of the report from that record.
+
 | Situation | Result |
 |---|---|
 | The screenings agree | The first screening's decision |
