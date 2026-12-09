@@ -9,7 +9,8 @@ namespace AuBtechReviewAgent;
 // how many found records an earlier version had already screened, and how many screening decisions and included
 // studies it carried over. RequestFor makes the request of an update from the previous version's ledger: the same
 // question, criteria, sources, years, limits, plan and the exact search strings that version sent, so the search can
-// be repeated and nothing new is proposed by the model. The update's own key is the caller's. Versions have two parts
+// be repeated and nothing new is proposed by the model. The update's own key is the caller's, and the request is marked as
+// an update, so the plan's rules for a new review do not refuse it near its end date (#1493). Versions have two parts
 // (step L5): an update that adds a study, finds one retracted or changes the method is the next major version (2, 3);
 // one that does none of these is a quiet update, a minor version (2.1, 2.2) with a short note instead of a paper, and
 // its minor part counts the quiet updates in a row, which the plan's retirement rule reads (LivingVersion).
@@ -54,5 +55,5 @@ public static class LivingUpdate
         SelectedSources: parent.SelectedSources.ToList(), YearFrom: parent.YearFrom, YearTo: parent.YearTo == 0 ? 0 : Math.Max(parent.YearTo, DateTime.UtcNow.Year),
         DualScreening: parent.DualScreeningRequested, CitationChaining: parent.CitationChainingRequested, ArtifactKind: parent.ArtifactKind,
         SearchStrings: parent.SearchPerspectives.Skip(1).ToList(), Method: LivingProfile.Key, ResearchQuestions: parent.ResearchQuestions.ToList(),
-        ArxivCategories: parent.ArxivCategories.ToList(), Frame: parent.Frame, Living: parent.Living);
+        ArxivCategories: parent.ArxivCategories.ToList(), Frame: parent.Frame, Living: parent.Living, UpdatesEarlierVersion: true);
 }

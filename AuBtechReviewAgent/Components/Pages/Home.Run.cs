@@ -111,7 +111,7 @@ public partial class Home
             SelectedSources: SelectedAvailableSources(), YearFrom: yearFrom, YearTo: yearTo, CitationChaining: State.CitationChaining,
             ArxivCategories: ArxivCategoriesSent(), ExtractionFields: AuBtechReviewAgent.StudyExtractor.FieldLines(State.ExtractionFields), Frame: State.QuestionFrame());
         if (IsRapid) draft = draft with { YearReason = yearReason, Audience = audience };
-        if (IsLiving) draft = draft with { Living = livingPlan };
+        if (IsLiving) draft = draft with { Living = livingPlan, UpdatesEarlierVersion = updateOf != null };
         inputCheck = AuBtechReviewAgent.ReviewInputGuard.Check(draft, ModuleOptions);
         if (!inputCheck.IsValid)
         {

@@ -42,6 +42,7 @@ namespace AuBtechReviewAgent;
 // range, which a rapid review requires and keeps in its protocol (RapidProfile, #1430); other runs leave it null. Audience
 // is who a rapid overview is for, in the reviewer's words (optional, PRISMA-RR item 3, #1460); other runs leave it null. Living
 // is a living review's plan, its cadence and when it retires (LivingProfile, decision 0029); other runs leave it null.
+// UpdatesEarlierVersion marks a living update, whose plan is the earlier version's (LivingUpdate.RequestFor, #1493).
 public record AcademicPaper(
     string Id, 
     string Title, 
@@ -172,7 +173,8 @@ public record ReviewRequest(
     Guid? ReframesRun = null,
     string? YearReason = null,
     LivingPlan? Living = null,
-    string? Audience = null
+    string? Audience = null,
+    bool UpdatesEarlierVersion = false
 );
 
 public record RemovedRecord(
