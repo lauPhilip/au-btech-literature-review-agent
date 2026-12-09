@@ -24,7 +24,7 @@ Broad criteria let in too much, so two checks warn about them in code, without b
 
 ## Targeted second screenings
 
-The systematic review screens every record twice. The multivocal review follows the rapid-review practice of single screening with a checked sample (`MultivocalSecondScreening`). A source gets a second, independent screening when the first screening included it, was unsure (low or medium confidence, no confidence given, or no summary to judge by), or found a strong flag with `PromptSafety.Scan`, a phrase aimed at the model. A weak mention such as "system prompt" stays on file but is not enough. A source also gets one when it falls in its pool's random audit sample.
+The systematic review screens every record twice. The multivocal review follows the rapid-review practice of single screening with a checked sample (`TargetedSecondScreening`, shared with the rapid review). A source gets a second, independent screening when the first screening included it, was unsure (low or medium confidence, no confidence given, or no summary to judge by), or found a strong flag with `PromptSafety.Scan`, a phrase aimed at the model. A weak mention such as "system prompt" stays on file but is not enough. A source also gets one when it falls in its pool's random audit sample.
 
 The sample is 20% of each pool, rounded up, and at least 10 sources, so a pool of ten or fewer is screened twice in full. It is drawn from every source the first screening decided, whatever it decided: a sample of exclusions alone would give the first screening one answer only, and kappa would be 0 or undefined by construction. Its extra cost is the share of the other exclusions that falls in it. The draw ranks a pool's sources by the SHA-256 of `seed|address`, lowest first, with the first eight characters of the run's id as the seed, so anyone can draw it again.
 
@@ -32,7 +32,7 @@ The sample is 20% of each pool, rounded up, and at least 10 sources, so a pool o
 |---|---|---|
 | Why a source was screened again | `SecondReason` (`included`, `uncertain`, `flagged`) and `AuditSample` on each source in `multivocal-screening.json` | Counted by reason; the targeted agreement as "X of Y agreed", never in kappa |
 | The draw | `AuditSeed`, `AuditShare`, `AuditMinimum` in the same file; the rule and the seed in the protocol | The method names the seed and the rule |
-| Agreement | `Kappa`, `KappaGrey`, `KappaFormal`, over the audit sample only | Kappa with the sample size, per pool and for both. With one model at temperature 0, kappa measures its stability, not agreement between people |
+| Agreement | `Kappa`, `KappaGrey`, `KappaFormal`, over the audit sample only | Kappa with the sample size, per pool and for both. With one model, kappa measures its stability, not agreement between people. The texts say the screenings ran at temperature 0, or at the model's default temperature when the model took none (`Temperature` in the same file, #1376; the protocol uses `LlmOptions.PlannedTemperature`) |
 
 A disagreement keeps the source and flags it; a failed call, first or second, leaves the source "Error". The method, the protocol, the flow diagram ("Screened: n, of which twice: m"), the funnel on the run view, the abstract's facts, the guidelines table (G10) and the statement on AI use all take their counts from `MultivocalSecondScreening.Count` through `MultivocalScreeningText`. A run screened before this rule has no `AuditSeed` and keeps its old words: every source screened twice, kappa over all of them.
 

@@ -6,7 +6,7 @@ namespace AuBtechReviewAgent;
 // Which provider and key one run uses (issue #1366, decision 0020). A caller names a provider with their key; a key with
 // no provider is a Mistral key, as before. The server's own provider takes the caller's key, or the server's key when
 // none is given. Another provider takes the caller's key only when the server offers it (LlmOptions.Offers: Mistral, the
-// server's provider, and Llm:PreviewProviders once benchmarked), and the server's key for it only on a developer-token
+// server's provider, and the others unless Llm:OfferOtherProviders is off), and the server's key for it only on a developer-token
 // run (ServerSourceKeys), as decision 0019 does for Elsevier and IEEE. Anything else is refused with a plain reason
 // before a run starts, and never falls back to the server's key. A server on an OpenAI-compatible endpoint, such as a
 // local model, always uses that endpoint, so a caller's key is not sent anywhere. The key is never written to a file.
@@ -41,7 +41,7 @@ public sealed record ModelChoice(LlmOptions Options, string Key, string? Refusal
         $"\"{(named.Length <= 40 ? named : named[..40] + "…")}\" is not a model provider. Use one of: {string.Join(", ", ModelProvider.All.Where(p => p.IsHosted).Select(p => p.Name))}.";
 
     private static string NotOffered(LlmOptions server, ModelProvider asked) =>
-        $"{asked.Label} is not offered on this server yet, because it has not been tested on a benchmark review. Use a key for one of: {string.Join(", ", Offered(server).Select(p => p.Name))}.";
+        $"{asked.Label} is not offered on this server. Use a key for one of: {string.Join(", ", Offered(server).Select(p => p.Name))}.";
 
     private static string NeedsKey(ModelProvider asked) =>
         $"A review on {asked.Label} needs your own {asked.Name} key. The server's key is only for its default provider.";

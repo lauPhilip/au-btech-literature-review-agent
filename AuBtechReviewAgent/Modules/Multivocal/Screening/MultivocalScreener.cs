@@ -156,9 +156,9 @@ public sealed partial class MultivocalScreener
 
         var byTitle = new Dictionary<string, string>(StringComparer.Ordinal);
         var toScreen = new List<(int Index, GreyRecord Record)>();
-        file.AuditSeed = MultivocalSecondScreening.SeedOf(runId);
-        file.AuditShare = MultivocalSecondScreening.AuditShare;
-        file.AuditMinimum = MultivocalSecondScreening.AuditMinimum;
+        file.AuditSeed = TargetedSecondScreening.SeedOf(runId);
+        file.AuditShare = TargetedSecondScreening.AuditShare;
+        file.AuditMinimum = TargetedSecondScreening.AuditMinimum;
         foreach (var found in ledger.Sources)
         {
             var r = found.Record;
@@ -188,6 +188,8 @@ public sealed partial class MultivocalScreener
         file.Kappa = MultivocalSecondScreening.Kappa(sample);
         string secondModel = _modelFor(SecondStage).Trim();
         if (file.Sources.Any(s => s.Second != null) && MethodsSectionWriter.TwoScreeningModels(file.Model, secondModel)) file.SecondModel = secondModel;
+        string temperature = RecordingChatCompletionService.TemperatureText(chat, FirstStage, SecondStage);
+        if (temperature != MethodsSectionWriter.ZeroTemperature) file.Temperature = temperature;
         if (plan.UsesFormalPool)
         {
             file.KappaGrey = MultivocalSecondScreening.Kappa(sample.Where(s => !s.Formal));
@@ -208,13 +210,13 @@ public sealed partial class MultivocalScreener
 
         var audit = new HashSet<string>(StringComparer.Ordinal);
         foreach (bool formal in new[] { false, true })
-            audit.UnionWith(MultivocalSecondScreening.AuditSample(file.AuditSeed ?? MultivocalSecondScreening.SeedOf(file.RunId),
+            audit.UnionWith(TargetedSecondScreening.AuditSample(file.AuditSeed ?? TargetedSecondScreening.SeedOf(file.RunId),
                 decided.Where(x => file.Sources[x.item.Index].Formal == formal).Select(x => file.Sources[x.item.Index].Address)));
         var again = new List<(int Index, GreyRecord Record)>();
         foreach (var (item, first) in decided)
         {
             var entry = file.Sources[item.Index];
-            entry.SecondReason = MultivocalSecondScreening.TargetReason(first.Answer!, item.Record.Summary.Length > 0, PromptSafety.AnyStrong(first.Flags));
+            entry.SecondReason = TargetedSecondScreening.TargetReason(first.Answer!, item.Record.Summary.Length > 0, PromptSafety.AnyStrong(first.Flags));
             entry.AuditSample = audit.Contains(entry.Address);
             if (entry.SecondReason != null || entry.AuditSample) again.Add(item);
         }

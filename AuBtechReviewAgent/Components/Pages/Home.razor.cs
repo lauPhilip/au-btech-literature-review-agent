@@ -15,7 +15,8 @@ namespace AuBtechReviewAgent.Components.Pages;
 // component state, which Blazor Server protects with Data Protection so the browser cannot change it; the
 // HttpContextAccessor value is only a fallback.
 //
-// runKeys are the keys a run and the database list use: the visitor's own, plus ServerSourceKeys only on the developer
+// The model key is for the provider chosen in the key dialog (modalProvider, #1387), from the providers the server
+// offers; Mistral is stored as no provider, as before. runKeys are the keys a run and the database list use: the visitor's own, plus ServerSourceKeys only on the developer
 // tier (a valid developer access token, or local development), so the server's Elsevier and IEEE keys never reach an
 // ordinary visitor, who searches Scopus and IEEE Xplore with keys they entered themselves (decision 2026-12-09).
 //
@@ -85,6 +86,10 @@ public partial class Home
         ? (sessionKeys ?? new AuBtechReviewAgent.UserApiKeys()) with { ServerSourceKeys = true } : sessionKeys;
 
     internal string modalMistral = "";
+    internal string modalProvider = AuBtechReviewAgent.ModelProvider.Mistral.Name;
+    internal IReadOnlyList<AuBtechReviewAgent.ModelProvider> offeredProviders => AuBtechReviewAgent.ModelChoice.Offered(ReviewEngine.ServerLlm);
+    internal AuBtechReviewAgent.ModelProvider modalProviderProfile =>
+        offeredProviders.FirstOrDefault(p => p.Name == modalProvider) ?? AuBtechReviewAgent.ModelProvider.Mistral;
     internal string modalElsevier = "";
     internal string modalIeee = "";
     internal string modalScholar = "";
@@ -227,6 +232,7 @@ public partial class Home
                     if (sessionKeys != null)
                     {
                         modalMistral = sessionKeys.MistralApiKey ?? "";
+                        modalProvider = sessionKeys.Provider ?? AuBtechReviewAgent.ModelProvider.Mistral.Name;
                         modalElsevier = sessionKeys.ElsevierApiKey ?? "";
                         modalIeee = sessionKeys.IeeeApiKey ?? "";
                         modalScholar = sessionKeys.ScholarApiKey ?? "";

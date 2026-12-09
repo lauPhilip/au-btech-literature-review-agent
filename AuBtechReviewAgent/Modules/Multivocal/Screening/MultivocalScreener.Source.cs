@@ -15,8 +15,9 @@ namespace AuBtechReviewAgent;
 // Screening one source once or twice, with the systematic review's steps and answer format, and applying the answers.
 // The prompt describes the record as what it is: it is judged on its subject against the criteria, not on being grey
 // literature, and an academic record of the formal pool (block I-3) gets the same criteria, steps and answer format,
-// introduced as academic. Each call is at temperature 0 and is labelled with its stage, as in the systematic review, so
-// a chat service routed by stage (StageRoutedChatService) sends it to the fast model, inside the runner or outside it.
+// introduced as academic. Each call asks for temperature 0 (a model that takes none runs at its default, and the
+// screening file says so, #1376) and is labelled with its stage, as in the systematic review, so a chat service routed
+// by stage (StageRoutedChatService) sends it to the fast model, inside the runner or outside it.
 // The cache key holds the model that answers the stage, so a decision of the main model is not reused as the fast
 // model's, and the fingerprint of the prompt's fixed text, so an edit to it, or to the steps shared with the systematic
 // review, is never answered from the cache.
@@ -25,7 +26,7 @@ namespace AuBtechReviewAgent;
 // positive evidence, as its second screener has, and a rule for a record with no summary. A live run with broad
 // criteria included 65% of its sources, and a source with no summary was decided on its title alone. The systematic
 // review's steps are not changed. A source excluded for too little information has low confidence, so it is screened a
-// second time and marked uncertain (MultivocalSecondScreening.TargetReason). The academic prompt's version is part of
+// second time and marked uncertain (TargetedSecondScreening.TargetReason). The academic prompt's version is part of
 // the cache key: v2 targeted second screenings, v3 the first screening looks for positive evidence.
 //
 // The rules are the systematic review's: a disagreement keeps the source and flags it; a source screened once takes its

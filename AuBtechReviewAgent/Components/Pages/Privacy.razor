@@ -76,7 +76,7 @@
                         <tr><th scope="col" class="px-4 py-3 font-medium">Service</th><th scope="col" class="px-4 py-3 font-medium">What it receives</th></tr>
                     </thead>
                     <tbody class="divide-y divide-line text-ink">
-                        @foreach (var (service, receives) in Grey ? ThirdParties.Concat(GreyThirdParties) : ThirdParties)
+                        @foreach (var (service, receives) in Recipients)
                         {
                             <tr><th scope="row" class="px-4 py-3 text-left font-medium text-heading align-top">@service</th><td class="px-4 py-3">@receives</td></tr>
                         }

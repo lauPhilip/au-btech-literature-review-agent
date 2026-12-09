@@ -2,7 +2,7 @@
 
 The rapid review is a fast overview of a topic, delivered as a short brief rather than a full paper. It cuts breadth and length, never checks. It searches fewer sources, screens most records once with a measured audit sample, and writes two to four pages: at most three findings with their citations, an evidence table, the gaps, and a box that states every shortcut. Every quote check, citation check, MMAT appraisal and certainty rating stays as it is in the systematic review.
 
-It is the "rapid" card on the systematic module, not a new module, as [review-modules.md](review-modules.md) plans. Lau agreed the design on 9 December 2026 ([decision 0021](../decisions/0021-rapid-review-design.md)). Step R2 is being built: the card can be previewed in Development, and its input rules hold. The order of work is in the last section. The card stays hidden in production until a real run has been read and its faults fixed.
+It is the "rapid" card on the systematic module, not a new module, as [review-modules.md](review-modules.md) plans. Lau agreed the design on 9 December 2026 ([decision 0021](../decisions/0021-rapid-review-design.md)). Steps R2 and R3 are built: the card can be previewed in Development, its input rules hold, and a rapid run screens with the targeted second screening and its kappa fallback. The order of work is in the last section. The card stays hidden in production until a real run has been read and its faults fixed.
 
 ## What the guidance asks
 
@@ -80,7 +80,7 @@ A rapid run is a `ReviewRequest` with the method "rapid", run by `PrismaReviewEn
 | Card | The "rapid" card in `SystematicModule.cs` | Its description and feature list | None |
 | Settings | `ReviewRequest`, `ReviewInputGuard.cs` | The rapid profile; the input check enforces the rapid rules | None |
 | Language | — | Records get a language from the source's metadata where it has one; records with none are kept and counted | The field is filled but not used |
-| Second screening | The rule in `MultivocalSecondScreening.cs` | Moved to `Screening/` as a shared step, with the kappa fallback | None; the multivocal review keeps its behaviour and golden files |
+| Second screening | The rule in `TargetedSecondScreening.cs` (moved from the multivocal module) | Moved to `Screening/` as a shared step, with the kappa fallback | None; the multivocal review keeps its behaviour and golden files |
 | Third reading, extraction, MMAT, grounding, certainty | All of it | Nothing | None |
 | Writing | `ReviewWriter`, `ThematicSynthesis` | A theme cap and the skipped stages, read from the profile | None |
 | Paper | `ReviewPaper.cs`, `MethodsSectionWriter`, `PrismaFlowDiagram.cs` | The brief's sections, the shortcut box, two flow-diagram boxes | The systematic `main.tex` golden file must not change, and a test shows it |

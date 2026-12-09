@@ -5,7 +5,8 @@ using System.Threading.RateLimiting;
 namespace AuBtechReviewAgent;
 
 // Limits per client address on the actions that cost a model call or a call to another server and are started over
-// the live connection, which the HTTP rate limiter never sees: starting a review, proposing search strings, re-checking a
+// the live connection, which the HTTP rate limiter never sees: starting a review, proposing search strings, counting
+// their matches in the databases before a run (each count asks every selected database once per string), re-checking a
 // citation, the editor's check of a changed sentence, checking an uploaded archive, and adding a report to the gallery
 // (five an hour, since adding one copies its files). The defaults are per address per hour; "Site:ActionsPerHour" in the
 // configuration overrides any of them, and 0 means no limit. A page's own count (five proposals a page) starts again with
@@ -16,7 +17,7 @@ namespace AuBtechReviewAgent;
 public sealed class ActionLimiter
 {
     public const string StartReview = "start-review", ProposeStrings = "propose-strings", Recheck = "recheck",
-        EditorCheck = "editor-check", VerifyUpload = "verify-upload", GallerySubmit = "gallery-submit";
+        EditorCheck = "editor-check", VerifyUpload = "verify-upload", GallerySubmit = "gallery-submit", CountMatches = "count-matches";
 
     public static IReadOnlyDictionary<string, int> Defaults { get; } = new Dictionary<string, int>
     {
@@ -26,6 +27,7 @@ public sealed class ActionLimiter
         [EditorCheck] = 60,
         [VerifyUpload] = 20,
         [GallerySubmit] = 5,
+        [CountMatches] = 20,
     };
 
     public const string UnknownAddress = "unknown";

@@ -7,7 +7,8 @@ namespace AuBtechReviewAgent;
 // the words it had: every source screened twice, kappa over all of them. The statement on AI use says "twice" only
 // then, and gives kappa on the audit sample and the targeted agreement apart; with a formal pool, each pool's kappa and
 // targeted agreement are given apart too. When the second screening went to another model (#792) the text names both,
-// with the systematic review's sentence on what their agreement measures. The texts cover the method's opening
+// with the systematic review's sentence on what their agreement measures. The screenings ran at temperature 0, or at
+// the model's default when the model took none (#1376, the screening file's Temperature). The texts cover the method's opening
 // sentences up to the counts of the decisions, the screening line of the facts the abstract may use, the label of the
 // screening step, the TikZ flow diagram's box ("Screened twice: n", or "Screened: n" with how many twice) and the note
 // beside "Screened" in a grey literature review's funnel.
@@ -29,17 +30,17 @@ public static class MultivocalScreeningText
         return $"Each of the {Count(s.Sources.Count, "source")} found was screened once by the language model against the protocol's criteria (G9, G10). " +
                $"Following the rapid-review practice of single screening with a verified sample, a source was screened a second time, independently and with the steps in a different order, " +
                "when the first screening included it, was unsure (low or medium confidence, or no summary to judge by) or found text that looked like instructions to the model, " +
-               $"and when it fell in a random audit sample of {Share(s)} of its pool (at least {s.AuditMinimum ?? MultivocalSecondScreening.AuditMinimum}), " +
+               $"and when it fell in a random audit sample of {Share(s)} of its pool (at least {s.AuditMinimum ?? TargetedSecondScreening.AuditMinimum}), " +
                $"drawn with the seed {s.AuditSeed} from every source the first screening decided, whatever it decided. " +
                $"Of the {Num(c.Screened)} sources screened, {Num(c.ScreenedTwice)} {Were(c.ScreenedTwice)} screened twice and {Num(c.Once)} once: " +
                $"{Num(c.TargetedTotal)} for a reason above ({Num(c.ForIncluded)} included, {Num(c.ForUncertain)} unsure, {Num(c.ForFlagged)} flagged), of which {Num(c.TargetedAgreed)} agreed with the first screening, " +
                $"and {Num(c.Audit)} in the audit sample, {Num(c.AuditOnly)} of them for that reason alone. " +
                $"Cohen's κ was computed on the audit sample only, so the targeted second screenings do not enter it: κ = {Kappa(c.Kappa)} over {Count(c.Audit, "source")}. " +
-               (s.HasSecondModel ? TwoModels(s) : "Both screenings are the same model at temperature 0, so κ measures how stable the model's decisions are, not agreement between two people. ");
+               (s.HasSecondModel ? TwoModels(s) : $"Both screenings are the same model at {s.TemperatureText}, so κ measures how stable the model's decisions are, not agreement between two people. ");
     }
 
     public static string TwoModels(MultivocalScreeningFile s) =>
-        $"The first screening was made by {s.Model} and the second by {s.SecondModel}, both at temperature 0. " + MethodsSectionWriter.ScreenersSentence(s.Model, s.SecondModel);
+        $"The first screening was made by {s.Model} and the second by {s.SecondModel}, both at {s.TemperatureText}. " + MethodsSectionWriter.ScreenersSentence(s.Model, s.SecondModel);
 
     public static string PoolAgreement(MultivocalScreeningFile s)
     {
@@ -67,7 +68,7 @@ public static class MultivocalScreeningText
             : Kappa(s.Kappa);
         return $"On the random audit sample of {Count(c.Audit, "source")}, the two screenings agreed with Cohen's kappa = {kappa}; " +
                $"{Num(c.TargetedAgreed)} of {Num(c.TargetedTotal)} targeted second screenings agreed with the first. " +
-               (s.HasSecondModel ? TwoModels(s) : "Both screenings were the same model at temperature 0, so kappa measures its stability, not agreement between people. ");
+               (s.HasSecondModel ? TwoModels(s) : $"Both screenings were the same model at {s.TemperatureText}, so kappa measures its stability, not agreement between people. ");
     }
 
     public static string Facts(MultivocalScreeningFile s, int screened)
@@ -91,7 +92,7 @@ public static class MultivocalScreeningText
     }
 
     private static string Share(MultivocalScreeningFile s) =>
-        ((int)System.Math.Round((s.AuditShare ?? MultivocalSecondScreening.AuditShare) * 100)).ToString(CultureInfo.InvariantCulture) + "%";
+        ((int)System.Math.Round((s.AuditShare ?? TargetedSecondScreening.AuditShare) * 100)).ToString(CultureInfo.InvariantCulture) + "%";
 
     private static string Kappa(double? k) => k is double v ? K(v) : "not computed";
     private static string K(double k) => k.ToString("0.00", CultureInfo.InvariantCulture);

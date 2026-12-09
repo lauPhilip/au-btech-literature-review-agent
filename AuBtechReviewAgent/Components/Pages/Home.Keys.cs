@@ -47,7 +47,9 @@ public partial class Home
         string sIeee = AuBtechReviewAgent.KeyCleaner.SanitizeApiKey(modalIeee);
         string sScholar = AuBtechReviewAgent.KeyCleaner.SanitizeApiKey(modalScholar);
 
-        sessionKeys = new AuBtechReviewAgent.UserApiKeys(sMistral, sElsevier, sIeee, sScholar);
+        var provider = modalProviderProfile;
+        sessionKeys = new AuBtechReviewAgent.UserApiKeys(sMistral, sElsevier, sIeee, sScholar,
+            provider == AuBtechReviewAgent.ModelProvider.Mistral ? null : provider.Name);
 
         string jsonPayload = JsonSerializer.Serialize(sessionKeys);
         await SessionStorage.SetAsync("encrypted_byok_payload", jsonPayload);
@@ -67,6 +69,7 @@ public partial class Home
     internal async Task ClearVault()
     {
         modalMistral = modalElsevier = modalIeee = modalScholar = modalAdminToken = adminToken = "";
+        modalProvider = AuBtechReviewAgent.ModelProvider.Mistral.Name;
         sessionKeys = null;
         await SessionStorage.DeleteAsync("encrypted_byok_payload");
         await SessionStorage.DeleteAsync("developer_access_token");

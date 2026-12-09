@@ -18,7 +18,8 @@ namespace AuBtechReviewAgent;
 // FormKeyCheck is the same check on the start form (issue #983): runs af89469e and cdcc827d were started from the form
 // with an expired key, because only the API asked first. Only a key the reviewer typed is checked, and only against the
 // provider it was given for (ModelChoice); with no own key or a local model there is no refusal, and a provider the
-// server does not offer is refused with ModelChoice's reason before anything is asked.
+// server does not offer, or another provider chosen with no key, is refused with ModelChoice's reason before anything
+// is asked.
 public interface IMistralKeyCheck
 {
     Task<bool> IsRefusedAsync(string endpoint, string key, CancellationToken cancellationToken = default);
@@ -70,9 +71,10 @@ public static class FormKeyCheck
 
     public static async Task<string?> RefusalAsync(IMistralKeyCheck check, LlmOptions llm, UserApiKeys? keys, CancellationToken cancellationToken = default)
     {
-        if (keys?.HasModelKey != true || llm.IsOpenAICompatible) return null;
+        if (keys == null || llm.IsOpenAICompatible) return null;
         var choice = ModelChoice.For(llm, "", null, keys);
         if (choice.Refused) return choice.Refusal;
+        if (!keys.HasModelKey) return null;
         return await check.IsRefusedAsync(choice.Provider, LlmFactory.Endpoint(choice.Options), choice.Key, cancellationToken) ? RefusedBy(choice.Provider) : null;
     }
 }

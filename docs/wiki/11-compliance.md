@@ -49,7 +49,7 @@ The comment and the `hyperref` lines are part of the systematic review's golden 
 
 The privacy page is the site's privacy notice. It lives at `/privacy` (`Components/Pages/Privacy.razor`, with its words in `Privacy.razor.cs` and `Web/PrivacyText.cs`).
 
-It names the Department of Business Development and Technology (BTECH), Aarhus University, as the data controller. It names Mistral AI and the hosting provider as processors. It then says what each part of the tool keeps, and for how long.
+It names the Department of Business Development and Technology (BTECH), Aarhus University, as the data controller. It names Mistral AI and the hosting provider as processors. While the server offers another model provider to visitors with their own key (#1387), the page lists that provider too, as a recipient for those runs only. It then says what each part of the tool keeps, and for how long.
 
 | What | How it is kept |
 |---|---|

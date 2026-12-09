@@ -33,7 +33,8 @@ namespace AuBtechReviewAgent;
 // (issue #675). The heading is always the theme's name from the codebook, set in code, so the subsection, the overview
 // and the evidence map name a theme the same way (issue #165). The themes start in theme order and share the list of
 // result figures already placed (PlacedFigures, issue #1128): a theme is told the figures the themes before it gave and
-// is sent back, on the soft path, when it gives one again; it places its own once it is accepted.
+// is sent back, on the soft path, when it gives one again; it places its own once it is accepted. A theme that cannot be
+// written keeps each rejected try's problem in its coverage notes (issue #1357, ReviewWriter.ThemeChecks.cs).
 public static partial class ReviewWriter
 {
     private sealed class OutlineAnswer { public List<OutlineTheme>? Themes { get; set; } }
@@ -179,12 +180,12 @@ public static partial class ReviewWriter
             {"heading":"...","text":"the subsection with inline [n] citations","leftOut":[]}
             """;
 
-        string text;
-        string heading;
+        string text, heading;
         var walksThrough = SendBackOnce(t => AcrossStudiesProblem(t, profile));
         var causeFromSurveys = SendBackOnce(t => DesignClaimProblem(t, evidence.CannotShowCause, "the subsection"));
         var reviewAsOwn = SendBackOnce(t => SecondaryFindingProblem(t, evidence.SecondaryStudies, "the subsection"));
         var stockPhrase = SendBackOnce(t => StockPhraseProblem(t, "the subsection"));
+        using var collected = LlmRejections.Collect(out var rejected);
         try
         {
             using (LlmStage.Begin("theme-sections"))
@@ -235,8 +236,7 @@ public static partial class ReviewWriter
         catch (Exception ex)
         {
             warn?.Invoke($"Theme {theme.Id} could not be written: {ex.Message}");
-            coverage.FillPass = ThematicSynthesis.UnwrittenTheme;
-            coverage.NotCited = theme.Sources.ToList();
+            MarkUnwritten(coverage, theme, rejected, ex.Message);
             return (null, coverage);
         }
 
