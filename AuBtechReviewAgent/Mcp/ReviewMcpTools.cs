@@ -151,10 +151,10 @@ public sealed class ReviewMcpTools(ReviewApi reviews, IHttpContextAccessor http,
         [Description("A new search phrase, such as one of the suggestions, to stop and search again.")] string? query = null) =>
         Answer(reviews.AnswerReframe(RunId(id), editKey, new ReframeAnswerBody { Continue = @continue, Query = query }, BaseUrl));
 
-    private static Guid RunId(string? id) =>
+    internal static Guid RunId(string? id) =>
         Guid.TryParse(id, out var runId) ? runId : throw new McpException("The run id is not valid. Use the id that start_literature_review returned.");
 
-    private static T Answer<T>(ApiResult<T> result) =>
+    internal static T Answer<T>(ApiResult<T> result) =>
         result.Problem is { } p ? throw new McpException($"{p.Title}. {p.Detail}{Details(p)}") : result.Value!;
 
     private static string Details(ApiProblem problem) =>

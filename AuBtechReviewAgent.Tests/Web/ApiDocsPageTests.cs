@@ -94,6 +94,10 @@ public partial class ApiDocsPageTests(ITestOutputHelper output)
 
         var tools = typeof(ReviewMcpTools).GetMethods().Select(m => m.GetCustomAttribute<McpServerToolAttribute>()?.Name).OfType<string>();
         Assert.Equal(tools.Order(), ApiDocsAssistant.Tools.Select(t => t.Tool).Order());
+        var livingTools = typeof(LivingMcpTools).GetMethods().Select(m => m.GetCustomAttribute<McpServerToolAttribute>()?.Name).OfType<string>();
+        Assert.Equal(livingTools.Order(), ApiDocsAssistant.LivingTools.Select(t => t.Tool).Order());
+        Assert.Equal(LivingMcpTools.Names.Order(), livingTools.Order());
+        Assert.DoesNotContain("start_living_review", page);
     }
 
     [Fact]
