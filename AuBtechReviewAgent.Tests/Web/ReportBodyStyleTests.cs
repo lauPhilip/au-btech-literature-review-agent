@@ -41,7 +41,7 @@ public class ReportBodyStyleTests
         Assert.DoesNotContain("border border-line p-3 bg-page", studies);
         for (int n = 1; n <= 4; n++)
         {
-            int caption = studies.IndexOf($"<figcaption class=\"ui-caption\">Figure 3.{n}:", StringComparison.Ordinal);
+            int caption = studies.IndexOf($"<figcaption class=\"ui-caption\">Figure @(Number).{n}:", StringComparison.Ordinal); // numbered by the page, 3 by default (#1443)
             int opens = studies.LastIndexOf("<figure class=\"ui-figure print-keep\">", caption, StringComparison.Ordinal);
             Assert.True(caption > 0 && opens >= 0 && studies.IndexOf("</figure>", opens, StringComparison.Ordinal) > caption, $"Figure 3.{n} has its caption at its foot");
             Assert.DoesNotContain("<div", studies[caption..studies.IndexOf("</figure>", caption, StringComparison.Ordinal)]);
