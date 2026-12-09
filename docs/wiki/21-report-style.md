@@ -30,7 +30,7 @@ Moving the systematic report onto the shell changed nothing for its readers: the
 
 ## Where the reports still differ
 
-When the style was agreed on 9 December 2026, the code still differed from it in a few places. Each is an issue, and this table is updated as they close. main.tex already sets its text in Charter, its title and headings in navy, its flow diagram in square boxes and its count charts in navy tints (#1419, PR 1425). The systematic report's headings and captions are in sentence case, on the page and in main.tex, as the multivocal paper's already were (#1420). Only the case changed: the words, the PRISMA item numbers, the section numbers and every label and anchor are the same as before.
+When the style was agreed on 9 December 2026, the code still differed from it in a few places. Each is an issue, and this table is updated as they close. main.tex already sets its text in Charter, its title and headings in navy, its flow diagram in square boxes and its count charts in navy tints (#1419, PR 1425). The systematic report's headings and captions are in sentence case, on the page and in main.tex, as the multivocal paper's already were (#1420). Only the case changed: the words, the PRISMA item numbers, the section numbers and every label and anchor are the same as before. The column heads of Table A.1, the included studies, followed: "Paper name", "Executive summary" and "Inclusion rationale" (#1449). They too live in `ReportHeadings` (`IncludedColumns`), so the page and main.tex share one list. On screen the heads are drawn in capitals, so only main.tex looks different. The model prompts keep their own wording.
 
 | Difference | Issue |
 |---|---|
