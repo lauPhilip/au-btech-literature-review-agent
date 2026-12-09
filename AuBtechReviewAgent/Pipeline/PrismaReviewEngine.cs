@@ -196,6 +196,11 @@ public partial class PrismaReviewEngine
                 await AwaitScreeningReviewAsync(ctx);
             }
 
+            if (request.ReframeWhenTooFew && TopicReframe.TooFew(ctx.State))
+            {
+                await AwaitReframeAsync(ctx);
+            }
+
             using (await AcquireSlotAsync(ctx))
             {
                 stop.ThrowIfCancellationRequested();
