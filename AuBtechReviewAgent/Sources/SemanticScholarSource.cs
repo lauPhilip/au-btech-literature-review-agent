@@ -12,7 +12,8 @@ namespace AuBtechReviewAgent;
 // It rate-limits per key, and callers without one share a pool that often answers 429, so requests from every run in the
 // app go one at a time, 1 s apart with a key and 3 s without. An arXiv paper without a publisher DOI gets its arXiv
 // DataCite DOI, and an arXiv venue is left blank so the paper reads as a preprint. The run's years go in the year
-// parameter (issue #1114).
+// parameter (issue #1114). Its relevance search has no Boolean logic, so a string written as concept blocks is sent as
+// the first term of each block (BooleanQuery.Plain, issue #1027).
 public class SemanticScholarSource : IAcademicSource
 {
     private const string Fields = "title,abstract,year,authors,venue,externalIds,openAccessPdf,url,publicationTypes,citationCount";
@@ -33,7 +34,7 @@ public class SemanticScholarSource : IAcademicSource
     public string SearchScope => Years.Scope;
 
     public string QueryUrl(string query, int maxResults) =>
-        $"https://api.semanticscholar.org/graph/v1/paper/search?query={Uri.EscapeDataString(query)}&limit={Math.Clamp(maxResults, 1, 100)}&fields={Fields}"
+        $"https://api.semanticscholar.org/graph/v1/paper/search?query={Uri.EscapeDataString(BooleanQuery.TryParse(query)?.Plain() ?? BooleanQuery.Words(query))}&limit={Math.Clamp(maxResults, 1, 100)}&fields={Fields}"
         + (Years.Active ? $"&year={Years.From}-{Years.To}" : "");
 
     private static async Task<string> GetSpacedAsync(string url, Dictionary<string, string>? headers, TimeSpan spacing)

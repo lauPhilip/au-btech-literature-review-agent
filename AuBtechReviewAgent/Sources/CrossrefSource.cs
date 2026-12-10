@@ -13,7 +13,8 @@ namespace AuBtechReviewAgent;
 // asked for: journal and proceedings articles and posted preprints. Abstracts come as JATS XML and are reduced to plain
 // text; some publishers deposit escaped HTML inside the JATS, which only becomes a tag after decoding (seen in a live
 // answer), so tags are removed again after decoding. The run's years join the filter as from-pub-date and until-pub-date
-// (issue #1114). The language field, where the publisher deposited one, is kept for the rapid review (#1429).
+// (issue #1114). The language field, where the publisher deposited one, is kept for the rapid review (#1429). Crossref
+// ranks by keywords without Boolean logic, so a concept-block string is sent as the first term of each block (#1027).
 public class CrossrefSource : IAcademicSource
 {
     private readonly string _contactEmail;
@@ -30,7 +31,7 @@ public class CrossrefSource : IAcademicSource
     public string SearchScope => Years.Scope;
 
     public string QueryUrl(string query, int maxResults) => OpenSourceHttp.WithMailto(
-        $"https://api.crossref.org/works?query.bibliographic={Uri.EscapeDataString(query)}&rows={Math.Clamp(maxResults, 1, 100)}" +
+        $"https://api.crossref.org/works?query.bibliographic={Uri.EscapeDataString(BooleanQuery.TryParse(query)?.Plain() ?? BooleanQuery.Words(query))}&rows={Math.Clamp(maxResults, 1, 100)}" +
         "&filter=type:journal-article,type:proceedings-article,type:posted-content" +
         (Years.Active ? $",from-pub-date:{Years.From},until-pub-date:{Years.To}" : "") +
         "&select=DOI,title,author,container-title,issued,type,abstract,URL,link,is-referenced-by-count,language",

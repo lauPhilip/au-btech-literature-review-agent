@@ -1,3 +1,4 @@
+using System;
 using AuBtechReviewAgent;
 using Xunit;
 
@@ -36,6 +37,21 @@ public class BooleanQueryTests
         Assert.Equal(arxiv, parsed.ForArxiv());
         Assert.Equal(plain, parsed.Plain());
     }
+
+    public static TheoryData<string, Func<string, string>> Addresses => new()
+    {
+        { "query=TITLE-ABS-KEY%28%28%22knowledge%20graph%22%20OR%20ontology%29%20AND%20diagnosis%29&", q => new ElsevierSource("k").QueryUrl(q, 10) },
+        { "querytext=(%22knowledge+graph%22+OR+ontology)+AND+diagnosis&", q => new IeeeXploreSource("k").QueryUrl(q, 10) },
+        { "search=%28%22knowledge%20graph%22%20OR%20ontology%29%20AND%20diagnosis&", q => new OpenAlexSource("", "").QueryUrl(q, 10) },
+        { "search_query=%28all%3A%22knowledge%20graph%22%20OR%20all%3Aontology%29%20AND%20all%3Adiagnosis&", q => new ArxivSource().QueryUrl(q, 10) },
+        { "query=knowledge%20graph%20diagnosis&", q => new SemanticScholarSource().QueryUrl(q, 10) },
+        { "query.bibliographic=knowledge%20graph%20diagnosis&", q => new CrossrefSource("").QueryUrl(q, 10) },
+    };
+
+    [Theory]
+    [MemberData(nameof(Addresses))]
+    public void EveryDatabaseIsSentItsOwnString(string expected, Func<string, string> address) =>
+        Assert.Contains(expected, address("(\"knowledge graph\" OR ontology) AND diagnosis"));
 
     [Theory]
     [InlineData("large language models and knowledge graphs for fault diagnosis")]
