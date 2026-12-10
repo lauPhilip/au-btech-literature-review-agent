@@ -12,7 +12,9 @@ namespace AuBtechReviewAgent;
 // are. It then lowers it one level for each serious concern (methodological limitations, reading from the abstract
 // only, coherence, adequacy of data, relevance), to very low at most. A domain is a serious concern when more than the rule's share of the sources is affected, and reading from the
 // abstract only already when the share is reached: Lau decided on 8 December 2026 that two of four sources read from the
-// abstract only lower the rating (#1303, docs/decisions/). Every concern names
+// abstract only lower the rating (#1303, docs/decisions/). Adequacy of data is a serious concern when an answer rests on
+// three sources or fewer (FewSources; Lau's decision of 10 December 2026, #1450, docs/decisions/0031), so a few
+// descriptive surveys no longer carry a high rating; the sensitivity check still counts against FewestSources. Every concern names
 // its reason and its sources, and each count gets its own words (run b0ead76c wrote "All one study are empirical.",
 // issue #963). The sources behind an answer are those it cites and those of the themes mapped to its question, in
 // number order. Coherence comes from the second, independent coding of the quotes: a source whose place in a theme of
@@ -133,9 +135,9 @@ public static partial class EvidenceCertainty
 
     private static CertaintyDomain AdequacyDomain(List<int> behind, CertaintyRule rule, CertaintyWords words)
     {
-        bool serious = behind.Count < rule.FewestSources;
+        bool serious = behind.Count <= rule.FewSources;
         string reason = serious
-            ? $"The answer rests on {Count(behind.Count, words)} ({Refs(behind)}), fewer than {rule.FewestSources}."
+            ? $"The answer rests on {Count(behind.Count, words)} ({Refs(behind)}), {Number(rule.FewSources)} or fewer."
             : $"The answer rests on {Count(behind.Count, words)}.";
         return new CertaintyDomain { Domain = Adequacy, Concern = serious ? Serious : NoConcern, Reason = reason, Sources = serious ? behind : new() };
     }

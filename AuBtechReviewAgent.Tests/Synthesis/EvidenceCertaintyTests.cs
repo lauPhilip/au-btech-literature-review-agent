@@ -7,6 +7,7 @@ namespace AuBtechReviewAgent.Tests;
 /// <summary>
 /// The certainty of the evidence behind each answer, rated in code from hand-built evidence: where the rating starts,
 /// each downgrade with its reason and studies, the very-low floor, unanswered questions and the sensitivity sentence.
+/// Most facts rate with OneStudyRule, so each domain is seen alone on two or three studies.
 /// </summary>
 public class EvidenceCertaintyTests
 {
@@ -16,8 +17,10 @@ public class EvidenceCertaintyTests
     private static CertaintyQuestion Q(string answer, int[] cited, CertaintyTheme[]? themes = null, string? notRated = null, int[]? contested = null) =>
         new(1, "RQ1", "How do agent loops recover?", answer, cited, themes ?? Array.Empty<CertaintyTheme>(), notRated, contested);
 
+    public static readonly CertaintyRule OneStudyRule = new() { FewSources = 1 };
+
     private static CertaintyAssessment Rate(CertaintyQuestion q, params CertaintySource[] sources) =>
-        EvidenceCertainty.Assess(q, sources, CertaintyRule.Default, CertaintyWords.Systematic);
+        EvidenceCertainty.Assess(q, sources, OneStudyRule, CertaintyWords.Systematic);
 
     private static CertaintyDomain Domain(CertaintyAssessment a, string name) => Assert.Single(a.Domains, d => d.Domain == name);
 
@@ -91,10 +94,11 @@ public class EvidenceCertaintyTests
 
         var adequacy = Domain(a, EvidenceCertainty.Adequacy);
         Assert.Equal(EvidenceCertainty.Serious, adequacy.Concern);
-        Assert.Equal("The answer rests on one study ([4]), fewer than 2.", adequacy.Reason);
+        Assert.Equal("The answer rests on one study ([4]), one or fewer.", adequacy.Reason);
         Assert.Equal("low", a.Overall); // high, less one for the abstract and one for the single study
         Assert.Equal("(low certainty: one study, one read from the abstract only)", a.Phrase);
         Assert.Equal("Without the one study read from the abstract only ([4]), the answer would rest on no study; none fails more than half of its MMAT criteria.", a.SensitivitySentence);
+
     }
 
     [Fact]
