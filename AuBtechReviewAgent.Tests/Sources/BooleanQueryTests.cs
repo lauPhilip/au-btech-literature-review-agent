@@ -1,4 +1,5 @@
 using System;
+using System.Threading.Tasks;
 using AuBtechReviewAgent;
 using Xunit;
 
@@ -7,6 +8,7 @@ namespace AuBtechReviewAgent.Tests;
 /// <summary>
 /// Concept-block search strings (issue #1027): a string with brackets, quotes or capital AND/OR is parsed into blocks of
 /// synonyms, refused when it breaks the rules, and written in each database's own syntax; a plain string is not Boolean.
+/// The model is asked again when a string it proposes breaks the rules.
 /// </summary>
 public class BooleanQueryTests
 {
@@ -78,4 +80,21 @@ public class BooleanQueryTests
         Assert.Contains(reason, BooleanQuery.Parse(query, out var parsed));
         Assert.Null(parsed);
     }
+
+    [Fact]
+    public async Task TheModelIsAskedAgainForABrokenConceptBlockString()
+    {
+        int asked = 0;
+        string Answer(string prompt) => !prompt.Contains("Propose exactly 3 additional") ? PipelineTests.Respond(prompt)
+            : ++asked == 1 ? """{"perspectives":["(agent OR bot AND loops"]}""" : """{"perspectives":["(agent OR bot) AND loops","agent safety"]}""";
+        var engine = new PrismaReviewEngine("test-key", "", null, null, null, new RunsOptions())
+        {
+            ChatFactory = _ => new FakeChatService().RespondsWith(Answer),
+            Cache = ReviewCache.Disabled,
+        };
+        var strings = await engine.PreviewSearchStringsAsync("agent loops", "Map agent loop safety", "Agent architecture", null);
+        Assert.Equal(new[] { "(agent OR bot) AND loops", "agent safety" }, strings);
+        Assert.Equal(2, asked);
+    }
 }
+

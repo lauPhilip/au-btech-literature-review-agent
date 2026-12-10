@@ -17,6 +17,9 @@ namespace AuBtechReviewAgent;
 // them before a run (the caller limits how often). Rules: the reviewer's text is passed as data (PromptSafety), the answer
 // is JSON validated in code (LlmJson), and on any failure the primary query is used alone, so a flaky call never blocks
 // the run. A preview asks the provider of the reviewer's own key when they gave one (ModelChoice, #1366).
+// Since issue #1027 the model writes each string as concept blocks, (synonym OR "a phrase") AND (synonym OR synonym), from
+// the review's own concepts and the field's words: plain phrasings of the topic missed most studies of the benchmark
+// reviews. A string that looks Boolean but breaks BooleanQuery's rules is sent back with the reason; a plain one is kept.
 public partial class PrismaReviewEngine
 {
     internal static List<string> WithPrimaryQuery(string query, IEnumerable<string> extra)
@@ -50,7 +53,7 @@ public partial class PrismaReviewEngine
         var perspectives = new List<string> { initialQuery };
 
         var prompt = $$"""
-            You are assisting a systematic literature review search strategy. Following a "survey the topic from multiple perspectives before searching" approach, propose additional search-query phrasings that would surface relevant papers the primary query alone would miss.
+            You are assisting a systematic literature review search strategy. Following a "survey the topic from multiple perspectives before searching" approach, propose additional search strings that would surface relevant papers the primary query alone would miss.
 
             PRIMARY SEARCH QUERY: "{{initialQuery}}"
             REVIEW OBJECTIVE: "{{explicitObjective}}"
@@ -58,7 +61,8 @@ public partial class PrismaReviewEngine
 
             {{PromptSafety.ReviewerInputNotice}}
 
-            TASK: Propose exactly 3 additional, distinct search-query phrasings - for example a synonym/terminology variant, a narrower sub-topic or application-domain variant, and a methodology- or evaluation-focused variant. Each must stay tightly scoped to the same review objective; do not drift into unrelated topics. Keep each phrasing short enough to work as a literal database search string (roughly 3-8 words).
+            TASK: Propose exactly 3 additional search strings, each written as concept blocks, the way a systematic review builds its database search. Take the review's main concepts from the objective and the inclusion thresholds (usually 2, at most 3, for example the technology and what it is applied to). For each concept list the words authors in the field actually use: synonyms, acronyms, narrower named methods or tools, and spelling variants. Put the terms of one concept in brackets joined with OR, join the concepts with AND, put every phrase of two or more words in double quotes, and write AND and OR in capitals. Do not use NOT or wildcards; write out the word forms instead (for example "digital twin" OR "digital twins"). Example of the form only: ("digital twin" OR "virtual replica" OR "cyber-physical model") AND (maintenance OR "fault detection" OR "condition monitoring")
+            String 1 is the broadest: every main concept, each with its widest set of terms. String 2 uses the field's specific vocabulary (named methods, models, devices or sub-domains) for the same concepts. String 3 covers the application setting or the outcomes the review asks about. Each string must stay within the review's scope and be at most 200 characters.
 
             Respond ONLY with a valid minified JSON object matching this structure exactly:
             { "perspectives": ["query variant 1", "query variant 2", "query variant 3"] }
@@ -68,7 +72,8 @@ public partial class PrismaReviewEngine
         {
             var answer = await LlmJson.GetAsync<PerspectivesAnswer>(chatService, prompt, JsonMode(0.2), a =>
                 a.Perspectives == null || a.Perspectives.Count == 0 ? "perspectives must be a non-empty list of strings." :
-                a.Perspectives.Any(p => string.IsNullOrWhiteSpace(p) || p.Length > 200) ? "each perspective must be a short search string." : null);
+                a.Perspectives.Any(p => string.IsNullOrWhiteSpace(p) || p.Length > ReviewInputGuard.MaxSearchString) ? $"each search string must be at most {ReviewInputGuard.MaxSearchString} characters." :
+                a.Perspectives.Select(p => BooleanQuery.LooksBoolean(p) ? BooleanQuery.Parse(p, out _) : null).FirstOrDefault(problem => problem != null) is { } broken ? $"a search string breaks the concept-block form: {broken}." : null);
             foreach (var variant in answer.Perspectives!.Take(3))
             {
                 if (!perspectives.Any(p => p.Equals(variant.Trim(), StringComparison.OrdinalIgnoreCase)))
