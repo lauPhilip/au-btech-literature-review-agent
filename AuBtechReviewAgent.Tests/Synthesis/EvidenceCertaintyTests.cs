@@ -7,7 +7,8 @@ namespace AuBtechReviewAgent.Tests;
 /// <summary>
 /// The certainty of the evidence behind each answer, rated in code from hand-built evidence: where the rating starts,
 /// each downgrade with its reason and studies, the very-low floor, unanswered questions and the sensitivity sentence.
-/// Most facts rate with OneStudyRule, so each domain is seen alone on two or three studies.
+/// Most facts rate with OneStudyRule, so each domain is seen alone on two or three studies; the default rule, where three
+/// studies or fewer are too few (#1450, decision 0031), is checked in the adequacy fact.
 /// </summary>
 public class EvidenceCertaintyTests
 {
@@ -99,6 +100,14 @@ public class EvidenceCertaintyTests
         Assert.Equal("(low certainty: one study, one read from the abstract only)", a.Phrase);
         Assert.Equal("Without the one study read from the abstract only ([4]), the answer would rest on no study; none fails more than half of its MMAT criteria.", a.SensitivitySentence);
 
+        // #1450 (Kozak 4cbfe991): three empirical surveys were rated high. With the default rule three studies are too few.
+        var three = EvidenceCertainty.Assess(Q("A [1, 2, 3].", new[] { 1, 2, 3 }), new[] { S(1), S(2), S(3) }, CertaintyRule.Default, CertaintyWords.Systematic);
+        Assert.Equal("high", three.Start);
+        Assert.Equal("The answer rests on three studies ([1], [2], [3]), three or fewer.", Domain(three, EvidenceCertainty.Adequacy).Reason);
+        Assert.Equal("moderate", three.Overall);
+        var four = EvidenceCertainty.Assess(Q("A [1, 2, 3, 4].", new[] { 1, 2, 3, 4 }), new[] { S(1), S(2), S(3), S(4) }, CertaintyRule.Default, CertaintyWords.Systematic);
+        Assert.Equal(EvidenceCertainty.NoConcern, Domain(four, EvidenceCertainty.Adequacy).Concern);
+        Assert.Equal("high", four.Overall);
     }
 
     [Fact]
@@ -218,9 +227,9 @@ public class EvidenceCertaintyTests
         string method = EvidenceCertainty.Method();
         Assert.Contains("GRADE-CERQual (Lewin et al., 2018) and GRADE (Guyatt et al., 2008)", method);
         Assert.Contains("It is an automated approximation, not a formal GRADE or GRADE-CERQual assessment made by people.", method);
-        Assert.Contains("fewer than 2 studies, so a single study is never enough (adequacy of data)", method);
+        Assert.Contains("the answer rests on three studies or fewer, so a few studies are never enough (adequacy of data)", method);
         Assert.Contains("certainty.json", method);
-        Assert.Contains("fewer than 3 studies", EvidenceCertainty.Method(new CertaintyRule { FewestSources = 3 }));
+        Assert.Contains("rests on five studies or fewer", EvidenceCertainty.Method(new CertaintyRule { FewSources = 5 }));
         // Issue #1186 (Kozak 460d00ba): "All seven studies are empirical" counted simulation and optimisation models with
         // no word on why. The methods and the note under the table now say what the start counts as empirical.
         Assert.Contains("A study counts as empirical when it has a research question and collects or analyses data to answer it", method);
