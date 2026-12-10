@@ -38,3 +38,4 @@ To add a decision, take the next number, write the file, and add a row below in 
 | [0028](0028-shared-report-style.md) | 2026-12-09 | design | accepted | Every report shares one style, kept in design/ |
 | [0029](0029-living-review-design.md) | 2026-12-09 | product | accepted | The living review is a chain of versions that the owner updates |
 | [0030](0030-high-start-at-ninety-percent.md) | 2026-12-09 | quality | accepted | An answer's certainty starts at high when at least 90% of its studies are empirical |
+| [0031](0031-few-studies-lower-certainty.md) | 2026-12-10 | quality | accepted | An answer that rests on three studies or fewer has a serious concern for adequacy of data |
