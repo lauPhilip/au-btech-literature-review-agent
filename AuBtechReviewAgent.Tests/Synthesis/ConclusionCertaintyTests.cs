@@ -49,7 +49,7 @@ public class ConclusionCertaintyTests
 
     private static CertaintyAssessment Rate(int number, int[] cited, params CertaintySource[] sources) =>
         EvidenceCertainty.Assess(new CertaintyQuestion(number, $"RQ{number}", "How do agents stay safe?", "Agents stay safe [1].", cited, Array.Empty<CertaintyTheme>()),
-            sources, CertaintyRule.Default, CertaintyWords.Systematic);
+            sources, EvidenceCertaintyTests.OneStudyRule, CertaintyWords.Systematic);
 
     [Fact]
     public void OneAnswerOnOneStudyNamesWhatLoweredIt()
