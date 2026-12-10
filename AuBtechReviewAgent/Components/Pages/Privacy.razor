@@ -38,7 +38,7 @@
             </p>
         </section>
 
-        @foreach (var (id, heading, paragraphs) in Sections.Where(x => Grey || x.Id != "web-pages"))
+        @foreach (var (id, heading, paragraphs) in Sections.Where(x => ReadsPages || x.Id != "web-pages"))
         {
             <section class="mt-10 scroll-mt-6" aria-labelledby="@id">
                 <h2 id="@id" class="font-display text-xl font-semibold tracking-tight text-heading">@heading</h2>

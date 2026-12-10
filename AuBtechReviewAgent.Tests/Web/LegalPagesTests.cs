@@ -1,4 +1,5 @@
 using AuBtechReviewAgent.Components.Pages;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Xunit;
 
@@ -8,7 +9,9 @@ namespace AuBtechReviewAgent.Tests;
 /// The privacy page names who is responsible, the rights and where to complain (issue #543), and the accessibility
 /// statement follows the order of Digitaliseringsstyrelsen's WAS-Tool statement (issue #544). The pages are read as
 /// source, as in <see cref="DocPageTests"/>; the words in code are checked directly. Another model provider is named
-/// as a recipient only while the server offers it to visitors (#1387), which needs the rendered page.
+/// as a recipient only while the server offers it to visitors (#1387), which needs the rendered page. Tavily, and the
+/// web review's section of the model card, are shown only where the web review opens (Development), never in
+/// production before its card is switched on (#1414).
 /// </summary>
 public class LegalPagesTests
 {
@@ -104,5 +107,27 @@ public class LegalPagesTests
         Assert.Equal(named, html.Contains("Google (Gemini), USA (the language model), only with your own key"));
         Assert.Equal(named, html.Contains("OpenAI, USA (the language model)"));
         Assert.Equal(named, html.Contains("Anthropic (Claude), USA (the language model)"));
+    }
+
+    [Theory]
+    [InlineData("Development", true)]
+    [InlineData("Production", false)]
+    public async Task TavilyAndTheWebReviewAreNamedOnlyWhereTheWebReviewOpens(string environment, bool named)
+    {
+        using var factory = new WebApplicationFactory<Program>();
+        using var host = factory.WithWebHostBuilder(b =>
+        {
+            b.UseEnvironment(environment);
+            b.UseSetting("MISTRAL_API_KEY", "server-key");
+        });
+        var client = host.CreateClient();
+
+        string privacy = await client.GetStringAsync("/privacy");
+        string card = await client.GetStringAsync("/model-card");
+
+        Assert.Equal(named, privacy.Contains("Tavily (the web search)"));
+        Assert.Equal(named, card.Contains("id=\"web\""));
+        Assert.Equal(named, card.Contains("data-jump-to=\"web\""));
+        Assert.Equal(named, card.Contains("One Tavily search per string."));
     }
 }

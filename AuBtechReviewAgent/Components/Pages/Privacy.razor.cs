@@ -15,7 +15,8 @@ namespace AuBtechReviewAgent.Components.Pages;
 // Questions and requests go to the repository's issues until the site has its own address (issue #543). The grey
 // literature review, and the services it adds, are described while its card is on or its module is in preview.
 // DocSections are the sections listed under this page in the trust pages' side list. A model provider a visitor may
-// bring a key for besides Mistral (ModelChoice.Offered, #1387) is listed as a recipient while the server offers it. The list of living review archives (LivingVersionStore) is named while the living card runs here.
+// bring a key for besides Mistral (ModelChoice.Offered, #1387) is listed as a recipient while the server offers it. The list of living review archives (LivingVersionStore) is named while the living card runs here. Tavily, the web review's
+// search (WebSearcher), is named while the web review opens (WebReviewSetup.Opens), with the page reading it shares with grey runs.
 public partial class Privacy
 {
     [Inject] private RunsOptions RunsOptions { get; set; } = default!;
@@ -26,7 +27,9 @@ public partial class Privacy
     [Inject] private PrismaReviewEngine Engine { get; set; } = default!;
 
     private IEnumerable<(string Service, string Receives)> Recipients =>
-        ThirdParties.Take(1).Concat(OtherModelProviders).Concat(ThirdParties.Skip(1)).Concat(Grey ? GreyThirdParties : Array.Empty<(string, string)>());
+        ThirdParties.Take(1).Concat(OtherModelProviders).Concat(ThirdParties.Skip(1))
+            .Concat(Grey ? GreyThirdParties : Web ? GreyThirdParties.Skip(1) : Array.Empty<(string, string)>())
+            .Concat(Web ? WebThirdParties : Array.Empty<(string, string)>());
 
     private IEnumerable<(string Service, string Receives)> OtherModelProviders =>
         ModelChoice.Offered(Engine.ServerLlm).Where(p => p.IsHosted && p != ModelProvider.Mistral).Select(p => (
@@ -49,11 +52,15 @@ public partial class Privacy
 
     private bool Grey => ModuleOptions.Shows("grey");
 
+    private bool Web => WebReviewSetup.Opens(ModuleOptions);
+
+    private bool ReadsPages => Grey || Web;
+
     private int CacheDeletedAfterDays => (int)Math.Ceiling(Math.Max(CacheOptions.ScreeningDecisionDays, CacheOptions.SearchResponseHours / 24.0 + 1));
 
     private IReadOnlyList<(string Id, string Label)> DocSections =>
         new[] { ("controller", "Who is responsible") }
-            .Concat(Sections.Where(x => Grey || x.Id != "web-pages").Select(x => (x.Id, x.Heading)))
+            .Concat(Sections.Where(x => ReadsPages || x.Id != "web-pages").Select(x => (x.Id, x.Heading)))
             .Concat(new[] { ("retention", "How long things are kept"), ("third-parties", "Who else receives what"), ("rights", "Your rights"), ("choices", "Your choices") })
             .ToList();
 
@@ -115,5 +122,11 @@ public partial class Privacy
     {
         ("Stack Exchange, GitHub, Hacker News (Algolia), OpenAlex and Zenodo", "In a grey literature review: the review's grey search strings, to find practitioner posts, repositories, discussions, reports and theses."),
         ("The sites of the sources found", "In a grey literature review: a request for robots.txt and for the page of a source the searches found, from the server, naming TraceableAI."),
+    };
+
+    private static readonly (string Service, string Receives)[] WebThirdParties =
+    {
+        ("Tavily (the web search)", "In a web review: the review's search strings, its date range and the sites it limits the search to or leaves out, to find pages. " +
+            "Its answers are not kept: the run keeps only the address of each page found, and the page's text comes from the server's own reading of it."),
     };
 }

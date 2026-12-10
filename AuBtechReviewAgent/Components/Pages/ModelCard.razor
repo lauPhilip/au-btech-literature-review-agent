@@ -7,7 +7,8 @@
 
 @* What the model decides, how each decision is checked, where it fails, and how well it does on this server
    (pooled from the metrics store). The failure modes follow docs/wiki/08 "What the checks do and do not catch". The
-   sections listed under this page in the side list of the trust pages are its own. *@
+   sections listed under this page in the side list of the trust pages are its own. The web review's section
+   (ModelCardWeb) is shown while the web review opens. *@
 
 <SeoHead Title="Model card" Path="/model-card"
          Description="@(ModuleOptions.Shows("grey") ? "Which steps of a TraceableAI review a language model does, for systematic and grey literature reviews, how each one is checked in code, the known failure modes, and the measured citation accuracy." : "Which steps of a TraceableAI review a language model does, how each one is checked in code, the known failure modes, and the measured citation accuracy.")" />
@@ -100,6 +101,11 @@
         </section>
         }
 
+        @if (AuBtechReviewAgent.WebReviewSetup.Opens(ModuleOptions))
+        {
+            <ModelCardWeb />
+        }
+
         <section class="mt-10 scroll-mt-6" aria-labelledby="measured">
             <h2 id="measured" class="font-display text-xl font-semibold tracking-tight text-heading">How well it does</h2>
             @if (runs.Count == 0)
@@ -155,6 +161,7 @@
     private IReadOnlyList<(string Id, string Label)> DocSections =>
         new (string Id, string Label)[] { ("steps", "Who decides what") }
             .Concat(ModuleOptions.Shows("grey") ? new[] { ("grey", "In a grey literature review") } : Array.Empty<(string, string)>())
+            .Concat(AuBtechReviewAgent.WebReviewSetup.Opens(ModuleOptions) ? new[] { ("web", "In a web review") } : Array.Empty<(string, string)>())
             .Concat(new[] { ("measured", "How well it does"), ("failures", "Known failure modes"), ("use", "Intended use") })
             .ToList();
 

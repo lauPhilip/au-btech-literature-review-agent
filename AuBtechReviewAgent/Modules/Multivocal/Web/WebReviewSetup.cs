@@ -9,9 +9,13 @@ namespace AuBtechReviewAgent;
 // screening step, the page reader, the findings and themes steps, the report writer and the runner. The Tavily key is read from Tavily:ApiKey (the environment variable
 // Tavily__ApiKey on the server, user-secrets locally) and never from appsettings.json; with none, the planner still
 // works and a run stops before its search with a plain reason. The model is the multivocal review's, with the
-// screening model named for the protocol. Its own page fetcher paces each site for web runs.
+// screening model named for the protocol. Its own page fetcher paces each site for web runs. Opens is the one place
+// that says where the web review opens: only where the multivocal module is in preview, until W-6 switches the grey card
+// to it; the privacy page and the model card ask here.
 public static class WebReviewSetup
 {
+    public static bool Opens(ReviewModulesOptions modules) => modules.IsPreview("multivocal");
+
     public static void Add(IServiceCollection services, IConfiguration configuration, RunStore runs, Func<IChatCompletionService> chat, LlmOptions llm)
     {
         string key = configuration["Tavily:ApiKey"]?.Trim() ?? "";
