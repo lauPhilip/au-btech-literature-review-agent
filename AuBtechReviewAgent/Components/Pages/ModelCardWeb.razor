@@ -1,0 +1,67 @@
+@* The model card's section on the lean web review (Modules/Multivocal/Web, docs/roadmap/grey-review.md step W-6),
+   shown while the web review opens (WebReviewSetup.Opens). Each row describes what the code of that step does:
+   WebStringProposer, WebSearcher and TavilySource, WebScreener, WebPageReader, WebFinder, WebThemer, WebReportWriter
+   and WebReportWriter.Check. Change them together. *@
+
+<section class="mt-10 scroll-mt-6" aria-labelledby="web">
+    <h2 id="web" class="font-display text-xl font-semibold tracking-tight text-heading">In a web review</h2>
+    <p class="mt-4 text-ink">
+        A web review asks one question of the open web. It searches with Tavily, screens each page once, reads the pages it
+        keeps and writes a short report. The rule of every review holds: a finding counts only with a quote found word for
+        word in the run's own snapshot of the page, and every citation in the report is checked against that snapshot.
+    </p>
+    <div class="mt-6 rounded-card border border-line bg-page overflow-x-auto" tabindex="0" role="region" aria-labelledby="web">
+        <table class="w-full text-sm min-w-[640px]">
+            <caption class="sr-only">Each step of a web review, who does it, and how it is checked</caption>
+            <thead class="bg-soft text-left text-muted">
+                <tr>
+                    <th scope="col" class="px-4 py-3 font-medium">Step</th>
+                    <th scope="col" class="px-4 py-3 font-medium">Done by</th>
+                    <th scope="col" class="px-4 py-3 font-medium">How it is checked</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-line text-ink align-top">
+                @foreach (var (step, by, check) in Steps)
+                {
+                    <tr>
+                        <th scope="row" class="px-4 py-3 text-left font-medium text-heading">@step</th>
+                        <td class="px-4 py-3 whitespace-nowrap"><span class="@(by == "Code" ? "ui-chip border-line bg-soft text-ink" : "ui-chip border-line-field bg-active text-heading")">@by</span></td>
+                        <td class="px-4 py-3">@check</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    <ul class="mt-6 space-y-4">
+        @foreach (var (title, text) in Failures)
+        {
+            <li class="border-l-2 border-partly-border pl-4">
+                <p class="font-medium text-heading">@title</p>
+                <p class="text-ink mt-1">@text</p>
+            </li>
+        }
+    </ul>
+</section>
+
+@code {
+    public static readonly (string Step, string By, string Check)[] Steps =
+    {
+        ("Question, dates and sites", "You", "Written on one screen; the protocol is written in code from it before anything is searched."),
+        ("Search strings", "Model", $"{AuBtechReviewAgent.WebReviewPlan.ProposedStrings} plain strings are proposed and checked in code (length, no operators, nothing that reads like an instruction); you can edit or replace them, and the plan records which ones were proposed."),
+        ("Web search", "Code", "One Tavily search per string. Tavily's answers are not kept, as its terms ask: the run keeps the string, when it ran, Tavily's request id and the address of each hit."),
+        ("Screening", "Model", "Each hit is screened once against the question from its title and snippet, with a short reason checked in code. The rule leans towards including, because the page is read next."),
+        ("Page snapshots", "Code", "Only pages the search found, only where robots.txt allows, one request a second per site; the text's SHA-256 and the reading date are recorded."),
+        ("Findings", "Model", "Every finding needs a quote found word for word in the page's snapshot; findings without one are listed with the reason and not used."),
+        ("Themes", "Model", $"At most {AuBtechReviewAgent.WebThemer.MaxThemes} themes from the kept findings, checked in code; the findings left out of every theme are listed."),
+        ("Report and citation check", "Model", "A summary and one paragraph per theme. Every cited sentence is checked against its page's snapshot and repaired once; what is still not supported is removed. The method, the numbered sources and the BibTeX and RIS files are written in code."),
+    };
+
+    public static readonly (string Title, string Text)[] Failures =
+    {
+        ("One screening", "Each page is screened once, by one prompt, from a title and a snippet, so no agreement figure is reported. A page wrongly left out is not read."),
+        ("The search engine decides what is found", "Tavily ranks the web its own way and returns at most 20 hits per string. Pages it does not rank high are missed, and the run cannot show why."),
+        ("No publication dates", "Tavily's dates are not kept, so a page's reference gives no year and the report labels it by kind and by the date it was read."),
+        ("Pages change", "A page can change or disappear after it was read. The citation check uses the kept snapshot while its fingerprint matches, and calls a citation unverifiable when it does not."),
+        ("No quality score", "Pages get no quality score in a web review; the report says what kind of page each source is, and the reader weighs it."),
+    };
+}

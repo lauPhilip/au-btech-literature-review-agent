@@ -18,7 +18,7 @@ A page's parts carry its name. `Home.*.cs` and `Home.razor.cs` hold the New revi
 | `/verify` | `Verify.razor` | Checks an uploaded run archive against its manifest |
 | `/metrics` | `Metrics.razor` | The figures of every finished run on this server |
 | `/citation-numbers` | `CitationNumbersPage.razor` | The site's own citation numbers, by quarter and by model |
-| `/model-card` | `ModelCard.razor` | What the model decides, how it is checked and where it fails |
+| `/model-card` | `ModelCard.razor` | What the model decides, how it is checked and where it fails; `ModelCardWeb.razor` adds the web review while it opens |
 | `/about` | `About.razor` | Who made TraceableAI, how to cite it, and common questions |
 | `/privacy` | `Privacy.razor` | The privacy page, written from what the code does |
 | `/accessibility` | `Accessibility.razor` | The accessibility statement |
