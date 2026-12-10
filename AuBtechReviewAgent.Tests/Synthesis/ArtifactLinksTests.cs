@@ -175,4 +175,27 @@ public class ArtifactLinksTests
         Assert.DoesNotContain("review reading", mermaid + tikz);
         Assert.Contains("n2 -.->|\"includes psychological evaluation\"| n5", mermaid);
     }
+
+    // Issue #1161, Razaq run 6e0e730a: the dashed "Multi-hop inference with KGs achieves 99.02% test accuracy" gave an
+    // agent system's measured accuracy to another method. A dashed link with a figure box at either end is left out;
+    // a supported link to the same box stays.
+    [Fact]
+    public async Task ADashedLinkToABoxWithAResultFigureIsLeftOut()
+    {
+        var chat = new FakeChatService().RespondsWith(Check);
+        var map = Map(new ArtifactEdge { From = "n1", To = "n6", Label = "achieves" }, new ArtifactEdge { From = "n5", To = "n6", Label = "achieves" },
+            new ArtifactEdge { From = "n2", To = "n5", Label = "assessed via" });
+        map.Nodes.Add(new() { Id = "n6", Label = "99.02% test accuracy [4]" });
+
+        var decisions = await RunAsync(chat, map);
+
+        Assert.Equal(new[] { ("n5", "n6"), ("n2", "n5") }, map.Edges.Select(e => (e.From, e.To)));
+        Assert.Equal(1, map.FigureLinksDropped);
+        Assert.Equal(0, map.LinksDropped);
+        var dropped = Assert.Single(decisions, d => d.Dropped);
+        Assert.Equal(("n1", "n6"), (dropped.From, dropped.To));
+        Assert.Contains("box n6 holds a result figure", dropped.DroppedReason);
+        Assert.Equal(" Each of its 3 links was checked as a sentence against the studies that both of its boxes cite, without repair; 1 is supported, and the other 2 are the review's own reading, of which 1 is drawn dashed. One such link was left out because a box at one end holds a result figure, which the link would give to the other box. The verdicts are in artifact-links.json.",
+            ArtifactLinks.MethodsSentence(map));
+    }
 }

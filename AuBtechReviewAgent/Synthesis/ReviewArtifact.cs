@@ -21,7 +21,9 @@ namespace AuBtechReviewAgent;
 // its verdicts when an earlier box goes; older runs use the box's position. A bullet that came from a concept map's box
 // keeps that box's field. An edge's Check is what the link check found (ArtifactLinks): "supported" when a study cited
 // by both boxes states the link, "reading" when none does and it is drawn dashed; LinksDropped counts the dashed links
-// left out by the cap. DroppedBoxes lists the concept-map boxes left out in code because they were still not short
+// left out by the cap, and FigureLinksDropped the dashed links left out because one of their boxes holds a result
+// figure (issue #1161: run 6e0e730a's dashed "Multi-hop inference with KGs achieves 99.02% test accuracy" handed an
+// agent system's figure to another method), absent when there were none. DroppedBoxes lists the concept-map boxes left out in code because they were still not short
 // concepts after the last try (issue #967), their links with them; DroppedLabels lists the link labels emptied because
 // they still pointed to where something is reported (issue #1202), and FiguresTakenOut the result figures taken out of
 // boxes because the answers or the discussion already gave them (issue #1131), absent when there were none. ShownAsList says why a map is shown as a list of its
@@ -60,6 +62,9 @@ public class ReviewArtifact
     public List<string> Bullets { get; set; } = new();
     public string? Error { get; set; }
     public int LinksDropped { get; set; }
+
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public int FigureLinksDropped { get; set; }
     public List<string> DroppedBoxes { get; set; } = new();
     public List<string> DroppedLabels { get; set; } = new();
 
