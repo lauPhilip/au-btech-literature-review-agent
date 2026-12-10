@@ -92,7 +92,7 @@ public static partial class ReviewWriter
                     "closing call", warn, FigureSendBacks,
                     (a => OrphanOnce(a), "a sentence left pointing back to one dropped in code"),
                     (a => limitationless(a.Limitations), "limitations that name no limitation"),
-                    (a => prose ? ConclusionShapeProblem(a.Conclusion, researchQuestions, $"{goal}\n{topic}\n{ownFacts}\n{checkedText}\n{string.Join("\n", a.Answers ?? new())}\n{string.Join("\n", all.Select(q => q.Text))}") : null, "a conclusion that is not prose or says more than the results"),
+                    (a => prose ? ConclusionShapeProblem(a.Conclusion, researchQuestions, $"{goal}\n{topic}\n{ownFacts}\n{checkedText}\n{string.Join("\n", a.Answers ?? new())}\n{string.Join("\n", all.Select(q => q.Text))}", given ?? (questions.Count == all.Count ? a.Answers : null), $"{goal}\n{topic}") : null, "a conclusion that is not prose or says more than the results"),
                     (a => RepeatOnce(a), "a conclusion sentence that restates an answer"),
                     (a => ClosingFigureProblem(a, sections, discussion, given, ownFacts), "a repeated result figure"),
                     (a => OverclaimProblem(a.Conclusion, certainty, "the conclusion"), "a claim stronger than the certainty of the evidence"),
@@ -129,7 +129,8 @@ public static partial class ReviewWriter
             bool kept = questions.Count == 0 || AnswersKept(written, "closing call", warn);
             var modelAnswers = new Queue<string>(written);
             var closing = new ClosingSections(WithCodeLimitation(Clean(answer.Limitations, "the limitations"), evidence, profile, warn), Clean(answer.Implications, "the implications"),
-                Clean(answer.FutureResearch, "the future research"), Clean(answer.Conclusion, "the conclusion"),
+                Clean(answer.FutureResearch, "the future research"),
+                prose && all.Count > 0 ? OneParagraph(Clean(answer.Conclusion, "the conclusion")) : Clean(answer.Conclusion, "the conclusion"),
                 all.Count == 0 || !kept ? null : given?.ToList() ?? all.Select(q => InCode(q) ? UnansweredText(profile) : modelAnswers.Dequeue()).ToList(),
                 profile.EpicotPoints ? Trimmed(answer.FutureResearchPoints) : null);
             foreach (var note in splits.Concat(dropped.GetValueOrDefault(answer) ?? new()).Concat(uncitedDrops)) warn?.Invoke(note);

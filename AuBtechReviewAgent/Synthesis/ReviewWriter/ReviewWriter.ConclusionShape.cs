@@ -20,8 +20,14 @@ namespace AuBtechReviewAgent;
 // answers every question: with two or more questions, at least one of each question's own words (first five letters,
 // leaving out those every question shares and the words of a conclusion) appears in it (issue #1201: run 71a8ec8c's
 // conclusion answered RQ1 and left out RQ2 and RQ3). A single question is answered by the conclusion as a whole, often
-// in other words, so it is not checked. The self-check uses the same reading (UnansweredQuestions). The checks are
-// soft: the closing is sent back for them, then kept with a note on file.
+// in other words, so it is not checked. The self-check uses the same reading (UnansweredQuestions). A question's words
+// can reach the conclusion through the topic alone: in run 6e0e730a "models" in "large language models" stood for RQ4
+// ("Which models and configurations ... give the most accurate results"), and the conclusion gave no answer to it while
+// the certainty sentence after it still rated "the fourth" (issue #1512). So where the answers are known, each cited
+// answer's own words (first five letters, leaving out citations, those any other answer uses, those of the objective and
+// topic, and the words of a conclusion) must meet the conclusion too. With research questions the conclusion is printed as one paragraph, the
+// certainty sentences after it (OneParagraph). The checks are soft: the closing is sent back for them, then kept with a
+// note on file.
 public static partial class ReviewWriter
 {
     public static string ConclusionProseRule(bool questions) =>
@@ -72,7 +78,7 @@ public static partial class ReviewWriter
 
     public const int NewWordsInConclusion = 3;
 
-    public static string? ConclusionShapeProblem(string? conclusion, IReadOnlyList<string>? questions, string known)
+    public static string? ConclusionShapeProblem(string? conclusion, IReadOnlyList<string>? questions, string known, IReadOnlyList<string>? answers = null, string? frame = null)
     {
         string text = conclusion?.Trim() ?? "";
         if (text.Length == 0) return null;
@@ -104,7 +110,7 @@ public static partial class ReviewWriter
             if (words.Count >= NewWordsInConclusion)
                 return $"the conclusion sentence \"{sentence.Trim()}\" uses words that no part before it uses ({string.Join(", ", words)}), so it says something the results and the discussion do not. State only what they found, in their terms; a limitation or a direction has its own part.";
         }
-        if (UnansweredQuestions(text, questions) is [var missed, ..])
+        if (UnansweredQuestions(text, questions, answers, frame) is [var missed, ..])
             return $"the conclusion does not answer research question {missed + 1} (\"{questions![missed].Trim()}\"): none of its own terms appears. {prose} " +
                    "Where a figure is already given elsewhere, state the answer without the figure rather than leave the answer out.";
         return ConclusionWordingProblem(text, questions is { Count: > 0 });
@@ -112,7 +118,12 @@ public static partial class ReviewWriter
 
     private static readonly HashSet<string> QuestionWords = new(StringComparer.Ordinal) { "repor", "descr", "ident", "discu", "liter" };
 
-    public static List<int> UnansweredQuestions(string? conclusion, IReadOnlyList<string>? questions)
+    private static readonly Regex CitationMark = new(@"\[[^\]\n]*\]|\\cite\w*\{[^}]*\}", RegexOptions.Compiled, TimeSpan.FromSeconds(1));
+
+    public static string OneParagraph(string conclusion) =>
+        string.Join(" ", Regex.Split(conclusion.Trim(), @"\s*\n\s*\n\s*").Where(p => p.Length > 0));
+
+    public static List<int> UnansweredQuestions(string? conclusion, IReadOnlyList<string>? questions, IReadOnlyList<string>? answers = null, string? frame = null)
     {
         var missed = new List<int>();
         if (questions is not { Count: > 1 } || string.IsNullOrWhiteSpace(conclusion)) return missed;
@@ -124,6 +135,16 @@ public static partial class ReviewWriter
             var own = stems[i].Where(s => !shared.Contains(s)).ToList();
             if (own.Count > 0 && !own.Any(said.Contains)) missed.Add(i);
         }
+        if (answers?.Count != questions.Count) return missed;
+        var framed = ContentStems(frame ?? "");
+        var answerStems = answers.Select(a => ThematicSynthesis.CitedIn(a ?? "").Count == 0 ? new HashSet<string>()
+            : ContentStems(CitationMark.Replace(a!, " ")).Where(s => !ConclusionWords.Contains(s) && !QuestionWords.Contains(s) && !framed.Contains(s)).ToHashSet()).ToList();
+        for (int i = 0; i < answerStems.Count; i++)
+        {
+            var own = answerStems[i].Where(s => !answerStems.Where((_, j) => j != i).Any(other => other.Contains(s))).ToList();
+            if (own.Count > 0 && !own.Any(said.Contains) && !missed.Contains(i)) missed.Add(i);
+        }
+        missed.Sort();
         return missed;
     }
 }

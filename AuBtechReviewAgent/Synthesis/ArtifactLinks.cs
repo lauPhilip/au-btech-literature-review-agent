@@ -24,7 +24,9 @@ namespace AuBtechReviewAgent;
 // reading)" note, since the dash says it (issue #804); the model's own words stay on file. The sentence of the
 // synthesis methods and the note under a diagram on how its links were drawn are written in code from the verdicts,
 // since the model's caption is written before the check (issue #986); the methods sentence does not say "0 are
-// supported".
+// supported". A dashed link with a box that holds a result figure at either end is taken out before the cap (issue
+// #1161): no study states the link, so it would hand that box's measured figure to the other box, as run 6e0e730a's
+// "Multi-hop inference with KGs achieves 99.02% test accuracy" did with an agent system's accuracy.
 public sealed class ArtifactLinkCheck
 {
     public string From { get; set; } = "";
@@ -110,14 +112,31 @@ public static class ArtifactLinks
                 : "None of the studies cited by both boxes states the link with a quote found in its text.";
             edge.Check = decision.Check;
         }
+        DropFigureReading(artifact, pairs);
         CapReading(artifact, pairs);
         return decisions;
+    }
+
+    public static bool HoldsFigure(ReviewArtifact artifact, string id) =>
+        artifact.Nodes.FirstOrDefault(n => n.Id == id) is { } node && ReviewWriter.ResultFigures(Statement(node.Label)).Count > 0;
+
+    public static void DropFigureReading(ReviewArtifact artifact, IReadOnlyList<(ArtifactEdge Edge, ArtifactLinkCheck Decision)> pairs)
+    {
+        foreach (var (edge, decision) in pairs.Where(p => p.Edge.Check == Reading && !p.Decision.Dropped))
+        {
+            string? end = HoldsFigure(artifact, edge.To) ? edge.To : HoldsFigure(artifact, edge.From) ? edge.From : null;
+            if (end == null) continue;
+            decision.Dropped = true;
+            decision.DroppedReason = $"No study states this link, and box {end} holds a result figure, so the dashed link would give that figure to the other box.";
+            artifact.Edges.Remove(edge);
+            artifact.FigureLinksDropped++;
+        }
     }
 
     public static void CapReading(ReviewArtifact artifact, IReadOnlyList<(ArtifactEdge Edge, ArtifactLinkCheck Decision)> pairs)
     {
         int kept = 0;
-        foreach (var (edge, decision) in pairs.Where(p => p.Edge.Check == Reading))
+        foreach (var (edge, decision) in pairs.Where(p => p.Edge.Check == Reading && !p.Decision.Dropped))
         {
             if (++kept <= MaxReading) continue;
             decision.Dropped = true;
@@ -149,20 +168,23 @@ public static class ArtifactLinks
     {
         if (artifact is not { Error: null } || !(artifact.IsDiagram || artifact.ShownAsList != null)) return "";
         if (artifact.Edges.Count == 0 || artifact.Edges.Any(e => e.Check.Length == 0)) return ArtifactMap.MethodsSentence(artifact);
-        int supported = artifact.Edges.Count(e => e.Check == Supported), reading = artifact.Edges.Count - supported, all = artifact.Edges.Count + artifact.LinksDropped;
+        int supported = artifact.Edges.Count(e => e.Check == Supported), reading = artifact.Edges.Count - supported, figured = artifact.FigureLinksDropped;
+        int left = artifact.LinksDropped + figured, all = artifact.Edges.Count + left;
         string links = all == 1 ? "Its one link" : $"Each of its {all} links";
         string outcome = reading == 0
             ? (all == 1 ? "it is supported." : "all are supported.")
-            : supported == 0 && artifact.LinksDropped == 0
+            : supported == 0 && left == 0
                 ? (reading == 1 ? "it is not supported, so it is drawn dashed as the review's own reading." : "none is supported, so all are drawn dashed as the review's own reading.")
                 : supported == 0
                     ? $"none is supported, so all are the review's own reading, of which {reading} {(reading == 1 ? "is" : "are")} drawn dashed."
-                : artifact.LinksDropped == 0
+                : left == 0
                     ? $"{supported} {(supported == 1 ? "is" : "are")} supported, and the other {reading} {(reading == 1 ? "is" : "are")} drawn dashed as the review's own reading."
-                    : $"{supported} {(supported == 1 ? "is" : "are")} supported, and the other {reading + artifact.LinksDropped} {(reading + artifact.LinksDropped == 1 ? "is" : "are")} the review's own reading, of which {reading} {(reading == 1 ? "is" : "are")} drawn dashed.";
+                    : $"{supported} {(supported == 1 ? "is" : "are")} supported, and the other {reading + left} {(reading + left == 1 ? "is" : "are")} the review's own reading, of which {reading} {(reading == 1 ? "is" : "are")} drawn dashed.";
         string capped = artifact.LinksDropped == 0 ? ""
             : $" A map keeps at most {MaxReading} such links, so the other {artifact.LinksDropped} {(artifact.LinksDropped == 1 ? "was" : "were")} left out of the diagram, in the order the model gave them.";
-        return $" {links} was checked as a sentence against the studies that both of its boxes cite, without repair; {outcome}{capped} The verdicts are in {FileName}." + ArtifactMap.MethodsSentence(artifact);
+        string withFigure = figured == 0 ? ""
+            : $" {(figured == 1 ? "One such link was" : $"{figured} such links were")} left out because a box at one end holds a result figure, which the link would give to the other box.";
+        return $" {links} was checked as a sentence against the studies that both of its boxes cite, without repair; {outcome}{withFigure}{capped} The verdicts are in {FileName}." + ArtifactMap.MethodsSentence(artifact);
     }
 
     public static string DashedNote(ReviewArtifact? artifact) =>
