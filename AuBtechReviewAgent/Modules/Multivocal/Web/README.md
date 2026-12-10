@@ -23,4 +23,4 @@ A lean run keeps its plan in `web-plan.json`, not in `multivocal-plan.json`, so 
 | `WebReportFile.cs` | The shape of `web-report.json`: the checked text, the numbered sources and the counts of the check |
 | `WebReportText.cs` | The method and the other words of the report written in code from the run's files |
 | `WebReviewRunner.cs` | Runs a planned web review from step to step on the server |
-| `WebReviewSetup.cs` | Registers the services and reads `Tavily:ApiKey` |
+| `WebReviewSetup.cs` | Registers the services, reads `Tavily:ApiKey`, and says where the web review opens (`Opens`), which the privacy page and the model card ask too |
