@@ -19,6 +19,7 @@ namespace AuBtechReviewAgent;
 // count of an included record whose own database gave none (IEEE Xplore) is looked up by DOI, so it can be a seed (#1195).
 // A work's language (ISO 639-1) is kept as RecordLanguage reads it, for the rapid review's English-only rule (#1429).
 // FindReviewsAsync asks for works of type "review" on the run's topic, up to its last year, for the earlier reviews (#1025).
+// A string written as concept blocks (BooleanQuery, #1027) goes in search with its AND, OR and quotes, without wildcards.
 public class OpenAlexSource : IAcademicSource, ICitationGraph
 {
     private const string Api = "https://api.openalex.org";
@@ -38,7 +39,7 @@ public class OpenAlexSource : IAcademicSource, ICitationGraph
     public string SearchScope => Years.Scope;
 
     public string QueryUrl(string query, int maxResults) =>
-        $"{Api}/works?search={Uri.EscapeDataString(query)}&per-page={Math.Clamp(maxResults, 1, 200)}"
+        $"{Api}/works?search={Uri.EscapeDataString(BooleanQuery.TryParse(query)?.ForOpenAlex() ?? BooleanQuery.Words(query))}&per-page={Math.Clamp(maxResults, 1, 200)}"
         + (Years.Active ? $"&filter=publication_year:{Years.From}-{Years.To}" : "");
 
     public static string ReviewsUrl(string query, int limit, int toYear) =>

@@ -113,7 +113,7 @@
                             <legend class="@LabelClass">Search strings <Term Key="search-strings" Icon="true" /></legend>
                             @if (reviewedSearchStrings == null)
                             {
-                                <p id="h-strings" class="text-xs text-muted leading-snug">The model adds up to three other phrasings of your query during the run. Preview them to check and edit them before anything is searched.</p>
+                                <p id="h-strings" class="text-xs text-muted leading-snug">The model adds up to three search strings, synonyms joined with OR and AND. Preview them to check and edit them before anything is searched.</p>
                                 <button type="button" @onclick="PreviewSearchStrings" disabled="@(previewingStrings || string.IsNullOrWhiteSpace(searchQuery) || previewsLeft <= 0)"
                                         class="ui-btn ui-btn-sm mt-2 border border-line-field text-ink hover:border-heading disabled:opacity-50">
                                     @(previewingStrings ? "Asking the model…" : "Preview search strings")

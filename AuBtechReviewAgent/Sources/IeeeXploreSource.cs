@@ -13,7 +13,8 @@ namespace AuBtechReviewAgent;
 // may reach a run's files. A field of the wrong type counts as missing (issue #816) and gets the same stand-in.
 // publication_year is the reliable year; publication_date is free text ("12-15 Nov. 2025") and only a fallback.
 // No author is invented: an empty list renders as an author-less APA reference. The run's years go in start_year and
-// end_year (issue #1114).
+// end_year (issue #1114). A string written as concept blocks (BooleanQuery, issue #1027) goes in querytext with its
+// brackets, quotes and AND/OR, which IEEE Xplore reads as Boolean.
 public class IeeeXploreSource : IAcademicSource
 {
     private readonly string? _apiKey;
@@ -35,7 +36,7 @@ public class IeeeXploreSource : IAcademicSource
     public string SearchScope => Years.Scope;
 
     public string QueryUrl(string query, int maxResults) =>
-        $"https://ieeexploreapi.ieee.org/api/v1/search/articles?apikey={_apiKey}&querytext={HttpUtility.UrlEncode(query)}&max_records={maxResults}&format=json"
+        $"https://ieeexploreapi.ieee.org/api/v1/search/articles?apikey={_apiKey}&querytext={HttpUtility.UrlEncode(BooleanQuery.TryParse(query)?.ForIeee() ?? BooleanQuery.Words(query))}&max_records={maxResults}&format=json"
         + (Years.Active ? $"&start_year={Years.From}&end_year={Years.To}" : "");
 
     public async Task<List<AcademicPaper>> FetchPapersAsync(string query, int maxResults = 5)

@@ -25,7 +25,7 @@ public static class Glossary
         new Entry("records", "Records",
             "The search results: every title and abstract the databases returned, before anything is screened."),
         new Entry("search-strings", "Search strings",
-            "The phrases sent to the databases: your query plus a few other phrasings of it, so studies that use different words are found too."),
+            "What is sent to the databases: your query plus a few strings that join the field's synonyms with OR and AND, so studies that use different words are found too."),
         new Entry("saturation", "Saturation",
             "When further searches mostly find studies that earlier searches already found. It suggests more phrasings of the same question would add little."),
         new Entry("risk-of-bias", "Risk of bias",
