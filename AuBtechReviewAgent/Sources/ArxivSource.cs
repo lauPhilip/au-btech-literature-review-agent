@@ -22,7 +22,8 @@ namespace AuBtechReviewAgent;
 // Rules: the Atom answer is read with document type declarations refused, so no entity can pull in a file or address
 // (issue #816); a malformed entry is skipped but network errors propagate, so the search log shows the source as failed.
 // Every arXiv paper has the DataCite DOI 10.48550/arXiv.<id> without the version suffix; when the authors gave the
-// published version's DOI that one is used, as it belongs to the venue in journal_ref (issue #151).
+// published version's DOI that one is used, as it belongs to the venue in journal_ref (issue #151). A string written as
+// concept blocks (BooleanQuery, issue #1027) is sent with all: before every term, joined with its own AND and OR.
 public class ArxivSource : IAcademicSource
 {
     public string SourceName => "arXiv API";
@@ -54,10 +55,12 @@ public class ArxivSource : IAcademicSource
 
     public string QueryUrl(string query, int maxResults)
     {
-        string encodedQuery = Uri.EscapeDataString(query);
+        string terms = BooleanQuery.TryParse(query) is { } blocks
+            ? Uri.EscapeDataString(blocks.ForArxiv())
+            : $"all:{Uri.EscapeDataString(BooleanQuery.Words(query))}";
         string search = Categories.Count == 0
-            ? $"all:{encodedQuery}"
-            : $"%28all:{encodedQuery}%29+AND+%28{ArxivCategories.QueryClause(Categories)}%29";
+            ? terms
+            : $"%28{terms}%29+AND+%28{ArxivCategories.QueryClause(Categories)}%29";
         if (Years.Active)
             search = $"%28{search}%29+AND+submittedDate:%5B{Years.From}01010000+TO+{Years.To}12312359%5D";
         return $"https://export.arxiv.org/api/query?search_query={search}&max_results={maxResults}";
