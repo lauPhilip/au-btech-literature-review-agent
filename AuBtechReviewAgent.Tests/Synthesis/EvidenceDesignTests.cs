@@ -55,7 +55,7 @@ public class EvidenceDesignTests
         var evidence = SystematicEvidence.Build(Book(1, 2), Records(1, 2), new List<ReferencedPaper>(), extractions, new[] { "How do agents recover?", "Who pays?" });
 
         Assert.Equal(new[] { "RQ1", "RQ2" }, evidence.AnswerCertainty!.Select(c => c.Question));
-        Assert.Equal("low", evidence.AnswerCertainty![0].Level); // not empirical: starts at low
+        Assert.Equal("very low", evidence.AnswerCertainty![0].Level); // not empirical: starts at low, and two studies are too few (#1450)
         Assert.Null(evidence.AnswerCertainty[1].Level); // no theme is mapped to it, so there is nothing to rate
     }
 }

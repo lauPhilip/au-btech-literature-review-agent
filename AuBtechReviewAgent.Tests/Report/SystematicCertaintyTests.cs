@@ -68,7 +68,7 @@ public class SystematicCertaintyTests : IDisposable
         var rq1 = file.Answers[0];
         Assert.Equal(new[] { 1, 2, 3 }, rq1.Sources); // cited [1], and theme T1's [2] and [3]
         Assert.Equal("moderate", rq1.Start);
-        Assert.Equal("moderate", rq1.Overall); // nothing is more than half: one of three fails, one is abstract only, one has no code on RQ1
+        Assert.Equal("low", rq1.Overall); // three studies are a concern (#1450); nothing else is more than half: one of three fails, one is abstract only, one has no code on RQ1
         var rq2 = file.Answers[1];
         Assert.Null(rq2.Overall);
         Assert.Equal("No evidence bears on this question (No study certifies agent loops), so it was answered in code and there is nothing to rate.", rq2.NotRated);
