@@ -74,13 +74,15 @@ public class KeyedSourceTests
     }
 
     [Theory]
-    [InlineData("agent loops", "agent%20AND%20loops")]
-    [InlineData("large language models and knowledge graphs", "large%20AND%20language%20AND%20models%20AND%20knowledge%20AND%20graphs")]
-    [InlineData("faults failures diagnosis not Medical", "faults%20AND%20failures%20AND%20diagnosis%20AND%20Medical")]
-    [InlineData("android notation", "android%20AND%20notation")]
-    [InlineData("AI in SIEM and SOAR", "AI%20AND%20in%20AND%20%28SIEM%20OR%20SOAR%29")]
+    [InlineData("agent loops", "ALL(agent%20AND%20loops)")]
+    [InlineData("large language models and knowledge graphs", "ALL(large%20AND%20language%20AND%20models%20AND%20knowledge%20AND%20graphs)")]
+    [InlineData("faults failures diagnosis not Medical", "ALL(faults%20AND%20failures%20AND%20diagnosis%20AND%20Medical)")]
+    [InlineData("android notation", "ALL(android%20AND%20notation)")]
+    [InlineData("AI in SIEM and SOAR", "ALL(AI%20AND%20in%20AND%20%28SIEM%20OR%20SOAR%29)")]
+    [InlineData("(\"knowledge graph\" OR ontology) AND diagnosis", "TITLE-ABS-KEY%28%28%22knowledge%20graph%22%20OR%20ontology%29%20AND%20diagnosis%29")]
+    [InlineData("(\"knowledge graph\" OR ontology AND diagnosis", "ALL(knowledge%20AND%20graph%20AND%20ontology%20AND%20diagnosis)")]
     public void AScopusSearchLeavesOutOperatorWordsAndIsSortedByRelevance(string query, string sent) =>
-        Assert.Equal($"https://api.elsevier.com/content/search/scopus?query=ALL({sent})&count=10&view=STANDARD&sort=relevancy",
+        Assert.Equal($"https://api.elsevier.com/content/search/scopus?query={sent}&count=10&view=STANDARD&sort=relevancy",
             new ElsevierSource("test-key").QueryUrl(query, 10));
 
     private class ScopusPages(int available, int failFrom = int.MaxValue) : HttpMessageHandler

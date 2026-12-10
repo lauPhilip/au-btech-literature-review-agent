@@ -10,7 +10,7 @@ namespace AuBtechReviewAgent;
 // is in double quotes, and a single word may end in * for its word endings. The operators are written in capitals. NOT is
 // not offered, as one wrong NOT silently drops studies. A string with no bracket, quote or capital AND/OR is a plain string
 // and keeps the behaviour it had before (TryParse gives null, LooksBoolean false); one that looks Boolean but breaks these
-// rules is refused, so the model is asked again and a reviewer's string falls back to plain words.
+// rules is refused, so the model is asked again, and a reviewer's string is sent as its plain words (Words).
 // Code, not the model, writes the string each database is sent: Scopus TITLE-ABS-KEY(...), IEEE Xplore and OpenAlex their
 // own Boolean search, arXiv each term as all:, and Semantic Scholar and Crossref, which rank by keywords without Boolean
 // logic, the first term of each block (Plain; wiki page 03). OpenAlex reads AND, OR, brackets and quoted phrases but
@@ -30,6 +30,10 @@ public sealed class BooleanQuery
     public static bool LooksBoolean(string query) =>
         query.IndexOfAny(new[] { '(', ')', '"' }) >= 0
         || query.Split(' ', StringSplitOptions.RemoveEmptyEntries).Any(w => w is "AND" or "OR" or "NOT");
+
+    public static string Words(string query) => !LooksBoolean(query) ? query
+        : string.Join(' ', query.Split(new[] { ' ', '(', ')', '"' }, StringSplitOptions.RemoveEmptyEntries)
+            .Select(w => w.TrimEnd('*')).Where(w => w.Length > 0 && w is not ("AND" or "OR" or "NOT")));
 
     public static BooleanQuery? TryParse(string query) => Parse(query, out var parsed) == null ? parsed : null;
 

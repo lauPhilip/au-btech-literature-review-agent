@@ -26,7 +26,9 @@ namespace AuBtechReviewAgent;
 // request asks for at most PageSize records, the most this service level gives, and the rest is fetched page by page with
 // start; every page is kept as its own raw answer (issue #1123). A page that fails fails the whole search. The sort is
 // part of SearchScope, so the search cache gives no answer that was fetched newest first. ScopusQuery builds the string:
-// words the string coordinates with "and" or "or" are one OR block (issue #1203), also marked in SearchScope.
+// words the string coordinates with "and" or "or" are one OR block (issue #1203), also marked in SearchScope. A string
+// written as concept blocks (BooleanQuery, issue #1027) is sent as TITLE-ABS-KEY(...) instead, so the blocks are matched
+// in titles, abstracts and keywords rather than anywhere in the full text.
 // The STANDARD view has no abstract (dc:description is absent), and a record without one has an empty abstract: the
 // document type or a "no abstract" line is never written in its place, as it was screened and cited as if it were text
 // (issues #1170, #1197, #1198). The run fills the abstract from another source's copy with the same DOI (AbstractFill).
@@ -56,9 +58,11 @@ public class ElsevierSource : IAcademicSource
 
     public string QueryUrl(string query, int maxResults, int start = 0)
     {
-        string encodedQuery = Uri.EscapeDataString(ScopusQuery.Build(query));
+        string search = BooleanQuery.TryParse(query) is { } blocks
+            ? Uri.EscapeDataString(blocks.ForScopus())
+            : $"ALL({Uri.EscapeDataString(ScopusQuery.Build(BooleanQuery.Words(query)))})";
         int count = Math.Clamp(maxResults - start, 1, PageSize);
-        return $"https://api.elsevier.com/content/search/scopus?query=ALL({encodedQuery})&count={count}&view=STANDARD&sort=relevancy"
+        return $"https://api.elsevier.com/content/search/scopus?query={search}&count={count}&view=STANDARD&sort=relevancy"
             + (start > 0 ? $"&start={start}" : "")
             + (Years.Active ? $"&date={Years.From}-{Years.To + 1}" : "");
     }
