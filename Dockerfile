@@ -24,7 +24,7 @@ RUN dotnet restore AuBtechReviewAgent/AuBtechReviewAgent.csproj --locked-mode
 RUN dotnet publish AuBtechReviewAgent/AuBtechReviewAgent.csproj -c Release -o /app/publish --no-restore \
       -p:MinVerSkip=true -p:InformationalVersion=${APP_VERSION#v}
 
-FROM mcr.microsoft.com/dotnet/aspnet:10.0@sha256:446dbac5f41166b69462c29c109999b5bfc893993c4fe112cfe4a25e953272c5 AS final
+FROM mcr.microsoft.com/dotnet/aspnet:10.0@sha256:db6fcdd710c211641d62440426fc18c60a374901a3d50a9861efb033d09dfd5c AS final
 WORKDIR /app
 COPY --from=build /app/publish .
 # Runs, quota counters and the cache live in these folders; mount volumes to keep them across restarts.
